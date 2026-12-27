@@ -72,7 +72,7 @@ export function planDiminutions({ events, blocks, bass, ends, steps, settings, r
   }
   const make = (voice, i, k, slotInBar, wide) => {
     const e = events[i], next = events[i + 1], st = first[i], plan = forBlock[e.block];
-    if (!next || plan.skip || st.part || e.melody || e.idiom === 'colour' || next.parallel) return null;
+    if (!next || plan.skip || st.part || e.melody || e.plain || e.idiom === 'colour' || next.parallel) return null;
     if (voice === 'B' && e.recall) return null; // the subject is heard as it was
     const isBass = voice === 'B', line = (x) => (isBass ? bass[x] : first[x].set[0]);
     const p = line(i), last = k === e.slots - 1, to = last ? line(i + 1) : p;

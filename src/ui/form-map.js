@@ -1,11 +1,13 @@
 // The whole exercise as one line: bars, key areas and building blocks, with the current place and the loop.
 import { el } from './dom.js';
 import { standaloneLabel } from '../shared/catalogue.js';
+import { MEANS_BY_ID, meansOf } from '../shared/modulations.js';
 import { keyText, pcText } from './text.js';
 
 export function blockTitle(exercise, b) {
   if (b.role !== 'modulation') return b.label ?? standaloneLabel(b.id, b.variant);
-  return `${b.id === 'mod_back' ? 'Back to' : 'To'} ${keyText(b.key)}`;
+  const way = meansOf(b.variant);
+  return `${b.id === 'mod_back' ? 'Back to' : 'To'} ${keyText(b.key)}${way === 'pivot' ? '' : `: ${MEANS_BY_ID[way].label}`}`;
 }
 const SHORT = { ro_up: 'Up', ro_down: 'Down', cad_simple: 'Simple', cad_compound: 'Comp.', cad_double: 'Double', cad_half: 'Half', cad_phrygian: 'Phryg.', cad_deceptive: 'Decept.', cad_evaded: 'Evaded', imitation: 'Imit.', ped_tonic: 'Pedal 1', ped_dominant: 'Pedal 5',
   sus_43: '4 3', sus_76: '7 6', sus_98: '9 8', sus_23: '2 3', sus_chain: 'Chain', seq_fifths: 'Fifths' };

@@ -1,6 +1,7 @@
 // Answers "what is happening at quarter q?" for playback, stepping and drawing. Pure.
 import { METRES } from '../shared/constants.js';
 import { hintOf } from '../shared/catalogue.js';
+import { MEANS_BY_ID, meansOf } from '../shared/modulations.js';
 import { degreePc, midi } from '../shared/pitch.js';
 import { toNumber } from '../shared/fraction.js';
 import { keyText, degreeText, pcText } from './text.js';
@@ -12,7 +13,8 @@ export function blockHint(exercise, block) {
   const span = exercise.keys.find((k) => k.pivot && Math.abs(toNumber(k.start) - toNumber(block.start)) < EPS);
   if (block.role === 'modulation' && span) {
     const old = exercise.keys[exercise.keys.indexOf(span) - 1];
-    return `${degreeText(span.pivot.oldDegree)} of ${keyText(old.key)} = ${degreeText(span.pivot.newDegree)} of ${keyText(span.key)}. New note: ${degreeText(span.pivot.signal)}, ${pcText(degreePc(span.key, span.pivot.signal))}`;
+    const way = MEANS_BY_ID[meansOf(block.variant)], how = way.id === 'pivot' ? '' : `${way.label}. ${way.hint}. `;
+    return `${how}${degreeText(span.pivot.oldDegree)} of ${keyText(old.key)} = ${degreeText(span.pivot.newDegree)} of ${keyText(span.key)}.${span.pivot.signal ? ` New note: ${degreeText(span.pivot.signal)}, ${pcText(degreePc(span.key, span.pivot.signal))}` : ''}`;
   }
   return hintOf(block.id, block.variant);
 }

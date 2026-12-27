@@ -1,6 +1,7 @@
 // Settings and view: in the browser's storage, in the address (#s=...) and in a file.
 import { DEFAULT_SETTINGS, DEFAULT_VIEW } from '../shared/constants.js';
-import { PIECE_BY_ID } from '../library/build.js';
+import { isPiece } from '../library/index.js';
+import { SOUNDS } from './audio.js';
 import { FIGURATION_BY_ID, FIGURATION_DEFAULT } from '../figuration/index.js';
 
 /** Pictures beside the score; drawn by pictures.js. */
@@ -25,7 +26,7 @@ export function completeView(input) {
   const v = merge(VIEW_DEFAULTS, input);
   const oneOf = (o, k, list, d) => { if (!list.includes(o[k])) o[k] = d; };
   oneOf(v, 'realisation', ['none', 'guide', 'full'], 'guide'); oneOf(v, 'figures', ['none', 'sparse', 'full'], 'full');
-  oneOf(v, 'sound', ['plucked', 'organ'], 'plucked'); oneOf(v.play, 'reveal', ['off', 'bar'], 'off');
+  oneOf(v, 'sound', SOUNDS.map((s) => s.id), 'plucked'); oneOf(v.play, 'reveal', ['off', 'bar'], 'off');
   oneOf(v, 'picture', PICTURE_IDS, 'none'); oneOf(v.figuration, 'kind', Object.keys(FIGURATION_BY_ID), 'none'); oneOf(v.figuration, 'pace', ['auto', 'slow', 'fast'], 'auto'); oneOf(v.figuration, 'where', ['all', 'some', 'cadence'], 'all');
   v.play.speed = Math.min(1.5, Math.max(0.4, v.play.speed)); v.size = Math.min(1.6, Math.max(0.6, v.size));
   return v;
@@ -56,10 +57,10 @@ export function readHash(hash) {
 function unpack(data) {
   const d = object(data), settings = completeSettings(d.settings), old = d.open === true ? { settings: d.settings, tonic: d.tonic } : null; // links made before `shown` existed
   const s = d.shown && typeof d.shown === 'object' ? d.shown : old;
-  const piece = s && typeof s.piece === 'string' && PIECE_BY_ID[s.piece] ? { piece: s.piece } : {};
+  const piece = s && isPiece(s.piece) ? { piece: s.piece } : {};
   const saved = s && typeof s.saved === 'string' ? { saved: s.saved } : {};
   const shown = s && { ...piece, ...saved, settings: completeSettings(s.settings), tonic: typeof s.tonic === 'string' ? s.tonic : null, voicing: Number.isInteger(s.voicing) && s.voicing > 0 ? s.voicing : 0 };
-  const learned = Array.isArray(d.learned) ? d.learned.filter((x) => PIECE_BY_ID[x]) : [];
+  const learned = Array.isArray(d.learned) ? d.learned.filter(isPiece) : [];
   return { settings, view: completeView(d.view), shown, open: d.open === true, learned };
 }
 /** Learned marks and the place on the reader's own shelf stay here; they are not part of a link. */

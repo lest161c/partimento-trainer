@@ -1,6 +1,7 @@
 // Entry point: holds the state, switches between the two pages, stores and shares.
 import { byId, el } from './dom.js';
 import { settingsPage } from './controls.js';
+import { homePage } from './home.js';
 import { practicePage } from './practice.js';
 import { viewControls } from './view-controls.js';
 import { completeSettings, completeView, load, makeHash, readHash, save } from './storage.js';
@@ -10,16 +11,19 @@ import { cleanTags, listSaved, newId, pack, unpackData } from './saved.js';
 import { keyText } from './text.js';
 import { check } from '../check/index.js';
 import { BLOCK_BY_ID } from '../shared/catalogue.js';
-import { buildWithVoicings, drillSettings, nextPiece } from '../library/build.js';
+import { drillSettings } from '../library/build.js';
+import { kindOf, nextById, openById } from '../library/index.js';
 import { cancelComposing, composeExercise } from './compose.js';
 
 const draw32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
 let notice = '';
+/** One's own settings from before there were ways of modulating get all of them. A link stays what it was: it describes one exercise. */
+const modern = (own) => { if (own && !own.open && own.settings.modulation.means === undefined) own.settings.modulation.means = 'auto'; return own; };
 function initial() {
   const own = load();
-  if (own && makeHash(own) === location.hash) return own; // the page was only loaded again
+  if (own && makeHash(own) === location.hash) return modern(own); // the page was only loaded again
   try { const shared = readHash(location.hash); if (shared) return { ...shared, learned: load()?.learned ?? [] }; } catch { notice = 'The link was damaged, so your last settings are shown.'; }
-  return load() ?? { settings: { ...completeSettings({}), seed: draw32() }, view: completeView({}), shown: null, open: false, learned: [] };
+  return modern(load()) ?? { settings: { ...completeSettings({ modulation: { means: 'auto' } }), seed: draw32() }, view: completeView({}), shown: null, open: false, learned: [] };
 }
 const state = initial();
 let composed = false; // state.shown is on the practice page
@@ -27,10 +31,18 @@ let composed = false; // state.shown is on the practice page
 const setupView = viewControls({ view: () => state.view, onChange: viewChanged });
 const settings = settingsPage({ state, onChange: settingsChanged, onCompose: composeHere,
   viewControls: [el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Realisation' }), setupView.realisation()), setupView.figuration(), ...setupView.display, ...setupView.playback] });
-const practice = practicePage({ state, onView: viewChanged, onShown: (tonic, voicing) => { Object.assign(state.shown, { tonic, voicing }); store(); }, onNew: variant, onShare: share, onRenew: () => compose({ settings: state.settings }), onDrill: drillPiece, onSave: savePiece });
+const practice = practicePage({ state, onView: viewChanged, onShown: (tonic, voicing) => { Object.assign(state.shown, { tonic, voicing }); store(); }, onNew: variant, onShare: share, onRenew: () => compose({ settings: state.settings }), onDrill: drillPiece, onSave: savePiece, onOpen: openPiece });
 const pieces = piecesPage({ state, onOpen: (id) => openPiece(id), onOpenSaved: (entry) => openSaved(entry), onChange: () => store(), say });
-byId('app').append(settings.root, settings.bar, pieces.root, practice.root);
-const tabs = { settings: byId('tab-settings'), pieces: byId('tab-pieces'), practice: byId('tab-practice') };
+const home = homePage({ state, onPage: (page) => show(page), onBook: (book) => { show('pieces'); pieces.open(book); },
+  onContinue: () => { if (composed) return show('practice'); const s = state.shown, saved = s.saved && listSaved().find((x) => x.id === s.saved); return saved ? openSaved({ ...saved, tonic: s.tonic, voicing: s.voicing }) : s.piece ? openPiece(s.piece, s) : compose(s); },
+  onCompose: (wish, figuration = null) => {
+    if (composing) return;
+    state.settings = { ...completeSettings(wish), seed: draw32() }; settings.resetTouched(); settings.sync();
+    if (figuration || state.view.figuration.kind !== 'none') { state.view.figuration = { ...state.view.figuration, kind: figuration ?? 'none' }; setupView.sync(); }
+    compose({ settings: state.settings });
+  } });
+byId('app').append(home.root, settings.root, settings.bar, pieces.root, practice.root);
+const tabs = { home: byId('tab-home'), settings: byId('tab-settings'), pieces: byId('tab-pieces'), practice: byId('tab-practice') };
 
 const text = (s) => JSON.stringify(normaliseSettings(s).settings);
 const stale = () => composed && !state.shown.piece && text(state.settings) !== text(state.shown.settings);
@@ -47,11 +59,14 @@ async function share() {
   const url = location.href.replace(/#.*$/, '') + makeHash({ settings: state.shown.settings, view: state.view, shown: state.shown, open: true });
   try { await navigator.clipboard.writeText(url); say('Link copied. It holds the settings of this exercise, its key and upper voices.'); } catch { window.prompt('Copy this link', url); }
 }
+const PAGE = 'partimento-trainer/page';
 function show(page) {
   const practising = page === 'practice';
   state.open = practising;
-  settings.root.hidden = settings.bar.hidden = page !== 'settings'; pieces.root.hidden = page !== 'pieces';
+  home.root.hidden = page !== 'home'; settings.root.hidden = settings.bar.hidden = page !== 'settings'; pieces.root.hidden = page !== 'pieces';
   if (page === 'pieces') pieces.sync();
+  if (page === 'home') home.sync();
+  try { sessionStorage.setItem(PAGE, page); } catch { /* loading again then starts at home */ }
   practice.stale(stale()); practice.visible(practising);
   document.body.dataset.page = page;
   for (const [name, tab] of Object.entries(tabs)) tab.toggleAttribute('aria-current', name === page);
@@ -65,15 +80,23 @@ function composeHere(fresh) {
 /** New music from the settings of the shown exercise, in the key it was moved to. */
 function variant() {
   if (composing || !composed) return;
-  if (state.shown.piece) return openPiece(nextPiece(state.shown.piece));
+  if (state.shown.piece) return openPiece(nextById(state.shown.piece), kindOf(state.shown.piece) === 'octave' ? { tonic: state.shown.tonic } : {});
   const same = !stale(), seed = draw32();
   if (same) { state.settings.seed = seed; settings.sync(); }
   return compose({ settings: { ...state.shown.settings, seed }, tonic: state.shown.tonic });
 }
-/** A historical piece needs no search: it is built at once. */
-function openPiece(id, { tonic = null, voicing = 0 } = {}) {
+/** Everything in the library is built at once, without the composer. A melody to harmonise first appears alone. */
+let usual = null;
+function coverMelody(id) {
+  const melody = kindOf(id) === 'melody';
+  if (melody && usual === null) { usual = state.view.realisation; state.view.realisation = 'none'; say('Only the melody is shown. Find a bass and chords, then compare: "With bass" adds a bass, "Shown" adds everything.'); }
+  if (!melody && usual !== null) { state.view.realisation = usual; usual = null; }
+  setupView.sync();
+}
+function openPiece(id, { tonic = null, voicing = 0, kept = false } = {}) {
   if (composing) return;
-  const result = buildWithVoicings(id);
+  const result = openById(id);
+  if (!kept) coverMelody(id);
   composed = true; state.shown = { piece: id, settings: completeSettings(state.settings), tonic, voicing };
   show('practice'); practice.load(result, { tonic, voicing });
 }
@@ -90,7 +113,7 @@ async function openSaved(entry) {
   if (composing) return;
   let result;
   try {
-    if (entry.piece) result = buildWithVoicings(entry.piece);
+    if (entry.piece) result = openById(entry.piece);
     else { const exercise = { ...await unpackData(entry.data), plan: { frameBars: 0, items: [], dropped: [] } }; result = { exercise, report: check(exercise), voicings: [] }; }
     state.view.figuration = { ...entry.figuration };
     composed = true; state.shown = { ...(entry.piece ? { piece: entry.piece } : {}), saved: entry.id, settings: structuredClone(entry.settings), tonic: entry.tonic, voicing: entry.voicing };
@@ -101,7 +124,7 @@ async function openSaved(entry) {
 function drillPiece(only) {
   const wish = drillSettings(practice.exercise, only);
   if (!wish || composing) return undefined;
-  state.settings = { ...completeSettings(wish), seed: draw32() }; settings.sync();
+  state.settings = modern({ settings: { ...completeSettings(wish), seed: draw32() } }).settings; settings.sync();
   say(`Drill: ${wish.blocks.map((b) => BLOCK_BY_ID[b.id].label).join(', ')}. The piece is still in the Library.`);
   return compose({ settings: state.settings });
 }
@@ -132,6 +155,7 @@ async function compose({ settings: wanted, tonic = null, voicing = 0 }) {
   } finally { clearTimeout(slow); working.hidden = true; composing = false; document.body.classList.remove('busy'); }
 }
 
+tabs.home.addEventListener('click', () => show('home'));
 tabs.settings.addEventListener('click', () => show('settings'));
 tabs.pieces.addEventListener('click', () => show('pieces'));
 tabs.practice.addEventListener('click', () => (composed ? show('practice') : compose({ settings: state.settings })));
@@ -153,9 +177,10 @@ document.addEventListener('keyup', (e) => { if (e.key === ' ' && swallow) { swal
 // A link pasted into this window replaces what is here.
 window.addEventListener('hashchange', () => { if (location.hash !== makeHash(state)) location.reload(); });
 settings.sync(); setupView.sync(); practice.changed();
+function lastPage() { try { const p = sessionStorage.getItem(PAGE); return ['settings', 'pieces'].includes(p) ? p : 'home'; } catch { return 'home'; } }
 if (notice) say(notice);
 const kept = state.open && state.shown?.saved && listSaved().find((x) => x.id === state.shown.saved);
 if (kept) openSaved({ ...kept, tonic: state.shown.tonic, voicing: state.shown.voicing, figuration: state.view.figuration });
-else if (state.open && state.shown?.piece) openPiece(state.shown.piece, state.shown);
-else if (state.open) { show('practice'); compose(state.shown ?? { settings: state.settings }); } else show('settings');
+else if (state.open && state.shown?.piece) openPiece(state.shown.piece, { ...state.shown, kept: true });
+else if (state.open) { show('practice'); compose(state.shown ?? { settings: state.settings }); } else show(lastPage());
 window.partimento = { state, practice }; // for tests and the curious

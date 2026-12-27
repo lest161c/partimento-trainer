@@ -118,7 +118,7 @@ test('covered bars show no ledger lines, exports say what they hold, a lost wish
 test('a long search can be cancelled and leaves the exercise alone; Ctrl+Enter composes; keys before the first exercise do nothing', { skip, timeout: 120000 }, async () => {
   const p = await openPage(url);
   try {
-    await p.eval('partimento.practice.key({ key: "k", preventDefault() {} })');
+    await p.eval('partimento.practice.key({ key: "k", preventDefault() {} })'); await p.click('tab-settings');
     await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', modifiers: 2 }); await drawn(p);
     const before = await J(p, NOTES);
     // E flat minor calls its relative key G flat, and so does the circle
@@ -138,7 +138,7 @@ test('harmonic language: blocks, styles and last cadences follow it, and coming 
   const cards = () => J(p, '[...document.querySelectorAll(".card")].filter((c) => c.getClientRects().length).map((c) => c.querySelector("input").id.replace("block-", ""))');
   const chosen = () => J(p, 'partimento.state.settings.blocks.map((b) => b.id)');
   try {
-    await p.click('blocks-none'); await p.click('block-sch_prinner');
+    await p.click('tab-settings'); await p.click('blocks-none'); await p.click('block-sch_prinner');
     assert.ok(!(await cards()).some((id) => /^(ren|rom|imp)_/.test(id)));
     for (const [language, own, foreign, style] of [['renaissance', 'ren_tenor', 'sch_prinner', 'ren_motet'], ['romantic', 'rom_omnibus', 'imp_triads', 'rom_song'], ['impressionist', 'imp_triads', 'ro_up', 'imp_prelude']]) {
       await p.click(`language-${language}`); await wait(150);

@@ -1,6 +1,6 @@
 // Makes one self-contained file: dist/partimento-trainer.html. SPEC section 15.
 import { build } from 'esbuild';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PREVIEW_FILE, previewSource } from './make-previews.mjs';
 
@@ -13,12 +13,13 @@ const bundle = async (entry) => (await build({ entryPoints: [root + entry], bund
 /** Text inside a script element must not close it. */
 const inScript = (code) => code.replaceAll('</script', '<\\/script').replaceAll('<!--', '<\\!--');
 const css = (await build({ entryPoints: [root + 'src/ui/style.css'], minify: true, charset: 'utf8', write: false })).outputFiles[0].text;
+const sounds = readdirSync(root + 'src/ui/sounds').filter((f) => f.endsWith('.mp3')).sort().map((f) => `<script type="text/plain" id="sound-${f.slice(0, -4)}">${readFileSync(`${root}src/ui/sounds/${f}`).toString('base64')}</script>`).join('\n');
 const parts = {
   CSS: css, WORKER: inScript(await bundle('src/ui/worker.js')), APP: inScript(await bundle('src/ui/main.js')),
-  VEROVIO: inScript(read('node_modules/verovio/dist/verovio-toolkit-wasm.js')),
+  SOUNDS: sounds, VEROVIO: inScript(read('node_modules/verovio/dist/verovio-toolkit-wasm.js')),
 };
 // One pass with a function: the inserted code contains "$" and could contain a marker.
-const html = read('src/ui/index.html').replace(/<!--(CSS|WORKER|APP|VEROVIO)-->/g, (_, name) => parts[name]);
+const html = read('src/ui/index.html').replace(/<!--(CSS|WORKER|APP|VEROVIO|SOUNDS)-->/g, (_, name) => parts[name]);
 mkdirSync(root + 'dist', { recursive: true });
 writeFileSync(root + 'dist/partimento-trainer.html', html);
 console.log(`dist/partimento-trainer.html, ${(html.length / 1e6).toFixed(1)} MB`);

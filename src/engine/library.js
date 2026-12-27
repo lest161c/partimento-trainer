@@ -3,7 +3,8 @@ import { PATTERNS, MODULATIONS } from './pattern-data.js';
 import { parseEvents, eventsText, parseSlots } from './pattern-parse.js';
 import { BLOCKS, BLOCK_BY_ID, inLanguage, isKeyCadence } from '../shared/catalogue.js';
 import { shiftsAsBlock } from '../shared/languages.js';
-import { RELATIONS } from '../shared/constants.js';
+import { MEANS_BY_ID, meansFor, meansOf, relationOf } from '../shared/modulations.js';
+import { LINKS } from './pattern-links.js';
 import { degreePc, pcDegree, samePc } from '../shared/pitch.js';
 
 export const PERFECT = BLOCKS.filter((b) => b.closes).map((b) => b.id);
@@ -34,19 +35,20 @@ function makeMove(block, variant, mode, frame, alt, name = variant.id) {
   const events = parseEvents(text), slots = parseSlots(variant[frame]), spb = frame === 'd' ? 4 : 3;
   if (alt !== null) events[0] = parseEvents(variant.alt[alt])[0];
   const total = slots.reduce((a, b) => a + b, 0), info = BLOCK_BY_ID[block], last = events.at(-1);
-  const guide = (e) => e.tones.find((t) => t.guide).degree;
+  const guide = (e) => e.tones.find((t) => t.guide).degree, way = name.includes(':') ? MEANS_BY_ID[meansOf(name)] : null, idiom = info?.idiom ?? way?.idiom ?? null;
+  if (name.split(':').length > 2) events[0].plain = true; // the old tonic, spelled in the new key: a resting triad, whatever its accidentals say
   const id = `${block}/${variant.id}`;
   events.forEach((e, i) => { // chords that shift as one shape (impressionist blocks)
-    const shape = (x) => ({ top: guide(x), tones: x.tones.map((t) => t.degree) });
-    e.parallel = i > 0 && info?.idiom === 'colour' && shiftsAsBlock(shape(events[i - 1]), shape(e));
+    const shape = (x) => ({ top: guide(x), bass: x.bass, tones: x.tones.map((t) => t.degree) });
+    e.parallel = i > 0 && idiom === 'colour' && shiftsAsBlock(shape(events[i - 1]), shape(e));
   });
   return {
     no: ++number, id, block, variant: name, alt, mode, events, slots, spb, solo: variant.solo?.[frame] ?? null, melody: variant.melody?.[mode] ?? null,
     maxVoices: variant.maxVoices ?? 4, bars: total / spb + (variant.solo ? 1 : 0),
     start: classOf(events[0], false), end: classOf(last, true, events.at(-2)?.bass === '#5'),
     endOnZero: (total - slots.at(-1)) % spb === 0, firstSlots: slots[0], lastSlots: slots.at(-1),
-    fixed: info?.fixedGuide ?? false, firstGuide: guide(events[0]), lastGuide: guide(last),
-    cadence: isKeyCadence(block, variant.id), minVoices: info?.minVoices ?? 2, idiom: info?.idiom ?? null, use: info?.use ?? null, difficulty: info?.difficulty ?? 1,
+    fixed: info?.fixedGuide ?? variant.fixed ?? false, firstGuide: guide(events[0]), lastGuide: guide(last),
+    cadence: isKeyCadence(block, variant.id), minVoices: info?.minVoices ?? 2, idiom, means: way?.id ?? null, after: way?.after ?? null, use: info?.use ?? null, difficulty: info?.difficulty ?? 1,
     broad: total / events.length >= 1.9, average: total / events.length, dissonant: DISSONANT.has(id), plain: PLAIN.has(id),
   };
 }
@@ -68,14 +70,14 @@ export function movesFor(mode, frame, language = null) {
 export const findMove = (item, frame) => {
   if (item.block.startsWith('mod_')) {
     const [table, id] = item.variant.split('/');
-    return makeMove(item.block, MODULATIONS[table].find((v) => v.id === id), item.key.mode, frame, null, item.variant);
+    return makeMove(item.block, (LINKS[table] ?? MODULATIONS[table]).find((v) => v.id === id), item.key.mode, frame, null, item.variant);
   }
   return movesFor(item.key.mode, frame).find((m) => m.block === item.block && m.variant === item.variant && m.alt === item.firstAlt);
 };
 
 export function relatedKey(home, relation) {
   if (relation === 'I' || relation === 'i') return home;
-  const r = RELATIONS[home.mode][relation];
+  const r = relationOf(home.mode, relation);
   return { tonic: degreePc(home, r.degree), mode: r.mode };
 }
 /** Table name of the links from one key to another, or null if the old tonic triad is not diatonic in the new key. */
@@ -87,6 +89,13 @@ export function linkTable(from, to) {
 }
 const linkSpeaks = (v, language) => (v.languages ? v.languages.includes(language) : language !== 'renaissance');
 export const linkMoves = (table, frame, language = 'baroque') => MODULATIONS[table].filter((v) => linkSpeaks(v, language)).map((v) => makeMove('mod_out', v, table.split(':')[0], frame, null, `${table}/${v.id}`));
+
+/** All ways of a language from one key to another, whatever they are called. The plain common chord comes first. */
+export function linksBetween(from, to, frame, language) {
+  const common = linkTable(from, to), p = pcDegree(to, from.tonic), table = `${to.mode}:${p}:${from.mode}`, known = new Set(meansFor(language).map((x) => x.id));
+  return [...(common ? linkMoves(common, frame, language) : []),
+    ...(p && LINKS[table] ? LINKS[table].filter((v) => known.has(meansOf(v.id))).map((v) => makeMove('mod_out', v, to.mode, frame, null, `${table}/${v.id}`)) : [])];
+}
 
 /** How y may follow x in the same key: null, or {elided}. */
 export function join(x, y) {

@@ -1,10 +1,15 @@
 // The library: a shelf with books, a search with tags, and the reader's own pieces.
 import { COLLECTIONS, PIECES, homeKey, parsePiece, patternsOf } from '../library/build.js';
+import { OCTAVES } from '../library/octaves.js';
+import { buildOctave, octaveId, octaveRow } from '../library/octave.js';
+import { HYMNS } from '../library/hymns.js';
+import { keyOf, lineOf } from '../library/melody.js';
+import { METRES } from '../shared/constants.js';
 import { BLOCK_BY_ID } from '../shared/catalogue.js';
 import { dia } from '../shared/pitch.js';
 import { download, el, svg } from './dom.js';
 import { cleanTags, listSaved, putSaved, readSavedFile, removeSaved, savedFile } from './saved.js';
-import { blockName, keyText } from './text.js';
+import { blockName, degreeText, figureRows, keyText } from './text.js';
 
 const ROMAN = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
 const slug = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}/]+/gu, '-').replace(/^-|-$/g, '');
@@ -13,10 +18,12 @@ const patternTag = (id) => ({ ro_up: 'rising scale', ro_down: 'falling scale' })
 const firstNotes = (list) => list.filter((n) => n.pitch).slice(0, 9).map((n) => [dia(n.pitch), n.dur]);
 export const incipitOf = (exercise) => firstNotes(exercise.notes.B.map((n) => ({ pitch: n.pitch, dur: n.dur[0] / n.dur[1] })));
 
-function incipit(list) {
+export function incipit(list, treble = false) {
+  if (treble) list = list.map(([d, dur]) => [d - 12, dur]); // the same lines, read in the treble clef
   const root = svg('svg', { viewBox: '0 0 132 44', class: 'incipit', 'aria-hidden': 'true' }), y = (d) => 32 - (d - 18) * 2.5; // lowest line of the bass staff = G2
   for (let i = 0; i < 5; i++) root.append(svg('line', { x1: 2, x2: 130, y1: 32 - i * 5, y2: 32 - i * 5 }));
-  root.append(svg('path', { class: 'clef', d: 'M5 26.5C11 24 13.5 20 13.5 16.6C13.5 13.6 11.6 12 9.3 12C7 12 5.4 13.5 5.4 15.4' }), svg('circle', { class: 'clef-dot', cx: 7, cy: 15.6, r: 1.6 }), svg('circle', { class: 'clef-dot', cx: 16.5, cy: 14.6, r: 0.9 }), svg('circle', { class: 'clef-dot', cx: 16.5, cy: 19.6, r: 0.9 }));
+  if (treble) root.append(svg('path', { class: 'clef', d: 'M10 40C6.5 41 6 37 8.5 37M10 40C12 38 8 20 9 12C9.6 7 12.5 7 12 11C11.5 16 4.5 19 4.5 26C4.5 33 14.5 33 14.5 27C14.5 22 8 22 8 26.5' }));
+  else root.append(svg('path', { class: 'clef', d: 'M5 26.5C11 24 13.5 20 13.5 16.6C13.5 13.6 11.6 12 9.3 12C7 12 5.4 13.5 5.4 15.4' }), svg('circle', { class: 'clef-dot', cx: 7, cy: 15.6, r: 1.6 }), svg('circle', { class: 'clef-dot', cx: 16.5, cy: 14.6, r: 0.9 }), svg('circle', { class: 'clef-dot', cx: 16.5, cy: 19.6, r: 0.9 }));
   list.forEach(([d, dur], i) => {
     const x = 27 + i * 12, cy = Math.max(4, Math.min(41, y(d))), up = d < 22;
     for (let l = 37; l <= cy + 0.1; l += 5) root.append(svg('line', { x1: x - 5, x2: x + 5, y1: l, y2: l }));
@@ -29,12 +36,15 @@ function incipit(list) {
 /** All volumes on the shelf, the reader's own last. */
 const BOOKS = [...COLLECTIONS.flatMap((c) => (c.id === 'handel'
   ? [{ id: 'handel', c, author: 'G. F. Handel', title: 'Figured bass exercises', volume: '', parts: Object.entries(c.books).map(([n, t]) => ({ n: +n, title: `${c.heading(+n)}: ${t}` })) }]
-  : Object.entries(c.books).map(([n, t]) => ({ id: `${c.id}-${n}`, c, author: 'F. Fenaroli', title: 'Partimenti', volume: `Book ${ROMAN[n]}`, text: t, parts: [{ n: +n, title: '' }] })))), { id: 'own', author: 'My shelf', title: 'Saved pieces', volume: '', parts: [] }];
+  : Object.entries(c.books).map(([n, t]) => ({ id: `${c.id}-${n}`, c, author: 'F. Fenaroli', title: 'Partimenti', volume: `Book ${ROMAN[n]}`, text: t, parts: [{ n: +n, title: '' }] })))), 
+  { id: 'octave', author: 'Palestrina to Debussy', title: 'Rules of the octave', volume: '', kind: 'octave', parts: [] },
+  { id: 'melody', author: 'Hymns and songs', title: 'Melodies to harmonise', volume: '', kind: 'melody', parts: [1, 2, 3].map((n) => ({ n, title: ['First steps', 'More movement', 'Leading notes and other keys'][n - 1] })) },
+  { id: 'own', author: 'My shelf', title: 'Saved pieces', volume: '', parts: [] }];
 
 /** @param {{state: object, onOpen: (id: string) => void, onOpenSaved: (entry: object) => void, onChange: () => void, say: (text: string) => void}} o */
 export function piecesPage({ state, onOpen, onOpenSaved, onChange, say }) {
   let entries = null, own = [], book = 'fenaroli-1', words = '', tags = new Set(), asked = null;
-  const label = (b) => (b.c ? b.id === 'handel' ? 'Handel' : `Fenaroli, Book ${b.parts[0].n}` : 'Saved pieces');
+  const label = (b) => (b.c ? b.id === 'handel' ? 'Handel' : `Fenaroli, Book ${b.parts[0].n}` : b.kind ? b.title : 'Saved pieces');
   function historical() {
     return PIECES.map((p) => {
       const { bars, notes } = parsePiece(p), key = homeKey(p), b = BOOKS.find((x) => x.c?.id === p.collection && x.parts.some((q) => q.n === p.book));
@@ -42,6 +52,15 @@ export function piecesPage({ state, onOpen, onOpenSaved, onChange, say }) {
       return { id: p.id, book: b.id, part: p.book, name: `No. ${p.no}`, full: collectionOf(p), key: keyText(key), metre: p.metre, bars, tags: list, incipit: firstNotes(notes.map((n) => ({ pitch: n.pitch, dur: n.dur / 64 }))) };
     });
   }
+  let scale = 'major', way = 'up';
+  const rules = () => OCTAVES.flatMap((o) => ['major', 'minor'].map((mode) => {
+    const { exercise: x } = buildOctave(octaveId(o.id, mode));
+    return { id: octaveId(o.id, mode), book: 'octave', mode, name: o.name, full: `Rule of the octave: ${o.name}`, key: keyText(x.key), metre: x.metre, bars: x.bars, tags: ['rule of the octave', 'rising scale', 'falling scale', mode, o.kind === 'written' ? 'written rule' : 'style study'], incipit: incipitOf(x) };
+  }));
+  const melodies = () => HYMNS.map((h) => {
+    const line = lineOf(h, 'S'), key = keyOf(h), bars = Math.ceil((line.at(-1).start + line.at(-1).dur) / 8 / (METRES[h.metre].bar[0] / METRES[h.metre].bar[1]));
+    return { id: `melody-${h.id}`, book: 'melody', part: h.level, name: h.title, full: `${h.title} (${h.by})`, key: keyText(key), metre: h.metre, bars, treble: true, tags: ['melody to harmonise', key.mode, h.metre, bars <= 16 ? 'short' : 'medium length'], incipit: firstNotes(line.map((n) => ({ pitch: n.pitch, dur: n.dur / 8 }))) };
+  });
   const collectionOf = (p) => COLLECTIONS.find((c) => c.id === p.collection).name(p);
   const saved = () => listSaved().map((x) => ({ id: x.id, saved: x, book: 'own', name: x.name, full: x.name, key: x.about.key, metre: x.about.metre, bars: x.about.bars, tags: [...x.tags, 'saved', ...x.about.tags], incipit: x.about.incipit }));
   const learned = (e) => !e.saved && state.learned.includes(e.id);
@@ -76,7 +95,7 @@ export function piecesPage({ state, onOpen, onOpenSaved, onChange, say }) {
 
   function card(e) {
     const open = el('button', { type: 'button', id: `piece-${e.id}`, class: 'sheet-cover', 'aria-label': `${e.full}, ${e.key}, ${e.bars} bars of ${e.metre}`, onclick: () => (e.saved ? onOpenSaved(e.saved) : onOpen(e.id)) },
-      el('b', { text: book === null && !e.saved ? e.full : e.name }), el('span', { class: 'sheet-key', text: e.key }), incipit(e.incipit), el('small', { text: `${e.bars} bars of ${e.metre}` }));
+      el('b', { text: book === null && !e.saved ? e.full : e.name }), el('span', { class: 'sheet-key', text: e.key }), e.book === 'octave' && el('span', { class: 'sheet-kind', text: e.tags.includes('written rule') ? 'His own rule' : 'Our reading' }), incipit(e.incipit, e.treble), el('small', { text: `${e.bars} bars of ${e.metre}` }));
     const foot = e.saved
       ? el('div', { class: 'card-foot' }, el('span', { class: 'own-tags' }, e.saved.tags.map((t) => el('button', { type: 'button', class: 'tag', text: t, onclick: () => pickTag(t) }))),
         el('button', { type: 'button', class: 'quiet', id: `remove-${e.id}`, onclick: () => { if (asked !== e.id) { asked = e.id; draw(); return; } asked = null; removeSaved(e.id); own = saved(); draw(); say(`"${e.name}" was removed.`); }, text: asked === e.id ? 'Really remove?' : 'Remove' }))
@@ -84,16 +103,35 @@ export function piecesPage({ state, onOpen, onOpenSaved, onChange, say }) {
     return el('li', { class: `piece${learned(e) ? ' is-learned' : ''}` }, open, foot);
   }
   function pickTag(t) { tags.has(t) ? tags.delete(t) : tags.add(t); if (searching()) book = null; else book ??= 'fenaroli-1'; draw(); }
+  const segments = (id, label, options, get, put) => el('div', { class: 'segments', role: 'group', 'aria-label': label }, options.map(([v, text]) => el('button', { type: 'button', class: 'segment-button', id: `${id}-${v}`, 'aria-pressed': String(get() === v), text, onclick: () => { put(v); draw(); } })));
+  /** All composers side by side, step by step. */
+  function comparison() {
+    const table = OCTAVES.map((o) => [o, octaveRow(o.id, scale, way)]), order = way === 'up' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
+    const plain = scale === 'major' ? ['1', '2', '3', '4', '5', '6', '7', '1'] : ['1', '2', '3', '4', '5', way === 'up' ? '#6' : '6', way === 'up' ? '#7' : '7', '1'];
+    const chord = (c, i) => { const rows = figureRows(c.figures); return el('span', { class: 'cell-chord' }, c.bass !== plain[i] && !c.held && el('i', { text: degreeText(c.bass) }), el('span', { class: rows.length ? 'cell-figure' : 'cell-figure implied' }, (rows.length ? rows : ['5', '3']).map((r) => el('span', { text: r })))); };
+    return el('div', { class: 'compare', tabindex: 0, role: 'region', 'aria-label': 'Comparison of the rules' }, el('table', { id: 'octave-table' },
+      el('caption', { text: `The ${way === 'up' ? 'rising' : 'falling'} scale in ${scale}. Pale 5 3 = plain triad, not written in a figured bass. Small slanted numbers name a bass note other than the plain step.` }),
+      el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Bass step' }), order.map((i) => el('th', { scope: 'col' }, el('span', { class: 'ringed', text: degreeText(plain[i]) }))))),
+      el('tbody', {}, table.map(([o, cells]) => el('tr', {}, el('th', { scope: 'row' }, el('button', { type: 'button', class: 'quiet', id: `compare-${o.id}`, onclick: () => onOpen(octaveId(o.id, scale, way)), title: `Practise this scale as ${o.name} might have harmonised it`, text: o.name }), el('small', { text: o.kind === 'written' ? `his rule, ${o.years}` : 'our reading' })),
+        order.map((i) => el('td', {}, cells[i].map((c) => chord(c, i))))))) ));
+  }
+  const about = { octave: () => [
+    el('p', { text: 'One scale in the bass, thirteen ways to harmonise it. Drill each one by itself, or change the composer on the practice page and hear the same bass in another century.' }),
+    book && [el('p', { class: 'help', text: '"His own rule" means that the composer or teacher wrote the chords down; the source is named. "Our reading" means that no such rule from his hand is known to us: the chords are this program\'s suggestion of how his music treats a bass that moves by step. The upper voices are always ours.' }),
+      el('div', { class: 'row' }, segments('octave-scale', 'Mode', [['major', 'Major'], ['minor', 'Minor']], () => scale, (v) => { scale = v; }), segments('octave-direction', 'Direction', [['up', 'Rising'], ['down', 'Falling']], () => way, (v) => { way = v; })), comparison()]],
+  melody: () => [el('p', { text: 'The other way round: the melody is given, and you find the bass and the chords. This is not partimento, but the usual exercise of every harmony class since the 19th century.' }),
+    book && el('p', { class: 'help', text: 'Play the melody, write or play your own bass, then compare it. Under "Harmony" are three suggestions of this program, from plain triads to applied dominants, and the setting from the hymn book. Melodies and settings: Mutopia Project, released by their typesetters under CC0. The composers\' names are given as the source gives them.' })] };
+  const notes = () => book === 'octave' && el('dl', { class: 'octave-notes' }, OCTAVES.flatMap((o) => [el('dt', {}, `${o.name} `, el('small', { text: `${o.years}. ${o.kind === 'written' ? 'His own rule' : 'Our reading'}` })), el('dd', {}, el('p', { text: o.about }), el('p', { class: 'help' }, o.basis, o.link && [' ', el('a', { href: o.link, target: '_blank', rel: 'noopener', text: 'Source' })]))]));
   function drawPages(list) {
     const shown = BOOKS.filter((b) => (book ? b.id === book : list.some((e) => e.book === b.id)));
     pages.replaceChildren(...shown.map((b) => {
-      const mine = list.filter((e) => e.book === b.id), all = entries.filter((e) => e.book === b.id), n = all.filter(learned).length;
-      const about = b.c ? [el('p', { text: `${b.c.title}${b.text ? `. ${b.text}` : ''}. ${n ? `${n} of ${all.length} learned` : `${all.length} pieces`}.` }), book && el('p', { class: 'help', text: `${b.c.note} ${b.c.source}.` })]
+      const mine = list.filter((e) => e.book === b.id && (book !== 'octave' || e.mode === scale)), all = entries.filter((e) => e.book === b.id), n = all.filter(learned).length;
+      const intro = b.kind ? [about[b.kind](), n > 0 && el('p', { text: `${n} of ${all.length} learned.` })] : b.c ? [el('p', { text: `${b.c.title}${b.text ? `. ${b.text}` : ''}. ${n ? `${n} of ${all.length} learned` : `${all.length} pieces`}.` }), book && el('p', { class: 'help', text: `${b.c.note} ${b.c.source}.` })]
         : [el('p', { text: own.length ? `${own.length} ${own.length === 1 ? 'piece' : 'pieces'}, kept in this browser. A file is the safe copy: clearing the browser's data clears this shelf as well.` : 'Nothing here yet. Press "Save" on the practice page to keep an exercise or a piece here, with its key, upper voices, figuration and your tags.' }),
           el('div', { class: 'row' }, own.length > 0 && el('button', { type: 'button', id: 'shelf-export', text: 'Save the shelf to a file', onclick: () => download('partimento-shelf.json', savedFile(), 'application/json') }), el('button', { type: 'button', id: 'shelf-import', text: 'Add pieces from a file', onclick: () => file.click() }), file)];
       const parts = b.parts.length > 1 ? b.parts : [{ title: '' }];
-      return el('section', { class: 'open-book', 'aria-label': label(b) }, el('h2', { text: b.c ? [b.author, b.title, b.volume].filter(Boolean).join(', ') : 'My shelf' }), about,
-        parts.map((q) => { const own3 = b.parts.length > 1 ? mine.filter((e) => e.part === q.n) : mine; return own3.length > 0 && [q.title && el('h3', { text: q.title }), el('ul', { class: 'pieces' }, own3.map(card))]; }));
+      return el('section', { class: 'open-book', 'aria-label': label(b) }, el('h2', { text: b.c ? [b.author, b.title, b.volume].filter(Boolean).join(', ') : b.kind ? b.title : 'My shelf' }), intro,
+        parts.map((q) => { const own3 = b.parts.length > 1 ? mine.filter((e) => e.part === q.n) : mine; return own3.length > 0 && [q.title && el('h3', { text: q.title }), el('ul', { class: 'pieces' }, own3.map(card))]; }), b.kind === 'octave' && notes());
     }), !shown.length ? el('p', { class: 'nothing', text: 'Nothing on the shelf fits this search. Take a tag away, or search for less.' }) : '',
     el('details', { class: 'how' }, el('summary', { text: 'How to learn a piece' }), el('ol', { class: 'steps' }, ['Play the bass alone and say its degrees, the numbers in circles. Loop one pattern at a time: press it in the form line.', 'Add the upper voices with the realisation set to "Top voice", then to "Hidden". "Uncover" helps for a moment.',
       '"Drill patterns" composes new exercises from the patterns of the piece. If one pattern is looped, only that one is drilled.', '"Figuration" turns the chords into arpeggios or an Alberti bass, or puts ornaments on the top voice.', 'Play the piece in other keys with "Next key".'].map((text) => el('li', { text }))),
@@ -101,13 +139,13 @@ export function piecesPage({ state, onOpen, onOpenSaved, onChange, say }) {
     el('p', { class: 'help', text: 'The upper voices, the names of the patterns and the keys are suggestions of this program, not the composer\'s.' })));
   }
   function draw() {
-    entries = [...(draw.old ??= historical()), ...own];
+    entries = [...(draw.old ??= [...historical(), ...rules(), ...melodies()]), ...own];
     const hits = searching() ? entries.filter(hit) : entries, count = new Map();
     for (const e of hits) for (const t of tagsOf(e)) count.set(t, (count.get(t) ?? 0) + 1);
     const focus = document.activeElement?.id;
     const order = ['major', 'minor', '4/4', '2/2', '3/4', '2/4', '3/2', '3/8', '6/8', '12/8', 'short', 'medium length', 'long', 'figured', 'unfigured', 'learned', 'saved'];
     const rank = (t) => (order.includes(t) ? order.indexOf(t) : 100);
-    const useful = [...new Set([...tags, ...count.keys()])].filter((t) => tags.has(t) || (t !== 'fenaroli' && t !== 'handel' && count.get(t) < (searching() ? hits.length : entries.length)));
+    const useful = [...new Set([...tags, ...count.keys()])].filter((t) => tags.has(t) || (!['fenaroli', 'handel', 'rule of the octave', 'melody to harmonise'].includes(t) && count.get(t) < (searching() ? hits.length : entries.length)));
     chips.replaceChildren(...useful.sort((a, b) => rank(a) - rank(b) || (count.get(b) ?? 0) - (count.get(a) ?? 0) || a.localeCompare(b)).map((t) => el('button', { type: 'button', class: 'tag', id: `tag-${slug(t).replace('/', '-')}`, 'aria-pressed': String(tags.has(t)), onclick: () => pickTag(t) }, t, el('small', { text: count.get(t) ?? 0 }))),
       searching() ? el('button', { type: 'button', class: 'quiet', id: 'library-clear', text: 'Clear the search', onclick: () => { words = search.value = ''; tags = new Set(); book ??= 'fenaroli-1'; draw(); search.focus(); } }) : '');
     for (const { b, root: cover, count: n } of covers.values()) {

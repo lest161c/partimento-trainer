@@ -96,7 +96,7 @@ export function assemble({ settings, attempt, home, plan, moves, events, blocks,
       const old = keys.at(-1).key, own = harmonies.filter((h) => h.block === i || (h.block === i + 1 && plan.items[i + 1]?.elided && h === harmonies.find((x) => x.block === i + 1)));
       const oldScale = new Set(['1', '2', '3', '4', '5', '6', '7'].map((d) => pcKey(degreePc(old, d))));
       const foreign = own.slice(1).flatMap((h) => [h.bass, ...h.tones]).find((d) => !oldScale.has(pcKey(degreePc(b.key, d))));
-      open(b, { harmony: own[0].id, oldDegree: '1', newDegree: own[0].bass, signal: foreign ?? (b.key.mode === 'major' ? '7' : '#7') });
+      open(b, { harmony: own[0].id, oldDegree: '1', newDegree: own[0].bass, signal: foreign ?? (b.variant.split(':').length > 2 ? null : b.key.mode === 'major' ? '7' : '#7') });
     } else if (moves[i].cadence && keys.at(-1).confirmedBy === null) keys.at(-1).confirmedBy = i;
   });
   // how often each selected block is practised, and where

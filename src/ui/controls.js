@@ -1,7 +1,8 @@
 // The settings page. Keeps the user's raw choices; `normaliseSettings` says what the engine will really use and why.
-import { METRES, LENGTHS, TONICS, RELATIONS, STYLES, HAND_SPANS, PRESETS, DEFAULT_SETTINGS, formFor, stylesOf } from '../shared/constants.js';
+import { METRES, LENGTHS, TONICS, STYLES, HAND_SPANS, PRESETS, DEFAULT_SETTINGS, formFor, stylesOf } from '../shared/constants.js';
 import { GROUPS, BLOCKS, BLOCK_BY_ID, inLanguage } from '../shared/catalogue.js';
 import { LANGUAGES } from '../shared/languages.js';
+import { MEANS, MEANS_BY_ID, relationLabel, relationsFor, writable } from '../shared/modulations.js';
 import { normaliseSettings, frameBarsOf } from '../shared/settings.js';
 import { el, select, radios, setRadio, check, download } from './dom.js';
 import { circlePicker } from './circle.js';
@@ -49,6 +50,7 @@ export function settingsPage({ state, onChange, onCompose, viewControls }) {
       s.texture = { ...DEFAULT_SETTINGS.texture, ...p.set.texture };
       const was = s.key.mode, back = forced?.preset === s.key.mode ? forced.own : null;
       forced = null;
+      s.modulation.means = p.set.modulation?.means ?? 'auto';
       if (p.mode && p.mode !== was) { setMode(s, p.mode); forced = { preset: p.mode, own: was }; note = `"${p.label}" needs a ${p.mode} key: the key is now ${keyText(keyFromSettings(s.key))}.`; }
       else if (!p.mode && back) { setMode(s, back); note = `The key is ${keyText(keyFromSettings(s.key))} again.`; }
     }, { keepPreset: true });
@@ -81,13 +83,21 @@ export function settingsPage({ state, onChange, onCompose, viewControls }) {
   const modOn = check('mod-enabled', 'Visit related keys', (v) => change((s) => { s.modulation.enabled = v; }));
   const targets = el('div', { class: 'chips', id: 'mod-targets', role: 'group', 'aria-label': 'Related keys to visit' });
   const near = el('button', { type: 'button', class: 'quiet', id: 'mod-near', text: 'Nearest keys only', onclick: () => change((s) => { s.modulation.enabled = true; s.modulation.targets = s.key.mode === 'major' ? ['V', 'vi', 'IV'] : ['III', 'v', 'iv']; }) });
+  const waysOf = (s) => (Array.isArray(s.modulation.means) ? s.modulation.means : s.modulation.means === undefined ? ['pivot'] : []);
+  const ways = el('div', { class: 'way-list', id: 'mod-means', role: 'group', 'aria-label': 'Ways of changing the key' }, MEANS.map((x) => el('label', { class: 'way', id: `way-card-${x.id}` },
+    el('input', { type: 'checkbox', id: `mod-means-${x.id}`, onchange: (e) => { const on = e.target.checked; change((s) => { const list = waysOf(s).filter((q) => q !== x.id); s.modulation.means = on ? [...list, x.id] : list.length ? list : 'auto'; }); } }),
+    el('span', {}, el('b', { text: x.label }), el('small', { text: x.hint })))));
   const count = select('mod-count', [['auto', 'Automatic'], ...[1, 2, 3, 4, 5].map((n) => [n, String(n)])], (v) => change((s) => { s.modulation.count = v === 'auto' ? v : +v; }));
   syncs.push((n) => {
-    const home = keyFromSettings(n.key), rel = RELATIONS[n.key.mode], focus = document.activeElement?.id;
-    targets.replaceChildren(...Object.keys(rel).map((r) => el('label', { class: 'chip' },
+    const home = keyFromSettings(n.key), focus = document.activeElement?.id;
+    for (const x of MEANS) {
+      const box = ways.querySelector(`#mod-means-${x.id}`);
+      box.checked = waysOf(raw()).includes(x.id); box.disabled = !n.modulation.enabled || !x.reach[n.key.mode].length; box.parentElement.hidden = !x.languages.includes(n.language);
+    }
+    targets.replaceChildren(...relationsFor(n.language, n.key.mode).filter((r) => writable(home, r)).map((r) => el('label', { class: 'chip' },
       el('input', { type: 'checkbox', id: `mod-targets-${r}`, checked: n.modulation.targets.includes(r), disabled: !n.modulation.enabled,
         onchange: (e) => { const on = e.target.checked; change((s) => { const list = norm().modulation.targets; s.modulation.targets = on ? [...list, r] : list.filter((x) => x !== r); }); } }),
-      el('span', {}, el('b', { text: r }), ` ${keyText(relatedKey(home, r))}`))));
+      el('span', {}, el('b', { text: relationLabel(r) }), ` ${keyText(relatedKey(home, r))}`))));
     if (focus?.startsWith('mod-targets-')) document.getElementById(focus)?.focus();
     modOn.firstChild.checked = n.modulation.enabled; near.disabled = false;
     const max = formFor(frameBarsOf(n)).foreignKeys[1];
@@ -100,8 +110,9 @@ export function settingsPage({ state, onChange, onCompose, viewControls }) {
   const language = el('div', { class: 'styles', role: 'radiogroup', 'aria-label': 'Harmonic language', id: 'language' }, Object.entries(LANGUAGES).map(([id, x]) => el('label', { class: 'style' },
     el('input', { type: 'radio', name: 'language', value: id, id: `language-${id}`, onchange: () => change((s) => {
       const from = s.language ?? 'baroque';
-      own[from] = structuredClone({ blocks: s.blocks, style: s.style, closing: s.closing, metre: s.metre, voices: s.texture.voices });
+      own[from] = structuredClone({ modulation: s.modulation, mode: s.key.mode, blocks: s.blocks, style: s.style, closing: s.closing, metre: s.metre, voices: s.texture.voices });
       const st = STYLES[stylesOf(id)[0]], back = own[id] ?? { blocks: x.defaultBlocks.map((b) => ({ id: b, weight: 2 })), style: stylesOf(id)[0], closing: 'auto', metre: st.metres[0], voices: st.voices };
+      s.modulation = back.modulation && back.mode === s.key.mode ? structuredClone(back.modulation) : { ...s.modulation, targets: [...x.targets[s.key.mode]], means: 'auto' };
       s.language = id; s.blocks = structuredClone(back.blocks); s.style = back.style; s.closing = back.closing;
       if (!touched.has('metre')) s.metre = back.metre;
       if (!touched.has('voices')) s.texture.voices = back.voices;
@@ -222,7 +233,8 @@ export function settingsPage({ state, onChange, onCompose, viewControls }) {
     part('key', 'Key and modulation', 'Major keys outside, their relative minors inside. A dot marks the keys the exercise may visit.',
       el('div', { class: 'key-grid' }, circle.root, el('div', { class: 'stack' },
         el('div', { class: 'row' }, field('Tonic', tonic, ['tonic']), field('Mode', mode, ['mode'])), randomKey, el('hr'),
-        modOn, targets, slot('mod-targets', 'mod-enabled'), el('div', { class: 'row end' }, field('How many of them', count, ['mod-count']), near)))),
+        modOn, targets, slot('mod-targets', 'mod-enabled', 'mod-means'), el('div', { class: 'row end' }, field('How many of them', count, ['mod-count']), near))),
+      el('div', { class: 'stack' }, el('h3', { text: 'Ways of changing the key' }), el('p', { class: 'help', text: 'Tick what you want to drill. With nothing ticked, the exercise takes what is usual in this language, up to your difficulty. Keys that only harder ways reach then wait for a higher one.' }), ways)),
     part('blocks', 'Building blocks', 'What this exercise drills. The pictures show the bass with its degrees, and above it the figures; for a schema, the top voice in discs.',
       el('div', { class: 'row between' }, tally, el('button', { type: 'button', class: 'quiet', id: 'blocks-none', text: 'Clear all', onclick: () => change((s) => { s.blocks = []; }) })), slot('blocks'), groups.map((g) => g.root)),
     part('style', 'Style and difficulty', 'Styles are bundles of musical features, not claims about a period.', style, slot('style'),
@@ -254,7 +266,7 @@ export function settingsPage({ state, onChange, onCompose, viewControls }) {
     for (const [p, list] of bySlot) p.replaceChildren(...list.flatMap((i) => [`${i.message}. `, remedy(i, s)]).filter(Boolean));
     const home = keyFromSettings(n.key), names = n.blocks.map((b) => blockName(BLOCK_BY_ID[b.id]));
     summary.replaceChildren(el('b', { text: `${n.bars} bars of ${n.metre} in ${keyText(home)}` }), `, ${n.language === 'baroque' ? '' : `${LANGUAGES[n.language].label}, `}${STYLES[n.style].label.toLowerCase()}, `,
-      n.modulation.enabled ? `may visit ${n.modulation.targets.map((t) => keyText(relatedKey(home, t))).join(', ')}` : 'without modulation', `. Drills ${listText(names)}.`);
+      n.modulation.enabled ? `may visit ${n.modulation.targets.map((t) => keyText(relatedKey(home, t))).join(', ')}` : 'without modulation', n.modulation.enabled && Array.isArray(n.modulation.means) ? ` by ${listText(n.modulation.means.map((id) => MEANS_BY_ID[id].label.toLowerCase()))}` : '', `. Drills ${listText(names)}.`);
     const important = issues.filter((i) => i.severity !== 'info').map((i) => `${i.message}.`);
     const text = [note, ...important].filter(Boolean).join(' ');
     if (notes.textContent !== text) notes.textContent = text;

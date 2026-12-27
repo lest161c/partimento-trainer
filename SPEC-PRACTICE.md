@@ -38,3 +38,25 @@ Labels over the score could stick out to the right and call up a scroll bar, whi
 - Saved pieces are in the browser's storage under `partimento-trainer/pieces/v1`. A composed exercise is stored with its notes (compressed, about 9 kB for 32 bars), not only with its settings, so a later version cannot change it. A historical piece is stored by its number.
 - What comes from storage or a file is checked field by field. If the browser refuses to store, the page says so.
 - Links never contain the shelf or the learned marks.
+
+## 6. Rules of the octave (`src/library/octaves.js`, `octave.js`)
+
+- `kind: 'written'` means that a source of the author gives the chords; the entry names it. `kind: 'style'` is our reading of how the composer treated the steps. **[D]** The page says which is which.
+- Fenaroli's rule was not checked again against the print. No rule in Beethoven's own hand was found.
+- The voices are laid out by `src/realise`, and every rule is checked in the language it belongs to.
+
+## 7. Harmonising a melody (`src/library/hymns.js`, `melody.js`, `harmonise.js`)
+
+- 17 melodies in three grades, with the settings of the hymn books they come from.
+- The three suggestions differ in their chords: triads and the dominant; more seventh chords and inversions; applied dominants. **[D]**
+- Arensky's collection of exercises was the model for the task and its order, not the source of the melodies.
+- On opening, only the melody is shown.
+
+## 8. Sounds (`src/ui/audio.js`, `src/ui/sounds/`, `tools/make-sounds.py`)
+
+- Two sounds are computed, eight are recordings (VCSL and VSCO 2 CE, both CC0), one recorded note for every few keys. They are part of the built page; nothing is loaded from the internet.
+
+## 9. First page (`src/ui/home.js`)
+
+- The page opens here, unless a link or an open exercise says otherwise. Loading again keeps the page that was open.
+- Each choice leads to music at once or to the place in the library. A drill of one way of modulating has 16 bars, two blocks and an easy key. **[D]**

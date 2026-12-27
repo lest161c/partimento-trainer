@@ -18,6 +18,15 @@ async function take(p, name, sel, pad = 0) {
   writeFileSync(`${out}${name}.png`, Buffer.from(r.data, 'base64'));
 }
 
+async function home() {
+  const p = await openPage(url, { width: 1280, height: 860 });
+  try {
+    await wait(300); await mark(p, { A: '.home-lead', B: '#home-keys', C: '#home-octave', D: '#home-melody', E: '#home-pieces', F: '#home-figures', G: '#home-shelf' }); await take(p, 'home'); await unmark(p);
+    await p.click('home-language-romantic'); await p.click('home-keys'); await wait(900); await p.eval('scrollTo(0, document.getElementById("home-panel").getBoundingClientRect().top + scrollY - 70)'); await wait(300); await take(p, 'keys');
+    await p.click('home-octave'); await wait(300); await p.eval('scrollTo(0, document.getElementById("octave-table").getBoundingClientRect().top + scrollY - 130)'); await wait(300); await take(p, 'octave');
+    await open(p, 'melody', 'melody-st-anne'); await wait(4500); await take(p, 'melody');
+  } finally { await p.close(); }
+}
 async function settings() {
   const p = await openPage(url, { width: 1280, height: 860 });
   try {
@@ -65,4 +74,4 @@ async function phone() {
   const p = await openPage(url, { width: 390, height: 844, touch: true });
   try { await open(p, 'handel', 'handel-4'); await p.click('picture'); await wait(900); await take(p, 'phone'); } finally { await p.close(); }
 }
-await Promise.all([settings(), library()]); await Promise.all([practice(), figures()]); await Promise.all([pictures(), phone()]);
+await Promise.all([settings(), library(), home()]); await Promise.all([practice(), figures()]); await Promise.all([pictures(), phone()]);

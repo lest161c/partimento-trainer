@@ -167,6 +167,8 @@ Major home: V, vi, IV, ii, iii. Minor home: III, v, iv, VI, VII (`RELATIONS`). W
 A bass step of a semitone up reads as 7 to 1, a whole tone up as 4 to 5, a semitone down as 6 to 5, a whole tone down as 2 to 1; which reading holds is confirmed by the new third or sixth heard before [Fu]. A raised fourth over 1 leads at once to the key of 5, being its leading note [Fe]. Order of appearing accidentals, sharp side: new 7; flat side: new 4; to a minor key: new #7 (and natural 6).
 
 ### 6.3 Links
+These are the common-chord links. The other ways of each language and the remote keys are in SPEC-MODULATIONS.md.
+
 Old tonic triad = pivot. In the new key it is degree p. `MODULATIONS["<new mode>:<p>"]` holds links for every pair in which the old tonic triad is a diatonic triad of the new key (natural 7 and minor 5 included). Each: pivot, new dominant with its leading note, new tonic. Order of the events is: pivot on slot 0, signal chord, goal on slot 0.
 
 | From to | Key | Example bass and figures (home C) |
@@ -438,7 +440,7 @@ A change rerenders the score from the same Exercise. Exports: download-musicxml 
 `buildTimeline(exercise, {speed, countIn, metronome}) -> TimelineEvent[]` in timeline.js, pure, seconds from start, sorted by t; at equal t the order is noteOff, bar, beat, key, block, harmony, noteOn. Tied notes give one noteOn at the first and one noteOff at the last note; highlighting still visits each tied note through its own start. Seconds per quarter = 60 / (bpm * beat) / speed.
 Player state: stopped, counting, playing, paused. Buttons play, pause, stop; Space toggles, also after a mouse click on any control; click on a note starts from its bar; loop over the piece or a clicked block. Clock = `AudioContext.currentTime`; schedule 200 ms ahead; draw in `requestAnimationFrame` from the same clock.
 On screen: sounding notes get class `on`, their block label and a lane under the score with coloured block spans and key spans show the current position; the panel "Now" shows key, degree, figure, block name and hint; at a pivot "1 of C = 4 of G". The page scrolls to the current system. `prefers-reduced-motion`: no smooth scrolling. Colour is never the only sign.
-Audio: Web Audio, one simple decaying tone per note, upper voices softer than the bass; no samples.
+Audio: Web Audio, one tone per note, upper voices softer than the bass; computed or recorded (SPEC-PRACTICE.md 8).
 Below the score: checker summary ("No errors, 2 warnings", expandable list; click marks the notes).
 
 ### 14.4 Score

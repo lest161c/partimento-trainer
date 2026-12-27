@@ -39,11 +39,11 @@ export function voice(events, key0, nUpper, bassStart, topStart, { low = 48, spa
     const key = e.key ?? key0;
     const tones = e.tones.map((t) => ({ ...t, pc: degreePc(key, t.degree) }));
     const bpc = pcKey(degreePc(key, e.bass));
-    const tend = (t) => /^#/.test(t.degree) || t.degree === (key.mode === 'major' ? '7' : '#7') || t.degree === 'b7';
+    const tend = (t) => !e.plain && (/^#/.test(t.degree) || t.degree === (key.mode === 'major' ? '7' : '#7') || t.degree === 'b7');
     // the bass note may be doubled when it is neither a tendency tone nor a suspended/4-2 bass
     const figs = new Set(tones.map((t) => ((dia({ ...t.pc, octave: 6 }) - dia({ ...degreePc(key, e.bass), octave: 0 })) % 7) + 1));
     const bt = { degree: e.bass, pc: degreePc(key, e.bass), optional: true, doubling: true };
-    if (!tones.some((t) => t.degree === e.bass) && !/^#|^7$/.test(e.bass) && !figs.has(2)) tones.push(bt);
+    if (!tones.some((t) => t.degree === e.bass) && (e.plain || !/^#|^7$/.test(e.bass)) && !figs.has(2)) tones.push(bt);
     const pool = tones.flatMap((t) => [2, 3, 4, 5].map((o) => ({ ...t.pc, octave: o, tok: t.degree, tend: tend(t) })))
       .filter((p) => midi(p) >= low && midi(p) <= midi(top[i]) && midi(p) > midi(bass[i]));
     const sets = [];
@@ -66,8 +66,8 @@ export function voice(events, key0, nUpper, bassStart, topStart, { low = 48, spa
       for (const t of tones) if (tend(t) && t.degree !== '7' && cnt[pcKey(t.pc)] > 1) return null;
       for (const t of tones) if (tend(t) && cnt[pcKey(t.pc)] > 1) cost += 8;
       for (let k = 1; k < set.length; k++) if (midi(set[k]) === midi(set[k - 1])) cost += 6; // unison
-      if (/^#/.test(e.bass) && cnt[bpc] && !e.tones.some((t) => t.degree === e.bass)) return null; // unless the pattern asks for it
-      if (e.bass === '7' && cnt[bpc] && key.mode === 'major') cost += 5;
+      if (!e.plain && /^#/.test(e.bass) && cnt[bpc] && !e.tones.some((t) => t.degree === e.bass)) return null; // unless the pattern asks for it
+      if (!e.plain && e.bass === '7' && cnt[bpc] && key.mode === 'major') cost += 5;
       if (midi(set[0]) - midi(set[set.length - 1]) > span) return null; // one hand
       return { set, cost };
     }).filter(Boolean);

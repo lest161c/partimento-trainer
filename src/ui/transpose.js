@@ -1,6 +1,7 @@
 // Moves a finished exercise to another tonic of the same mode, so that the same music can be practised in every key.
-import { RANGES } from '../shared/constants.js';
+import { RANGES, TONICS } from '../shared/constants.js';
 import { STEPS, degreePc, dia, fifths, midi } from '../shared/pitch.js';
+import { parseTonic } from '../shared/settings.js';
 import { tonicName } from './text.js';
 
 const SEMI = [0, 2, 4, 5, 7, 9, 11];
@@ -21,13 +22,22 @@ function moveFigures(figures, harmony, key) {
   });
 }
 
-/** @param {import('../shared/types').Exercise} exercise @param {{step:string, alter:number}} tonic @returns {import('../shared/types').Exercise} */
-export function transposeExercise(exercise, tonic) {
+/** Tonics in which the exercise can still be read: no key beyond seven signs, no triple accidentals. Remote keys narrow the choice. */
+export function readableTonics(exercise) {
+  const own = exercise.settings.key.tonic;
+  return TONICS[exercise.key.mode].filter((t) => {
+    if (t === own) return true;
+    const moved = transposeExercise(exercise, parseTonic(t));
+    return moved.keys.every((k) => Math.abs(fifths(k.key)) <= 7) && Object.values(moved.notes).flat().every((n) => !n.pitch || Math.abs(n.pitch.alter) <= 2);
+  });
+}
+/** @param {import('../shared/types').Exercise} exercise @param {{step:string, alter:number}} tonic @param {import('../shared/types').Exercise} like decides the octave, so that other upper voices keep the same bass @returns {import('../shared/types').Exercise} */
+export function transposeExercise(exercise, tonic, like = exercise) {
   const from = { ...exercise.key.tonic, octave: 4 }, to = { ...tonic, octave: 4 };
   if (from.step === to.step && from.alter === to.alter) return exercise;
   const base = { d: dia(to) - dia(from), m: midi(to) - midi(from) };
   // Of the possible octaves take the one that leaves the ranges least, then the smallest move.
-  const all = Object.entries(exercise.notes).flatMap(([v, list]) => list.filter((n) => n.pitch).map((n) => [v, midi(n.pitch)]));
+  const all = Object.entries(like.notes).flatMap(([v, list]) => list.filter((n) => n.pitch).map((n) => [v, midi(n.pitch)]));
   const cost = (m) => all.reduce((s, [v, x]) => s + Math.max(0, RANGES[v][0] - x - m, x + m - RANGES[v][1]), 0);
   const { d, m } = [-1, 0, 1].map((o) => ({ d: base.d + 7 * o, m: base.m + 12 * o }))
     .sort((a, b) => cost(a.m) - cost(b.m) || Math.abs(a.m) - Math.abs(b.m))[0];

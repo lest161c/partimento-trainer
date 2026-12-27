@@ -17,7 +17,7 @@ function track(events) { // [{tick, off, data}]
   return [...ascii('MTrk'), ...u32(body.length), ...body];
 }
 /** @param {import('../shared/types').Exercise} exercise @returns {Uint8Array} */
-export function toMidi(exercise, { speed = 1 } = {}) {
+export function toMidi(exercise, { speed = 1, program = 6 } = {}) {
   const m = METRES[exercise.metre], tick = (q) => Math.round(q * PPQ);
   const us = Math.round(secondsPerQuarter(exercise, speed) * 1e6);
   const head = track([
@@ -29,7 +29,7 @@ export function toMidi(exercise, { speed = 1 } = {}) {
   const names = { S: 'Soprano', A: 'Alto', T: 'Tenor', B: 'Bass' };
   const all = attacks(exercise);
   const voices = exercise.voices.map(({ id }, ch) => track([
-    { tick: 0, data: meta(3, ascii(names[id])) }, { tick: 0, data: [0xc0 | ch, 6] }, // harpsichord
+    { tick: 0, data: meta(3, ascii(names[id])) }, { tick: 0, data: [0xc0 | ch, program] }, // 6 = harpsichord
     ...all.filter((a) => a.voice === id).flatMap((a) => [
       { tick: tick(a.start), data: [0x90 | ch, a.midi, id === 'B' ? 92 : 74] },
       { tick: tick(a.end), off: true, data: [0x80 | ch, a.midi, 64] },

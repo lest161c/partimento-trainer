@@ -1,8 +1,9 @@
 // Completes and checks Settings. Used by the interface (messages) and by the engine (normalised input).
-import { DEFAULT_SETTINGS, METRES, LENGTHS, TONICS, RELATIONS, STYLES, HAND_SPANS, formFor, stylesOf } from './constants.js';
+import { DEFAULT_SETTINGS, METRES, LENGTHS, TONICS, STYLES, HAND_SPANS, formFor, stylesOf } from './constants.js';
 import { BLOCKS, BLOCK_BY_ID, inLanguage } from './catalogue.js';
 import { LANGUAGES } from './languages.js';
 import { degreePc } from './pitch.js';
+import { MEANS_BY_ID, relationLabel, relationOf, relationsFor, writable } from './modulations.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 export const parseTonic = (name) => ({ step: name[0], alter: name.endsWith('#') ? 1 : name.length > 1 ? -1 : 0 });
@@ -65,8 +66,10 @@ export function normaliseSettings(input = {}) {
     say('block_language', 'warning', 'blocks', `Not part of the ${L.label} language, removed: ${strange.map((x) => BLOCK_BY_ID[x.id].label).join(', ')}`);
   }
   // Phrygian cadence and other minor-only blocks may still be heard in a related minor key.
-  const minorReach = s.modulation.enabled && Object.values(RELATIONS[s.key.mode]).some((r) => r.mode === 'minor');
-  const majorReach = s.modulation.enabled && Object.values(RELATIONS[s.key.mode]).some((r) => r.mode === 'major');
+  const homeKey = { tonic: parseTonic(s.key.tonic), mode: s.key.mode }, offered = relationsFor(language, s.key.mode);
+  const rel = Object.fromEntries(offered.map((id) => [id, relationOf(s.key.mode, id)]));
+  const minorReach = s.modulation.enabled && Object.values(rel).some((r) => r.mode === 'minor');
+  const majorReach = s.modulation.enabled && Object.values(rel).some((r) => r.mode === 'major');
   s.blocks = s.blocks.filter((x) => {
     const m = BLOCK_BY_ID[x.id].modes;
     if (m.includes(s.key.mode)) return true;
@@ -94,9 +97,27 @@ export function normaliseSettings(input = {}) {
   }
 
   // Modulation
-  const rel = RELATIONS[s.key.mode];
   const before = Array.isArray(s.modulation.targets) ? s.modulation.targets : [];
   s.modulation.targets = [...new Set(before)].filter((t) => t in rel);
+  const awkward = s.modulation.targets.filter((t) => !writable(homeKey, t));
+  if (awkward.length) {
+    s.modulation.targets = s.modulation.targets.filter((t) => !awkward.includes(t));
+    say('target_unwritable', 'info', 'mod-targets', `${awkward.map(relationLabel).join(', ')} left out: from ${s.key.tonic.replace('b', '-flat').replace('#', '-sharp')} ${s.key.mode} it would need more than seven sharps or flats`);
+  }
+  // Ways of changing the key. Settings without the field know only the common chord, as all settings once did.
+  if (Array.isArray(s.modulation.means)) {
+    const asked = [...new Set(s.modulation.means)].filter((id) => MEANS_BY_ID[id]), fits = (id) => MEANS_BY_ID[id].languages.includes(language), reach = (id) => MEANS_BY_ID[id].reach[s.key.mode].filter((t) => t in rel && writable(homeKey, t));
+    const names = (list) => list.map((id) => `"${MEANS_BY_ID[id].label}"`).join(', ');
+    const foreign = asked.filter((id) => !fits(id)), lost = asked.filter((id) => fits(id) && !reach(id).length);
+    if (foreign.length) say('means_language', 'warning', 'mod-means', `Not usual in the ${L.label} language, removed: ${names(foreign)}`);
+    if (lost.length) say('means_mode', 'warning', 'mod-means', `Leads nowhere from ${s.key.tonic.replace('b', '-flat').replace('#', '-sharp')} ${s.key.mode}, removed: ${names(lost)}`);
+    s.modulation.means = asked.filter((id) => !foreign.includes(id) && !lost.includes(id));
+    if (!s.modulation.means.length) s.modulation.means = 'auto';
+    else if (s.modulation.enabled) for (const id of s.modulation.means) if (!reach(id).some((t) => s.modulation.targets.includes(t))) {
+      const t = reach(id)[0]; s.modulation.targets.push(t);
+      say('target_added', 'info', 'mod-targets', `${relationLabel(t)} added, needed for "${MEANS_BY_ID[id].label}"`);
+    }
+  } else if (s.modulation.means !== undefined) choose(s.modulation.means === 'auto', 'mod-means', 'auto', (x) => { s.modulation.means = x; });
   if (s.modulation.enabled && !s.modulation.targets.length) {
     s.modulation.targets = s.key.mode === 'major' ? ['V', 'vi'] : ['III', 'v'];
     say('targets_reset', 'info', 'mod-targets', `Related keys set to ${s.modulation.targets.join(', ')}`);
@@ -140,6 +161,11 @@ export function normaliseSettings(input = {}) {
     s.blocks = s.blocks.filter((x) => !drop.includes(x));
   }
   // Some chords need more voices than were chosen. The block that needs them was chosen too, so the hand gets them.
+  const ways = s.modulation.enabled && Array.isArray(s.modulation.means) ? s.modulation.means.map((id) => MEANS_BY_ID[id]).filter((x) => x.minVoices > s.texture.voices) : [];
+  if (ways.length) {
+    s.texture.voices = Math.max(...ways.map((x) => x.minVoices));
+    say('voices_for_means', 'warning', 'voices', `"${ways[0].label}" needs ${s.texture.voices} voices`);
+  }
   const full = [...s.blocks.map((x) => x.id), s.closing].filter((id) => (BLOCK_BY_ID[id]?.minVoices ?? 2) > s.texture.voices);
   if (full.length) {
     s.texture.voices = Math.max(...full.map((id) => BLOCK_BY_ID[id].minVoices));
