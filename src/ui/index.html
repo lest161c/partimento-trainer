@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Partimento trainer</title>
+<style><!--CSS--></style>
+</head>
+<body>
+<header class="top">
+  <span class="brand" aria-label="Partimento trainer"><b>Partimento</b> trainer</span>
+  <nav aria-label="Pages">
+    <button type="button" id="tab-settings">Settings</button>
+    <button type="button" id="tab-practice">Practice</button>
+  </nav>
+</header>
+<div id="app"></div>
+<div id="toast" role="status"></div>
+<div id="working" role="status" hidden><span>Composing</span><button type="button" id="cancel">Cancel</button></div>
+<div id="print-sheet"></div>
+<noscript>This page composes and draws with JavaScript. Please switch it on.</noscript>
+<script type="text/plain" id="worker-source"><!--WORKER--></script>
+<script>window.verovioReady = new Promise((ready) => { window.verovioIsReady = ready; });</script>
+<script><!--APP--></script>
+<script><!--VEROVIO--></script>
+<script>verovio.module.onRuntimeInitialized = window.verovioIsReady;</script>
+</body>
+</html>

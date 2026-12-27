@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "key": {
+    "tonic": "Bb",
+    "mode": "major"
+  },
+  "metre": "4/4",
+  "bars": 24,
+  "style": "galant",
+  "difficulty": 3,
+  "blocks": [
+    {
+      "id": "sch_romanesca",
+      "weight": 2
+    },
+    {
+      "id": "sch_prinner",
+      "weight": 2
+    },
+    {
+      "id": "sch_fonte",
+      "weight": 2
+    },
+    {
+      "id": "sch_monte",
+      "weight": 2
+    }
+  ],
+  "modulation": {
+    "enabled": true,
+    "targets": [
+      "V",
+      "vi",
+      "ii"
+    ],
+    "count": "auto"
+  },
+  "texture": {
+    "voices": 3,
+    "position": "auto",
+    "handSpan": "ninth"
+  },
+  "bassDiminution": "style",
+  "upperDiminution": "style",
+  "pace": "auto",
+  "closing": "auto",
+  "tempo": "auto",
+  "seed": 3
+}

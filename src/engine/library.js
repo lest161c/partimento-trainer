@@ -1,0 +1,93 @@
+// Turns the pattern data into "moves" the planner can join: lengths, start and end classes (SPEC 5), guides.
+import { PATTERNS, MODULATIONS } from './pattern-data.js';
+import { parseEvents, eventsText, parseSlots } from './pattern-parse.js';
+import { BLOCK_BY_ID } from '../shared/catalogue.js';
+import { RELATIONS } from '../shared/constants.js';
+import { degreePc, pcDegree, samePc } from '../shared/pitch.js';
+
+export const PERFECT = ['cad_simple', 'cad_compound', 'cad_double', 'sch_cudworth'];
+const DISSONANT = new Set(['seq_fifths/sevenths', 'seq_fifths/broad', 'seq_down3_up2/ninths', 'seq_romanesca/suspended', 'sch_prinner/suspended',
+  'cad_double/seventh', 'cad_phrygian/suspended', 'sus_chain/sevens_and_nines', 'seq_rising_fifths/fourths']);
+const PLAIN = new Set(['seq_fifths/triads', 'seq_down3_up2/six_five', 'seq_romanesca/triads', 'sch_prinner/basic', 'cad_double/four_stage', 'cad_phrygian/short']);
+
+/** Class of a harmony as the start or end of a block. */
+export function classOf(e, atEnd, afterRaisedFifth = false) {
+  const t = new Set(e.tones.map((x) => x.degree));
+  if (e.bass === '1') return !atEnd && (t.has('b7') || (t.has('#3') && t.has('7'))) ? 'Q' : 'T';
+  if (e.bass === '3' && !t.has('b7')) return t.has('7') ? 'T3r' : 'T3';
+  if (e.bass === '5') return 'D';
+  if (e.bass === '6') return atEnd && afterRaisedFifth ? 'C6' : 'S6';
+  if (e.bass === '4') return t.has('7') || t.has('#7') ? 'D42' : t.has('2') ? 'S65' : 'S4';
+  if (e.bass === '7' || e.bass === '#7') return 'L7';
+  return 'A';
+}
+export const FOLLOW = {
+  T: ['T', 'T3', 'S4', 'S65', 'D', 'L7', 'A'], T3: ['T3', 'T', 'S4', 'S65', 'D', 'D42', 'L7', 'A'], T3r: ['S4', 'S65', 'D', 'T'],
+  D: ['D', 'T', 'T3', 'D42', 'L7'], S6: ['S4', 'S65', 'D', 'A'], C6: ['S4', 'S65', 'D', 'A'],
+};
+
+let number = 0; // identifies a move inside the planner's tables only
+function makeMove(block, variant, mode, frame, alt, name = variant.id) {
+  const text = eventsText(variant, mode);
+  if (!text) return null;
+  const events = parseEvents(text), slots = parseSlots(variant[frame]), spb = frame === 'd' ? 4 : 3;
+  if (alt !== null) events[0] = parseEvents(variant.alt[alt])[0];
+  const total = slots.reduce((a, b) => a + b, 0), info = BLOCK_BY_ID[block], last = events.at(-1);
+  const guide = (e) => e.tones.find((t) => t.guide).degree;
+  const id = `${block}/${variant.id}`;
+  return {
+    no: ++number, id, block, variant: name, alt, mode, events, slots, spb, solo: variant.solo?.[frame] ?? null, melody: variant.melody?.[mode] ?? null,
+    maxVoices: variant.maxVoices ?? 4, bars: total / spb + (variant.solo ? 1 : 0),
+    start: classOf(events[0], false), end: classOf(last, true, events.at(-2)?.bass === '#5'),
+    endOnZero: (total - slots.at(-1)) % spb === 0, firstSlots: slots[0], lastSlots: slots.at(-1),
+    fixed: info?.fixedGuide ?? false, firstGuide: guide(events[0]), lastGuide: guide(last),
+    cadence: PERFECT.includes(block) || id === 'sch_prinner/with5', use: info?.use ?? null, difficulty: info?.difficulty ?? 1,
+    broad: total / events.length >= 1.9, average: total / events.length, dissonant: DISSONANT.has(id), plain: PLAIN.has(id),
+  };
+}
+const cache = new Map();
+/** All moves of one mode ('major'|'minor') and frame ('d'|'t'). */
+export function movesFor(mode, frame) {
+  const k = mode + frame;
+  if (!cache.has(k)) {
+    const out = [];
+    for (const [block, vs] of Object.entries(PATTERNS)) for (const v of vs) for (const alt of [null, ...(v.alt ?? []).keys()]) {
+      const m = makeMove(block, v, mode, frame, alt);
+      if (m) out.push(m);
+    }
+    cache.set(k, out);
+  }
+  return cache.get(k);
+}
+export const findMove = (item, frame) => {
+  if (item.block.startsWith('mod_')) {
+    const [table, id] = item.variant.split('/');
+    return makeMove(item.block, MODULATIONS[table].find((v) => v.id === id), item.key.mode, frame, null, item.variant);
+  }
+  return movesFor(item.key.mode, frame).find((m) => m.block === item.block && m.variant === item.variant && m.alt === item.firstAlt);
+};
+
+export function relatedKey(home, relation) {
+  if (relation === 'I' || relation === 'i') return home;
+  const r = RELATIONS[home.mode][relation];
+  return { tonic: degreePc(home, r.degree), mode: r.mode };
+}
+/** Table name of the links from one key to another, or null if the old tonic triad is not diatonic in the new key. */
+export function linkTable(from, to) {
+  const p = pcDegree(to, from.tonic);
+  if (!p || p === '1' || !MODULATIONS[`${to.mode}:${p}`]) return null;
+  const third = pcDegree(to, degreePc(from, '3'));
+  return /^[1-7]$/.test(p) && third && /^[1-7]$/.test(third) && samePc(degreePc(to, third), degreePc(from, '3')) ? `${to.mode}:${p}` : null;
+}
+export const linkMoves = (table, frame) => MODULATIONS[table].map((v) => makeMove('mod_out', v, table.split(':')[0], frame, null, `${table}/${v.id}`));
+
+/** How y may follow x in the same key: null, or {elided}. */
+export function join(x, y) {
+  if (y.start === 'Q') return x.end === 'T' && x.cadence ? { elided: false } : null;
+  const same = x.end === y.start;
+  if (same && x.endOnZero) {
+    const clash = x.fixed && y.fixed && x.lastGuide !== y.firstGuide;
+    if (!clash || y.firstSlots >= 2) return { elided: true };
+  }
+  return FOLLOW[x.end]?.includes(y.start) ? { elided: false } : null;
+}

@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "key": {
+    "tonic": "D",
+    "mode": "minor"
+  },
+  "metre": "3/4",
+  "bars": 24,
+  "style": "chorale",
+  "difficulty": 3,
+  "blocks": [
+    {
+      "id": "sus_43",
+      "weight": 2
+    },
+    {
+      "id": "sus_76",
+      "weight": 2
+    },
+    {
+      "id": "sus_98",
+      "weight": 2
+    }
+  ],
+  "modulation": {
+    "enabled": true,
+    "targets": [
+      "III",
+      "v"
+    ],
+    "count": "auto"
+  },
+  "texture": {
+    "voices": 4,
+    "position": "auto",
+    "handSpan": "ninth"
+  },
+  "bassDiminution": "style",
+  "upperDiminution": "style",
+  "pace": "auto",
+  "closing": "auto",
+  "tempo": "auto",
+  "seed": 3
+}

@@ -1,0 +1,61 @@
+// Settings and view: in the browser's storage, in the address (#s=...) and in a file.
+import { DEFAULT_SETTINGS, DEFAULT_VIEW } from '../shared/constants.js';
+
+const STORE = 'partimento-trainer/v1';
+/** Display choices of this interface on top of the shared defaults. */
+export const VIEW_DEFAULTS = { ...DEFAULT_VIEW, keyboard: true, now: true, size: 1, sound: 'plucked' };
+const object = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+/** Only known fields of the right type survive, so that an old or damaged link cannot break the page. */
+function merge(base, input) {
+  const out = structuredClone(base);
+  for (const k of Object.keys(base)) {
+    const v = object(input)[k];
+    if (v === undefined) continue;
+    if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) out[k] = merge(base[k], v);
+    else if (typeof v === typeof base[k]) out[k] = v;
+  }
+  return out;
+}
+export function completeView(input) {
+  const v = merge(VIEW_DEFAULTS, input);
+  const oneOf = (o, k, list, d) => { if (!list.includes(o[k])) o[k] = d; };
+  oneOf(v, 'realisation', ['none', 'guide', 'full'], 'guide'); oneOf(v, 'figures', ['none', 'sparse', 'full'], 'full');
+  oneOf(v, 'sound', ['plucked', 'organ'], 'plucked'); oneOf(v.play, 'reveal', ['off', 'bar'], 'off');
+  v.play.speed = Math.min(1.5, Math.max(0.4, v.play.speed)); v.size = Math.min(1.6, Math.max(0.6, v.size));
+  return v;
+}
+/** Keeps the user's raw choices; normaliseSettings judges them later. */
+export function completeSettings(input) {
+  const s = object(input), d = structuredClone(DEFAULT_SETTINGS);
+  const nested = (k) => ({ ...d[k], ...object(s[k]) });
+  const out = { ...d };
+  for (const k of Object.keys(d)) if (s[k] !== undefined) out[k] = structuredClone(s[k]);
+  out.key = nested('key'); out.modulation = nested('modulation'); out.texture = nested('texture');
+  out.blocks = Array.isArray(s.blocks) ? s.blocks.filter((b) => b && typeof b.id === 'string') : d.blocks;
+  if (!Array.isArray(out.modulation.targets)) out.modulation.targets = d.modulation.targets;
+  return out;
+}
+export const encode = (data) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(data)))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+export const decode = (text) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0))));
+
+/** `shown` describes the exercise on the practice page: its own settings (they may differ from the ones on the settings page), the key it was moved to, the chosen upper voices.
+ *  @returns {{settings: object, view: object, shown: {settings: object, tonic: string|null, voicing: number} | null, open: boolean} | null} */
+export function readHash(hash) {
+  if (!hash.startsWith('#s=')) return null;
+  const data = decode(hash.slice(3)); // throws on damaged input
+  if (!data || typeof data !== 'object') throw new Error('no settings in the link');
+  return unpack(data);
+}
+function unpack(data) {
+  const d = object(data), settings = completeSettings(d.settings), old = d.open === true ? { settings: d.settings, tonic: d.tonic } : null; // links made before `shown` existed
+  const s = d.shown && typeof d.shown === 'object' ? d.shown : old;
+  const shown = s && { settings: completeSettings(s.settings), tonic: typeof s.tonic === 'string' ? s.tonic : null, voicing: Number.isInteger(s.voicing) && s.voicing > 0 ? s.voicing : 0 };
+  return { settings, view: completeView(d.view), shown, open: d.open === true };
+}
+export const makeHash = (state) => `#s=${encode(state)}`;
+export function load() {
+  try { const text = localStorage.getItem(STORE); return text ? unpack(JSON.parse(text)) : null; } catch { return null; }
+}
+export function save(state) {
+  try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* private window or full storage: the page works without */ }
+}

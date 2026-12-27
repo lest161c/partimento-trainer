@@ -1,0 +1,43 @@
+// Answers "what is happening at quarter q?" for playback, stepping and drawing. Pure.
+import { METRES } from '../shared/constants.js';
+import { hintOf } from '../shared/catalogue.js';
+import { degreePc, midi } from '../shared/pitch.js';
+import { toNumber } from '../shared/fraction.js';
+import { keyText, degreeText, pcText } from './text.js';
+
+const EPS = 1e-6;
+/** Short explanation of a block span, for the "Now" panel. */
+export function blockHint(exercise, block) {
+  if (!block) return '';
+  const span = exercise.keys.find((k) => k.pivot && Math.abs(toNumber(k.start) - toNumber(block.start)) < EPS);
+  if (block.role === 'modulation' && span) {
+    const old = exercise.keys[exercise.keys.indexOf(span) - 1];
+    return `${degreeText(span.pivot.oldDegree)} of ${keyText(old.key)} = ${degreeText(span.pivot.newDegree)} of ${keyText(span.key)}. New note: ${degreeText(span.pivot.signal)}, ${pcText(degreePc(span.key, span.pivot.signal))}`;
+  }
+  return hintOf(block.id, block.variant);
+}
+
+export function indexExercise(exercise) {
+  const num = (x) => ({ ...x, q0: toNumber(x.start), q1: x.end ? toNumber(x.end) : toNumber(x.start) + toNumber(x.dur) });
+  const harmonies = exercise.harmonies.map(num), blocks = exercise.blocks.map(num), keys = exercise.keys.map(num);
+  const notes = exercise.voices.flatMap(({ id }) => exercise.notes[id].filter((n) => n.pitch)
+    .map((n) => ({ ...num(n), voice: id, midi: midi(n.pitch) })));
+  const barLength = toNumber(METRES[exercise.metre].bar), length = toNumber(exercise.length);
+  const steps = [...new Set([...harmonies.map((h) => h.q0), ...notes.filter((n) => n.role === 'solo').map((n) => n.q0)])].sort((a, b) => a - b);
+  const last = (list, q) => list.findLast((x) => x.q0 <= q + EPS && q < x.q1 - EPS) ?? null;
+  return {
+    exercise, harmonies, blocks, keys, notes, steps, barLength, length, bars: exercise.bars,
+    barAt: (q) => Math.min(exercise.bars, Math.floor((q + EPS) / barLength) + 1),
+    /** State at q; sounding notes, harmony, block (the later one where two share an event), key span, bar. */
+    at(q) {
+      return {
+        q, bar: this.barAt(q), harmony: last(harmonies, q), block: last(blocks, q), key: last(keys, q),
+        notes: notes.filter((n) => n.q0 <= q + EPS && q < n.q1 - EPS),
+      };
+    },
+    step(q, dir) {
+      if (dir > 0) return steps.find((s) => s > q + EPS) ?? steps.at(-1);
+      return steps.findLast((s) => s < q - EPS) ?? 0;
+    },
+  };
+}

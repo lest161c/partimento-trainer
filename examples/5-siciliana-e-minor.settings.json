@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "key": {
+    "tonic": "E",
+    "mode": "minor"
+  },
+  "metre": "12/8",
+  "bars": 12,
+  "style": "siciliana",
+  "difficulty": 3,
+  "blocks": [
+    {
+      "id": "cad_phrygian",
+      "weight": 2
+    },
+    {
+      "id": "ro_down",
+      "weight": 2
+    },
+    {
+      "id": "cad_compound",
+      "weight": 2
+    }
+  ],
+  "modulation": {
+    "enabled": true,
+    "targets": [
+      "III"
+    ],
+    "count": "auto"
+  },
+  "texture": {
+    "voices": 3,
+    "position": "auto",
+    "handSpan": "ninth"
+  },
+  "bassDiminution": "style",
+  "upperDiminution": "style",
+  "pace": "auto",
+  "closing": "auto",
+  "tempo": "auto",
+  "seed": 5
+}

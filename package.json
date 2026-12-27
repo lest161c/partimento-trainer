@@ -1,0 +1,23 @@
+{
+  "name": "partimento-trainer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Composes compact partimento exercises and shows them as an animated score",
+  "scripts": {
+    "test": "node --test --test-concurrency=2 \"tests/**/*.test.js\"",
+    "validate:patterns": "node tools/validate-patterns.mjs",
+    "examples": "node tools/print-examples.mjs",
+    "samples": "node tools/make-samples.mjs",
+    "fixture": "node tools/make-fixture.mjs",
+    "generate": "node tools/generate.mjs",
+    "soak": "node tools/soak.mjs",
+    "batch": "node tools/batch.mjs",
+    "build": "node tools/build.mjs"
+  },
+  "engines": { "node": ">=22" },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "verovio": "6.5.0"
+  }
+}

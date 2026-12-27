@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "key": {
+    "tonic": "A",
+    "mode": "minor"
+  },
+  "metre": "2/2",
+  "bars": 24,
+  "style": "learned",
+  "difficulty": 4,
+  "blocks": [
+    {
+      "id": "imitation",
+      "weight": 2
+    },
+    {
+      "id": "seq_fifths",
+      "weight": 2
+    },
+    {
+      "id": "seq_step76",
+      "weight": 2
+    },
+    {
+      "id": "cad_double",
+      "weight": 2
+    }
+  ],
+  "modulation": {
+    "enabled": true,
+    "targets": [
+      "III",
+      "iv"
+    ],
+    "count": "auto"
+  },
+  "texture": {
+    "voices": 3,
+    "position": "auto",
+    "handSpan": "ninth"
+  },
+  "bassDiminution": "style",
+  "upperDiminution": "style",
+  "pace": "auto",
+  "closing": "auto",
+  "tempo": "auto",
+  "seed": 3
+}

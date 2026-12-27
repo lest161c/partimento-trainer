@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "key": {
+    "tonic": "Eb",
+    "mode": "major"
+  },
+  "metre": "4/4",
+  "bars": 16,
+  "style": "toccata",
+  "difficulty": 3,
+  "blocks": [
+    {
+      "id": "ped_tonic",
+      "weight": 2
+    },
+    {
+      "id": "ped_dominant",
+      "weight": 2
+    },
+    {
+      "id": "ro_down",
+      "weight": 2
+    }
+  ],
+  "modulation": {
+    "enabled": true,
+    "targets": [
+      "V"
+    ],
+    "count": "auto"
+  },
+  "texture": {
+    "voices": 4,
+    "position": "auto",
+    "handSpan": "ninth"
+  },
+  "bassDiminution": "style",
+  "upperDiminution": "style",
+  "pace": "auto",
+  "closing": "auto",
+  "tempo": "auto",
+  "seed": 7
+}

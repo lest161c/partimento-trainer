@@ -1,0 +1,94 @@
+// Normative data types. Files are plain JavaScript; use these through JSDoc imports.
+export type Frac = [number, number]; // lowest terms, denominator > 0, unit = quarter note, 0 = first downbeat
+export type Mode = 'major' | 'minor';
+export type Step = 'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B';
+export interface PitchClass { step: Step; alter: number }
+export interface Pitch extends PitchClass { octave: number } // C4 = middle C = MIDI 60
+export interface Key { tonic: PitchClass; mode: Mode }
+export type Degree = string; // [#b]?[1-7], relative to major or NATURAL minor
+export type Relation = 'I' | 'V' | 'vi' | 'IV' | 'ii' | 'iii' | 'i' | 'III' | 'v' | 'iv' | 'VI' | 'VII';
+export type VoiceId = 'S' | 'A' | 'T' | 'B';
+
+export interface Settings {
+  version: 1;
+  key: { tonic: string; mode: Mode }; // tonic from TONICS[mode], e.g. "Bb"
+  metre: '4/4' | '2/2' | '3/4' | '6/8' | '12/8';
+  bars: 8 | 12 | 16 | 24 | 32;
+  style: 'strict' | 'galant' | 'learned' | 'siciliana' | 'toccata' | 'chorale';
+  difficulty: 1 | 2 | 3 | 4 | 5;
+  blocks: { id: string; weight: 1 | 2 | 3 }[];
+  modulation: { enabled: boolean; targets: Relation[]; count: 'auto' | 1 | 2 | 3 | 4 | 5 };
+  texture: { voices: 2 | 3 | 4; position: 'auto' | 1 | 2 | 3; handSpan: 'octave' | 'ninth' | 'tenth' };
+  bassDiminution: 'style' | 'none' | 'light' | 'full';
+  upperDiminution: 'style' | 'none' | 'light' | 'florid';
+  pace: 'auto' | 'flowing' | 'broad';
+  closing: 'auto' | 'cad_simple' | 'cad_compound' | 'cad_double' | 'sch_cudworth';
+  tempo: 'auto' | number; // beats per minute, beat = METRES[metre].beat
+  seed: number; // uint32
+}
+export type BlockRole = 'opening' | 'drill' | 'link' | 'modulation' | 'confirm' | 'closing' | 'coda';
+export interface PlanItem {
+  block: string; // block id, or "mod_out" / "mod_back" / "mod_on"
+  variant: string; // variant id; for modulations "<newMode>:<pivotDegree>/<variant>"
+  role: BlockRole;
+  key: Key; relation: Relation; // key at the END of the item
+  frameBars: number; // full length including an elided first bar
+  elided: boolean; // first event is the last event of the previous item
+  firstAlt: number | null; // index into variant.alt
+}
+export interface Plan { frameBars: number; items: PlanItem[]; dropped: string[] }
+
+export interface Note {
+  id: string; // voice id + running number from 1, e.g. "S12"; unique
+  start: Frac; dur: Frac; // never crosses a bar line; always one printable value (SPEC 10.3)
+  pitch: Pitch | null; // null = rest
+  tieStart: boolean; tieStop: boolean;
+  harmony: string | null; // id of the harmony at `start`
+  role: 'chord' | 'suspension' | 'passing' | 'neighbour' | 'appoggiatura' | 'solo' | 'rest';
+}
+export interface Figure { number: number | null; accidental: -2 | -1 | 0 | 1 | 2 | null }
+export interface Harmony {
+  id: string; // "h1", "h2", ...
+  start: Frac; dur: Frac;
+  block: number; // index into blocks (the block that begins here if elided)
+  key: Key;
+  bass: Degree; tones: Degree[]; // tones = sounding upper degrees without repetition, in key
+  held: boolean; // bass continues from the previous harmony
+  figures: Figure[];
+}
+export interface BlockSpan {
+  index: number; id: string; variant: string; role: BlockRole; label: string;
+  start: Frac; end: Frac; // end = end of its last harmony; overlaps the next block when that one is elided
+  key: Key; relation: Relation; drilled: boolean; // true if the user selected this block id
+  answerOf: number | null; // imitation only: index of the voice phrase it answers, otherwise null
+}
+export interface KeySpan {
+  key: Key; relation: Relation; start: Frac; end: Frac; // contiguous, cover the piece; a new span begins at the pivot harmony
+  pivot: null | { harmony: string; oldDegree: Degree; newDegree: Degree; signal: Degree }; // signal = first new degree foreign to the old key
+  confirmedBy: number | null; // block index of the cadence in this key
+}
+export interface Exercise {
+  version: 1; id: string; // "pt-" + 8 hex digits of hash32(JSON.stringify(settings)+attempt)
+  title: string; settings: Settings; attempt: number;
+  metre: Settings['metre']; bars: number; length: Frac;
+  key: Key; fifths: number; // written key signature, constant for the whole piece
+  tempo: { beat: Frac; bpm: number };
+  voices: { id: VoiceId; staff: 1 | 2 }[]; // top to bottom, bass always last
+  notes: Record<string, Note[]>; // per voice id, gapless from 0 to length, sorted
+  harmonies: Harmony[]; blocks: BlockSpan[]; keys: KeySpan[]; plan: Plan;
+}
+export interface Finding {
+  rule: string; severity: 'error' | 'warning' | 'info'; message: string; // plain English
+  start: Frac; end: Frac; voices: VoiceId[]; notes: string[]; block: number | null;
+}
+export interface CheckReport { ok: boolean; errors: number; warnings: number; findings: Finding[]; rulesRun: string[] } // ok = errors === 0
+
+export interface XmlOptions {
+  realisation: 'none' | 'guide' | 'full'; figures: 'none' | 'sparse' | 'full';
+  degrees: boolean; blockLabels: boolean; keyLabels: boolean;
+}
+export type TimelineEvent =
+  | { t: number; type: 'noteOn' | 'noteOff'; note: string; voice: VoiceId; midi: number }
+  | { t: number; type: 'bar'; bar: number } | { t: number; type: 'beat'; beat: number; strong: boolean }
+  | { t: number; type: 'harmony'; harmony: string } | { t: number; type: 'block'; block: number }
+  | { t: number; type: 'key'; key: number } | { t: number; type: 'end' };

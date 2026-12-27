@@ -1,0 +1,127 @@
+// Completes and checks Settings. Used by the interface (messages) and by the engine (normalised input).
+import { DEFAULT_SETTINGS, METRES, LENGTHS, TONICS, RELATIONS, STYLES, HAND_SPANS, formFor } from './constants.js';
+import { BLOCKS, BLOCK_BY_ID } from './catalogue.js';
+import { degreePc } from './pitch.js';
+
+const clone = (x) => JSON.parse(JSON.stringify(x));
+export const parseTonic = (name) => ({ step: name[0], alter: name.endsWith('#') ? 1 : name.length > 1 ? -1 : 0 });
+export const frameBarsOf = (s) => s.bars / METRES[s.metre].barsPerFrame;
+
+/** @returns {{settings: object, issues: {id:string, severity:'error'|'warning'|'info', control:string, message:string}[]}}
+ *  `settings` is always valid; every change made to the input is reported as an issue. */
+export function normaliseSettings(input = {}) {
+  const issues = [];
+  const say = (id, severity, control, message) => issues.push({ id, severity, control, message });
+  const d = clone(DEFAULT_SETTINGS);
+  const src = clone(input);
+  const s = { ...d, ...src, key: { ...d.key, ...src.key }, modulation: { ...d.modulation, ...src.modulation }, texture: { ...d.texture, ...src.texture } };
+  const choose = (ok, control, fallback, set, text = `Unknown value, set to ${fallback}`) => { if (!ok) { set(fallback); say('invalid_value', 'warning', control, text); } };
+  choose(s.key.mode in TONICS, 'mode', 'major', (x) => { s.key.mode = x; });
+  if (!TONICS[s.key.mode].includes(s.key.tonic)) {
+    const enh = { Db: 'C#', 'C#': 'Db', Ab: 'G#', 'G#': 'Ab', 'D#': 'Eb', 'A#': 'Bb', Gb: 'F#' }[s.key.tonic];
+    const to = TONICS[s.key.mode].includes(enh) ? enh : s.key.mode === 'major' ? 'C' : 'A';
+    say('tonic_respelled', 'info', 'tonic', `${s.key.tonic} ${s.key.mode} is written as ${to} ${s.key.mode}`);
+    s.key.tonic = to;
+  }
+  choose(s.style in STYLES, 'style', 'strict', (x) => { s.style = x; });
+  choose(s.metre in METRES, 'metre', STYLES[s.style].metres[0], (x) => { s.metre = x; });
+  if (!STYLES[s.style].metres.includes(s.metre)) say('metre_unusual', 'info', 'metre', `${s.metre} is unusual for "${STYLES[s.style].label}"`);
+  choose(LENGTHS.includes(s.bars), 'bars', 16, (x) => { s.bars = x; });
+  if (s.metre === '6/8' && s.bars < 12) { s.bars = 12; say('length_6_8', 'warning', 'bars', '6/8 needs at least 12 bars'); }
+  choose(Number.isInteger(s.difficulty) && s.difficulty >= 1 && s.difficulty <= 5, 'difficulty', 2, (x) => { s.difficulty = x; });
+  choose([2, 3, 4].includes(s.texture.voices), 'voices', 3, (x) => { s.texture.voices = x; });
+  choose(['auto', 1, 2, 3].includes(s.texture.position), 'position', 'auto', (x) => { s.texture.position = x; });
+  choose(s.texture.handSpan in HAND_SPANS, 'hand-span', 'ninth', (x) => { s.texture.handSpan = x; });
+  for (const [k, id, list, f] of [['bassDiminution', 'bass-diminution', ['style', 'none', 'light', 'full'], 'style'],
+    ['upperDiminution', 'upper-diminution', ['style', 'none', 'light', 'florid'], 'style'], ['pace', 'pace', ['auto', 'flowing', 'broad'], 'auto'],
+    ['closing', 'closing', ['auto', 'cad_simple', 'cad_compound', 'cad_double', 'sch_cudworth'], 'auto']]) choose(list.includes(s[k]), id, f, (x) => { s[k] = x; });
+  if (s.tempo !== 'auto') { const t = Number(s.tempo); choose(t >= 30 && t <= 200, 'tempo', 'auto', (x) => { s.tempo = x; }, 'The tempo must be a number from 30 to 200; the tempo of the style is used'); if (s.tempo !== 'auto') s.tempo = Math.round(t); }
+  choose(Number.isInteger(s.seed) && s.seed >= 0 && s.seed <= 4294967295, 'seed', 1, (x) => { s.seed = x; }, 'The seed must be a whole number from 0 to 4294967295; set to 1');
+
+  // The Cudworth cadence sings a whole falling scale from 1 to 1. On B flat and B it leaves the range of the top voice.
+  if (s.closing === 'sch_cudworth' && ['Bb', 'B'].includes(s.key.tonic)) {
+    s.closing = 'auto';
+    say('closing_out_of_range', 'warning', 'closing', `The scale of the Cudworth cadence is too high or too low for the top voice in ${s.key.tonic.replace('b', '-flat')} ${s.key.mode}; another closing cadence is chosen`);
+  }
+
+  // Blocks
+  const seen = new Set();
+  s.blocks = (Array.isArray(s.blocks) ? s.blocks : []).filter((x) => BLOCK_BY_ID[x?.id] && !seen.has(x.id) && seen.add(x.id))
+    .map((x) => ({ id: x.id, weight: [1, 2, 3].includes(x.weight) ? x.weight : 2 }));
+  // Phrygian cadence and other minor-only blocks may still be heard in a related minor key.
+  const minorReach = s.modulation.enabled && Object.values(RELATIONS[s.key.mode]).some((r) => r.mode === 'minor');
+  const majorReach = s.modulation.enabled && Object.values(RELATIONS[s.key.mode]).some((r) => r.mode === 'major');
+  s.blocks = s.blocks.filter((x) => {
+    const m = BLOCK_BY_ID[x.id].modes;
+    if (m.includes(s.key.mode)) return true;
+    const reach = m.includes('minor') ? minorReach : majorReach;
+    say(reach ? 'block_in_related_key' : 'block_mode', reach ? 'info' : 'warning', `block-${x.id}`,
+      reach ? `"${BLOCK_BY_ID[x.id].label}" will appear in a related ${m[0]} key` : `"${BLOCK_BY_ID[x.id].label}" needs a ${m[0]} key; removed`);
+    return reach;
+  });
+  // A block that lives only in a related key needs room for the way there, a cadence and the way back.
+  s.blocks = s.blocks.filter((x) => {
+    const b = BLOCK_BY_ID[x.id], need = b.minFrameBars + 6;
+    if (b.modes.includes(s.key.mode) || frameBarsOf(s) >= need) return true;
+    const bars = LENGTHS.find((n) => n / METRES[s.metre].barsPerFrame >= need);
+    say('block_needs_length', 'warning', `block-${x.id}`, `"${b.label}" needs a related ${b.modes[0]} key and at least ${bars} bars; removed`);
+    return false;
+  });
+  if (!s.blocks.some((x) => BLOCK_BY_ID[x.id].kind === 'pattern')) {
+    s.blocks.push({ id: 'cad_compound', weight: 2 });
+    say('no_blocks', 'warning', 'blocks', 'No building block selected; the compound cadence was added');
+  }
+  if (s.blocks.some((x) => x.id === 'dim_bass') && (s.bassDiminution === 'none' || (s.bassDiminution === 'style' && STYLES[s.style].bassDiminution === 'none'))) {
+    s.bassDiminution = 'light';
+    say('dim_needs_bass', 'info', 'bass-diminution', 'Diminution of the bass was switched on');
+  }
+
+  // Modulation
+  const rel = RELATIONS[s.key.mode];
+  const before = Array.isArray(s.modulation.targets) ? s.modulation.targets : [];
+  s.modulation.targets = [...new Set(before)].filter((t) => t in rel);
+  if (s.modulation.enabled && !s.modulation.targets.length) {
+    s.modulation.targets = s.key.mode === 'major' ? ['V', 'vi'] : ['III', 'v'];
+    say('targets_reset', 'info', 'mod-targets', `Related keys set to ${s.modulation.targets.join(', ')}`);
+  }
+  for (const x of s.blocks) { // a required foreign mode must be reachable
+    const m = BLOCK_BY_ID[x.id].modes;
+    if (!m.includes(s.key.mode) && !s.modulation.targets.some((t) => m.includes(rel[t].mode))) {
+      const t = s.key.mode === 'major' ? 'vi' : 'III';
+      s.modulation.targets.push(t);
+      say('target_added', 'info', 'mod-targets', `${t} added, needed for "${BLOCK_BY_ID[x.id].label}"`);
+    }
+  }
+  s.modulation.enabled = Boolean(s.modulation.enabled);
+  choose(s.modulation.count === 'auto' || [1, 2, 3, 4, 5].includes(s.modulation.count), 'mod-count', 'auto', (x) => { s.modulation.count = x; });
+  const form = formFor(frameBarsOf(s));
+  if (s.modulation.enabled && s.modulation.count !== 'auto' && s.modulation.count > form.foreignKeys[1]) {
+    s.modulation.count = Math.max(1, form.foreignKeys[1]);
+    say('too_many_keys', 'warning', 'mod-count', `${s.bars} bars allow ${s.modulation.count} related key(s)`);
+  }
+  // The Cudworth cadence as a building block: where can it stand? (SPEC-NOTES-composer.md, "Limits")
+  if (s.blocks.some((x) => x.id === 'sch_cudworth')) {
+    const outside = (tonic) => ['Bb', 'B', 'A#', 'Cb'].includes(tonic), name = (pc) => pc.step + (pc.alter > 0 ? '#' : pc.alter < 0 ? 'b' : '');
+    const inside = (tonic, mode) => !outside(tonic) && (s.texture.voices !== 3 || (mode === 'major' && !['C', 'Db', 'C#', 'D'].includes(tonic)));
+    const home = { tonic: parseTonic(s.key.tonic), mode: s.key.mode };
+    const somewhere = inside(s.key.tonic, s.key.mode) || (s.modulation.enabled && s.modulation.targets.some((t) => inside(name(degreePc(home, rel[t].degree)), rel[t].mode)));
+    if (!somewhere && outside(s.key.tonic)) {
+      s.blocks = s.blocks.filter((x) => x.id !== 'sch_cudworth');
+      say('block_out_of_range', 'warning', 'block-sch_cudworth', 'The scale of the Cudworth cadence does not fit the top voice in the chosen keys; removed');
+      if (!s.blocks.some((x) => BLOCK_BY_ID[x.id].kind === 'pattern')) s.blocks.push({ id: 'cad_compound', weight: 2 });
+    } else if (!somewhere && !['auto', 'sch_cudworth'].includes(s.closing)) {
+      s.closing = 'sch_cudworth';
+      say('closing_for_block', 'warning', 'closing', 'In three voices and these keys the Cudworth cadence only works as the last cadence, so it closes the piece');
+    }
+  }
+  // Length
+  const pats = s.blocks.filter((x) => BLOCK_BY_ID[x.id].kind === 'pattern');
+  if (pats.length > form.maxBlocks) {
+    const keep = [...pats].sort((a, z) => z.weight - a.weight || BLOCKS.indexOf(BLOCK_BY_ID[a.id]) - BLOCKS.indexOf(BLOCK_BY_ID[z.id])).slice(0, form.maxBlocks);
+    const drop = pats.filter((x) => !keep.includes(x));
+    say('too_many_blocks', 'warning', 'bars', `${s.bars} bars hold ${form.maxBlocks} building block(s); left out: ${drop.slice(0, 4).map((x) => BLOCK_BY_ID[x.id].label).join(', ')}${drop.length > 4 ? ` and ${drop.length - 4} more (dashed cards)` : ''}`);
+    s.blocks = s.blocks.filter((x) => !drop.includes(x));
+  }
+  s.version = d.version;
+  return { settings: s, issues };
+}

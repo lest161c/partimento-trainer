@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "key": {
+    "tonic": "G",
+    "mode": "major"
+  },
+  "metre": "4/4",
+  "bars": 16,
+  "style": "strict",
+  "difficulty": 1,
+  "blocks": [
+    {
+      "id": "ro_up",
+      "weight": 2
+    },
+    {
+      "id": "ro_down",
+      "weight": 2
+    },
+    {
+      "id": "cad_simple",
+      "weight": 2
+    },
+    {
+      "id": "cad_compound",
+      "weight": 2
+    }
+  ],
+  "modulation": {
+    "enabled": true,
+    "targets": [
+      "V",
+      "vi"
+    ],
+    "count": "auto"
+  },
+  "texture": {
+    "voices": 3,
+    "position": "auto",
+    "handSpan": "ninth"
+  },
+  "bassDiminution": "style",
+  "upperDiminution": "style",
+  "pace": "auto",
+  "closing": "auto",
+  "tempo": "auto",
+  "seed": 6
+}
