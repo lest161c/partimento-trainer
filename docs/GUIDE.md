@@ -4,6 +4,20 @@
 
 A partimento is a bass line with figures. You play the bass with the left hand and find the upper voices with the right. This guide shows how to practise that here, picture by picture.
 
+## The first page
+
+![The first page, with letters on its parts](images/home.png)
+
+- **A. A new partimento.** Choose a harmonic language and press "Compose one for me". "Choose what it drills" opens the page with all choices.
+- **B. Changes of key.** Opens a list below. Each period has its own ways into another key; press one to drill it.
+- **C. Rule of the octave**, one scale by 13 composers.
+- **D. Harmonise a melody.** The tune is given.
+- **E. Historical basses** by Fenaroli and Handel.
+- **F. Figurations and ornaments** over easy chords.
+- **G. My shelf**, with the pieces that you have saved.
+
+After your first exercise there is also a button "Go on where you stopped".
+
 ## The first ten minutes
 
 1. Open **Library**, press the blue book by Handel, and open Exercise 1.
@@ -14,11 +28,11 @@ A partimento is a bass line with figures. You play the bass with the left hand a
 
 ## The library
 
-![The library: search, tags, a shelf with five books, and the pieces of the open book](images/library.png)
+![The library: search, tags, a shelf with books, and the pieces of the open book](images/library.png)
 
 - **A. Search.** Type a name, a key or a metre. A word with # looks only at the tags: `#cadence`.
 - **B. Tags.** Press one or more. The number says how many pieces have the tag. The pattern tags come from this program's reading of the bass.
-- **C. Books.** Fenaroli's Books 1, 2 and 4, and Handel's exercises. Press a cover to open the book.
+- **C. Books.** Fenaroli's Books 1, 2 and 4, Handel's exercises, the rules of the octave and the melodies. Press a cover to open the book.
 - **D. My shelf.** The pieces that you have saved.
 - **E. A piece** with its key and the first notes of its bass. Press it to practise.
 - **F. Learned.** Tick it to keep count.
@@ -37,6 +51,22 @@ The trainer keeps the notes themselves, the key, the choice of upper voices and 
 
 The shelf belongs to this browser on this device. If you clear the browser's data, it is gone. "Save the shelf to a file" makes a safe copy, and "Add pieces from a file" brings it back, also on another device.
 
+## Rules of the octave
+
+![Comparison of the rules, one line for each composer](images/octave.png)
+
+The bass plays a scale. Each line shows the chords of one composer, step by step. Press a name to practise that scale; on the practice page, "Next composer" plays the same bass in another century.
+
+"His own rule" means that the chords follow a written source. "Our reading" means that they are this program's suggestion of the style.
+
+## Harmonising a melody
+
+![A melody with the harmony still hidden](images/melody.png)
+
+1. Open a melody. Only the tune is shown.
+2. Find a bass and chords at the keyboard.
+3. "With bass" adds a bass, "Shown" adds everything. Under **Harmony** you choose between three suggestions and the setting from the hymn book.
+
 ## The practice page
 
 ![The practice page, with letters on its parts](images/practice.png)
@@ -53,7 +83,7 @@ The shelf belongs to this browser on this device. If you clear the browser's dat
 - **J. Realisation.** Hidden, top voice only, or shown. **Uncover** shows everything for a moment.
 - **K. Picture.** Opens the panel described below.
 
-"View, sound" holds the rest: which labels are shown, the size of the score, the metronome, the count-in and the sound.
+"View, sound" holds the rest: which labels are shown, the size of the score, the metronome, the count-in and ten sounds, among them harpsichord, piano, organs and strings.
 
 ![The menu for view and sound](images/view-menu.png)
 
@@ -114,13 +144,19 @@ If you hide the figures and the upper voices, the picture shows only the bass. I
 
 ## Composing your own exercise
 
-![The settings page, with letters on its parts](images/settings.png)
+![The Compose page, with letters on its parts](images/settings.png)
 
 - **A. Preset.** A ready choice to start from.
 - **B. Harmonic language.** Baroque, Renaissance, romantic or impressionist. Each has its own patterns and its own rules.
 - **C. Key.** Press a field of the circle.
 - **D. Related keys** that the exercise may visit.
 - **E. Compose.** The same settings and seed always give the same piece. "Compose with a new seed" gives a new one.
+
+Below the related keys you can tick **ways of changing the key**. With nothing ticked, the exercise takes what is usual in its language.
+
+![Romantic ways of changing the key on the first page](images/keys.png)
+
+Each way says from which level the program uses it by itself, and which keys it reaches. Capital numbers are major keys, small ones minor keys.
 
 Further down you choose what the exercise drills:
 

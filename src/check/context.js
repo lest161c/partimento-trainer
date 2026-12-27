@@ -4,6 +4,7 @@ import { add, cmp, mod, div, toNumber, mul, frac } from '../shared/fraction.js';
 import { degreePc, dia, midi, pcDegree, STEPS } from '../shared/pitch.js';
 import { BLOCK_BY_ID, isKeyCadence } from '../shared/catalogue.js';
 import { languageOf, shiftsAsBlock } from '../shared/languages.js';
+import { MEANS_BY_ID, isLink, meansOf } from '../shared/modulations.js';
 import { SIGNATURES } from './signatures.js';
 
 export const VOICE_NAME = { S: 'soprano', A: 'alto', T: 'tenor', B: 'bass' };
@@ -68,7 +69,7 @@ export function buildContext(ex) {
   cx.shifted = new Map(); // start of a harmony -> block in which the chord before moves into it as one shape: parallels are meant there
   for (const b of ex.blocks) {
     const sig = cx.sig(b);
-    if (sig && BLOCK_BY_ID[b.id]?.idiom === 'colour') cx.harmoniesOf(b).forEach((h, i) => { if (i && sig.events[i] && shiftsAsBlock(sig.events[i - 1], sig.events[i])) cx.shifted.set(h.start.join('/'), b); });
+    if (sig && idiomOf(b) === 'colour') cx.harmoniesOf(b).forEach((h, i) => { if (i && sig.events[i] && shiftsAsBlock(sig.events[i - 1], sig.events[i])) cx.shifted.set(h.start.join('/'), b); });
   }
   cx.isShift = (t) => cx.shifted.has(t.join('/'));
   const events = new Map();
@@ -90,7 +91,7 @@ export function buildContext(ex) {
     for (const u of struck) if (bass) { u.n = numberOver(bass, u.p); u.s = semisOver(bass, u.p); }
     const N = new Set(struck.map((u) => u.n));
     const claimed = new Set(h.tones.map((d) => numberOver(degreePc(h.key, h.bass), degreePc(h.key, d))));
-    return { h, i, bass, upper: struck, N, claimed, appoggiatura, block: ex.blocks[h.block] };
+    return { h, i, bass, upper: struck, N, claimed, appoggiatura, block: ex.blocks[h.block], resting: farLink(ex.blocks[h.block]) && cmp(ex.blocks[h.block].start, h.start) === 0 };
   });
   cx.style = STYLES[ex.settings.style];
   cx.degree = (key, p) => pcDegree(key, p);
@@ -110,4 +111,6 @@ export function buildContext(ex) {
 export const isSequence = (b) => Boolean(b) && /^(seq_|sus_chain)/.test(b.id);
 export const isPedal = (b) => Boolean(b) && ['ped_tonic', 'ped_dominant', 'sch_ponte', 'sch_quiescenza'].includes(b.id);
 export const isCadence = (b) => Boolean(b) && (/^cad_/.test(b.id) || b.id === 'sch_cudworth' || isKeyCadence(b.id, b.variant));
-export const idiomOf = (b) => BLOCK_BY_ID[b?.id]?.idiom ?? null;
+/** A change of key with the old mode in its name spells the old tonic in the new key; its first chord is a resting triad, whatever its accidentals say. */
+export const farLink = (b) => isLink(b?.id) && b.variant.split(':').length > 2;
+export const idiomOf = (b) => BLOCK_BY_ID[b?.id]?.idiom ?? (farLink(b) ? MEANS_BY_ID[meansOf(b.variant)].idiom : null);

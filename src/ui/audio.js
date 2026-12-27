@@ -1,9 +1,34 @@
-// Sound without samples: a plucked string and a small organ, both built from a few partials.
+// Two computed sounds (a plucked string and a small organ) and eight recorded instruments. The recordings lie in the page as text (tools/build.mjs)
+// and are unpacked when they are first chosen; until then, or if that fails, the computed sound plays.
+import { RECORDED } from './sounds/index.js';
 const hertz = (m) => 440 * 2 ** ((m - 69) / 12);
-export const SOUNDS = [{ id: 'plucked', label: 'Plucked' }, { id: 'organ', label: 'Organ' }];
+/** program = the nearest General MIDI instrument, for exported files. */
+export const SOUNDS = [
+  { id: 'plucked', label: 'Plucked string (computed)', program: 6 }, { id: 'organ', label: 'Small organ (computed)', program: 19 },
+  { id: 'harpsichord', label: 'Harpsichord', program: 6 }, { id: 'lute', label: 'Harpsichord, lute stop', program: 6 }, { id: 'piano', label: 'Piano', program: 0 }, { id: 'harp', label: 'Harp', program: 46 },
+  { id: 'chamber', label: 'Chamber organ', program: 19 }, { id: 'pipes', label: 'Pipe organ, soft', program: 19 }, { id: 'recorders', label: 'Recorders (an octave up)', program: 74 }, { id: 'strings', label: 'Strings', program: 48 },
+];
+const FALLBACK = { chamber: 'organ', pipes: 'organ', recorders: 'organ', strings: 'organ' };
+const CLICK = 0.1; // every recording starts with a click at this time: decoders shift the beginning by different amounts
+const SHIFT = { recorders: 12 };
 
 export class Audio {
-  constructor() { this.ctx = null; this.sound = 'plucked'; this.live = new Set(); }
+  constructor() { this.ctx = null; this.chosen = 'plucked'; this.live = new Set(); this.takes = new Map(); this.ready = new Map(); }
+  get sound() { return this.chosen; }
+  set sound(id) { if (id === this.chosen) return; this.chosen = id; this.unpack(id); }
+  /** Decodes one instrument, once. */
+  unpack(id) {
+    if (!this.ctx || !RECORDED[id]) return Promise.resolve();
+    if (!this.takes.has(id)) this.takes.set(id, (async () => {
+      const text = globalThis.document?.getElementById(`sound-${id}`)?.textContent.trim();
+      if (!text) return;
+      const buffer = await this.ctx.decodeAudioData(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer), data = buffer.getChannelData(0);
+      let peak = 0;
+      for (let i = 0; i < buffer.sampleRate * 0.18; i++) if (Math.abs(data[i]) > Math.abs(data[peak])) peak = i;
+      this.ready.set(id, { buffer, late: peak / buffer.sampleRate - CLICK });
+    })().catch((e) => console.warn(`The sound "${id}" could not be unpacked, a computed one plays instead.`, e)));
+    return this.takes.get(id);
+  }
   /** Must be called from a user action, else browsers keep the context silent. */
   async start() {
     if (!this.ctx) {
@@ -23,7 +48,8 @@ export class Audio {
       this.master.connect(this.out).connect(ctx.destination);
       this.room();
     }
-    if (this.ctx.state === 'suspended') await this.ctx.resume();
+    if (this.ctx.state === 'suspended' && !this.ctx.startRendering) await this.ctx.resume();
+    await Promise.race([this.unpack(this.sound), new Promise((r) => { setTimeout(r, 1500); })]);
   }
   /** A short, quiet, computed reverberation, so that the tone does not stop dead. */
   room() {
@@ -43,10 +69,11 @@ export class Audio {
 
   note(midi, when, duration, voice) {
     if (!this.ctx) return;
-    const { ctx } = this, organ = this.sound === 'organ', f = hertz(midi);
+    if (this.ready.has(this.sound)) { this.recorded(midi, when, duration, voice); return; }
+    const { ctx } = this, kind = FALLBACK[this.sound] ?? (this.sound === 'organ' ? 'organ' : 'plucked'), organ = kind === 'organ', f = hertz(midi);
     const t = Math.max(when, ctx.currentTime), level = (voice === 'B' ? 0.3 : 0.17) * (organ ? 0.62 : 1);
     const osc = ctx.createOscillator(), amp = ctx.createGain(), tone = ctx.createBiquadFilter();
-    osc.setPeriodicWave(this.waves[this.sound] ?? this.waves.plucked); osc.frequency.value = f;
+    osc.setPeriodicWave(this.waves[kind]); osc.frequency.value = f;
     tone.type = 'lowpass'; tone.Q.value = 0.3;
     const g = amp.gain, end = t + duration;
     let stop;
@@ -62,6 +89,20 @@ export class Audio {
     }
     osc.connect(tone).connect(amp).connect(this.master);
     osc.start(t); osc.stop(stop);
+    const item = { osc, amp };
+    this.live.add(item);
+    osc.onended = () => { this.live.delete(item); amp.disconnect(); };
+  }
+  recorded(midi, when, duration, voice) {
+    const { ctx } = this, { buffer, late } = this.ready.get(this.sound), { level, notes } = RECORDED[this.sound], pitch = midi + (SHIFT[this.sound] ?? 0);
+    const take = notes.reduce((a, b) => (Math.abs(b.midi - pitch) < Math.abs(a.midi - pitch) ? b : a)), rate = 2 ** ((pitch - take.midi) / 12);
+    const t = Math.max(when, ctx.currentTime), osc = ctx.createBufferSource(), amp = ctx.createGain(), g = amp.gain, loud = level * (voice === 'B' ? 0.72 : 0.5);
+    osc.buffer = buffer; osc.playbackRate.value = rate;
+    const from = take.at + late, end = t + duration, attack = take.loop ? 0.02 : 0.003, release = take.loop ? 0.05 : 0.09;
+    g.setValueAtTime(0, t); g.linearRampToValueAtTime(loud, t + attack); g.setValueAtTime(loud, Math.max(t + attack, end - 0.02)); g.setTargetAtTime(0, Math.max(t + attack, end - 0.02), release);
+    let stop = end + release * 7;
+    if (take.loop) { osc.loop = true; osc.loopStart = from + take.loop[0]; osc.loopEnd = from + take.loop[1]; } else stop = Math.min(stop, t + take.long / rate);
+    osc.connect(amp).connect(this.master); osc.start(t, from); osc.stop(stop);
     const item = { osc, amp };
     this.live.add(item);
     osc.onended = () => { this.live.delete(item); amp.disconnect(); };

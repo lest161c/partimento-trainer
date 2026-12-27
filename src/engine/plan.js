@@ -1,11 +1,12 @@
 // Tonal plan and sequence of blocks (SPEC sections 5, 6, 9). Random walks that can always be completed to the exact
 // length, scored; the best plans are returned in order.
-import { METRES, RANGES, STYLES, RELATIONS, RELATION_WEIGHT, formFor } from '../shared/constants.js';
+import { METRES, RANGES, STYLES, formFor } from '../shared/constants.js';
 import { BLOCK_BY_ID } from '../shared/catalogue.js';
 import { LANGUAGES, languageOf } from '../shared/languages.js';
 import { midi } from '../shared/pitch.js';
 import { parseTonic, frameBarsOf } from '../shared/settings.js';
-import { movesFor, relatedKey, linkTable, linkMoves, join, FOLLOW, PERFECT } from './library.js';
+import { MEANS_BY_ID, relationWeight } from '../shared/modulations.js';
+import { movesFor, relatedKey, linksBetween, linkTable, linkMoves, join, FOLLOW, PERFECT } from './library.js';
 
 export const noSolution = (msg) => Object.assign(new Error(msg), { code: 'NO_SOLUTION' });
 const homeRelation = (mode) => (mode === 'major' ? 'I' : 'i');
@@ -27,7 +28,7 @@ function keyCount(s, form, needsForeign) {
   return Math.min(s.modulation.targets.length, Math.max(n, needsForeign ? 1 : 0));
 }
 /** Random sequence of relations, home at both ends, with a link for every change. */
-function keySequence(s, home, count, needs, rng) { // needs: per block that home cannot offer, the relations that can
+function keySequence(s, home, count, needs, rng, passable) { // needs: per block that home cannot offer, the relations that can
   const h = homeRelation(home.mode);
   const chosen = [];
   let pool = [...s.modulation.targets];
@@ -35,19 +36,19 @@ function keySequence(s, home, count, needs, rng) { // needs: per block that home
     if (!pool.length) pool = s.modulation.targets.filter((t) => t !== chosen.at(-1) || s.modulation.targets.length === 1);
     const missing = needs.filter((set) => !chosen.some((t) => set.includes(t)));
     const need = missing.length >= count - i ? pool.filter((t) => missing[0].includes(t)) : [];
-    const t = rng.weighted((need.length ? need : pool).map((x) => ({ x, weight: RELATION_WEIGHT[x] }))).x;
+    const t = rng.weighted((need.length ? need : pool).map((x) => ({ x, weight: relationWeight(x) }))).x;
     chosen.push(t);
     pool = pool.filter((x) => x !== t);
   }
   // heavier first and the subdominant side late, with some freedom
-  const rank = (t) => -RELATION_WEIGHT[t] + (['IV', 'ii', 'iv', 'VI'].includes(t) ? 1.5 : 0);
+  const rank = (t) => -relationWeight(t) + (['IV', 'ii', 'iv', 'VI'].includes(t) ? 1.5 : 0);
   if (new Set(chosen).size === chosen.length) {
     const r = new Map(chosen.map((t) => [t, rank(t) + rng.next() * 1.6]));
     chosen.sort((a, b) => r.get(a) - r.get(b));
   }
   const out = [h];
   for (const t of chosen) {
-    if (out.at(-1) === t || !linkTable(relatedKey(home, out.at(-1)), relatedKey(home, t))) out.push(h);
+    if (out.at(-1) === t || (out.at(-1) !== h && !passable(relatedKey(home, out.at(-1)), relatedKey(home, t)))) out.push(h);
     out.push(t);
   }
   return [...out, h];
@@ -160,7 +161,24 @@ function context(settings, relax, loosen = 0) {
     wanted, statements: relax >= 1 ? selected.length : wanted };
 }
 
-function linksFor(ctx, from, to) {
+const roleOf = (relation, before, home) => (relation === home ? 'mod_back' : before === home ? 'mod_out' : 'mod_on');
+/** Where ways of modulating were asked for: the chosen ones, else the common chord, else whatever leads there at all. */
+function waysFor(ctx, from, to, role) {
+  const { means, language } = { ...ctx.settings.modulation, language: ctx.settings.language }, voices = ctx.settings.texture.voices;
+  const all = linksBetween(from, to, ctx.frame, language).filter((m) => MEANS_BY_ID[m.means].minVoices <= voices && (!MEANS_BY_ID[m.means].when || MEANS_BY_ID[m.means].when === role));
+  const common = all.filter((m) => m.means === 'pivot'), simple = common.filter((m) => ctx.level > 1 || LEVEL1_LINKS.test(m.variant));
+  const weigh = (list, w = 1) => list.map((m) => ({ m, w: w / list.length }));
+  if (means === 'auto') {
+    const usual = all.filter((m) => m.means !== 'pivot' && MEANS_BY_ID[m.means].difficulty <= Math.max(2, ctx.level));
+    if (usual.length) return { free: true, list: [...weigh(usual, 3), ...weigh(simple.length ? simple : common, language === 'impressionist' ? 0.2 : 1)] };
+  } else {
+    const chosen = all.filter((m) => means.includes(m.means));
+    if (chosen.length) return { free: true, list: weigh(chosen) };
+  }
+  return common.length ? { free: true, list: weigh(simple.length ? simple : common) } : { free: false, list: weigh(all) };
+}
+function linksFor(ctx, from, to, role) {
+  if (ctx.settings.modulation.means) return waysFor(ctx, from, to, role).list;
   const table = linkTable(from, to);
   const all = linkMoves(table, ctx.frame, ctx.settings.language);
   const ok = all.filter((m) => (ctx.level === 1 ? LEVEL1_LINKS.test(m.variant) : ctx.level === 2 ? !m.variant.includes('tritone') : true));
@@ -286,7 +304,11 @@ function walk(ctx, spans, reach, options, rng) {
       const mine = missing.some((b) => !later(b.id) && BLOCK_BY_ID[b.id].modes.includes(span.key.mode));
       const share = pos / ctx.F, due = (si + 1) / spans.length;
       const w = (mine ? 0.3 : 1) * (share < due - 0.12 ? 0.6 : share < due ? 3 : 8);
-      for (const { m } of spans[si + 1].links) if (reach(si + 1, m, pos - 1 + m.bars, pos - 1, false)) opts.push({ m, elided: true, weight: w, role: 'modulation' });
+      for (const { m, w: usual } of spans[si + 1].links) {
+        if (m.after === 'cadence' && !x.cadence && ctx.loosen < 2) continue; // a new phrase in a new key needs a finished one before it
+        if (m.fixed && x.fixed && x.lastGuide !== m.firstGuide && m.firstSlots < 2) continue;
+        if (reach(si + 1, m, pos - 1 + m.bars, pos - 1, false)) opts.push({ m, elided: true, weight: w * usual * (ctx.settings.modulation.means && items.some((k) => k.m.means === m.means) ? 0.4 : 1), role: 'modulation' });
+      }
     }
     const list = successors(ctx, reach, options, { si, x, pos, spanStart, confirmed, span, last }), direct = list.some((n) => n.sel);
     for (const n of list) {
@@ -369,6 +391,9 @@ function score(ctx, w) {
   for (let k = 1; k < n - 1; k++) if (items.some((x) => x.si === k && ctx.weightOf[x.m.block] && x.item.role !== 'confirm')) s += 2.5;
   const len = Array(n).fill(0);
   items.forEach((x) => { len[x.si] += x.m.bars - (x.item.elided ? 1 : 0); });
+  const ways = ctx.settings.modulation.means, used = new Set(items.map((x) => x.m.means).filter(Boolean));
+  if (Array.isArray(ways)) s += 12 * ways.filter((id) => used.has(id)).length;
+  else if (ways) s += 2 * [...used].filter((id) => id !== 'pivot').length;
   for (const l of len) s -= 1.2 * Math.abs(l - ctx.F / n) / (ctx.F / n);
   return s;
 }
@@ -377,7 +402,9 @@ function score(ctx, w) {
 export function planCandidates(settings, rng, relax = 0, loosen = 0, { walks = 260, keep = 40 } = {}) {
   const ctx = context(settings, relax, loosen);
   if (!ctx) return [];
-  let count = keyCount(settings, ctx.form, ctx.needs.length > 0);
+  const { means, targets } = settings.modulation;
+  ctx.wishes = Array.isArray(means) && settings.modulation.enabled ? means.map((id) => targets.filter((t) => MEANS_BY_ID[id].reach[ctx.home.mode].includes(t))).filter((x) => x.length) : [];
+  let count = keyCount(settings, ctx.form, ctx.needs.length + ctx.wishes.length > 0);
   if (relax === 2) count = Math.min(count, 1);
   if (relax >= 3) count = 0;
   if (count && ctx.needs.some((set) => !set.length)) return [];
@@ -386,19 +413,23 @@ export function planCandidates(settings, rng, relax = 0, loosen = 0, { walks = 2
   for (const least = settings.modulation.count === 'auto' ? Math.min(count, 1) : count; count >= least; count--) {
     const best = plansWith(ctx, count, rng, walks).slice(0, keep);
     if (best.length) return best.map((w) => ({ score: w.score, home: ctx.home, moves: w.items.map((x) => x.m),
-      plan: { frameBars: ctx.F, items: w.items.map((x) => x.item), dropped: ctx.dropped } }));
+      plan: { frameBars: ctx.F, items: w.items.map((x) => x.item), dropped: [...ctx.dropped, ...(Array.isArray(means) ? means.filter((id) => !w.items.some((x) => x.m.means === id)).map((id) => `means:${id}`) : [])] } }));
   }
   return [];
 }
 function plansWith(ctx, count, rng, walks) {
   const { settings } = ctx, found = new Map(), sequences = new Set(), nSeq = count === 0 ? 1 : 5;
+  const passable = settings.modulation.means ? (a, b) => { const x = waysFor(ctx, a, b, 'mod_on'); return x.free && x.list.length > 0; } : linkTable;
+  // Left to itself, an exercise keeps to keys with a way of its own level, as long as one of the selected keys has one.
+  const near = settings.modulation.means === 'auto' ? settings.modulation.targets.filter((r) => { const k = relatedKey(ctx.home, r); return waysFor(ctx, ctx.home, k, 'mod_out').free && waysFor(ctx, k, ctx.home, 'mod_back').free; }) : [];
+  const within = near.length && near.length < settings.modulation.targets.length ? { ...settings, modulation: { ...settings.modulation, targets: near } } : settings;
   for (let q = 0; q < nSeq; q++) {
-    const seq = count ? keySequence(settings, ctx.home, count, ctx.needs, rng) : [homeRelation(ctx.home.mode)];
+    const seq = count ? keySequence(within, ctx.home, count, [...ctx.needs, ...ctx.wishes], rng, passable) : [homeRelation(ctx.home.mode)];
     if (sequences.has(seq.join())) continue;
     sequences.add(seq.join());
     const spans = seq.map((relation) => ({ relation, key: relatedKey(ctx.home, relation), links: [] }));
     ctx.foreign = seq.map((relation) => relation !== seq[0]);
-    for (let i = 1; i < spans.length; i++) spans[i].links = linksFor(ctx, spans[i - 1].key, spans[i].key);
+    for (let i = 1; i < spans.length; i++) spans[i].links = linksFor(ctx, spans[i - 1].key, spans[i].key, roleOf(seq[i], seq[i - 1], seq[0]));
     const reach = reachability(ctx, spans), options = new Map();
     if (!ctx.opening.some((o) => reach(0, o.m, o.m.bars, 0, false))) continue;
     const share = walks / Math.min(nSeq, 3);

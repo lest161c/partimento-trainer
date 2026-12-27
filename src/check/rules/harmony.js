@@ -1,6 +1,7 @@
 // Chords one by one and their dissonances: SPEC 2, 3.4, 7.
 import { cmp, add } from '../../shared/fraction.js';
 import { degreePc, dia, midi, pcDegree, signatureAlter, fifths } from '../../shared/pitch.js';
+import { isLink } from '../../shared/modulations.js';
 import { endOf, idiomOf, isPc, isPitch, isSequence, isPedal, isCadence, leadingOf, numberOver, semisOver } from '../context.js';
 
 const name = (p) => p.step + (p.alter > 0 ? '#'.repeat(p.alter) : 'b'.repeat(-p.alter));
@@ -104,7 +105,7 @@ export function chord_incomplete(cx) {
 /** Which notes of a chord are dissonances: prepare = needs preparation, fall = must resolve down by step. */
 export function dissonancesOf(cx, c) {
   const { N, upper, h } = c, out = [];
-  if (idiomOf(c.block) === 'colour') return out; // chords as colours
+  if (idiomOf(c.block) === 'colour' || c.resting) return out; // chords as colours; the old tonic in the spelling of a new key
   const augmented = upper.some((u) => u.n === 6 && u.s === 10); // over an augmented sixth the fifth is no dissonance
   const L = leadingOf(h.key), tones = new Set(h.tones);
   const pc3 = h.tones.map((d) => degreePc(h.key, d)).find((pc) => numberOver(degreePc(h.key, h.bass), pc) === 3);
@@ -116,7 +117,8 @@ export function dissonancesOf(cx, c) {
     if (u.n === 7 && !(degree === L && h.bass === '1') && !(N.has(2) && N.has(4) && !N.has(3))) {
       kind = 'seventh';
       const dominant = (third && third.s === 4 && u.s === 10) || (h.bass === '5' && (tones.has(L) || !third)) || [...tones, h.bass].some((d) => /^#[1345]$/.test(d));
-      prepare = !dominant || cx.language.preparedOnly;
+      const slides = isLink(c.block.id) && idiomOf(c.block) === 'chromatic' && third?.s === 3 && u.s === 9; // the diminished seventh of a modulation enters by itself
+      prepare = (!dominant && !slides) || cx.language.preparedOnly;
     } else if (u.n === 4 && N.has(5) && !N.has(6) && !(N.has(2) && !N.has(3)) && u.s === 5) { kind = 'fourth'; prepare = true; }
     else if (u.n === 2 && N.has(3)) { kind = 'ninth'; prepare = true; }
     else if (u.n === 5 && N.has(6) && !augmented) kind = u.s === 6 ? 'diminished fifth' : 'fifth beside the sixth';
@@ -189,6 +191,7 @@ export function weak_dissonance(cx) {
 
 /** Leading notes of a chord: the degree 7 in a dominant harmony and every raised local leading note. */
 export function leadingTones(c) {
+  if (c.resting) return [];
   const { h } = c, L = leadingOf(h.key), D = new Set([...h.tones, h.bass]);
   const dominant = D.has(L) && !D.has('3') && ['2', '4', '5'].some((d) => D.has(d));
   return [...D].filter((d) => (d === L ? dominant : /^#[1345]$/.test(d)));

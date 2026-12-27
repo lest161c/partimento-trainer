@@ -5,6 +5,7 @@ import * as harmony from './rules/harmony.js';
 import * as counterpoint from './rules/counterpoint.js';
 import * as form from './rules/form.js';
 import { language } from './rules/language.js';
+import { modulation_means } from './rules/modulation.js';
 
 const H = harmony, C = counterpoint, F = form;
 /** rule ids -> test; one test may serve two ids */
@@ -18,7 +19,7 @@ const RULES = [
   [['key_span'], F.key_span], [['accidentals'], H.accidentals], [['coverage'], F.coverage], [['drill_count'], F.drill_count], [['drill_variety'], F.drill_variety],
   [['settings_match'], F.settings_match], [['imitation'], F.imitation], [['diminution_present'], F.diminution_present], [['similar_leaps'], C.similar_leaps],
   [['cross_relation'], C.cross_relation], [['unison'], C.unison],
-  [['ornament'], C.ornament], [['top_line'], C.top_line], [['drill_form'], F.drill_form], [['sequence_model'], F.sequence_model], [['language'], language],
+  [['ornament'], C.ornament], [['top_line'], C.top_line], [['drill_form'], F.drill_form], [['sequence_model'], F.sequence_model], [['language'], language], [['modulation_means'], modulation_means],
 ];
 export const RULE_IDS = ['structure', ...RULES.flatMap(([ids]) => ids)];
 const RANK = { error: 0, warning: 1, info: 2 };

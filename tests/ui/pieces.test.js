@@ -12,7 +12,7 @@ test('a Fenaroli piece can be opened, marked, moved, kept over a reload and dril
   try {
     await p.click('tab-pieces');
     const shown = () => p.eval('document.querySelectorAll("#pieces-page .piece").length');
-    assert.equal(await shown(), 16); assert.match(await p.eval('document.getElementById("library-found").textContent'), /^91 pieces/);
+    assert.equal(await shown(), 16); assert.match(await p.eval('document.getElementById("library-found").textContent'), /^134 pieces/);
     await p.click('learned-1-3');
     assert.match(await p.eval('document.querySelector("#pieces-page section[aria-label=\'Fenaroli, Book 1\']").textContent'), /1 of 16 learned/);
     await p.click('piece-1-3'); await drawn(p);
@@ -89,6 +89,43 @@ test('a composed exercise is kept note by note, with name, tags and figuration, 
     const remove = 'document.querySelector("[id^=remove-]")';
     await p.eval(`${remove}.click()`); assert.equal(await p.eval(`${remove}.textContent`), 'Really remove?'); await p.eval(`${remove}.click()`);
     assert.equal(await p.eval('document.querySelectorAll("#pieces-page .piece").length'), 0);
+    assert.deepEqual(p.problems, []);
+  } finally { await p.close(); }
+});
+
+test('a rule of the octave: compared, opened, changed to another composer, kept over a reload', async () => {
+  const p = await openPage(FILE, { width: 1366, height: 950 });
+  const set = (id, v) => p.eval(`(() => { const s = document.getElementById('${id}'); s.value = '${v}'; s.dispatchEvent(new Event('change')); })()`);
+  try {
+    await p.click('tab-pieces'); await p.click('book-octave');
+    assert.equal(await p.eval('document.querySelectorAll("#octave-table tbody tr").length'), 13); assert.equal(await p.eval('document.querySelectorAll("#pieces-page .piece").length'), 13);
+    await p.click('octave-scale-minor'); await p.click('octave-direction-down'); assert.match(await p.eval('document.querySelector("#octave-table caption").textContent'), /falling scale in minor/);
+    await p.click('compare-beethoven'); await drawn(p);
+    assert.equal(await title(p), 'Rule of the octave: Beethoven, A minor'); assert.match(await p.eval('document.querySelector(".exercise-sub").textContent'), /not a rule by the composer/);
+    await p.click('next-key'); await wait(400); await set('octave-composer', 'heinichen'); await wait(400); await drawn(p);
+    assert.equal(await title(p), 'Rule of the octave: Heinichen, E minor'); assert.match(await p.eval('document.querySelector(".exercise-sub").textContent'), /from the source/);
+    await set('octave-way', 'both'); await wait(300); await p.click('new-variant'); await wait(400); await drawn(p);
+    assert.equal(await title(p), 'Rule of the octave: J. S. Bach, E minor'); assert.equal(await p.eval('document.getElementById("drill-patterns").hidden'), true);
+    await wait(400); await p.eval('location.reload()'); await wait(800); await drawn(p);
+    assert.equal(await title(p), 'Rule of the octave: J. S. Bach, E minor'); assert.equal(await p.eval('document.getElementById("octave-way").value'), 'both');
+    assert.deepEqual(p.problems, []);
+  } finally { await p.close(); }
+});
+
+test('a melody appears alone, and its harmony only when asked for', async () => {
+  const p = await openPage(FILE, { width: 1366, height: 950 });
+  const notes = () => p.eval('document.querySelectorAll(".sheet g.note").length'), checked = () => p.eval('document.querySelector("#practice-view-realisation input:checked").value');
+  try {
+    await p.click('tab-practice'); await drawn(p); const usual = await checked();
+    await p.click('tab-pieces'); await p.click('book-melody'); assert.equal(await p.eval('document.querySelectorAll("#pieces-page .piece").length'), 17);
+    await p.click('piece-melody-st-anne'); await p.until('document.querySelector("#exercise-title").textContent.startsWith("St. Anne")'); await wait(500); await drawn(p);
+    assert.equal(await notes(), 28); assert.equal(await p.eval('document.querySelectorAll(".sheet .harm, .sheet .verse").length'), 0);
+    await p.click('step-next'); await p.click('step-next'); assert.equal(await p.eval('document.getElementById("now-figure").textContent + document.getElementById("now-degree").textContent + document.getElementById("now-hint").textContent'), '');
+    await p.click('practice-view-realisation-guide'); await wait(500); assert.equal(await notes(), 56);
+    await p.click('practice-view-realisation-full'); await wait(500); assert.ok(await notes() > 100); assert.match(await p.eval('document.getElementById("now-hint").textContent'), /The melody has its/);
+    assert.equal(await p.eval('document.querySelectorAll("#voicing option").length'), 4); assert.equal(await p.eval('document.getElementById("figuration").hidden'), true);
+    await p.click('tab-pieces'); await p.click('book-fenaroli-1'); await p.click('piece-1-1'); await wait(400); await drawn(p);
+    assert.equal(await checked(), usual); assert.equal(await p.eval('document.getElementById("figuration").hidden'), false);
     assert.deepEqual(p.problems, []);
   } finally { await p.close(); }
 });

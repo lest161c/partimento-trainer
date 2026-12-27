@@ -2,6 +2,7 @@
 import { el } from './dom.js';
 import { keyText } from './text.js';
 import { blockTitle } from './form-map.js';
+import { relationLabel } from '../shared/modulations.js';
 
 let toolkit = null;
 /** The page starts Verovio in a script of its own; see index.html. */
@@ -89,7 +90,7 @@ export class Score {
     const { index } = this, home = index.keys[0];
     const areas = index.keys.flatMap((k) => this.pieces(k.q0, k.q1).map(({ s, left, right }, i) => {
       const area = el('div', { class: `area hue-${k.relation}`, style: `left:${left}px;width:${right - left}px;top:${s.ceiling}px;height:${s.bottom - s.ceiling + 12}px` },
-        el('span', { class: 'area-label' }, i ? `(${keyText(k.key)})` : keyText(k.key), k.relation !== home.relation && !i && el('i', { text: ` ${k.relation}` })));
+        el('span', { class: 'area-label' }, i ? `(${keyText(k.key)})` : keyText(k.key), k.relation !== home.relation && !i && el('i', { text: ` ${relationLabel(k.relation)}` })));
       area.span = k; return area;
     }));
     const spans = index.blocks.flatMap((b, i) => {

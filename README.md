@@ -14,6 +14,17 @@ Use the [online version](https://lest161c.github.io/partimento-trainer/), or bui
 
 The [guide](docs/GUIDE.md) explains every page with pictures.
 
+## What you can practise
+
+![The first page with its choices](docs/images/home.png)
+
+- **New partimenti** in four harmonic languages, with the patterns that you choose.
+- **Changes of key**, each period with its own ways.
+- **The rule of the octave** as 13 composers and teachers might play it.
+- **Melodies to harmonise.**
+- **91 historical basses** by Fenaroli and Handel.
+- **Figurations and ornaments**, from the Alberti bass to the trill.
+
 ## Four harmonic languages
 
 Each language has its own clichés to train, its own styles and presets, and its own rules for the check.
@@ -24,6 +35,16 @@ Each language has its own clichés to train, its own styles and presets, and its
 - **Impressionist:** parallel triads and ninths, chords over a pedal, whole-tone dominant, added sixth, cadences without a leading note. Parallel fifths are wanted there.
 
 `SPEC-LANGUAGES.md` describes the blocks, rules and sources. For playing in these styles, see also the YouTube channel [En blanc et noir](https://www.youtube.com/@en-blanc-et-noir); this project has no connection to it.
+
+## Changes of key
+
+There are 25 ways of modulating, and each stays in the languages where it is usual: clausulae in the Renaissance; Fonte, Monte, the modulating Prinner and the raised 4 in the baroque; common tones, the reinterpreted German sixth and the Neapolitan pivot in the romantic language; gliding chords and the whole-tone dominant in the impressionist one. Drill one by itself from the first page, or tick several under "Compose". The romantic and impressionist languages also reach remote keys. `SPEC-MODULATIONS.md` lists them all.
+
+## Rules of the octave and melodies
+
+The library has a book with the scale in the bass as harmonised by Palestrina, Rameau, Heinichen, Bach, Fenaroli, Vogler, Furno, Mozart, Beethoven, Schubert, Chopin, Wagner and Debussy, and a table that compares them step by step. Rules marked "His own rule" follow a written source. **The others are this program's reading of the style**, not documents.
+
+Another book has 17 hymns and songs to harmonise. The melody is given and you find the bass and the chords. Then you can compare: three suggestions, from plain triads to applied dominants, and the setting from the hymn book. This is not partimento, but a usual exercise of harmony classes.
 
 ## Library
 
@@ -47,28 +68,28 @@ Beside the score you can open a Tonnetz, a circle of fifths, a chromatic circle,
 
 ## Use
 
-1. **Settings.** Pick a preset or make your own choices: harmonic language, key and related keys, building blocks (rule of the octave, cadences, bass motions, galant schemata, suspensions, pedal points, imitation, divided bass), style, difficulty, length, metre, number of voices and hand span. If two choices do not go together, the page says so next to the control.
+1. **Home** offers ready choices. For your own, open **Compose**: pick a preset or make your own choices: harmonic language, key and related keys, building blocks (rule of the octave, cadences, bass motions, galant schemata, suspensions, pedal points, imitation, divided bass), style, difficulty, length, metre, number of voices and hand span. If two choices do not go together, the page says so next to the control.
 2. **Compose.** The same settings and seed always give the same piece. "Compose with a new seed" gives a new one.
 3. **Practice.** Play, step from chord to chord, change the tempo, or loop some bars or one building block. The realisation can be hidden, reduced to the top voice or shown in full. "Uncover" shows the solution for a moment. "Voicing" offers other solutions over the same bass. "Next key" moves the piece through the circle of fifths, and "New variant" stays in that key. If you change the settings later, the page says that the exercise on view is older.
 4. **Export.** MusicXML (all voices, bass and top voice, or bass only), MIDI, print, or a link that brings back this exercise in this key.
 
-Keys: Space play, arrows step, Home start, L loop, R uncover, N new variant, K next key, F next figuration, P next picture, S save. On the settings page Ctrl+Enter composes.
+Keys: Space play, arrows step, Home start, L loop, R uncover, N new variant, K next key, F next figuration, P next picture, S save. On the Compose page Ctrl+Enter composes.
 
 `examples/` holds nine exercises as MusicXML, each with its settings. "Open a settings file" loads such a file.
 
 ## How a piece is made
 
 - `src/engine` plans keys and blocks, joins them, and writes the bass and upper voices. It follows rules, not a trained model.
-- `src/check` judges the finished notes against 41 rules: parallels, dissonances, leading notes, modulations, cadences, ranges and more. It does not use the engine's code.
+- `src/check` judges the finished notes against 42 rules: parallels, dissonances, leading notes, modulations, cadences, ranges and more. It does not use the engine's code.
 - `src/generate.js` connects the two. A piece with an error is repaired with other upper voices or thrown away. It is never shown. Of up to three good ones the best is kept: few warnings, and a top line that goes somewhere.
 - `src/realise` finds other upper voices for a finished bass.
 - `src/figuration` turns finished chords into arpeggios, Alberti basses and ornaments.
-- `src/library` holds the historical pieces.
+- `src/library` holds the historical pieces, the rules of the octave and the melodies.
 - `src/xml` writes MusicXML, and `src/ui` is the page.
 
 The checker also gives warnings. These are rough spots that the style allows but a careful writer would avoid. They are listed below the score.
 
-The rules come from the teaching of Furno and Fenaroli and from modern descriptions of galant schemata. All composed exercises are new music; the only historical pieces are the basses by Fenaroli and Handel. `SPEC.md` names the sources and marks our own decisions; `EXAMPLES.md` shows every pattern. `SPEC-PRACTICE.md` describes figurations, pictures and the library.
+The rules come from the teaching of Furno and Fenaroli and from modern descriptions of galant schemata. All composed exercises are new music; the only historical pieces are the basses by Fenaroli and Handel and the melodies with their hymn-book settings. `SPEC.md` names the sources and marks our own decisions; `EXAMPLES.md` shows every pattern. `SPEC-PRACTICE.md` describes figurations, pictures and the library.
 
 ## Work on the code
 
@@ -93,6 +114,8 @@ Each push to `main` builds the page and the guide and puts them online (`.github
 
 The score is drawn by [Verovio](https://www.verovio.org) (LGPL-3.0), which is part of the built page.
 
+The recorded sounds come from [VCSL](https://github.com/sgossner/VCSL) and [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), both CC0. The melodies and hymn settings come from the public-domain part of [Mutopia](https://www.mutopiaproject.org).
+
 ## Musical limits
 
 The program is a drill machine, not a composer. Judge its pieces as exercises.
@@ -100,7 +123,7 @@ The program is a drill machine, not a composer. Judge its pieces as exercises.
 - **It joins ready patterns.** Each block is a fixed bass with known chords. The joins, keys and cadences follow rules, but there is no larger idea. Long pieces (24 and 32 bars) show this most.
 - **The top line is chosen, not invented.** The program prefers a line with a range, few repeated notes and one high point. It has no motives and no phrases that answer each other.
 - **Styles are recipes.** They change openings, metre, rhythm, ornaments and favourite blocks. They do not imitate a composer or a period.
-- **The languages are vocabularies.** The new ones know fewer patterns than the baroque one. Renaissance pieces use major and minor, not the church modes. Changes of key go only to closely related keys in every language, also in the romantic one.
+- **The languages are vocabularies.** The new ones know fewer patterns than the baroque one. Renaissance pieces use major and minor, not the church modes.
 - **Ornaments and figurations are formulas.** They keep the harmony and avoid new parallels, but they do not follow the style of a period. The running bass of the toccata repeats a few figures.
 - **Imitation is one entry.** The bass answers the subject, and its head usually returns once in a related key, but not always. There is no fugue.
 - **Short pieces and many wishes conflict.** Related keys last four bars or more from 12 bars on, if there is room. If not, a key becomes shorter or is left out, or a block is dropped. The page names a key wish that failed completely and says when blocks were left out.
@@ -111,8 +134,8 @@ The program is a drill machine, not a composer. Judge its pieces as exercises.
 
 ## Technical limits
 
-- After "Next key" or another change of key some notes may lie a little outside the usual range of a voice. The page says so. Composing in that key on the settings page avoids it.
+- After "Next key" or another change of key some notes may lie a little outside the usual range of a voice. The page says so. Composing in that key on the Compose page avoids it.
 - Most pieces take under half a second. Long pieces with many wishes can take 15 seconds; you can cancel.
-- The two sounds (plucked, organ) are simple synthetic tones.
+- Eight of the ten sounds are recordings with one note for every few keys; two are computed. They were measured (pitch, loudness, length), but nobody has judged them by ear.
 - Saved pieces live in one browser on one device. Clearing its data removes them, so save the shelf to a file from time to time.
 - Tested in Chromium only, with simulated phone sizes, not on real phones.

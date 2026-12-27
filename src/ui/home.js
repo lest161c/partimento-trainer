@@ -1,0 +1,98 @@
+// The first page: what would you like to practise? Every choice leads straight to music or to the page where it is found.
+import { FIGURATIONS, FIGURATION_GROUPS } from '../figuration/index.js';
+import { HYMNS } from '../library/hymns.js';
+import { PIECES, parsePiece } from '../library/build.js';
+import { OCTAVES } from '../library/octaves.js';
+import { octaveId, buildOctave } from '../library/octave.js';
+import { openById, isPiece } from '../library/index.js';
+import { lineOf } from '../library/melody.js';
+import { DEFAULT_SETTINGS, STYLES, stylesOf } from '../shared/constants.js';
+import { LANGUAGES } from '../shared/languages.js';
+import { MEANS_BY_ID, meansFor, relationLabel, relationsFor, writable } from '../shared/modulations.js';
+import { dia } from '../shared/pitch.js';
+import { el, radios, setRadio } from './dom.js';
+import { incipit, incipitOf } from './pieces.js';
+import { listSaved } from './saved.js';
+import { keyFromSettings, keyText } from './text.js';
+
+const EASY = { major: ['C', 'G', 'F', 'D', 'Bb', 'A', 'Eb'], minor: ['A', 'D', 'E', 'G', 'C', 'B'] };
+const any = (list) => list[crypto.getRandomValues(new Uint32Array(1))[0] % list.length];
+const base = (language) => { const style = stylesOf(language)[0]; return { ...structuredClone(DEFAULT_SETTINGS), language, style, metre: STYLES[style].metres[0], texture: { ...DEFAULT_SETTINGS.texture, voices: 4 } }; };
+const blocks = (...ids) => [...new Set(ids)].map((id) => ({ id, weight: 2 }));
+
+/** An exercise around ways of changing the key: two blocks to live in the keys, the rest of the attention goes to the changes. */
+export function modulationDrill(language, ids) {
+  const L = LANGUAGES[language], ways = ids.map((id) => MEANS_BY_ID[id]);
+  const modes = ['major', 'minor'].filter((m) => ways.every((x) => x.reach[m].length)), mode = modes.length ? any(modes) : 'major';
+  const reach = (home) => relationsFor(language, mode).filter((r) => writable(home, r) && (!ids.length || ways.some((x) => x.reach[mode].includes(r))));
+  const tonic = any(EASY[mode].filter((t) => { const home = keyFromSettings({ tonic: t, mode }); return ways.every((x) => x.reach[mode].some((r) => writable(home, r))); }));
+  return { ...base(language), key: { tonic, mode }, bars: ids.length === 1 ? 16 : 24, difficulty: Math.max(2, ...ways.map((x) => x.difficulty)), blocks: blocks(L.defaultBlocks[0], L.closings[0]),
+    modulation: { enabled: true, targets: reach(keyFromSettings({ tonic, mode })), count: 'auto', means: ids.length ? ids : 'auto' } };
+}
+
+/** @param {{state: object, onCompose: (settings: object, figuration?: string) => void, onPage: (page: string) => void, onBook: (book: string) => void, onContinue: () => void}} o */
+export function homePage({ state, onCompose, onPage, onBook, onContinue }) {
+  let language = 'baroque', open = null;
+  const notes = (list) => list.filter((n) => n.pitch).slice(0, 9).map((n) => [dia(n.pitch), n.dur / 8]);
+  const first = PIECES[0], fenaroli = parsePiece(first).notes.filter((n) => n.pitch).slice(0, 9).map((n) => [dia(n.pitch), n.dur / 64]);
+  const scale = incipitOf(buildOctave(octaveId('bach', 'major')).exercise), tune = notes(lineOf(HYMNS[0], 'S'));
+  const periods = (id) => radios(id, Object.entries(LANGUAGES).map(([k, x]) => [k, x.label]), (v) => { language = v; draw(); }, { label: 'Harmonic language' });
+
+  const goOn = el('button', { type: 'button', id: 'home-continue', class: 'home-continue', hidden: true, onclick: onContinue });
+  const pick = periods('home-language'), hint = el('p', { class: 'help', id: 'home-language-hint' });
+  const lead = el('section', { class: 'home-lead', 'aria-labelledby': 'home-compose' },
+    el('h2', { id: 'home-compose', text: 'A new partimento' }),
+    el('p', { text: 'The program writes a bass with figures. You play the rest, then compare.' }), pick, hint,
+    el('div', { class: 'row' }, el('button', { type: 'button', class: 'primary', id: 'home-new', text: 'Compose one for me', onclick: () => onCompose(surprise()) }),
+      el('button', { type: 'button', id: 'home-settings', text: 'Choose what it drills', onclick: () => onPage('settings') })));
+  function surprise() {
+    const L = LANGUAGES[language], mode = any(['major', 'major', 'minor']), tonic = any(EASY[mode]), home = keyFromSettings({ tonic, mode });
+    return { ...base(language), key: { tonic, mode }, blocks: blocks(...L.defaultBlocks), texture: { ...DEFAULT_SETTINGS.texture, voices: 4 },
+      modulation: { enabled: true, targets: L.targets[mode].filter((r) => writable(home, r)), count: 'auto', means: 'auto' } };
+  }
+  const tile = (id, title, text, picture, onclick, panel = false) => el('li', {}, el('button', { type: 'button', class: 'home-tile', id: `home-${id}`, onclick, 'aria-expanded': panel ? 'false' : null, 'aria-controls': panel ? 'home-panel' : null },
+    el('span', { class: 'home-words' }, el('b', { text: title }), el('span', { text })), picture));
+  const toggle = (id) => () => { open = open === id ? null : id; draw(); if (open) panel.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  const shelf = el('span', {});
+  const tiles = el('ul', { class: 'home-tiles' },
+    tile('keys', 'Changes of key', 'Common chords, Fonte and Monte, German sixths, gliding chords: each way by itself', incipit([[24, 1], [25, 1], [26, 2]].map(([d, l]) => [d - 4, l])), toggle('keys'), true),
+    tile('octave', 'Rule of the octave', `One scale, ${OCTAVES.length} composers, from Palestrina to Debussy`, incipit(scale), () => onBook('octave')),
+    tile('melody', 'Harmonise a melody', 'The tune is given. Find the bass and the chords', incipit(tune, true), () => onBook('melody')),
+    tile('pieces', 'Historical basses', 'Fenaroli\'s partimenti and Handel\'s exercises, 91 pieces', incipit(fenaroli), () => onBook('fenaroli-1')),
+    tile('figures', 'Figurations and ornaments', 'Alberti bass, arpeggios, trills and turns over easy chords', incipit([18, 22, 20, 22, 18, 22, 20, 22].map((d) => [d, 1])), toggle('figures'), true),
+    el('li', {}, el('button', { type: 'button', class: 'home-tile', id: 'home-shelf', onclick: () => onBook('own') }, el('span', { class: 'home-words' }, el('b', { text: 'My shelf' }), shelf))));
+  const panel = el('section', { class: 'home-panel', id: 'home-panel', hidden: true });
+  const root = el('main', { class: 'home', id: 'home-page', hidden: true }, el('h1', { text: 'What would you like to practise?' }), goOn, lead, tiles, panel,
+    el('p', { class: 'help' }, 'New here? The ', el('a', { href: 'https://lest161c.github.io/partimento-trainer/guide/', target: '_blank', rel: 'noopener', text: 'guide with pictures' }), ' (online) explains figures, degrees and every page.'));
+
+  const second = periods('home-keys-language');
+  function keysPanel() {
+    const ways = meansFor(language), where = (x) => ['major', 'minor'].filter((m) => x.reach[m].length).map((m) => `${m}: ${x.reach[m].filter((r) => relationsFor(language, m).includes(r)).map(relationLabel).join(' ')}`).join('; ');
+    return [el('header', {}, el('h2', { text: 'Changes of key' }), el('p', { text: 'Each period has its own ways into another key. Choose one: a short piece leaves the home key and comes back by it, wherever the language allows. Capital numbers are major keys, small ones minor.' })), second,
+      el('div', { class: 'row' }, el('button', { type: 'button', class: 'primary', id: 'home-keys-mixed', text: 'A mixture of all', onclick: () => onCompose({ ...modulationDrill(language, []), difficulty: 4 }) })),
+      el('ul', { class: 'ways' }, ways.map((x) => el('li', {}, el('button', { type: 'button', id: `way-${x.id}`, onclick: () => onCompose(modulationDrill(language, [x.id])) },
+        el('b', { text: x.label }), el('span', { text: x.hint }), el('small', { text: `Level ${x.difficulty}. From ${where(x)}` })))))];
+  }
+  const figuresPanel = () => [el('header', {}, el('h2', { text: 'Figurations and ornaments' }), el('p', { text: 'An easy piece in plain harmony, played in the figure you choose. On the practice page you can change figure, speed and place.' })),
+    FIGURATION_GROUPS.filter(([id]) => id !== 'plain').map(([id, label]) => [el('h3', { text: label }), el('ul', { class: 'ways' }, FIGURATIONS.filter((f) => f.group === id).map((f) => el('li', {},
+      el('button', { type: 'button', id: `figure-${f.id}`, onclick: () => onCompose({ ...base('baroque'), key: { tonic: any(EASY.major), mode: 'major' }, difficulty: 1, blocks: blocks('ro_up', 'cad_compound'), modulation: { enabled: true, targets: ['V'], count: 'auto', means: ['pivot'] } }, f.id) },
+        el('b', { text: f.label }), el('span', { text: f.hint })))))])];
+  function draw() {
+    setRadio(pick, language); setRadio(second, language);
+    hint.textContent = `${LANGUAGES[language].period.replace(/^a/, 'A')}. ${LANGUAGES[language].hint}.`;
+    const n = listSaved().length; shelf.textContent = n ? `${n} saved ${n === 1 ? 'piece' : 'pieces'}` : 'Empty so far. "Save" on the practice page puts a piece here';
+    const last = state.shown;
+    goOn.hidden = !last;
+    if (last) {
+      let what = 'your last exercise';
+      try { what = isPiece(last.piece) ? openById(last.piece).exercise.title : `an exercise in ${keyText(keyFromSettings({ ...last.settings.key, tonic: last.tonic ?? last.settings.key.tonic }))}`; } catch { /* only the name is missing */ }
+      goOn.replaceChildren(el('b', { text: 'Go on where you stopped' }), el('span', { text: what }));
+    }
+    for (const id of ['keys', 'figures']) document.getElementById(`home-${id}`)?.setAttribute('aria-expanded', String(open === id));
+    const focus = document.activeElement?.id;
+    panel.hidden = !open; panel.setAttribute('aria-label', open === 'figures' ? 'Figurations and ornaments' : 'Changes of key');
+    panel.replaceChildren(...(open === 'keys' ? keysPanel() : open === 'figures' ? figuresPanel() : []).flat(3).filter(Boolean));
+    if (focus && panel.querySelector(`#${CSS.escape(focus)}`)) document.getElementById(focus).focus();
+  }
+  return { root, sync: draw };
+}

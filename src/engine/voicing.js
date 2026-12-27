@@ -39,10 +39,12 @@ export function analyse(e, next) {
     if (e.idiom === 'chromatic' && t.n === 7) t.prepared = false; // passing dominant sevenths of the omnibus
     if (e.idiom === 'colour') { t.falls = t.prepared = t.leading = t.rises = false; t.miss = t.n === 3 && !e.held ? NO : 1.6; } // chords as colours: nothing has to resolve, everything should sound
   }
+  if (e.plain) for (const t of tones) { t.falls = t.prepared = t.leading = t.rises = false; t.miss = t.n === 3 ? NO : t.n === 5 ? 1 : 0.5; }
+  if (e.whole) for (const t of tones) if (!t.optional && t.n !== 1) t.miss = NO;
   // 4/6 of a dominant six-four falls when the bass is held
   if (e.bass === '5' && S.has(6) && S.has(4) && !S.has(3) && !S.has(2) && next?.held) for (const t of tones) if (t.n === 4 || t.n === 6) t.eases = true;
   const bassId = pcKey(bass);
-  if (!S.has(1) && !/^#|^7$/.test(e.bass) && !S.has(2)) {
+  if (!S.has(1) && (e.plain || !/^#|^7$/.test(e.bass)) && !S.has(2)) {
     tones.push({ degree: e.bass, pc: bass, id: bassId, n: 1, optional: true, miss: 0, doubling: true, falls: false, prepared: false, leading: false, rises: false });
   }
   return { tones, bassId, S };

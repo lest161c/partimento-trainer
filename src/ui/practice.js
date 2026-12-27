@@ -1,18 +1,22 @@
 // The practice view: score, form map, keyboard, transport.
-import { TONICS } from '../shared/constants.js';
+import { METRES } from '../shared/constants.js';
+import { relationLabel } from '../shared/modulations.js';
 import { BLOCK_BY_ID } from '../shared/catalogue.js';
 import { degreePc } from '../shared/pitch.js';
 import { parseTonic } from '../shared/settings.js';
+import { OCTAVES, OCTAVE_BY_ID } from '../library/octaves.js';
+import { WAYS, octaveId } from '../library/octave.js';
 import { check as judge } from '../check/index.js';
-import { toMusicXml } from '../xml/index.js';
+import { toMusicXml as writeXml } from '../xml/index.js';
+import { frac, mul } from '../shared/fraction.js';
 import { byId, download, el, select } from './dom.js';
 import { formMap, blockTitle } from './form-map.js';
 import { piano } from './piano.js';
 import { Player } from './player.js';
-import { Audio } from './audio.js';
+import { Audio, SOUNDS } from './audio.js';
 import { Score, printPages } from './score.js';
 import { blockHint, indexExercise } from './position.js';
-import { transposeExercise } from './transpose.js';
+import { transposeExercise, readableTonics } from './transpose.js';
 import { toMidi } from './midi.js';
 import { viewControls } from './view-controls.js';
 import { PICTURES, picturePanel } from './pictures.js';
@@ -22,7 +26,7 @@ import { chordPcs } from '../shared/chord.js';
 import { blockName, degreeText, figureRows, keyText, listText, nextTonic, pcText, tonicText } from './text.js';
 
 /** @param {{state: object, onView: () => void, onShown: (tonic: string|null, voicing: number) => void, onNew: () => void, onShare: () => void, onRenew: () => void}} o */
-export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, onDrill, onSave }) {
+export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, onDrill, onSave, onOpen }) {
   const view = () => state.view;
   // `plain` is the exercise in its key; `exercise` is what stands on the page: the same with the chosen figuration.
   let original = null, base = null, plain = null, named = null, versions = [], report = null, index = null, exercise = null, loop = null, uncovered = false, played = new Set(), current = null, stepped = false, drawing = 0;
@@ -30,17 +34,18 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   const audio = new Audio();
   const player = new Player({ audio,
     // Hidden notes are not played either: a covered bar belongs to the student.
-    audible: (voice, q) => (voice === 'B' ? view().play.bass : view().play.realisation && !veiled(index.barAt(q))),
+    audible: (voice, q) => (isMelody() ? (voice === 'S' ? view().play.bass || view().play.realisation : view().play.realisation && visibleVoices().includes(voice) && !veiled(index.barAt(q))) : voice === 'B' ? view().play.bass : view().play.realisation && !veiled(index.barAt(q))),
     onState: (s) => { transport(); if (s === 'stopped') { stepped = false; paint(true); } if (s === 'counting' || s === 'playing') frame(); } });
 
+  const kind = () => exercise?.piece?.kind ?? null, isMelody = () => kind() === 'melody', given = () => (isMelody() ? 'S' : 'B');
   // What the reader sees: the chosen view, or everything while uncovered.
-  const covering = () => view().play.reveal === 'bar';
+  const covering = () => !isMelody() && view().play.reveal === 'bar'; // a melody hides its other voices as a whole
   const effective = () => ({
     realisation: uncovered || (covering() && view().realisation === 'none') ? 'full' : view().realisation,
-    figures: uncovered ? 'full' : view().figures,
+    figures: uncovered && !isMelody() ? 'full' : isMelody() && !uncovered && view().realisation === 'none' ? 'none' : view().figures,
   });
   const veiled = (bar) => covering() && !uncovered && !played.has(bar);
-  const visibleVoices = () => ({ none: ['B'], guide: ['S', 'B'], full: ['S', 'A', 'T', 'B'] })[effective().realisation];
+  const visibleVoices = () => ({ none: [given()], guide: ['S', 'B'], full: ['S', 'A', 'T', 'B'] })[effective().realisation];
 
   const button = (id, text, onclick, extra = {}) => el('button', { type: 'button', id, onclick, ...extra }, text);
   const shape = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = `<path d="${d}"/>`; return s; };
@@ -48,6 +53,11 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
 
   // Head
   const title = el('h1', { id: 'exercise-title' }), sub = el('p', { class: 'exercise-sub' });
+  const composer = select('octave-composer', OCTAVES.map((o) => [o.id, o.name]), () => reopen()), scaleMode = select('octave-mode', [['major', 'Major'], ['minor', 'Minor']], () => reopen()), scaleWay = select('octave-way', WAYS.map((w) => [w.id, w.label]), () => reopen());
+  const reopen = () => onOpen(octaveId(composer.value, scaleMode.value, scaleWay.value), { tonic: exercise.key.mode === scaleMode.value ? exercise.settings.key.tonic : null });
+  const named4 = (id, text, control) => el('label', { class: 'inline', for: id }, el('span', { class: 'unseen', text }), control);
+  const octaveBar = el('div', { class: 'octave-bar', id: 'octave-bar', role: 'group', 'aria-label': 'Rule of the octave', hidden: true }, named4('octave-composer', 'Composer', composer), named4('octave-mode', 'Mode', scaleMode), named4('octave-way', 'Direction', scaleWay));
+  const voicingLabel = el('span', { text: 'Voicing ' });
   const tonic = select('transpose', [], (v) => transposeTo(v));
   const voicing = select('voicing', [], (v) => { base = versions[+v].exercise; use(moved(), true); tell(); });
   const exportMenu = el('div', { id: 'export-menu', popover: 'auto', class: 'pop' },
@@ -65,10 +75,10 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   const saveMenu = el('form', { id: 'save-menu', popover: 'auto', class: 'pop', onsubmit: (e) => { e.preventDefault(); keep(!named); }, ontoggle: (e) => { if (e.newState !== 'open') return; saveName.value = named?.name ?? title.textContent; saveTags.value = (named?.tags ?? []).join(', '); saveAgain.hidden = !named; saveNew.textContent = named ? 'Save as a new piece' : 'Save on my shelf'; saveNew.classList.toggle('primary', !named); saveName.select(); } },
     el('div', { class: 'field' }, el('label', { for: 'save-name', text: 'Name' }), saveName), el('div', { class: 'field' }, el('label', { for: 'save-tags', text: 'Tags, with commas between them' }), saveTags), el('div', { class: 'row' }, saveAgain, saveNew),
     el('p', { class: 'help', text: 'Kept in this browser with its key, upper voices and figuration. Under Library you find it again, and can save the whole shelf to a file.' }));
-  const head = el('div', { class: 'practice-head' }, el('div', {}, title, sub, changed), el('div', { class: 'head-actions' },
-    newButton, drill, button('next-key', 'Next key', () => transposeTo(nextTonic(exercise.settings.key.tonic, exercise.key.mode)), { title: 'Same music, a fifth higher in the circle (K)' }),
+  const head = el('div', { class: 'practice-head' }, el('div', {}, title, sub, changed), el('div', { class: 'head-actions' }, octaveBar,
+    newButton, drill, button('next-key', 'Next key', () => transposeTo(nextReadable()), { title: 'Same music, a fifth higher in the circle (K)' }),
     el('label', { class: 'inline', for: 'transpose', title: 'Transpose to another key' }, el('span', { class: 'unseen', text: 'Transpose to' }), tonic),
-    el('label', { class: 'inline', for: 'voicing', title: 'Other upper voices over the same bass' }, 'Voicing ', voicing), figureButton,
+    el('label', { class: 'inline', for: 'voicing', title: 'Other upper voices over the same bass' }, voicingLabel, voicing), figureButton,
     button('save-piece', 'Save', undefined, { popovertarget: 'save-menu', title: 'Keep this piece on your shelf (S)' }), button('export', 'Export', undefined, { popovertarget: 'export-menu' })));
 
   // Score
@@ -128,7 +138,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
     score.show(s, { arrive, veiled, follow: player.running || stepped || force, cursor: active });
     map.show(s, arrive);
     const voices = visibleVoices(), hidden = veiled(s.bar);
-    keys.show(active ? s.notes.filter((n) => n.voice === 'B' || (voices.includes(n.voice) && !hidden)) : []);
+    keys.show(active ? s.notes.filter((n) => n.voice === given() || (voices.includes(n.voice) && !hidden)) : []);
     if (view().picture !== 'none') paintPicture(s, voices, active);
     const n = player.countNumber(); count.hidden = !n; count.textContent = n || '';
     const id = `${s.harmony?.id}|${s.block?.index}|${s.bar}|${active}|${uncovered}|${view().figures}`;
@@ -136,32 +146,39 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   }
   /** The pictures may tell the chord where the figures tell it, or where all voices are shown; a covered bar tells nothing but its bass. */
   function paintPicture(s, voices, active) {
-    const h = s.harmony, may = (n) => n.voice === 'B' || (voices.includes(n.voice) && !veiled(index.barAt(n.q0)));
+    const h = s.harmony, may = (n) => n.voice === given() || (voices.includes(n.voice) && !veiled(index.barAt(n.q0)));
     const open = Boolean(h) && !veiled(s.bar) && (effective().figures !== 'none' || voices.length > 2), heard = s.notes.filter(may);
     const own = heard.map((n) => n.pitch), bass = h ? degreePc(h.key, h.bass) : null;
     pictures.show({ q: s.q, bar: s.bar, i: h ? index.harmonies.indexOf(h) : -1, key: s.key?.key ?? null, open, pcs: open ? chordPcs(h) : own, sounding: active ? own : [], bass: bass ?? heard.find((n) => n.voice === 'B')?.pitch ?? null, may });
   }
   function describe(s) {
     const h = s.harmony, solo = !h && s.notes[0];
-    nowKey.textContent = s.key ? keyText(s.key.key) + (s.key.relation.toUpperCase() === 'I' ? '' : `, ${s.key.relation} of ${keyText(index.keys[0].key)}`) : '';
-    nowBlock.textContent = s.block ? blockTitle(exercise, s.block) : ''; nowHint.textContent = blockHint(exercise, s.block);
-    const withheld = effective().figures === 'none';
+    nowKey.textContent = s.key ? keyText(s.key.key) + (s.key.relation.toUpperCase() === 'I' ? '' : `, ${relationLabel(s.key.relation)} of ${keyText(index.keys[0].key)}`) : '';
+    nowBlock.textContent = s.block ? blockTitle(exercise, s.block) : ''; nowHint.textContent = isMelody() && effective().realisation !== 'full' ? '' : (!veiled(s.bar) && effective().figures !== 'none' && h?.note) || (kind() === 'octave' ? OCTAVE_BY_ID[exercise.piece.rule].about : blockHint(exercise, s.block));
+    const withheld = effective().figures === 'none' , silent = isMelody() && visibleVoices().length < 2;
     // A plain triad has no figure. It is shown as a pale 5 3, so that the empty place is not mistaken for a gap.
     const rows = !h || withheld ? [] : figureRows(h.figures);
     figure.replaceChildren(...(rows.length ? rows : h && !withheld && !h.held ? ['5', '3'] : ['']).map((r) => el('span', { text: r })));
     figure.classList.toggle('implied', !rows.length); figure.setAttribute('aria-label', withheld ? 'Figure hidden' : `Figure ${rows.join(' ') || '5 3, not written'}`);
-    degree.replaceChildren(...(h ? [el('b', { text: pcText(degreePc(h.key, h.bass)) }), el('span', { 'aria-label': `degree ${degreeText(h.bass)}` }, 'degree ', el('span', { class: 'ringed', text: degreeText(h.bass) }))] : solo ? [el('b', { text: 'Solo' })] : []));
-    if (!view().degrees && h) degree.lastChild?.remove(); // the name of the note stays
+    degree.replaceChildren(...(silent ? [] : h ? [el('b', { text: pcText(degreePc(h.key, h.bass)) }), el('span', { 'aria-label': `degree ${degreeText(h.bass)}` }, 'degree ', el('span', { class: 'ringed', text: degreeText(h.bass) }))] : solo ? [el('b', { text: 'Solo' })] : []));
+    if (!view().degrees && h && !silent) degree.lastChild?.remove(); // the name of the note stays
   }
 
+  /** What the score shows. A melody alone stands above an empty bass staff: the place for the reader's own bass. */
+  function sheet(realisation) {
+    if (!isMelody() || realisation !== 'none') return [exercise, realisation];
+    const bar = METRES[exercise.metre].bar, rests = Array.from({ length: exercise.bars }, (_, i) => ({ id: `B${i + 1}`, start: mul(bar, frac(i)), dur: bar, pitch: null, tieStart: false, tieStop: false, harmony: null, role: 'rest' }));
+    return [{ ...exercise, notes: { ...exercise.notes, B: rests } }, 'guide'];
+  }
+  const toMusicXml = (ex, realisation, options) => writeXml(ex, { ...options, realisation });
   let job = 0;
   /** Draws the score again; the music does not change. */
   async function draw() {
     if (!exercise || root.hidden) return;
     const mine = ++job;
     try {
-      score.page.classList.toggle('one-staff', effective().realisation === 'none');
-      const xml = toMusicXml(exercise, { ...effective(), degrees: view().degrees, degreeStyle: 'circled', blockLabels: false, keyLabels: false, sharedStems: true });
+      score.page.classList.toggle('one-staff', effective().realisation === 'none' && !isMelody()); score.page.classList.toggle('melody', isMelody());
+      const xml = toMusicXml(...sheet(effective().realisation), { figures: effective().figures, degrees: view().degrees, degreeStyle: 'circled', blockLabels: false, keyLabels: false, sharedStems: true });
       await score.render(xml, index, { size: view().size, width: pane.clientWidth - 24 });
     } catch (e) { if (mine === job) score.sheet.textContent = `The score could not be drawn. ${e.message}`; console.error(e); return; }
     if (mine !== job) return;
@@ -169,8 +186,8 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   }
   function findings() {
     const list = report?.findings ?? [], tell = (n, w) => `${n || 'no'} ${w}${n === 1 ? '' : 's'}`;
-    verdict.replaceChildren(el('summary', { text: exercise.piece ? `Suggested upper voices: ${tell(report.warnings, 'step')} against the rules` : `Checked${exercise.figuration ? ' before the figuration' : ''}: ${tell(report.errors, 'error')}, ${tell(report.warnings, 'warning')}` }),
-      list.length ? el('ul', {}, list.map((f) => el('li', { class: f.severity }, el('button', { type: 'button', class: 'quiet', onclick: () => score.mark(f.notes) }, el('b', { text: f.severity }), ` ${f.message}`)))) : el('p', { text: 'Every rule of counterpoint, figuring and form that the checker knows is met.' }));
+    verdict.replaceChildren(el('summary', { text: exercise.piece?.printed ? 'Setting from the hymn book, not checked' : exercise.piece ? `Suggested ${isMelody() ? 'lower' : 'upper'} voices: ${tell(report.warnings, 'step')} against the rules` : `Checked${exercise.figuration ? ' before the figuration' : ''}: ${tell(report.errors, 'error')}, ${tell(report.warnings, 'warning')}` }),
+      list.length ? el('ul', {}, list.map((f) => el('li', { class: f.severity }, el('button', { type: 'button', class: 'quiet', onclick: () => score.mark(f.notes) }, el('b', { text: f.severity }), ` ${f.message}`)))) : el('p', { text: exercise.piece?.printed ? 'The rules of this checker are stricter than hymn books are.' : 'Every rule of counterpoint, figuring and form that the checker knows is met.' }));
   }
 
   function setLoop(a, b, block = null) {
@@ -210,17 +227,21 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   function use(ex, keep = false) {
     const q = keep ? player.position() : 0, state0 = player.state;
     if (!keep) uncovered = false;
-    plain = ex; exercise = figurate(ex, { ...view().figuration, model: view().figuration.model && !uncovered }); figured = figuredBy();
+    plain = ex; exercise = figurate(ex, { ...view().figuration, ...(ex.piece?.kind === 'melody' ? { kind: 'none' } : {}), model: view().figuration.model && !uncovered }); figured = figuredBy();
     index = indexExercise(exercise); report = ex === original.exercise ? original.report : ex.piece ? versions[+voicing.value].report ?? original.report : ex === base ? judge(ex) : afterMoving(judge(ex)); keys.fit(index.notes);
     player.load(exercise); map.load(index); pictures.load(index);
     if (!keep) { loop = null; uncovered = false; played = new Set(); reveal.setAttribute('aria-pressed', 'false'); reveal.textContent = 'Uncover'; current = null; }
     if (keep && state0 !== 'stopped') { player.q = q; player.set('paused'); }
     const mode = ex.key.mode;
-    tonic.replaceChildren(...TONICS[mode].map((t) => el('option', { value: t, text: `${tonicText(t)} ${mode}` }))); tonic.value = ex.settings.key.tonic;
+    tonic.replaceChildren(...readableTonics(base).concat(ex.settings.key.tonic).filter((t, i, a) => a.indexOf(t) === i).map((t) => el('option', { value: t, text: `${tonicText(t)} ${mode}` }))); tonic.value = ex.settings.key.tonic;
     title.textContent = ex.piece ? `${ex.title}, ${keyText(ex.key)}` : named?.name && !named.name.startsWith(keyText(ex.key)) ? `${named.name}, ${keyText(ex.key)}` : keyText(ex.key);
-    newButton.textContent = ex.piece ? 'Next piece' : 'New variant'; newButton.title = ex.piece ? 'The next piece of the collection (N)' : 'Same settings, new music (N)'; drill.hidden = !ex.piece;
+    const own = ex.piece?.kind;
+    newButton.textContent = ex.piece ? { octave: 'Next composer', melody: 'Next melody' }[own] ?? 'Next piece' : 'New variant'; newButton.title = ex.piece ? { octave: 'The same scale by the next composer (N)', melody: 'The next melody (N)' }[own] ?? 'The next piece of the collection (N)' : 'Same settings, new music (N)'; drill.hidden = !ex.piece || Boolean(own); figureButton.hidden = own === 'melody'; octaveBar.hidden = own !== 'octave'; voicingLabel.textContent = own === 'melody' ? 'Harmony ' : 'Voicing ';
+    root.querySelectorAll('#practice-view-realisation .segment')[1].querySelector('.segment-text').textContent = own === 'melody' ? 'With bass' : 'Top voice';
+    if (own === 'octave') { composer.value = ex.piece.rule; scaleMode.value = ex.piece.mode; scaleWay.value = ex.piece.way; }
+    byId('download-musicxml-none').textContent = own === 'melody' ? 'MusicXML, melody only' : 'MusicXML, bass only'; byId('download-musicxml-guide').textContent = own === 'melody' ? 'MusicXML, melody and bass' : 'MusicXML, bass and top voice';
     const drills = [...new Set(ex.blocks.filter((b) => b.drilled && BLOCK_BY_ID[b.id]).map((b) => blockName(BLOCK_BY_ID[b.id])))];
-    sub.textContent = ex.piece ? `${ex.bars} bars of ${ex.metre}. ${ex.piece.figured ? 'Upper voices: suggestion' : 'Figures, upper voices: suggestion'}` : `${ex.bars} bars of ${ex.metre}. Drills ${listText(drills)}${advice()}`;
+    sub.textContent = own === 'octave' ? OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'Chords: from the source. Upper voices: suggestion' : 'Our reading of the style, not a rule by the composer' : own === 'melody' ? `${ex.bars} bars of ${ex.metre}. Harmonise the melody. This is not partimento` : ex.piece ? `${ex.bars} bars of ${ex.metre}. ${ex.piece.figured ? 'Upper voices: suggestion' : 'Figures, upper voices: suggestion'}` : `${ex.bars} bars of ${ex.metre}. Drills ${listText(drills)}${advice()}`;
     if (exercise.figuration) { const same = JSON.stringify(exercise.notes) === JSON.stringify(ex.notes); sub.textContent = `${same ? `${exercise.figuration.label}: no place for it here` : exercise.figuration.label}. ${sub.textContent}`; }
     sub.title = sub.textContent;
     from.max = to.max = ex.bars;
@@ -235,10 +256,17 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   }
   const tell = () => onShown(exercise.settings.key.tonic === original.exercise.settings.key.tonic ? null : exercise.settings.key.tonic, +voicing.value);
   /** The chosen upper voices in the chosen key. */
-  const moved = (t = exercise.settings.key.tonic) => (t === base.settings.key.tonic ? base : transposeExercise(base, parseTonic(t)));
+  const moved = (t = exercise.settings.key.tonic) => (t === base.settings.key.tonic ? base : transposeExercise(base, parseTonic(t), original.exercise));
   function offerVersions() {
-    versions = [{ label: original.exercise.piece ? 'As suggested' : 'As composed', exercise: original.exercise, report: original.report }, ...(original.voicings ?? [])];
+    versions = [{ label: original.label ? original.label : original.exercise.piece ? 'As suggested' : 'As composed', exercise: original.exercise, report: original.report }, ...(original.voicings ?? [])];
     voicing.replaceChildren(...versions.map((v, i) => el('option', { value: i, text: v.label }))); voicing.value = '0'; voicing.disabled = versions.length < 2;
+  }
+  /** The next key in the circle of fifths in which these keys can still be written. */
+  function nextReadable() {
+    const { mode } = exercise.key, names = [...tonic.options].map((o) => o.value);
+    let t = nextTonic(exercise.settings.key.tonic, mode);
+    for (let i = 0; i < 12 && !names.includes(t); i++) t = nextTonic(t, mode);
+    return t;
   }
   function transposeTo(t) {
     if (!exercise || t === exercise.settings.key.tonic) return;
@@ -272,10 +300,10 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   let last = '';
 
   const name = () => exercise.piece ? `${exercise.id}` : `partimento-${exercise.title.replace(/^Exercise in /, '').replaceAll(' ', '-')}-${original.exercise.settings.seed}`;
-  const xmlFor = (realisation, extra = {}) => toMusicXml(exercise, { realisation, figures: effective().figures, degrees: view().degrees, degreeStyle: 'circled', blockLabels: view().blockLabels, keyLabels: view().keyLabels, ...extra });
+  const xmlFor = (realisation, extra = {}) => toMusicXml(...sheet(realisation), { figures: isMelody() && realisation === 'none' ? 'none' : isMelody() ? view().figures : effective().figures, degrees: view().degrees, degreeStyle: 'circled', blockLabels: view().blockLabels, keyLabels: view().keyLabels, ...extra });
   function save(kind) {
     exportMenu.hidePopover();
-    if (kind === 'mid') download(`${name()}.mid`, toMidi(exercise, { speed: view().play.speed }), 'audio/midi');
+    if (kind === 'mid') download(`${name()}.mid`, toMidi(exercise, { speed: view().play.speed, program: SOUNDS.find((x) => x.id === view().sound)?.program }), 'audio/midi');
     else download(`${name()}-${{ full: 'all-voices', guide: 'top-voice', none: 'bass' }[kind]}.musicxml`, xmlFor(kind), 'application/vnd.recordare.musicxml+xml');
   }
   async function print() {
@@ -299,7 +327,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
       offerVersions();
       if (!versions[number]) number = 0;
       base = versions[number].exercise; voicing.value = number;
-      use(moved(tonicName && TONICS[base.key.mode].includes(tonicName) ? tonicName : base.settings.key.tonic));
+      use(moved(tonicName && readableTonics(base).includes(tonicName) ? tonicName : base.settings.key.tonic));
     },
     get exercise() { return exercise; },
     /** For the shelf: the music in its first key with the chosen upper voices, without the figuration. */
@@ -314,7 +342,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
       const act = { ' ': () => player.toggle(), ArrowRight: () => step(1), ArrowLeft: () => step(-1), Home: () => { player.stop(); paint(true); }, l: () => { view().play.loop = !view().play.loop; onView(); }, r: () => uncover(), n: onNew,
         f: () => { view().figuration.kind = nextFiguration(view().figuration.kind, e.shiftKey ? -1 : 1); onView(); }, s: () => saveMenu.showPopover(),
         p: () => { const ids = PICTURES.map((x) => x.id); view().picture = ids[ids.indexOf(view().picture) + 1] ?? 'none'; onView(); },
-        k: () => transposeTo(nextTonic(exercise.settings.key.tonic, exercise.key.mode)) }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+        k: () => transposeTo(nextReadable()) }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
       if (act) { e.preventDefault(); act(); }
     },
   };

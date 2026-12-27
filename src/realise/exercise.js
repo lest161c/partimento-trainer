@@ -1,4 +1,5 @@
 // Realises the harmonies of a finished exercise: other upper voices over the same bass and figures.
+import { MEANS_BY_ID, isLink, meansOf } from '../shared/modulations.js';
 import { BLOCK_BY_ID } from '../shared/catalogue.js';
 import { VOICE_IDS, METRES } from '../shared/constants.js';
 import { add, sub, cmp, mul, div, toNumber, mod, frac } from '../shared/fraction.js';
@@ -48,8 +49,10 @@ export function eventsOf(exercise) {
     } else { events.push({ ...base, dur: h.dur, at: h.start, tones: tonesWith(topNote ? token(topNote) : null) }); bass.push(b.pitch); }
   });
   events.forEach((e, i) => { // impressionist blocks: where the chord shifts as one shape the voices stay parallel
-    const p = events[i - 1], shape = (x) => ({ top: x.tones.find((t) => t.guide)?.degree, tones: x.tones.map((t) => t.degree) });
-    e.idiom = BLOCK_BY_ID[blocks[e.block]?.id]?.idiom ?? null;
+    const p = events[i - 1], shape = (x) => ({ top: x.tones.find((t) => t.guide)?.degree, bass: x.bass, tones: x.tones.map((t) => t.degree) });
+    const own = blocks[e.block], far = isLink(own?.id) && own.variant.split(':').length > 2;
+    e.idiom = BLOCK_BY_ID[own?.id]?.idiom ?? (far ? MEANS_BY_ID[meansOf(own.variant)].idiom : null);
+    e.link = far; e.plain = far && (!p || p.block !== e.block || Boolean(p.plain && e.split)); // the old tonic, spelled in the new key
     if (p?.idiom === 'colour' && !e.split && shape(p).top && shape(e).top && cmp(blocks[p.block].end, e.at) > 0) e.parallel = shiftsAsBlock(shape(p), shape(e));
   });
   const solo = notes.S?.filter((n) => n.pitch && cmp(n.start, harmonies[0].start) < 0).pop();

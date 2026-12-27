@@ -55,7 +55,7 @@ Chromatic lines inside a functional frame. Most baroque blocks stay available. B
 | `rom_mediant` | 1 to flat 6 or major 3 and back | a held common tone |
 | `rom_dominants` | falling fifths of sevenths | thirds and sevenths slide |
 
-**[D]** Changes of key still go only to the diatonic related keys. The mediants colour a key; they do not lead to a new one.
+**[D]** The mediants of this section colour a key; they do not lead to a new one. The ways into other keys, also remote ones, are in SPEC-MODULATIONS.md.
 
 ## 5. Impressionist
 

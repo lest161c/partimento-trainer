@@ -84,6 +84,7 @@ const CASES = [
   ['modulation_pivot', () => change((e) => { e.keys[1].pivot.oldDegree = '2'; }), () => fixture(), []],
   ['modulation_confirmed', () => make(open, out, { ...back, elided: true }, close), () => make(open, out, prinner, back, close), []],
   ['modulation_return', () => make(open, out, prinner, { ...prinner }, { ...prinner }, back, close), () => make(open, out, prinner, { ...prinner }, back, close), []],
+  ['modulation_means', () => change((e) => { e.blocks.find((b) => b.role === 'modulation').variant += '_'; e.settings.modulation.means = ['fonte']; }), () => change((e) => { e.settings.modulation.means = ['pivot']; }), null],
   ['accidentals', () => ornament('Ab4'), () => ornament('A4'), []],
   ['coverage', () => change((e) => { e.settings.blocks.push({ id: 'sch_fonte', weight: 1 }); }), () => change((e) => { e.settings.blocks.push({ id: 'sch_fonte', weight: 1 }); e.plan.dropped.push('sch_fonte'); }), []],
   ['settings_match', () => change((e) => { e.settings.bars = 12; }), () => fixture(), []],

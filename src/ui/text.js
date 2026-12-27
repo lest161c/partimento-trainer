@@ -1,5 +1,6 @@
 // Names and signs as shown to the reader.
-import { TONICS, RELATIONS } from '../shared/constants.js';
+import { TONICS } from '../shared/constants.js';
+import { relationOf } from '../shared/modulations.js';
 import { degreePc } from '../shared/pitch.js';
 import { parseTonic } from '../shared/settings.js';
 
@@ -14,7 +15,7 @@ export const degreeText = (tok) => tok.replace('#', '♯').replace('b', '♭');
 export const tonicName = (pc) => pc.step + (pc.alter === 1 ? '#' : pc.alter === -1 ? 'b' : '');
 /** Key reached by a relation, for example V of C major = G major. */
 export function relatedKey(home, relation) {
-  const r = RELATIONS[home.mode][relation];
+  const r = relationOf(home.mode, relation);
   return { tonic: degreePc(home, r.degree), mode: r.mode };
 }
 const ACC = { '-2': '♭♭', '-1': '♭', 0: '♮', 1: '♯', 2: '×' };

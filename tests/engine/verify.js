@@ -101,9 +101,11 @@ export function verify(x) {
     const old = x.keys[i - 1].key, block = x.blocks.findIndex((b) => b.id.startsWith('mod_') && n(b.start) === n(k.start));
     const pivot = x.harmonies.find((h) => h.id === k.pivot.harmony);
     if (n(pivot.start) !== n(k.start) || pcKey(degreePc(k.key, k.pivot.newDegree)) !== pcKey(old.tonic)) bad('pivot', i);
-    for (const d of ['1', '3', '5']) { const nd = pcDegree(k.key, degreePc(old, d)); if (!nd || !/^[1-7]$/.test(nd)) bad('pivot', `${d} of the old tonic is not diatonic`); }
+    // A link of the common-chord kind needs an old tonic that belongs to the new key; the others ("major:6:major/mediant") are judged by what they are called after.
+    const [table, way] = x.blocks[block].variant.split('/'), far = table.split(':').length > 2;
+    if (!far) for (const d of ['1', '3', '5']) { const nd = pcDegree(k.key, degreePc(old, d)); if (!nd || !/^[1-7]$/.test(nd)) bad('pivot', `${d} of the old tonic is not diatonic`); }
     const ln = pcKey(degreePc(k.key, k.key.mode === 'major' ? '7' : '#7')), inLink = x.harmonies.filter((h) => n(h.start) >= n(k.start) && n(h.start) < n(x.blocks[block].end));
-    if (!inLink.some((h) => [h.bass, ...h.tones].some((d) => pcKey(degreePc(h.key, d)) === ln)) && names.length > 2) bad('link_leading_note', i);
+    if (!/^(direct|mediant|phrygianclausula|augmented|mutation|planing|modal|eleventh|wholetone|mixture)/.test(far ? way : '') && !inLink.some((h) => [h.bass, ...h.tones].some((d) => pcKey(degreePc(h.key, d)) === ln)) && names.length > 2) bad('link_leading_note', i);
     const c = x.blocks[k.confirmedBy];
     if (!c || !same(c.key, k.key) || !(c.id.startsWith('cad_') || ['sch_cudworth', 'sch_prinner'].includes(c.id) || BLOCK_BY_ID[c.id].closes || BLOCK_BY_ID[c.id].confirms)) bad('confirmed', i);
     else if (n(c.end) > n(k.end) + fb + 1e-9 || n(c.end) - fb - n(k.start) > 6 * fb + 1e-9) bad('confirmed_late', i);

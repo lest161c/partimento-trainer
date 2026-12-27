@@ -49,10 +49,12 @@ export function expandPlan(plan, settings, seed = 0) {
         lastOfBlock: i === m.events.length - 1, topMust: null, recall: Boolean(item.recall),
         // a sequence keeps its model: the top voice may only be changed on its first and last chord
         strict: m.block.startsWith('seq_') && i > 0 && i < m.events.length - 1,
-        parallel: e.parallel, idiom: m.idiom, preparedOnly,
+        parallel: e.parallel, idiom: m.idiom, preparedOnly, plain: Boolean(e.plain),
+        whole: isMod && m.idiom === 'chromatic' && e.tones.length <= 3, // what makes the change must be heard complete
       };
       if (i === 0 && old) {
         ev.voicesMax = Math.max(ev.voicesMax, old.voicesMax, 4);
+        ev.whole = ev.whole || (old.whole && e.tones.length <= 3);
         ev.dir = old.dir; ev.guideDir = old.guideDir; ev.parallel = old.parallel;
         const before = old.topMust ?? (old.topFixed ? pcKey(degreePc(old.key, old.top)) : null);
         const now = ev.topFixed ? pcKey(degreePc(ev.key, ev.top)) : null;

@@ -1,10 +1,12 @@
 // Blocks, joins, cadences, keys and the wishes of the user: SPEC 4, 5, 6, 8, 9.
-import { formFor, RELATIONS } from '../../shared/constants.js';
+import { formFor } from '../../shared/constants.js';
+import { meansOf, relationOf } from '../../shared/modulations.js';
+import { needsLeading } from './modulation.js';
 import { BLOCK_BY_ID, isKeyCadence } from '../../shared/catalogue.js';
 import { add, sub, cmp, div, mul, toNumber } from '../../shared/fraction.js';
 import { degreePc, dia, pcDegree } from '../../shared/pitch.js';
 import { parseTonic } from '../../shared/settings.js';
-import { endOf, idiomOf, numberOver, isPc, isKey, leadingOf, isCadence } from '../context.js';
+import { endOf, farLink, idiomOf, numberOver, isPc, isKey, leadingOf, isCadence } from '../context.js';
 
 const isMod = (b) => /^mod_/.test(b.id);
 const keyText = (k) => `${k.tonic.step}${k.tonic.alter > 0 ? '#' : k.tonic.alter < 0 ? 'b' : ''} ${k.mode}`;
@@ -32,7 +34,7 @@ export function block_signature(cx) {
       const e = expectedAt(cx, sig, i, h, b.key), bass = cx.at('B', h.start);
       if (!isPc(bass?.pitch, degreePc(b.key, e.bass))) { say(`the bass should be degree ${e.bass}`, h.start, ['B'], [bass]); return; }
       const chord = cx.chords.find((x) => x.h === h), room = chord.upper.length === 2 && chord.N.has(7) ? 1 : chord.upper.length; // 7 without 3 in three voices
-      if (room > 1) for (const d of e.tones) if ((room > 2 ? /^[#b]/ : /^#[47]/).test(d) && !(idiomOf(b) && [1, 5].includes(numberOver(degreePc(b.key, e.bass), degreePc(b.key, d)))) && !h.tones.some((x) => isPc(degreePc(h.key, x), degreePc(b.key, d)))) say(`degree ${d} is missing over ${e.bass}`, h.start);
+      if (room > 1 && !chord.resting) for (const d of e.tones) if ((room > 2 ? /^[#b]/ : /^#[47]/).test(d) && !(idiomOf(b) && [1, 5].includes(numberOver(degreePc(b.key, e.bass), degreePc(b.key, d)))) && !h.tones.some((x) => isPc(degreePc(h.key, x), degreePc(b.key, d)))) say(`degree ${d} is missing over ${e.bass}`, h.start);
       if (!fixed) return;
       const c = cx.chords.find((x) => x.h === h);
       const tops = [...c.upper.filter((u) => u.v === 'S').map((u) => u.p), ...cx.ex.notes.S.filter((n) => n.pitch && cmp(n.start, h.start) >= 0 && cmp(n.start, endOf(h)) < 0 && ['chord', 'suspension'].includes(n.role)).map((n) => n.pitch)];
@@ -146,15 +148,15 @@ export function modulation_pivot(cx) {
     if (isKey(old, k.key)) { say('the key does not change'); continue; }
     const c = cx.chords.find((x) => cmp(x.h.start, k.start) === 0);
     if (!c || (k.pivot && k.pivot.harmony !== c.h.id) || !k.pivot) { say('no pivot harmony at the change'); continue; }
+    const link = cx.ex.blocks.find((b) => isMod(b) && cmp(b.start, k.start) === 0), far = farLink(link); // other ways have their own evidence: rules/modulation.js
     const pcs = [c.bass, ...c.upper.map((u) => u.p)];
-    if (pcs.some((p) => !naturalScale(old).some((q) => isPc(p, q)) || !naturalScale(k.key).some((q) => isPc(p, q)))) say('the pivot chord does not belong to both keys');
+    if (!far && pcs.some((p) => !naturalScale(old).some((q) => isPc(p, q)) || !naturalScale(k.key).some((q) => isPc(p, q)))) say('the pivot chord does not belong to both keys');
     if (!isPc(c.bass, degreePc(old, k.pivot.oldDegree)) || !isPc(c.bass, degreePc(k.key, k.pivot.newDegree))) say('the degrees of the pivot are wrong');
-    const link = cx.ex.blocks.find((b) => isMod(b) && cmp(b.start, k.start) === 0);
     if (!link) { say('no link begins at the pivot'); continue; }
     // two parts may show the new key by another foreign note
     const L = degreePc(k.key, leadingOf(k.key)), isSign = (p) => isPc(p, L) || (cx.uppers.length < 2 && p && !naturalScale(old).some((q) => isPc(p, q)));
     const H = cx.harmoniesOf(link), stop = endOf(H[H.length - 1]);
-    if (!cx.voices.some((v) => cx.ex.notes[v].some((n) => cmp(n.start, k.start) >= 0 && cmp(n.start, stop) < 0 && isSign(n.pitch)))) say('the new leading note is not heard in the link');
+    if (needsLeading(meansOf(link.variant)) && !cx.voices.some((v) => cx.ex.notes[v].some((n) => cmp(n.start, k.start) >= 0 && cmp(n.start, stop) < 0 && isSign(n.pitch)))) say('the new leading note is not heard in the link');
   }
 }
 
@@ -242,7 +244,7 @@ export function settings_match(cx) {
   if (ex.voices.length !== s.texture.voices) say(`${ex.voices.length} voices instead of ${s.texture.voices}`);
   const foreign = ex.keys.filter((k) => !isKey(k.key, ex.key));
   if (foreign.length && !s.modulation.enabled) say('The piece modulates although modulation is off');
-  const allowed = s.modulation.targets.map((t) => RELATIONS[s.key.mode][t]).filter(Boolean).map((r) => ({ tonic: degreePc(ex.key, r.degree), mode: r.mode }));
+  const allowed = s.modulation.targets.map((t) => relationOf(s.key.mode, t)).filter(Boolean).map((r) => ({ tonic: degreePc(ex.key, r.degree), mode: r.mode }));
   if (s.modulation.enabled) for (const k of foreign) if (!allowed.some((a) => isKey(a, k.key))) say(`${keyText(k.key)} was not chosen as a related key`);
   const relaxed = ex.plan.dropped.some((d) => /^relaxed:[23]/.test(d));
   if (s.modulation.enabled && s.modulation.count !== 'auto' && foreign.length !== s.modulation.count && !relaxed) say(`${foreign.length} related keys instead of ${s.modulation.count}`);

@@ -8,7 +8,7 @@ const perfect = (hi, lo, dHi, dLo) => { // 1 = unison or octave, 5 = perfect fif
 };
 
 /** Price of moving from voicing a to voicing b. ba, bb = {m, d, a} of the bass; ev = event of b. */
-export function transition(a, b, ba, bb, ev) {
+export function transition(a, b, ba, bb, ev) { // ev.from = {m, d}: last note of a given melody before b
   let cost = 0;
   const n = Math.min(a.n, b.n);
   if (ev.parallel) { // the hand keeps its shape
@@ -24,6 +24,7 @@ export function transition(a, b, ba, bb, ev) {
   }
   for (let i = 0; i < n; i++) {
     const mv = b.m[i] - a.m[i], dd = b.d[i] - a.d[i], ad = Math.abs(dd), t = a.t[i];
+    if (i === 0 && ev.from) continue; // a given melody goes where it goes
     if (mv === 0 && dd === 0) { if (i === 0) cost += 0.4; continue; }
     if (t.down) {
       const good = dd === -1;
@@ -53,6 +54,10 @@ export function transition(a, b, ba, bb, ev) {
     }
   }
   const mb = bb.m - ba.m;
+  if (ev.from && b.m[0] !== ev.from.m) for (let j = 1; j <= n; j++) { // parallels with the note the given melody really comes from
+    const bass = j === n, l0 = bass ? ba : { m: a.m[j], d: a.d[j] }, l1 = bass ? bb : { m: b.m[j], d: b.d[j] }, q = perfect(b.m[0], l1.m, b.d[0], l1.d);
+    if ((q === 1 || q === 5) && l1.m !== l0.m && perfect(ev.from.m, l0.m, ev.from.d, l0.d) === q) return Infinity;
+  }
   // pairs of voices; index n = bass
   for (let j = 1; j <= n; j++) {
     const lowBass = j === n;
@@ -62,7 +67,8 @@ export function transition(a, b, ba, bb, ev) {
       const q = perfect(b.m[i], lm1, b.d[i], ld1);
       if ((q === 1 || q === 5) && mv && lm1 !== lm0) {
         const p = perfect(a.m[i], lm0, a.d[i], ld0);
-        if (p === q || (p === 6 && q === 5 && lowBass)) return Infinity;
+        const veiled = i === 0 && ev.from && ev.from.m !== a.m[0] && Math.sign(mv) !== Math.sign(lm1 - lm0); // other notes of the given melody lie between
+        if (p === q && !veiled || (p === 6 && q === 5 && lowBass)) return Infinity;
         if (i === 0 && lowBass && Math.sign(mv) === Math.sign(mb)) {
           const leap = Math.abs(b.d[0] - a.d[0]);
           if (leap > 2) return Infinity;

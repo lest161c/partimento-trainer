@@ -1007,3 +1007,560 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 
 - minor: bass 5 ~ 1; top 2 2 1
   G [5] G.Bb.D · ~ [n] G.B.D · C Eb.G.C
+
+## Modulation major:4:major (new key C major; the old tonic, a major triad, is its degree 4)
+
+**prinner**  d: 2 1 1 | 4  ·  t: 3 | 2 1 | 3
+
+- major: bass 4 3 2 1; top 6 5 4 3
+  F A.C.A · E [6] C.C.G · D [6] F.B.F · C G.C.E
+
+**risingfour**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- major: bass 4 #4 5 1; top 1 1 7 1
+  F C.A.C · F# [6/5] D.A.C · G D.G.B · C E.G.C
+
+**tenorclausula**  d: 2 1 1 | 4  ·  t: 3 | 2 1 | 3
+
+- major: bass 4 2 ~ 1; top 1 1 7 1
+  F F.A.C · D [7] F.A.C · ~ [6] D.F.B · C E.G.C
+
+**bassclausula**  d: 2 1 1 | 4  ·  t: 3 | 2 1 | 3
+
+- major: bass 4 5 ~ 1; top 1 1 7 1
+  F F.A.C · G [5/4] D.G.C · ~ [3] D.G.B · C E.G.C
+
+**modal**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 4 b7 1; top 1 b7 1
+  F C.A.C · Bb D.F.Bb · C E.G.C
+
+**eleventh**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 4 5 1; top 1 1 1
+  F F.A.C · G [7/4/2] F.A.C · C E.G.C
+
+## Modulation major:5:major (new key C major; the old tonic, a major triad, is its degree 5)
+
+**mutation**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- major: bass 5 4 5 1; top 5 6 5 5
+  G B.D.G · F C.F.A · G B.D.G · C C.E.G
+
+**cantizans**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 5 7 1; top 5 5 5
+  G B.D.G · B [6] G.D.G · C G.E.G
+
+**modal**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 5 b7 1; top 5 4 5
+  G B.D.G · Bb Bb.D.F · C C.E.G
+
+**eleventh**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 5 ~ 1; top 5 6 5
+  G [5] B.D.G · ~ [7/4/2] C.F.A · C C.E.G
+
+## Modulation major:6:minor (new key C major; the old tonic, a minor triad, is its degree 6)
+
+**cantizans**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 6 7 1; top 1 2 3
+  A E.A.C · B [6] D.G.D · C G.C.E
+
+**tenorclausula**  d: 2 1 1 | 4  ·  t: 3 | 2 1 | 3
+
+- major: bass 6 2 ~ 1; top 1 1 7 1
+  A C.E.C · D [7] D.F.C · ~ [6] D.F.B · C E.G.C
+
+**bassclausula**  d: 2 1 1 | 4  ·  t: 3 | 2 1 | 3
+
+- major: bass 6 5 ~ 1; top 1 1 7 1
+  A C.E.C · G [5/4] D.G.C · ~ [3] D.G.B · C E.G.C
+
+**direct**  d: 4 | 4  ·  t: 3 | 3
+
+- major: bass 6 1; top 3 3
+  A A.C.E · C G.C.E
+
+**risingfour**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- major: bass 6 #4 5 1; top 3 1 7 1
+  A E.C.E · F# [6/5] D.A.C · G D.G.B · C E.G.C
+
+**modal**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 6 b7 1; top 3 4 5
+  A A.C.E · Bb Bb.D.F · C C.E.G
+
+**planing**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 6 b7 6 b7 1; top 3 4 3 4 5
+  A A.C.E · Bb Bb.D.F · A A.C.E · Bb Bb.D.F · C C.E.G
+
+**eleventh**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 6 5 1; top 1 1 1
+  A E.A.C · G [7/4/2] F.A.C · C E.G.C
+
+## Modulation major:3:minor (new key C major; the old tonic, a minor triad, is its degree 3)
+
+**fifths**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 3 6 2 5 1; top 5 5 4 4 3
+  E B.E.G · A [7] C.E.G · D [7] C.D.F · G [7] B.D.F · C G.C.E
+
+**cantizans**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 3 7 1; top 5 5 5
+  E G.E.G · B [6] G.D.G · C G.E.G
+
+**direct**  d: 4 | 4  ·  t: 3 | 3
+
+- major: bass 3 1; top 5 5
+  E B.E.G · C C.E.G
+
+**modal**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 3 b7 1; top 5 4 5
+  E B.E.G · Bb Bb.D.F · C C.E.G
+
+**planing**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 3 2 1; top 7 6 5
+  E E.G.B · D D.F.A · C C.E.G
+
+**eleventh**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 3 5 1; top 5 4 3
+  E G.B.G · G [7/4/2] A.C.F · C G.C.E
+
+## Modulation major:2:minor (new key C major; the old tonic, a minor triad, is its degree 2)
+
+**fonte**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 2 7 1; top 4 4 3
+  D A.D.F · B [6/5] G.D.F · C G.C.E
+
+**fifths**  d: 1 1 1 1 | 4 | 4  ·  t: 1 1 1 | 1 2 | 3
+
+- major: bass 2 5 1 4 5 1; top 2 2 1 1 7 1
+  D F.A.D · G [7] F.B.D · C E.G.C · F [7] E.A.C · G D.G.B · C E.G.C
+
+**cantizans**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 2 7 1; top 2 2 3
+  D F.A.D · B [6] G.G.D · C E.G.E
+
+**modal**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 2 b7 1; top 4 4 5
+  D A.D.F · Bb Bb.D.F · C C.E.G
+
+**planing**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- major: bass 2 3 2 1; top 6 7 6 5
+  D D.F.A · E E.G.B · D D.F.A · C C.E.G
+
+**eleventh**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 2 5 1; top 2 1 1
+  D F.A.D · G [7/4/2] F.A.C · C E.G.C
+
+## Modulation minor:3:major (new key C minor; the old tonic, a major triad, is its degree 3)
+
+**fifths**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- minor: bass 3 6 2 5 1; top 5 5 4 4 3
+  Eb Bb.Eb.G · Ab [7] C.Eb.G · D [7] C.D.F · G [7/n] B.D.F · C G.C.Eb
+
+**phrygianhalf**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- minor: bass 3 6 5 1; top 3 4 5 5
+  Eb G.Bb.Eb · Ab [6] C.C.F · G [n] B.D.G · C C.Eb.G
+
+**leadingseventh**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- minor: bass 3 #7 1; top 5 6 5
+  Eb Bb.Eb.G · B [7] D.F.Ab · C C.Eb.G
+
+**direct**  d: 4 | 4  ·  t: 3 | 3
+
+- minor: bass 3 1; top 5 5
+  Eb Bb.Eb.G · C C.Eb.G
+
+**neapolitan**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- minor: bass 3 4 5 ~ 1; top 3 b2 1 #7 1
+  Eb G.Bb.Eb · F [b6] F.Ab.Db · G [6/4] Eb.G.C · ~ [5/n] D.G.B · C Eb.G.C
+
+**modal**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- minor: bass 3 7 1; top 5 4 5
+  Eb Bb.Eb.G · Bb Bb.D.F · C C.Eb.G
+
+## Modulation minor:6:major (new key C minor; the old tonic, a major triad, is its degree 6)
+
+**fifths**  d: 1 1 2 | 4  ·  t: 1 1 1 | 3
+
+- minor: bass 6 2 5 1; top 1 1 #7 1
+  Ab Eb.Ab.C · D [7] F.Ab.C · G [7/n] F.G.B · C Eb.G.C
+
+**leadingseventh**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- minor: bass 6 4 3; top 6 6 5
+  Ab C.Eb.Ab · F [n4/3] B.D.Ab · Eb [6] G.C.G
+
+**bassclausula**  d: 2 1 1 | 4  ·  t: 3 | 2 1 | 3
+
+- minor: bass 6 5 ~ 1; top 1 1 #7 1
+  Ab C.Eb.C · G [5/4] D.G.C · ~ [n] D.G.B · C Eb.G.C
+
+**phrygianclausula**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- minor: bass 6 b2 1; top 1 7 1
+  Ab C.Eb.C · Db [6] Db.F.Bb · C Eb.G.C
+
+**direct**  d: 4 | 4  ·  t: 3 | 3
+
+- minor: bass 6 1; top 3 3
+  Ab Ab.C.Eb · C G.C.Eb
+
+**aug6**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- minor: bass 6 ~ 5 ~ 1; top 3 3 3 2 1
+  Ab [5] Ab.C.Eb · ~ [#6/5] F#.C.Eb · G [6/4] G.C.Eb · ~ [5/n] G.B.D · C Eb.G.C
+
+**neapolitan**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- minor: bass 6 4 5 ~ 1; top 1 b2 1 #7 1
+  Ab Eb.Ab.C · F [b6] F.Ab.Db · G [6/4] Eb.G.C · ~ [5/n] D.G.B · C Eb.G.C
+
+**modal**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- minor: bass 6 7 1; top 3 4 5
+  Ab Ab.C.Eb · Bb Bb.D.F · C C.Eb.G
+
+## Modulation minor:7:major (new key C minor; the old tonic, a major triad, is its degree 7)
+
+**monte**  d: 3 1 | 4  ·  t: 2 1 | 3
+
+- minor: bass 7 #7 1; top 4 4 3
+  Bb F.D.F · B [6/5] G.D.F · C G.C.Eb
+
+**fifths**  d: 2 1 1 | 2 2 | 4  ·  t: 1 1 1 | 2 1 | 3
+
+- minor: bass 7 3 6 2 5 1; top 2 2 1 1 #7 1
+  Bb F.Bb.D · Eb [7] G.Bb.D · Ab [7] G.Ab.C · D [7] F.Ab.C · G [7/n] F.G.B · C Eb.G.C
+
+**phrygianhalf**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- minor: bass 7 6 5 1; top 4 4 5 5
+  Bb Bb.D.F · Ab [6] C.C.F · G [n] B.D.G · C C.Eb.G
+
+**leadingseventh**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- minor: bass 7 #7 1; top 7 6 5
+  Bb D.F.Bb · B [7] D.F.Ab · C C.Eb.G
+
+**modal**  d: 4 | 4  ·  t: 3 | 3
+
+- minor: bass 7 1; top 4 5
+  Bb Bb.D.F · C C.Eb.G
+
+## Modulation minor:4:minor (new key C minor; the old tonic, a minor triad, is its degree 4)
+
+**risingfour**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- minor: bass 4 #4 5 1; top 1 1 #7 1
+  F C.Ab.C · F# [6/5/n] D.A.C · G [n] D.G.B · C Eb.G.C
+
+**phrygianhalf**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- minor: bass 4 6 5 1; top 4 4 5 5
+  F Ab.C.F · Ab [6] C.C.F · G [n] B.D.G · C C.Eb.G
+
+**leadingseventh**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- minor: bass 4 #7 1; top 6 6 5
+  F C.F.Ab · B [7] D.F.Ab · C C.Eb.G
+
+**tenorclausula**  d: 2 1 1 | 4  ·  t: 3 | 2 1 | 3
+
+- minor: bass 4 2 ~ 1; top 1 1 #7 1
+  F F.Ab.C · D [7] F.Ab.C · ~ [n6] D.F.B · C Eb.G.C
+
+**bassclausula**  d: 2 1 1 | 4  ·  t: 3 | 2 1 | 3
+
+- minor: bass 4 5 ~ 1; top 1 1 #7 1
+  F F.Ab.C · G [5/4] D.G.C · ~ [n] D.G.B · C Eb.G.C
+
+**phrygianclausula**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- minor: bass 4 b2 1; top 1 7 1
+  F C.Ab.C · Db [6] Db.F.Bb · C Eb.G.C
+
+**neapolitan**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- minor: bass 4 ~ 5 ~ 1; top 1 b2 1 #7 1
+  F [5] F.Ab.C · ~ [b6] F.Ab.Db · G [6/4] Eb.G.C · ~ [5/n] D.G.B · C Eb.G.C
+
+**modal**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- minor: bass 4 7 1; top 1 7 1
+  F C.Ab.C · Bb D.F.Bb · C Eb.G.C
+
+## Modulation minor:5:minor (new key C minor; the old tonic, a minor triad, is its degree 5)
+
+**phrygianhalf**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- minor: bass 5 6 5 1; top 5 4 5 5
+  G Bb.D.G · Ab [6] C.C.F · G [n] B.D.G · C C.Eb.G
+
+**modal**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- minor: bass 5 7 1; top 5 4 5
+  G Bb.D.G · Bb Bb.D.F · C C.Eb.G
+
+## Modulation minor:1:major (new key C minor; the old tonic, a major triad, is its degree 1)
+
+**parallel**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- minor: bass 1 5 1; top 5 5 5
+  C [n] C.E.G · G [n] B.D.G · C C.Eb.G
+
+## Modulation major:1:minor (new key C major; the old tonic, a minor triad, is its degree 1)
+
+**parallel**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 1 5 1; top 5 5 5
+  C [b] C.Eb.G · G B.D.G · C C.E.G
+
+## Modulation major:b7:major (new key C major; the old tonic, a major triad, is its degree b7)
+
+**monte**  d: 3 1 | 4  ·  t: 2 1 | 3
+
+- major: bass b7 7 1; top 4 4 3
+  Bb F.D.F · B [6/5] G.D.F · C G.C.E
+
+**planing**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- major: bass b7 b6 b7 1; top 4 b3 4 5
+  Bb Bb.D.F · Ab [b5] Ab.C.Eb · Bb Bb.D.F · C C.E.G
+
+**wholetone**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass b7 5 1; top 4 b3 3
+  Bb F.D.F · G [b6] G.B.Eb · C G.C.E
+
+**eleventh**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass b7 5 1; top 4 4 3
+  Bb Bb.D.F · G [7/4/2] A.C.F · C G.C.E
+
+## Modulation major:2:major (new key C major; the old tonic, a major triad, is its degree 2)
+
+**planing**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- major: bass 2 3 2 1; top 6 7 6 5
+  D [#] D.F#.A · E [#] E.G#.B · D [#] D.F#.A · C C.E.G
+
+**wholetone**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 2 5 1; top 2 b3 3
+  D [#] F#.A.D · G [b6] G.B.Eb · C G.C.E
+
+**eleventh**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 2 5 1; top 2 1 1
+  D [#] F#.A.D · G [7/4/2] F.A.C · C E.G.C
+
+## Modulation major:3:major (new key C major; the old tonic, a major triad, is its degree 3)
+
+**mediant**  d: 4 | 4  ·  t: 3 | 3
+
+- major: bass 3 1; top 3 3
+  E [#] G#.B.E · C G.C.E
+
+**mixture**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 3 ~ 4 5 1; top #5 5 4 4 3
+  E [5/#] B.E.G# · ~ [3] B.E.G · F A.C.F · G [7] G.B.F · C G.C.E
+
+**augmented**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 3 ~ 1; top 7 1 1
+  E [5/#] E.G#.B · ~ [6] E.G#.C · C E.G.C
+
+**planing**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 3 2 1; top 7 6 5
+  E [#] E.G#.B · D [#] D.F#.A · C C.E.G
+
+**wholetone**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 3 5 1; top 3 b3 3
+  E [#] G#.B.E · G [b6] G.B.Eb · C G.C.E
+
+**eleventh**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 3 5 1; top 3 4 3
+  E [#] G#.B.E · G [7/4/2] A.C.F · C G.C.E
+
+## Modulation major:b6:major (new key C major; the old tonic, a major triad, is its degree b6)
+
+**mediant**  d: 4 | 4  ·  t: 3 | 3
+
+- major: bass b6 1; top 1 1
+  Ab [b5] Eb.Ab.C · C E.G.C
+
+**aug6**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass b6 ~ 5 ~ 1; top b3 b3 3 2 1
+  Ab [b5] Ab.C.Eb · ~ [#6/b5] F#.C.Eb · G [6/4] G.C.E · ~ [5/3] G.B.D · C E.G.C
+
+**mixture**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- major: bass b6 4 5 1; top 1 1 7 1
+  Ab [b5] Eb.Ab.C · F [b] F.Ab.C · G D.G.B · C E.G.C
+
+**augmented**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass b6 ~ 1; top b3 3 3
+  Ab [b5] Ab.C.Eb · ~ [5] Ab.C.E · C G.C.E
+
+**planing**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass b6 b7 1; top b3 4 5
+  Ab [b5] Ab.C.Eb · Bb Bb.D.F · C C.E.G
+
+**wholetone**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass b6 5 1; top b3 b3 3
+  Ab [b5] Eb.C.Eb · G [b6] G.B.Eb · C G.C.E
+
+**eleventh**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass b6 5 1; top 1 1 1
+  Ab [b5] Eb.Ab.C · G [7/4/2] F.A.C · C E.G.C
+
+## Modulation major:6:major (new key C major; the old tonic, a major triad, is its degree 6)
+
+**mediant**  d: 4 | 4  ·  t: 3 | 3
+
+- major: bass 6 1; top 3 3
+  A [#] A.C#.E · C G.C.E
+
+**dim7**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 6 7 1; top 3 4 3
+  A [#] A.C#.E · B [b7] Ab.D.F · C G.C.E
+
+**mixture**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 6 ~ 2 5 1; top #1 1 1 7 1
+  A [5/#] E.A.C# · ~ [3] E.A.C · D [7] F.A.C · G [7] F.G.B · C E.G.C
+
+**planing**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 6 b7 1; top 3 4 5
+  A [#] A.C#.E · Bb Bb.D.F · C C.E.G
+
+**eleventh**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 6 5 1; top 3 4 3
+  A [#] A.C#.E · G [7/4/2] A.C.F · C G.C.E
+
+## Modulation major:b3:major (new key C major; the old tonic, a major triad, is its degree b3)
+
+**mediant**  d: 4 | 4  ·  t: 3 | 3
+
+- major: bass b3 1; top 5 5
+  Eb [b5] Bb.Eb.G · C C.E.G
+
+**dim7**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass b3 7 1; top 5 4 3
+  Eb [b5] Bb.Eb.G · B [b7] Ab.D.F · C G.C.E
+
+**mixture**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- major: bass b3 4 5 1; top 5 4 4 3
+  Eb [b5] Bb.Eb.G · F [b] Ab.C.F · G [7] G.B.F · C G.C.E
+
+**planing**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass b3 b2 1; top b7 b6 5
+  Eb [b5] Eb.G.Bb · Db [b5] Db.F.Ab · C C.E.G
+
+**eleventh**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass b3 5 1; top 5 4 3
+  Eb [b5] G.Bb.G · G [7/4/2] A.C.F · C G.C.E
+
+## Modulation minor:#6:minor (new key C minor; the old tonic, a minor triad, is its degree #6)
+
+**dim7**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- minor: bass #6 #7 1; top #3 4 3
+  A [n5] A.C.E · B [7] Ab.D.F · C G.C.Eb
+
+## Modulation minor:3:minor (new key C minor; the old tonic, a minor triad, is its degree 3)
+
+**dim7**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- minor: bass 3 #7 1; top b5 4 3
+  Eb [b] Bb.Eb.Gb · B [7] Ab.D.F · C G.C.Eb
+
+## Modulation major:7:major (new key C major; the old tonic, a major triad, is its degree 7)
+
+**aug6**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 7 5 1; top #2 2 1
+  B [#5/#] F#.B.D# · G [7] F.B.D · C E.G.C
+
+**planing**  d: 4 | 4  ·  t: 3 | 3
+
+- major: bass 7 1; top #4 5
+  B [#5/#] B.D#.F# · C C.E.G
+
+## Modulation major:7:minor (new key C major; the old tonic, a minor triad, is its degree 7)
+
+**aug6**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 7 5 1; top 2 2 1
+  B [#5] F#.B.D · G [7] F.B.D · C E.G.C
+
+## Modulation major:b2:major (new key C major; the old tonic, a major triad, is its degree b2)
+
+**neapolitan**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- major: bass b2 5 ~ 1; top b2 1 7 1
+  Db [b5] F.Ab.Db · G [6/4] E.G.C · ~ [5/3] D.G.B · C E.G.C
+
+**planing**  d: 4 | 4  ·  t: 3 | 3
+
+- major: bass b2 1; top b6 5
+  Db [b5] Db.F.Ab · C C.E.G
+
+## Modulation minor:b2:major (new key C minor; the old tonic, a major triad, is its degree b2)
+
+**neapolitan**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- minor: bass b2 5 ~ 1; top b2 1 #7 1
+  Db F.Ab.Db · G [6/4] Eb.G.C · ~ [5/n] D.G.B · C Eb.G.C
+
+## Modulation major:b5:major (new key C major; the old tonic, a major triad, is its degree b5)
+
+**wholetone**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass b5 5 1; top b2 b3 3
+  Gb [b5/b] Gb.Bb.Db · G [b6] Eb.B.Eb · C G.C.E
+
+## Modulation major:#4:major (new key C major; the old tonic, a major triad, is its degree #4)
+
+**wholetone**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass #4 5 1; top #4 b3 3
+  F# [#5/#] A#.C#.F# · G [b6] G.B.Eb · C G.C.E
