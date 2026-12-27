@@ -97,17 +97,19 @@ test('position: the first tonic chord has the wanted tone on top', () => {
     assert.equal(pitchName(x.notes.S[0].pitch)[0], name);
   }
 });
+// parallels are meant where an impressionist chord shifts; the checker tells them from faults (tests/languages.test.js)
+const unmeant = (x) => problems(x).filter((f) => x.settings.language !== 'impressionist' || !/^parallel_/.test(f));
 test('every block appears in every mode it is offered in, in both frames', () => {
   for (const b of BLOCKS.filter((x) => x.kind === 'pattern')) for (const mode of b.modes) for (const metre of ['4/4', '3/4']) {
-    const x = compose(settings({ key: { tonic: mode === 'major' ? 'G' : 'E', mode }, metre, bars: 24, difficulty: 3, blocks: [{ id: b.id }], modulation: { enabled: false }, seed: 5 }));
+    const x = compose(settings({ key: { tonic: mode === 'major' ? 'G' : 'E', mode }, metre, bars: 24, difficulty: 3, language: b.languages?.[0] ?? 'baroque', blocks: [{ id: b.id }], modulation: { enabled: false }, seed: 5 }));
     assert.ok(x.blocks.some((q) => q.id === b.id), `${b.id} ${mode} ${metre}`);
-    assert.deepEqual(problems(x), [], `${b.id} ${mode} ${metre}`);
+    assert.deepEqual(unmeant(x), [], `${b.id} ${mode} ${metre}`);
   }
 });
 test('presets work in all 24 keys', () => {
   for (const p of PRESETS) for (const mode of p.mode ? [p.mode] : ['major', 'minor']) for (const tonic of TONICS[mode]) {
     const s = settings({ ...p.set, key: { tonic, mode }, seed: 2 }), x = compose(s);
-    assert.deepEqual(problems(x), [], `${p.id} ${tonic} ${mode}`);
+    assert.deepEqual(unmeant(x), [], `${p.id} ${tonic} ${mode}`);
     if (METRES[s.metre] && STYLES[s.style]) assert.ok(x.tempo.bpm >= 30);
   }
 });

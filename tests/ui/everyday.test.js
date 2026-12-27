@@ -132,3 +132,28 @@ test('a long search can be cancelled and leaves the exercise alone; Ctrl+Enter c
     assert.deepEqual(p.problems, []);
   } finally { await p.close(); }
 });
+
+test('harmonic language: blocks, styles and last cadences follow it, and coming back restores the choice', { skip, timeout: 180000 }, async () => {
+  const p = await openPage(url);
+  const cards = () => J(p, '[...document.querySelectorAll(".card")].filter((c) => c.getClientRects().length).map((c) => c.querySelector("input").id.replace("block-", ""))');
+  const chosen = () => J(p, 'partimento.state.settings.blocks.map((b) => b.id)');
+  try {
+    await p.click('blocks-none'); await p.click('block-sch_prinner');
+    assert.ok(!(await cards()).some((id) => /^(ren|rom|imp)_/.test(id)));
+    for (const [language, own, foreign, style] of [['renaissance', 'ren_tenor', 'sch_prinner', 'ren_motet'], ['romantic', 'rom_omnibus', 'imp_triads', 'rom_song'], ['impressionist', 'imp_triads', 'ro_up', 'imp_prelude']]) {
+      await p.click(`language-${language}`); await wait(150);
+      const seen = await cards();
+      assert.ok(seen.includes(own) && !seen.includes(foreign), language);
+      assert.ok((await chosen()).every((id) => seen.includes(id)));
+      assert.equal(await p.eval('partimento.state.settings.style'), style);
+      await compose(p, '4');
+      assert.equal(await p.eval('partimento.practice.exercise.settings.language'), language);
+      await p.click('tab-settings');
+    }
+    await p.click('language-baroque'); await wait(150);
+    assert.deepEqual(await chosen(), ['sch_prinner']);
+    await set(p, 'preset', 'ren_grounds'); assert.ok(await p.eval('document.getElementById("language-renaissance").checked'));
+    await set(p, 'preset', 'three_cadences'); assert.ok(await p.eval('document.getElementById("language-baroque").checked'));
+    assert.deepEqual(p.problems, []);
+  } finally { await p.close(); }
+});

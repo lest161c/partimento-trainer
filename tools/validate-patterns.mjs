@@ -1,6 +1,7 @@
 import { PATTERNS, MODULATIONS } from '../src/engine/pattern-data.js';
 import { parseEvents, eventsText, parseSlots } from '../src/engine/pattern-parse.js';
 import { degreePc, pitchName } from '../src/shared/pitch.js';
+import { BLOCK_BY_ID } from '../src/shared/catalogue.js';
 import { voice } from './voicer.mjs';
 const verbose = process.argv.includes('-v');
 let bad = 0, n = 0;
@@ -20,10 +21,11 @@ for (const [block, vs] of all) for (const v of vs) for (const mode of ['major', 
     }
     for (const e of ev) if (e.tones.filter((t) => t.guide).length !== 1) { console.log('GUIDE', name); bad++; }
     const key = { tonic: { step: 'C', alter: 0 }, mode };
-    for (const nv of [v.maxVoices === 3 ? 2 : 3, 2]) {
+    const info = BLOCK_BY_ID[block];
+    for (const nv of [v.maxVoices === 3 ? 2 : 3, 2].filter((x) => x + 1 >= (info?.minVoices ?? 2))) {
       let best = null, fail = 0;
       for (const bo of [2, 3]) for (const to of [4, 5]) for (const nudge of ['C', 'G']) {
-        const r = voice(ev, key, nv, { ...degreePc(key, ev[0].bass), octave: bo }, { step: nudge, alter: 0, octave: to });
+        const r = voice(ev, key, nv, { ...degreePc(key, ev[0].bass), octave: bo }, { step: nudge, alter: 0, octave: to }, { idiom: info?.idiom });
         if (r?.sets && (!best || r.cost < best.cost)) best = r; else if (r?.failAt) fail = Math.max(fail, r.failAt);
       }
       if (!best) { console.log(`FAIL ${nv + 1}v`, name, 'at event', fail, ev[fail]?.bass); bad++; }

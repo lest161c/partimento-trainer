@@ -3,14 +3,14 @@ import { METRES } from '../shared/constants.js';
 import { add, sub, cmp, mod, frac } from '../shared/fraction.js';
 import { samePitch } from '../shared/pitch.js';
 
-const PRINTABLE = [[6, 1], [4, 1], [3, 1], [2, 1], [3, 2], [1, 1], [3, 4], [1, 2], [1, 4]];
+const PRINTABLE = [[6, 1], [4, 1], [3, 1], [2, 1], [3, 2], [1, 1], [3, 4], [1, 2], [1, 4], [1, 8]];
 const isMultiple = (a, b) => mod(a, b)[0] === 0;
 
 /** May a note of this length stand at this place of the bar? `at` = position in the bar. */
 export function fits(metre, at, dur) {
   const M = METRES[metre], end = add(at, dur);
   if (cmp(end, M.bar) > 0) return false;
-  if (metre === '6/8' || metre === '12/8') {
+  if (metre === '6/8' || metre === '12/8' || metre === '3/8') {
     const beat = [3, 2], half = [3, 1];
     if (metre === '12/8' && at[0] !== 0 && cmp(at, half) < 0 && cmp(end, half) > 0) return false;
     const beatEnd = add(sub(at, mod(at, beat)), beat);

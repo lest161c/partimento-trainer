@@ -3,6 +3,8 @@
 Binding for all builders together with `BRIEF.md`. Part A is the music, part B the code contract. Where text and code differ, `src/shared/*` wins for types and constants, `src/engine/pattern-data.js` for notes, this file for everything else.
 Marks: **[Fu]**, **[Fe]** ... = source (section 1). **[D]** = our own decision, not a historical claim.
 
+This file describes the baroque and galant core. The renaissance, romantic and impressionist languages are in `SPEC-LANGUAGES.md`. Historical pieces (`src/library`) are in `SPEC-LIBRARY.md`.
+
 ## 1. Sources
 
 Read directly:

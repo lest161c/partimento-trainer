@@ -3,6 +3,7 @@ import { BLOCK_BY_ID } from '../shared/catalogue.js';
 import { VOICE_IDS, METRES } from '../shared/constants.js';
 import { add, sub, cmp, mul, div, toNumber, mod, frac } from '../shared/fraction.js';
 import { pcDegree, degreePc, samePitch, samePc, midi, dia } from '../shared/pitch.js';
+import { shiftsAsBlock } from '../shared/languages.js';
 import { alternatives, voiceEvents } from './index.js';
 import { analyse } from './chord.js';
 import { writeVoice } from './rhythm.js';
@@ -45,6 +46,11 @@ export function eventsOf(exercise) {
       events.push({ ...base, dur: sub(h.dur, first), at: second.start, topMidi: verbatim ? midi(second.pitch) : undefined, tones: tonesWith(pcDegree(h.key, second.pitch)), held: true, split: true, start: false });
       bass.push(b.pitch, b.pitch);
     } else { events.push({ ...base, dur: h.dur, at: h.start, tones: tonesWith(topNote ? token(topNote) : null) }); bass.push(b.pitch); }
+  });
+  events.forEach((e, i) => { // impressionist blocks: where the chord shifts as one shape the voices stay parallel
+    const p = events[i - 1], shape = (x) => ({ top: x.tones.find((t) => t.guide)?.degree, tones: x.tones.map((t) => t.degree) });
+    e.idiom = BLOCK_BY_ID[blocks[e.block]?.id]?.idiom ?? null;
+    if (p?.idiom === 'colour' && !e.split && shape(p).top && shape(e).top && cmp(blocks[p.block].end, e.at) > 0) e.parallel = shiftsAsBlock(shape(p), shape(e));
   });
   const solo = notes.S?.filter((n) => n.pitch && cmp(n.start, harmonies[0].start) < 0).pop();
   if (solo) events[0].after = dia(solo.pitch); // the top voice goes on from its solo
@@ -112,15 +118,15 @@ function labelOf(text, exercise) {
  *  Same bass, same figures. @returns {{label: string, exercise: object}[]} */
 export function realisations(exercise, options = {}) {
   const { events, bass } = eventsOf(exercise);
-  const given = Boolean(exercise.notes.S?.length);
+  const given = Boolean(exercise.notes.S?.length), shifts = new Set(events.filter((e) => e.parallel).map((e) => e.at.join('/')));
   const text = (x) => JSON.stringify(['S', 'A', 'T'].map((v) => (x.notes[v] ?? []).map((n) => [n.start, n.pitch])));
   const out = given ? [{ label: 'as composed', exercise }] : [];
   for (const count of [4, 12]) { // look further only if too few pass the last test
     if (out.length > 3) break;
     for (const a of alternatives(events, bass, exercise.settings, { free: true, count, given: given ? events.map((e) => (e.split ? null : e.harmony.tones)) : null })) {
       let e = rebuild(exercise, events, bass, a.voices, options);
-      if (!tidy(e)) e = rebuild(exercise, events, bass, a.voices, { ...options, diminution: false });
-      if (tidy(e) && !out.some((o) => text(o.exercise) === text(e))) out.push({ label: labelOf(a.label, exercise), exercise: e });
+      if (!tidy(e, shifts)) e = rebuild(exercise, events, bass, a.voices, { ...options, diminution: false });
+      if (tidy(e, shifts) && !out.some((o) => text(o.exercise) === text(e))) out.push({ label: labelOf(a.label, exercise), exercise: e });
     }
   }
   return out;

@@ -3,6 +3,7 @@ import { findMove } from './library.js';
 import { METRES } from '../shared/constants.js';
 import { standaloneLabel } from '../shared/catalogue.js';
 import { degreePc, pcKey } from '../shared/pitch.js';
+import { languageOf } from '../shared/languages.js';
 import { rng } from '../shared/random.js';
 export const TICKS = 12;
 
@@ -19,7 +20,7 @@ const LINES = {
  *  event: {bass, held, dir, tones, key, slots, tick, ticks, block, voicesMax, top, topFixed, topAfter, hint, melody, solo, joined} */
 export function expandPlan(plan, settings, seed = 0) {
   const { frame } = METRES[settings.metre], spb = frame === 'd' ? 4 : 3;
-  const random = rng(settings.seed, 'skeleton', seed);
+  const random = rng(settings.seed, 'skeleton', seed), { preparedOnly } = languageOf(settings);
   const events = [], blocks = [], heard = new Map();
   let slot = 0, solo = null;
   plan.items.forEach((item, index) => {
@@ -48,10 +49,11 @@ export function expandPlan(plan, settings, seed = 0) {
         lastOfBlock: i === m.events.length - 1, topMust: null, recall: Boolean(item.recall),
         // a sequence keeps its model: the top voice may only be changed on its first and last chord
         strict: m.block.startsWith('seq_') && i > 0 && i < m.events.length - 1,
+        parallel: e.parallel, idiom: m.idiom, preparedOnly,
       };
       if (i === 0 && old) {
         ev.voicesMax = Math.max(ev.voicesMax, old.voicesMax, 4);
-        ev.dir = old.dir; ev.guideDir = old.guideDir;
+        ev.dir = old.dir; ev.guideDir = old.guideDir; ev.parallel = old.parallel;
         const before = old.topMust ?? (old.topFixed ? pcKey(degreePc(old.key, old.top)) : null);
         const now = ev.topFixed ? pcKey(degreePc(ev.key, ev.top)) : null;
         if (before && now && before !== now) ev.topFirst = before; // split top voice

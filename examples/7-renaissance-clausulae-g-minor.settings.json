@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "key": {
+    "tonic": "G",
+    "mode": "minor"
+  },
+  "language": "renaissance",
+  "metre": "2/2",
+  "bars": 16,
+  "style": "ren_motet",
+  "difficulty": 2,
+  "blocks": [
+    {
+      "id": "ren_fauxbourdon",
+      "weight": 2
+    },
+    {
+      "id": "ren_tenor",
+      "weight": 2
+    },
+    {
+      "id": "ren_basis",
+      "weight": 2
+    },
+    {
+      "id": "ren_plagal",
+      "weight": 2
+    }
+  ],
+  "modulation": {
+    "enabled": true,
+    "targets": [
+      "III"
+    ],
+    "count": "auto"
+  },
+  "texture": {
+    "voices": 4,
+    "position": "auto",
+    "handSpan": "ninth"
+  },
+  "bassDiminution": "style",
+  "upperDiminution": "style",
+  "pace": "auto",
+  "closing": "auto",
+  "tempo": "auto",
+  "seed": 4
+}

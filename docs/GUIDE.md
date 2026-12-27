@@ -1,0 +1,154 @@
+# Guide to the partimento trainer
+
+[Open the trainer](https://lest161c.github.io/partimento-trainer/). It runs in the browser and needs no account. You can also download it as one file, see the [README](../README.md).
+
+A partimento is a bass line with figures. You play the bass with the left hand and find the upper voices with the right. This guide shows how to practise that here, picture by picture.
+
+## The first ten minutes
+
+1. Open **Library**, press the blue book by Handel, and open Exercise 1.
+2. Press **Play** and listen once.
+3. Set **Realisation** to "Hidden". Play the bass, and say the numbers in circles.
+4. Add chords with the right hand. Press **Uncover** when you are stuck.
+5. Press **Next key** and do it again.
+
+## The library
+
+![The library: search, tags, a shelf with five books, and the pieces of the open book](images/library.png)
+
+- **A. Search.** Type a name, a key or a metre. A word with # looks only at the tags: `#cadence`.
+- **B. Tags.** Press one or more. The number says how many pieces have the tag. The pattern tags come from this program's reading of the bass.
+- **C. Books.** Fenaroli's Books 1, 2 and 4, and Handel's exercises. Press a cover to open the book.
+- **D. My shelf.** The pieces that you have saved.
+- **E. A piece** with its key and the first notes of its bass. Press it to practise.
+- **F. Learned.** Tick it to keep count.
+
+While you search, the covers show in which books something was found. Press a cover to see only that book.
+
+![Search for minor pieces with a romanesca bass: two exercises by Handel](images/search.png)
+
+### Saving pieces
+
+Press **Save** on the practice page, or S on the keyboard. Give the piece a name and your own tags.
+
+![The form for saving, with a name and tags](images/save.png)
+
+The trainer keeps the notes themselves, the key, the choice of upper voices and the figuration. The piece stays there after you close the browser.
+
+The shelf belongs to this browser on this device. If you clear the browser's data, it is gone. "Save the shelf to a file" makes a safe copy, and "Add pieces from a file" brings it back, also on another device.
+
+## The practice page
+
+![The practice page, with letters on its parts](images/practice.png)
+
+- **A. The piece.** Go to the next piece or variant, compose a drill from its patterns, change the key, choose other upper voices, pick a figuration, save, export.
+- **B. Key area.** The tint shows the relation to the home key.
+- **C. Pattern.** A thick line marks a pattern that you can drill, for example a cadence.
+- **D. Figures.** The intervals above the bass, as in the old prints.
+- **E. Scale degrees.** The place of the bass note in the current key, always in a circle. So a 6 is an interval, and ⑥ is a degree.
+- **F. Form line.** The whole piece in one line. Press a pattern to loop it, or drag over bar numbers to loop these bars.
+- **G. Now.** The figure, the bass note and its degree, in large type.
+- **H. Keyboard.** A square mark is the bass, round marks are the upper voices.
+- **I. Player.** Stop, step back, play, step forward, loop, tempo.
+- **J. Realisation.** Hidden, top voice only, or shown. **Uncover** shows everything for a moment.
+- **K. Picture.** Opens the panel described below.
+
+"View, sound" holds the rest: which labels are shown, the size of the score, the metronome, the count-in and the sound.
+
+![The menu for view and sound](images/view-menu.png)
+
+## Figurations and ornaments
+
+Press **Figuration**, or F for the next one. The harmony and the bass line stay the same. Only the way of playing changes.
+
+![The menu with all figurations and ornaments](images/figure-menu.png)
+
+The same four bars by Fenaroli (Book 1, No. 1), first plain:
+
+![Plain chords](images/figure-plain.png)
+
+**Arpeggio, up and down.** The chord of the right hand is broken. The lowest and highest note stay where they were.
+
+![Arpeggio in the right hand](images/figure-arp_wave.png)
+
+**Alberti bass.** Low, high, middle, high in the left hand. The right hand plays only the melody.
+
+![Alberti bass in the left hand](images/figure-alberti.png)
+
+**Wide arpeggio.** Bass, fifth or sixth, tenth.
+
+![Wide arpeggio in the left hand](images/figure-lh_wide.png)
+
+**Trill.** Every note begins with its upper neighbour. For real music choose "At cadences".
+
+![Trills in the top voice](images/figure-trill.png)
+
+**Mixed ornaments.** A different one each time.
+
+![Mixed ornaments in the top voice](images/figure-mixed.png)
+
+How to drill with them:
+
+1. Tick **Write out two bars only**. The trainer shows the model, and you go on alone. "Uncover" shows the rest.
+2. Start with "Slower" and a low tempo.
+3. Loop one pattern, and press F after a few rounds to meet it in another figuration.
+4. Change the key.
+
+A bass that already runs stays as it is, because an Alberti bass on top of it makes no sense. Where an ornament would cause parallel fifths or octaves, it is left out.
+
+## Pictures of the harmony
+
+Press **Picture**, or P for the next one. The picture follows the music.
+
+![The Tonnetz beside the score](images/picture-beside.png)
+
+If you hide the figures and the upper voices, the picture shows only the bass. It never gives away what you have hidden.
+
+| Picture | How to read it |
+|---|---|
+| ![Tonnetz](images/picture-tonnetz.png) | **Tonnetz.** One step to the right is a fifth, one step up to the right a major third. Each triangle is a triad. Major stands on its base, minor on its point. Chords that share two notes share an edge. The yellow line shows the way of the last chords. |
+| ![Circle of fifths](images/picture-fifths.png) | **Circle of fifths.** Major outside, minor inside, diminished in the middle. Tinted: keys that the piece has visited. Black ring: the key now. Red: the chord now. |
+| ![Chromatic circle](images/picture-clock.png) | **Chromatic circle.** The twelve notes like a clock. Pale: the scale. Red: the chord. The same shape in another place is the same kind of chord. Good for whole-tone and diminished chords. |
+| ![Bass steps](images/picture-steps.png) | **Bass steps.** The seven degrees of the bass. Thick lines are steps that this piece takes often. The strong line is the step just taken. |
+| ![Lines of the voices](images/picture-lines.png) | **Lines of the voices.** Three bars of all visible voices. Height is pitch. Suspensions have a colour of their own. |
+
+## Composing your own exercise
+
+![The settings page, with letters on its parts](images/settings.png)
+
+- **A. Preset.** A ready choice to start from.
+- **B. Harmonic language.** Baroque, Renaissance, romantic or impressionist. Each has its own patterns and its own rules.
+- **C. Key.** Press a field of the circle.
+- **D. Related keys** that the exercise may visit.
+- **E. Compose.** The same settings and seed always give the same piece. "Compose with a new seed" gives a new one.
+
+Further down you choose what the exercise drills:
+
+![Building blocks as cards, each with a small picture of its bass](images/blocks.png)
+
+Each card shows the bass with its degrees in circles and the figures above. Two or three blocks are enough for one exercise.
+
+## On the phone
+
+![The practice page on a phone](images/phone.png)
+
+The same page in one column. The player stays at the bottom.
+
+## Keys
+
+| Key | Does |
+|---|---|
+| Space | Play or pause |
+| Arrows | Previous or next chord |
+| Home | Back to the start |
+| L | Loop |
+| R | Uncover or cover |
+| N | New variant or next piece |
+| K | Next key |
+| F | Next figuration, with Shift the one before |
+| P | Next picture |
+| S | Save |
+
+## What it cannot do
+
+The upper voices, the names of patterns and the keys of historical pieces are suggestions of a program, not of the composer. Figurations and ornaments follow simple formulas and do not claim a historical style. If your teacher disagrees with the program, trust your teacher.

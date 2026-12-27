@@ -1,0 +1,68 @@
+// node tools/make-guide-images.mjs: the pictures of docs/GUIDE.md, taken from the built page. Letters mark the parts that the text explains.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { openPage, wait } from '../tests/ui/browser.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url)), out = `${root}docs/images/`, url = `file://${root}dist/partimento-trainer.html`;
+mkdirSync(out, { recursive: true });
+const drawn = (p) => p.until('document.body.dataset.page==="practice" && !document.body.classList.contains("busy") && document.querySelectorAll(".sheet g.note").length>0');
+const set = (p, id, value) => p.eval(`(() => { const s = document.getElementById('${id}'); s.value = '${value}'; s.dispatchEvent(new Event('change')); })()`);
+const open = async (p, book, id) => { await p.click('tab-pieces'); await p.click(`book-${book}`); await p.click(`piece-${id}`); await drawn(p); await wait(500); };
+/** marks: {A: selector}; the letter stands at the upper left corner of the first match, or at [selector, dx, dy]. */
+const mark = (p, marks) => p.eval(`(() => { for (const [k, m] of Object.entries(${JSON.stringify(marks)})) { const [sel, dx, dy] = [m].flat(), e = document.querySelector(sel); if (!e) throw new Error('nothing for ' + k + ' ' + sel); const b = e.getBoundingClientRect(), d = document.createElement('div'); d.className = 'guide-mark'; d.textContent = k;
+  d.style.cssText = 'position:fixed;z-index:99;width:26px;height:26px;border-radius:4px;background:#f2c230;color:#1b1500;font:700 16px/26px sans-serif;text-align:center;box-shadow:0 1px 4px #0008;left:' + Math.max(2, Math.min(innerWidth - 28, b.left - 11 + (dx ?? 0))) + 'px;top:' + Math.max(2, b.top - 11 + (dy ?? 0)) + 'px'; (document.querySelector(':popover-open') ?? document.body).append(d); } })()`);
+const unmark = (p) => p.eval('document.querySelectorAll(".guide-mark").forEach((x) => x.remove())');
+async function take(p, name, sel, pad = 0) {
+  const clip = sel ? JSON.parse(await p.eval(`(() => { const b = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return JSON.stringify({ x: Math.max(0, b.x - ${pad}), y: Math.max(0, b.y - ${pad}), width: b.width + ${2 * pad}, height: b.height + ${2 * pad}, scale: 1 }); })()`)) : undefined;
+  const r = await p.send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip } : {}) });
+  writeFileSync(`${out}${name}.png`, Buffer.from(r.data, 'base64'));
+}
+
+async function settings() {
+  const p = await openPage(url, { width: 1280, height: 860 });
+  try {
+    await p.click('tab-settings'); await set(p, 'seed', '7'); await wait(300);
+    await mark(p, { A: ['#preset', -14, 6], B: ['#language', -16, 6], C: '.circle', D: ['#mod-enabled', -14, 0], E: '#compose, #generate' }); await take(p, 'settings');
+    await unmark(p); await p.eval('scrollTo(0, document.getElementById("blocks-none").getBoundingClientRect().top + scrollY - 90)'); await wait(300); await take(p, 'blocks');
+  } finally { await p.close(); }
+}
+async function library() {
+  const p = await openPage(url, { width: 1280, height: 860 });
+  try {
+    await p.click('tab-practice'); await drawn(p);
+    await p.eval('document.getElementById("save-menu").showPopover()'); await p.eval('document.getElementById("save-name").value = "Morning study"; document.getElementById("save-tags").value = "warm-up, cadences"'); await wait(300); await take(p, 'save', '#save-menu', 12);
+    await p.click('save-new'); await wait(4600); await p.click('tab-pieces'); await p.click('book-fenaroli-1'); await p.click('learned-1-1'); await p.click('learned-1-2'); await wait(400);
+    await mark(p, { A: '#library-search', B: '#library-tags', C: '#book-fenaroli-1', D: '#book-own', E: '#piece-1-1', F: ['#learned-1-1', -14, 8] }); await take(p, 'library'); await unmark(p);
+    await p.eval(`(() => { const s = document.getElementById('library-search'); s.value = 'minor #romanesca'; s.dispatchEvent(new Event('input')); })()`); await wait(400); await take(p, 'search');
+  } finally { await p.close(); }
+}
+async function practice() {
+  const p = await openPage(url, { width: 1366, height: 900 });
+  try {
+    await open(p, 'fenaroli-1', '1-3'); await p.click('practice-view-realisation-full'); await wait(500); for (let i = 0; i < 7; i++) await p.click('step-next'); await wait(500);
+    await mark(p, { A: '.head-actions', B: ['.area-label', -16, 0], C: ['.span.drilled', 96, -14], D: ['.sheet .harm', -22, 6], E: ['.sheet .verse', -22, 6], F: '.map', G: '.now', H: '.piano', I: '.transport', J: '#practice-view-realisation', K: '#picture' }); await take(p, 'practice'); await unmark(p);
+    await p.eval('document.getElementById("view-menu").showPopover()'); await wait(300); await take(p, 'view-menu', '#view-menu', 10); await p.eval('document.getElementById("view-menu").hidePopover()');
+    await p.eval('document.querySelector(".map-blocks button.drilled").click()'); await wait(400); await take(p, 'loop', '.dock');
+  } finally { await p.close(); }
+}
+async function figures() {
+  const p = await openPage(url, { width: 1366, height: 900 });
+  try {
+    await open(p, 'fenaroli-1', '1-1'); await p.click('practice-view-realisation-full'); await wait(400);
+    const line = async (name) => { await wait(500); const r = JSON.parse(await p.eval('(() => { const b = document.querySelector(".score-frame").getBoundingClientRect(); return JSON.stringify({ x: b.x, y: b.y, width: b.width, height: 330 }); })()')); const s = await p.send('Page.captureScreenshot', { format: 'png', clip: { ...r, scale: 0.8 } }); writeFileSync(`${out}figure-${name}.png`, Buffer.from(s.data, 'base64')); };
+    await line('plain'); for (const k of ['arp_wave', 'alberti', 'lh_wide', 'trill', 'mixed']) { await p.click(`figure-${k}`); await line(k); }
+    await p.click('figure-alberti'); await p.eval('document.getElementById("figure-menu").showPopover()'); await wait(300); await take(p, 'figure-menu', '#figure-menu', 10);
+  } finally { await p.close(); }
+}
+async function pictures() {
+  const p = await openPage(url, { width: 1366, height: 900 });
+  try {
+    await open(p, 'fenaroli-2', '2-3'); await p.click('practice-view-realisation-full'); await p.click('picture'); await wait(700); for (let i = 0; i < 26; i++) await p.click('step-next'); await wait(700); await take(p, 'picture-beside');
+    for (const k of ['tonnetz', 'fifths', 'clock', 'steps', 'lines']) { await set(p, 'picture-kind', k); await wait(200); await take(p, `picture-${k}`, '#pictures'); }
+  } finally { await p.close(); }
+}
+async function phone() {
+  const p = await openPage(url, { width: 390, height: 844, touch: true });
+  try { await open(p, 'handel', 'handel-4'); await p.click('picture'); await wait(900); await take(p, 'phone'); } finally { await p.close(); }
+}
+await Promise.all([settings(), library()]); await Promise.all([practice(), figures()]); await Promise.all([pictures(), phone()]);

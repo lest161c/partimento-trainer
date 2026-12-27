@@ -7,7 +7,8 @@ import { check } from '../src/check/index.js';
 import { smallExercise } from './helpers/small-exercise.js';
 import { PATTERNS } from '../src/engine/pattern-data.js';
 import { eventsText } from '../src/engine/pattern-parse.js';
-import { TONICS, METRES } from '../src/shared/constants.js';
+import { BLOCK_BY_ID } from '../src/shared/catalogue.js';
+import { TONICS, METRES, stylesOf } from '../src/shared/constants.js';
 import { add, frac } from '../src/shared/fraction.js';
 import { samePitch, degreePc, samePc } from '../src/shared/pitch.js';
 
@@ -21,11 +22,12 @@ test('every pattern, both modes, several keys, metres and 2 to 4 voices: clean, 
   let n = 0, impossible = 0, few = 0, four = 0;
   for (const [block, variants] of Object.entries(PATTERNS)) for (const v of variants) for (const mode of ['major', 'minor']) {
     if (!eventsText(v, mode)) continue;
-    for (const voices of [4, 3, 2]) for (let k = 0; k < 2; k++) {
+    const { languages, minVoices = 2 } = BLOCK_BY_ID[block], language = languages?.[0] ?? 'baroque';
+    for (const voices of [4, 3, 2].filter((x) => x >= minVoices)) for (let k = 0; k < 2; k++) {
       n++;
       const tonic = TONICS[mode][(n * 5 + k) % 12], metre = metres[n % metres.length], name = `${block}/${v.id} ${tonic} ${mode} ${metre} ${voices}`;
       let e;
-      try { e = smallExercise([{ block, variant: v.id }], { tonic, mode, metre, voices }); } catch (x) { assert.equal(x.code, 'NO_SOLUTION', name); impossible++; continue; }
+      try { e = smallExercise([{ block, variant: v.id }], { tonic, mode, metre, voices, style: stylesOf(language)[0], settings: { language } }); } catch (x) { assert.equal(x.code, 'NO_SOLUTION', name); impossible++; continue; }
       const loose = ['sch_ponte', 'ped_dominant'].includes(block) ? ['dissonance_resolution'] : []; // they stop on a seventh
       assert.deepEqual(faults(e, loose), [], name);
       const others = realisations({ ...e, settings: { ...e.settings, upperDiminution: k ? 'florid' : 'light' } });

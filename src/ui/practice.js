@@ -15,12 +15,17 @@ import { blockHint, indexExercise } from './position.js';
 import { transposeExercise } from './transpose.js';
 import { toMidi } from './midi.js';
 import { viewControls } from './view-controls.js';
+import { PICTURES, picturePanel } from './pictures.js';
+import { figureMenu, nextFiguration } from './figure-menu.js';
+import { figurate, FIGURATION_BY_ID } from '../figuration/index.js';
+import { chordPcs } from '../shared/chord.js';
 import { blockName, degreeText, figureRows, keyText, listText, nextTonic, pcText, tonicText } from './text.js';
 
 /** @param {{state: object, onView: () => void, onShown: (tonic: string|null, voicing: number) => void, onNew: () => void, onShare: () => void, onRenew: () => void}} o */
-export function practicePage({ state, onView, onShown, onNew, onShare, onRenew }) {
+export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, onDrill, onSave }) {
   const view = () => state.view;
-  let original = null, base = null, versions = [], report = null, index = null, exercise = null, loop = null, uncovered = false, played = new Set(), current = null, stepped = false, drawing = 0;
+  // `plain` is the exercise in its key; `exercise` is what stands on the page: the same with the chosen figuration.
+  let original = null, base = null, plain = null, named = null, versions = [], report = null, index = null, exercise = null, loop = null, uncovered = false, played = new Set(), current = null, stepped = false, drawing = 0;
 
   const audio = new Audio();
   const player = new Player({ audio,
@@ -50,15 +55,29 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew }
     button('download-midi', 'MIDI, all voices', () => save('mid')), button('print', 'Print what is shown', () => print()), button('share', 'Copy a link to this exercise', onShare),
     el('p', { class: 'help', text: 'Figures, degrees and names are saved as you see them now.' }));
   const changed = el('p', { class: 'changed', id: 'changed', role: 'status', hidden: true }, 'The settings have changed since this exercise was made. ', button('renew', 'Compose with them', onRenew, { class: 'quiet' }));
+  const newButton = button('new-variant', 'New variant', onNew, { title: 'Same settings, new music (N)' });
+  const drill = button('drill-patterns', 'Drill patterns', () => onDrill(loop?.block === null || !loop ? null : index.blocks[loop.block].id || null), { hidden: true, title: 'Compose an exercise from the patterns of this piece, or from the looped one' });
+  const figures = figureMenu({ view, onChange: () => onView() }), figureButton = button('figuration', 'Figuration', undefined, { popovertarget: 'figure-menu', title: 'Drill ornaments and broken chords (F: the next one)' });
+  // Saving
+  const saveName = el('input', { type: 'text', id: 'save-name', maxlength: 80, autocomplete: 'off' }), saveTags = el('input', { type: 'text', id: 'save-tags', maxlength: 200, autocomplete: 'off', placeholder: 'for example: warm-up, minor' });
+  const keep = (fresh) => { saveMenu.hidePopover(); onSave({ name: saveName.value, tags: saveTags.value, fresh }); };
+  const saveAgain = button('save-again', 'Save changes', () => keep(false), { class: 'primary', hidden: true }), saveNew = button('save-new', 'Save on my shelf', () => keep(true), { class: 'primary' });
+  const saveMenu = el('form', { id: 'save-menu', popover: 'auto', class: 'pop', onsubmit: (e) => { e.preventDefault(); keep(!named); }, ontoggle: (e) => { if (e.newState !== 'open') return; saveName.value = named?.name ?? title.textContent; saveTags.value = (named?.tags ?? []).join(', '); saveAgain.hidden = !named; saveNew.textContent = named ? 'Save as a new piece' : 'Save on my shelf'; saveNew.classList.toggle('primary', !named); saveName.select(); } },
+    el('div', { class: 'field' }, el('label', { for: 'save-name', text: 'Name' }), saveName), el('div', { class: 'field' }, el('label', { for: 'save-tags', text: 'Tags, with commas between them' }), saveTags), el('div', { class: 'row' }, saveAgain, saveNew),
+    el('p', { class: 'help', text: 'Kept in this browser with its key, upper voices and figuration. Under Library you find it again, and can save the whole shelf to a file.' }));
   const head = el('div', { class: 'practice-head' }, el('div', {}, title, sub, changed), el('div', { class: 'head-actions' },
-    button('new-variant', 'New variant', onNew, { title: 'Same settings, new music (N)' }), button('next-key', 'Next key', () => transposeTo(nextTonic(exercise.settings.key.tonic, exercise.key.mode)), { title: 'Same music, a fifth higher in the circle (K)' }),
-    el('label', { class: 'inline', for: 'transpose' }, 'Transpose to ', tonic),
-    el('label', { class: 'inline', for: 'voicing', title: 'Other upper voices over the same bass' }, 'Upper voices ', voicing), button('export', 'Export', undefined, { popovertarget: 'export-menu' })));
+    newButton, drill, button('next-key', 'Next key', () => transposeTo(nextTonic(exercise.settings.key.tonic, exercise.key.mode)), { title: 'Same music, a fifth higher in the circle (K)' }),
+    el('label', { class: 'inline', for: 'transpose', title: 'Transpose to another key' }, el('span', { class: 'unseen', text: 'Transpose to' }), tonic),
+    el('label', { class: 'inline', for: 'voicing', title: 'Other upper voices over the same bass' }, 'Voicing ', voicing), figureButton,
+    button('save-piece', 'Save', undefined, { popovertarget: 'save-menu', title: 'Keep this piece on your shelf (S)' }), button('export', 'Export', undefined, { popovertarget: 'export-menu' })));
 
   // Score
   const score = new Score({ onBar: (bar) => { goBar(bar); player.play(); } });
   const verdict = el('details', { class: 'verdict', id: 'report' });
   const pane = el('div', { class: 'score-pane', tabindex: 0, role: 'region', 'aria-label': 'Score' }, score.page, verdict);
+  const pictures = picturePanel({ onChoose: (id) => { view().picture = id; if (id !== 'none') favourite = id; onView(); } });
+  let favourite = 'tonnetz';
+  const pictureButton = button('picture', 'Picture', () => { view().picture = view().picture === 'none' ? favourite : 'none'; onView(); }, { 'aria-pressed': 'false', title: 'Tonnetz, circle of fifths and other pictures (P: the next one)' });
   const count = el('div', { class: 'count', 'aria-hidden': 'true', hidden: true });
 
   // Dock
@@ -89,11 +108,11 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew }
   const size = el('input', { type: 'range', id: 'score-size', min: 0.6, max: 1.6, step: 0.1, onchange: (e) => { view().size = +e.target.value; onView(); } });
   const viewMenu = el('div', { id: 'view-menu', popover: 'auto', class: 'pop wide' }, el('div', { class: 'pop-columns' },
     el('div', {}, el('h2', { text: 'Shown' }), controls.display, el('div', { class: 'field' }, el('label', { for: 'score-size', text: 'Size of the score' }), size)), el('div', {}, el('h2', { text: 'Sound' }), controls.playback)),
-    el('p', { class: 'help', text: 'Keys: Space play, arrows step by chord, Home start, L loop, R uncover, N new variant, K next key. After a click with the mouse Space plays as well.' }));
+    el('p', { class: 'help', text: 'Keys: Space play, arrows step by chord, Home start, L loop, R uncover, N new variant, K next key, F next figuration, P next picture, S save. After a click with the mouse Space plays as well.' }));
   const dock = el('div', { class: 'dock' }, map.root, el('div', { class: 'dock-now' }, now, keys.root),
     el('div', { class: 'transport' }, el('div', { class: 'buttons' }, stopButton, back, playButton, next), loopButton, el('label', { class: 'tempo' }, speed, bpm),
-      el('div', { class: 'realisation' }, el('span', { class: 'field-label', text: 'Realisation' }), controls.realisation(), reveal), button('view-options', 'View, sound', undefined, { popovertarget: 'view-menu' })));
-  const root = el('main', { class: 'practice', id: 'practice-page', hidden: true }, head, el('div', { class: 'score-frame' }, pane, count), dock, exportMenu, loopMenu, viewMenu);
+      el('div', { class: 'realisation' }, el('span', { class: 'field-label', text: 'Realisation' }), controls.realisation(), reveal), pictureButton, button('view-options', 'View, sound', undefined, { popovertarget: 'view-menu' })));
+  const root = el('main', { class: 'practice', id: 'practice-page', hidden: true }, head, el('div', { class: 'score-frame' }, pane, count, pictures.root), dock, exportMenu, loopMenu, viewMenu, figures.root, saveMenu);
 
   function transport() {
     playButton.replaceChildren(shape(player.running ? PAUSE : PLAY)); playButton.setAttribute('aria-label', player.running ? 'Pause' : 'Play');
@@ -110,9 +129,17 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew }
     map.show(s, arrive);
     const voices = visibleVoices(), hidden = veiled(s.bar);
     keys.show(active ? s.notes.filter((n) => n.voice === 'B' || (voices.includes(n.voice) && !hidden)) : []);
+    if (view().picture !== 'none') paintPicture(s, voices, active);
     const n = player.countNumber(); count.hidden = !n; count.textContent = n || '';
     const id = `${s.harmony?.id}|${s.block?.index}|${s.bar}|${active}|${uncovered}|${view().figures}`;
     if (force || id !== paint.id) { paint.id = id; describe(s); }
+  }
+  /** The pictures may tell the chord where the figures tell it, or where all voices are shown; a covered bar tells nothing but its bass. */
+  function paintPicture(s, voices, active) {
+    const h = s.harmony, may = (n) => n.voice === 'B' || (voices.includes(n.voice) && !veiled(index.barAt(n.q0)));
+    const open = Boolean(h) && !veiled(s.bar) && (effective().figures !== 'none' || voices.length > 2), heard = s.notes.filter(may);
+    const own = heard.map((n) => n.pitch), bass = h ? degreePc(h.key, h.bass) : null;
+    pictures.show({ q: s.q, bar: s.bar, i: h ? index.harmonies.indexOf(h) : -1, key: s.key?.key ?? null, open, pcs: open ? chordPcs(h) : own, sounding: active ? own : [], bass: bass ?? heard.find((n) => n.voice === 'B')?.pitch ?? null, may });
   }
   function describe(s) {
     const h = s.harmony, solo = !h && s.notes[0];
@@ -123,8 +150,8 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew }
     const rows = !h || withheld ? [] : figureRows(h.figures);
     figure.replaceChildren(...(rows.length ? rows : h && !withheld && !h.held ? ['5', '3'] : ['']).map((r) => el('span', { text: r })));
     figure.classList.toggle('implied', !rows.length); figure.setAttribute('aria-label', withheld ? 'Figure hidden' : `Figure ${rows.join(' ') || '5 3, not written'}`);
-    degree.replaceChildren(...(h ? [el('b', { text: pcText(degreePc(h.key, h.bass)) }), el('span', { text: `degree ${degreeText(h.bass)}` })] : solo ? [el('b', { text: 'Solo' })] : []));
-    if (!view().degrees && h) degree.lastChild?.remove();
+    degree.replaceChildren(...(h ? [el('b', { text: pcText(degreePc(h.key, h.bass)) }), el('span', { 'aria-label': `degree ${degreeText(h.bass)}` }, 'degree ', el('span', { class: 'ringed', text: degreeText(h.bass) }))] : solo ? [el('b', { text: 'Solo' })] : []));
+    if (!view().degrees && h) degree.lastChild?.remove(); // the name of the note stays
   }
 
   let job = 0;
@@ -134,7 +161,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew }
     const mine = ++job;
     try {
       score.page.classList.toggle('one-staff', effective().realisation === 'none');
-      const xml = toMusicXml(exercise, { ...effective(), degrees: view().degrees, blockLabels: false, keyLabels: false, sharedStems: true });
+      const xml = toMusicXml(exercise, { ...effective(), degrees: view().degrees, degreeStyle: 'circled', blockLabels: false, keyLabels: false, sharedStems: true });
       await score.render(xml, index, { size: view().size, width: pane.clientWidth - 24 });
     } catch (e) { if (mine === job) score.sheet.textContent = `The score could not be drawn. ${e.message}`; console.error(e); return; }
     if (mine !== job) return;
@@ -142,7 +169,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew }
   }
   function findings() {
     const list = report?.findings ?? [], tell = (n, w) => `${n || 'no'} ${w}${n === 1 ? '' : 's'}`;
-    verdict.replaceChildren(el('summary', { text: `Checked: ${tell(report.errors, 'error')}, ${tell(report.warnings, 'warning')}` }),
+    verdict.replaceChildren(el('summary', { text: exercise.piece ? `Suggested upper voices: ${tell(report.warnings, 'step')} against the rules` : `Checked${exercise.figuration ? ' before the figuration' : ''}: ${tell(report.errors, 'error')}, ${tell(report.warnings, 'warning')}` }),
       list.length ? el('ul', {}, list.map((f) => el('li', { class: f.severity }, el('button', { type: 'button', class: 'quiet', onclick: () => score.mark(f.notes) }, el('b', { text: f.severity }), ` ${f.message}`)))) : el('p', { text: 'Every rule of counterpoint, figuring and form that the checker knows is met.' }));
   }
 
@@ -166,7 +193,10 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew }
     const s = index.at(q);
     for (const n of s.notes) if (player.audible(n.voice, q)) audio.note(n.midi, audio.now() + 0.02, 1.2, n.voice);
   }
-  function uncover(on = !uncovered) { uncovered = on; reveal.setAttribute('aria-pressed', on); reveal.textContent = on ? 'Cover' : 'Uncover'; draw(); }
+  function uncover(on = !uncovered) {
+    uncovered = on; reveal.setAttribute('aria-pressed', on); reveal.textContent = on ? 'Cover' : 'Uncover';
+    if (view().figuration.model && view().figuration.kind !== 'none') use(plain, true); else draw(); // the rest of the figuration is written out as well
+  }
 
   /** Ranges were chosen for the first key. After transposition a few notes may lie outside: said once, and not called a mistake. */
   function afterMoving(r) {
@@ -179,15 +209,20 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew }
   }
   function use(ex, keep = false) {
     const q = keep ? player.position() : 0, state0 = player.state;
-    exercise = ex; index = indexExercise(ex); report = ex === original.exercise ? original.report : ex === base ? judge(ex) : afterMoving(judge(ex)); keys.fit(index.notes);
-    player.load(ex); map.load(index);
+    if (!keep) uncovered = false;
+    plain = ex; exercise = figurate(ex, { ...view().figuration, model: view().figuration.model && !uncovered }); figured = figuredBy();
+    index = indexExercise(exercise); report = ex === original.exercise ? original.report : ex.piece ? versions[+voicing.value].report ?? original.report : ex === base ? judge(ex) : afterMoving(judge(ex)); keys.fit(index.notes);
+    player.load(exercise); map.load(index); pictures.load(index);
     if (!keep) { loop = null; uncovered = false; played = new Set(); reveal.setAttribute('aria-pressed', 'false'); reveal.textContent = 'Uncover'; current = null; }
     if (keep && state0 !== 'stopped') { player.q = q; player.set('paused'); }
     const mode = ex.key.mode;
     tonic.replaceChildren(...TONICS[mode].map((t) => el('option', { value: t, text: `${tonicText(t)} ${mode}` }))); tonic.value = ex.settings.key.tonic;
-    title.textContent = keyText(ex.key);
+    title.textContent = ex.piece ? `${ex.title}, ${keyText(ex.key)}` : named?.name && !named.name.startsWith(keyText(ex.key)) ? `${named.name}, ${keyText(ex.key)}` : keyText(ex.key);
+    newButton.textContent = ex.piece ? 'Next piece' : 'New variant'; newButton.title = ex.piece ? 'The next piece of the collection (N)' : 'Same settings, new music (N)'; drill.hidden = !ex.piece;
     const drills = [...new Set(ex.blocks.filter((b) => b.drilled && BLOCK_BY_ID[b.id]).map((b) => blockName(BLOCK_BY_ID[b.id])))];
-    sub.textContent = `${ex.bars} bars of ${ex.metre}. Drills ${listText(drills)}${advice()}`; sub.title = sub.textContent;
+    sub.textContent = ex.piece ? `${ex.bars} bars of ${ex.metre}. ${ex.piece.figured ? 'Upper voices: suggestion' : 'Figures, upper voices: suggestion'}` : `${ex.bars} bars of ${ex.metre}. Drills ${listText(drills)}${advice()}`;
+    if (exercise.figuration) { const same = JSON.stringify(exercise.notes) === JSON.stringify(ex.notes); sub.textContent = `${same ? `${exercise.figuration.label}: no place for it here` : exercise.figuration.label}. ${sub.textContent}`; }
+    sub.title = sub.textContent;
     from.max = to.max = ex.bars;
     findings(); apply(); draw();
   }
@@ -202,7 +237,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew }
   /** The chosen upper voices in the chosen key. */
   const moved = (t = exercise.settings.key.tonic) => (t === base.settings.key.tonic ? base : transposeExercise(base, parseTonic(t)));
   function offerVersions() {
-    versions = [{ label: 'As composed', exercise: original.exercise }, ...(original.voicings ?? [])];
+    versions = [{ label: original.exercise.piece ? 'As suggested' : 'As composed', exercise: original.exercise, report: original.report }, ...(original.voicings ?? [])];
     voicing.replaceChildren(...versions.map((v, i) => el('option', { value: i, text: v.label }))); voicing.value = '0'; voicing.disabled = versions.length < 2;
   }
   function transposeTo(t) {
@@ -210,11 +245,15 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew }
     use(moved(t), true);
     tell();
   }
+  /** Has the choice of the figuration changed since the page was drawn? */
+  const figuredBy = () => JSON.stringify([view().figuration, view().figuration.model && uncovered]);
+  let figured = '';
   let applied = '';
   /** Brings every part into line with the view settings. */
   function apply() {
     const v = view();
-    controls.sync();
+    controls.sync(); figures.sync(); pictures.choose(v.picture); pictureButton.setAttribute('aria-pressed', v.picture !== 'none');
+    figureButton.textContent = v.figuration.kind === 'none' ? 'Figuration' : FIGURATION_BY_ID[v.figuration.kind].label; figureButton.setAttribute('aria-pressed', v.figuration.kind !== 'none');
     speed.value = v.play.speed; bpm.textContent = exercise ? `${Math.round(exercise.tempo.bpm * v.play.speed)} per minute` : ''; speed.setAttribute('aria-valuetext', bpm.textContent);
     size.value = v.size; loopOn.checked = v.play.loop; loopButton.setAttribute('aria-pressed', v.play.loop);
     loopButton.textContent = v.play.loop ? (loop ? (loop.a === loop.b ? `Loop ${loop.a}` : `Loop ${loop.a} to ${loop.b}`) : 'Loop all') : 'Loop';
@@ -232,8 +271,8 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew }
   const drawn = () => JSON.stringify([view().realisation, view().figures, view().degrees, view().size, view().play.reveal]);
   let last = '';
 
-  const name = () => `partimento-${exercise.title.replace(/^Exercise in /, '').replaceAll(' ', '-')}-${original.exercise.settings.seed}`;
-  const xmlFor = (realisation, extra = {}) => toMusicXml(exercise, { realisation, figures: effective().figures, degrees: view().degrees, blockLabels: view().blockLabels, keyLabels: view().keyLabels, ...extra });
+  const name = () => exercise.piece ? `${exercise.id}` : `partimento-${exercise.title.replace(/^Exercise in /, '').replaceAll(' ', '-')}-${original.exercise.settings.seed}`;
+  const xmlFor = (realisation, extra = {}) => toMusicXml(exercise, { realisation, figures: effective().figures, degrees: view().degrees, degreeStyle: 'circled', blockLabels: view().blockLabels, keyLabels: view().keyLabels, ...extra });
   function save(kind) {
     exportMenu.hidePopover();
     if (kind === 'mid') download(`${name()}.mid`, toMidi(exercise, { speed: view().play.speed }), 'audio/midi');
@@ -242,33 +281,39 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew }
   async function print() {
     exportMenu.hidePopover?.();
     const pages = await printPages(xmlFor(effective().realisation, { sharedStems: true })), sheet = byId('print-sheet');
-    sheet.replaceChildren(el('h1', { text: exercise.title }), el('p', { text: `${sub.textContent}. Seed ${original.exercise.settings.seed}` }), ...pages.map((p) => { const d = el('div', { class: 'print-page' }); d.innerHTML = p; return d; }));
+    sheet.replaceChildren(el('h1', { text: exercise.title }), el('p', { text: exercise.piece ? sub.textContent : `${sub.textContent}. Seed ${original.exercise.settings.seed}` }), ...pages.map((p) => { const d = el('div', { class: 'print-page' }); d.innerHTML = p; return d; }));
     window.print();
     sheet.replaceChildren();
     draw();
   }
   let resizing = 0, width = 0;
+  // The upright scroll bar always has its place (style.css), so this width changes only with the window or the panels.
   new ResizeObserver(() => { if (pane.clientWidth === width || root.hidden) return; width = pane.clientWidth; clearTimeout(resizing); resizing = setTimeout(draw, 150); }).observe(pane);
   transport();
 
   return {
     root, player,
     /** @param {{exercise: object, report: object}} result @param {{tonic: string|null, voicing: number}} shown key to move to and upper voices to choose at once */
-    load(result, { tonic: tonicName = null, voicing: number = 0 } = {}) {
-      original = result; last = drawn();
+    load(result, { tonic: tonicName = null, voicing: number = 0, saved = null } = {}) {
+      original = result; named = saved; last = drawn();
       offerVersions();
       if (!versions[number]) number = 0;
       base = versions[number].exercise; voicing.value = number;
       use(moved(tonicName && TONICS[base.key.mode].includes(tonicName) ? tonicName : base.settings.key.tonic));
     },
     get exercise() { return exercise; },
+    /** For the shelf: the music in its first key with the chosen upper voices, without the figuration. */
+    get plain() { return base; },
+    named(entry) { named = entry; if (plain) use(plain, true); },
     get advice() { return original ? advice() : ''; },
     stale(on) { changed.hidden = !on; },
-    changed() { apply(); if (exercise && drawn() !== last) { last = drawn(); if (covering()) played = new Set(); draw(); } },
+    changed() { if (exercise && figuredBy() !== figured) { use(plain, true); last = drawn(); return; } apply(); if (exercise && drawn() !== last) { last = drawn(); if (covering()) played = new Set(); draw(); } },
     visible(on) { root.hidden = !on; if (on) { width = pane.clientWidth; draw(); } else player.pause(); },
     key(e) {
       if (!exercise) return;
       const act = { ' ': () => player.toggle(), ArrowRight: () => step(1), ArrowLeft: () => step(-1), Home: () => { player.stop(); paint(true); }, l: () => { view().play.loop = !view().play.loop; onView(); }, r: () => uncover(), n: onNew,
+        f: () => { view().figuration.kind = nextFiguration(view().figuration.kind, e.shiftKey ? -1 : 1); onView(); }, s: () => saveMenu.showPopover(),
+        p: () => { const ids = PICTURES.map((x) => x.id); view().picture = ids[ids.indexOf(view().picture) + 1] ?? 'none'; onView(); },
         k: () => transposeTo(nextTonic(exercise.settings.key.tonic, exercise.key.mode)) }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
       if (act) { e.preventDefault(); act(); }
     },

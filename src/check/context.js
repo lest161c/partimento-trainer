@@ -2,6 +2,8 @@
 import { METRES, STYLES } from '../shared/constants.js';
 import { add, cmp, mod, div, toNumber, mul, frac } from '../shared/fraction.js';
 import { degreePc, dia, midi, pcDegree, STEPS } from '../shared/pitch.js';
+import { BLOCK_BY_ID, isKeyCadence } from '../shared/catalogue.js';
+import { languageOf, shiftsAsBlock } from '../shared/languages.js';
 import { SIGNATURES } from './signatures.js';
 
 export const VOICE_NAME = { S: 'soprano', A: 'alto', T: 'tenor', B: 'bass' };
@@ -62,6 +64,13 @@ export function buildContext(ex) {
     if (next && cmp(next.start, b.end) < 0) { const h = ex.harmonies.find((x) => cmp(x.start, next.start) === 0); if (h) mine.push(h); }
     return mine;
   };
+  cx.language = languageOf(ex.settings);
+  cx.shifted = new Map(); // start of a harmony -> block in which the chord before moves into it as one shape: parallels are meant there
+  for (const b of ex.blocks) {
+    const sig = cx.sig(b);
+    if (sig && BLOCK_BY_ID[b.id]?.idiom === 'colour') cx.harmoniesOf(b).forEach((h, i) => { if (i && sig.events[i] && shiftsAsBlock(sig.events[i - 1], sig.events[i])) cx.shifted.set(h.start.join('/'), b); });
+  }
+  cx.isShift = (t) => cx.shifted.has(t.join('/'));
   const events = new Map();
   for (const b of ex.blocks) {
     const sig = cx.sig(b);
@@ -100,4 +109,5 @@ export function buildContext(ex) {
 }
 export const isSequence = (b) => Boolean(b) && /^(seq_|sus_chain)/.test(b.id);
 export const isPedal = (b) => Boolean(b) && ['ped_tonic', 'ped_dominant', 'sch_ponte', 'sch_quiescenza'].includes(b.id);
-export const isCadence = (b) => Boolean(b) && (/^cad_/.test(b.id) || b.id === 'sch_cudworth' || (b.id === 'sch_prinner' && b.variant === 'with5'));
+export const isCadence = (b) => Boolean(b) && (/^cad_/.test(b.id) || b.id === 'sch_cudworth' || isKeyCadence(b.id, b.variant));
+export const idiomOf = (b) => BLOCK_BY_ID[b?.id]?.idiom ?? null;

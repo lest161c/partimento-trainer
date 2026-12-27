@@ -1,0 +1,298 @@
+// A historical partimento (plain bass and figures) as an Exercise: harmonies, local keys, patterns and a suggested realisation.
+// The bass and the printed figures are the composer's. Everything else is this program's reading. SPEC-LIBRARY.md.
+import { METRES, RELATIONS } from '../shared/constants.js';
+import { BLOCK_BY_ID } from '../shared/catalogue.js';
+import { frac, toNumber } from '../shared/fraction.js';
+import { STEPS, degreePc, dia, fifths, midi, pcDegree, pcKey, samePc, signatureAlter } from '../shared/pitch.js';
+import { figuresFor } from '../engine/figures.js';
+import { solve } from '../realise/search.js';
+import { layVoices } from '../realise/exercise.js';
+import { FENAROLI } from './fenaroli.js';
+import { HANDEL } from './handel.js';
+
+/** Handel's exercises in four groups by what they introduce; grouping and names are ours. */
+const HANDEL_GROUPS = [[6, 'Triads'], [11, 'Sixth chords, 4-3, 6/4'], [16, '6/5, 4/2 and 7-6, sevenths'], [21, 'Suspensions 9-8 and double']];
+export const COLLECTIONS = [
+  { id: 'fenaroli', label: 'Fenaroli', title: 'F. Fenaroli, Partimenti ossia basso numerato', source: 'Edition: R. O. Gjerdingen, Monuments of Partimenti, partimenti.org; marked CC0 1.0 at IMSLP', note: 'In Book 4 the figures are suggestions too.',
+    books: { 1: 'Simple figured basses', 2: 'Harder figured basses', 4: 'Unfigured basses' }, heading: (book) => `Book ${book}`, name: (p) => `Fenaroli, Book ${p.book}, No. ${p.no}` },
+  { id: 'handel', label: 'Handel', title: 'G. F. Handel, figured bass exercises for his lessons', source: 'Read from the transcription by Art Levine, www.artlevine.com, whose numbers are used; only the bass and figures are taken', note: 'The four groups are ours.',
+    books: Object.fromEntries(HANDEL_GROUPS.map(([, text], i) => [i + 1, text])), heading: (book) => `Nos. ${book > 1 ? HANDEL_GROUPS[book - 2][0] + 1 : 1} to ${HANDEL_GROUPS[book - 1][0]}`, name: (p) => `Handel, Exercise ${p.no}` },
+];
+export const PIECES = [...FENAROLI.map((p) => ({ ...p, collection: 'fenaroli' })), ...HANDEL.map((p) => ({ ...p, id: `handel-${p.no}`, collection: 'handel', book: HANDEL_GROUPS.findIndex(([last]) => p.no <= last) + 1 }))];
+export const collectionOf = (p) => COLLECTIONS.find((c) => c.id === p.collection);
+export const PIECE_BY_ID = Object.fromEntries(PIECES.map((p) => [p.id, p]));
+
+const Q = 64; // time is counted in whole numbers: a quarter has 64 parts (1/16 of a quarter times 4, so that thirds of dotted notes stay whole)
+const time = (n) => frac(n, Q);
+const barTicks = (metre) => toNumber(METRES[metre].bar) * Q;
+/** Smallest note that carries a chord of its own without a figure. */
+const unitOf = (metre) => ({ '3/8': Q / 2, '6/8': Q * 1.5, '12/8': Q * 1.5 }[metre] ?? Q);
+
+/** Text of the data file -> notes {start, dur, pitch, tie} and figures {at, text}. A foreign bar at the end is stretched to whole bars of the main metre. */
+export function parsePiece(p) {
+  const notes = [], figures = [], main = barTicks(p.metre), figs = p.figures ? p.figures.split('|') : [];
+  let at = 0, metre = p.metre;
+  p.notes.split('|').forEach((bar, i) => {
+    metre = p.metres?.[i + 1] ?? metre;
+    const own = barTicks(metre), length = own === main ? main : Math.max(1, Math.ceil(own / main - (i === p.notes.split('|').length - 1 ? 0.5 : 0))) * main, k = length / own;
+    let t = at;
+    for (const word of bar.split(' ')) {
+      const [, name, len, tie] = /^(\w[#b]*\d?):(\d+)(~?)$/.exec(word), dur = Number(len) * 4 * k, m = /^([A-G])(#*|b*)(\d)$/.exec(name);
+      const pitch = m && { step: m[1], alter: m[2].startsWith('b') ? -m[2].length : m[2].length, octave: Number(m[3]) };
+      // no note crosses a bar line of the main metre
+      for (let left = dur; left > 0;) { const cut = Math.min(left, main - (t % main)); notes.push({ start: t, dur: cut, pitch, tie: Boolean(tie) || (left > cut && Boolean(pitch)) }); t += cut; left -= cut; }
+    }
+    for (const f of (figs[i] ?? '').split(' ').filter(Boolean)) { const [when, text] = f.split('='); figures.push({ at: at + Math.round(Number(when) * 4 * k), text }); }
+    at += length;
+  });
+  return { notes, figures, length: at, bars: at / main };
+}
+
+/** From this height on the written line is an entry of an upper voice: nothing is added above it. */
+const SOLO = 69;
+const SIGN = { '#': 1, b: -1, n: 0, '': null };
+const parseFigure = (text) => text.split('/').map((t) => { const [, a, n] = /^([#bn]?)(\d*)$/.exec(t); return { n: n ? Number(n) : 3, alter: SIGN[a] }; });
+/** Which intervals a player adds to the printed ones. */
+function complete(ns, tritone) {
+  const has = (...x) => x.every((n) => ns.has(n));
+  if (has(9) || has(10)) return has(4) ? [4, 5, 9] : has(7) ? [3, 7, 9] : [3, 5, 9];
+  if (has(2) && has(7)) return [2, 4, 7];
+  if (has(2) || (has(4) && tritone)) return has(5) ? [2, 4, 5] : [2, 4, 6];
+  if (has(4) && has(7)) return [4, 5, 7];
+  if (has(4) && has(3)) return [3, 4, 6];
+  if (has(4) && has(6)) return [4, 6];
+  if (has(4)) return [4, 5];
+  if (has(7)) return [3, 5, 7];
+  if (has(6) && has(5)) return [3, 5, 6];
+  if (has(6)) return [3, 6];
+  return [3, 5];
+}
+const semis = (bass, pc) => (((midi({ ...pc, octave: 4 }) - midi({ ...bass, octave: 4 })) % 12) + 12) % 12;
+const above = (bass, n, fifthsOf) => { const step = STEPS[(STEPS.indexOf(bass.step) + n - 1) % 7]; return { step, alter: step === bass.step ? bass.alter : signatureAlter(fifthsOf, step) }; };
+
+/** Chord over a bass note: {tones: [{pc, n, printed}]}. */
+function chordOf(bass, text, sig) {
+  const marks = text === null ? [] : parseFigure(text), given = new Map(marks.map((m) => [m.n, m]));
+  const pcOf = (n) => { const pc = above(bass, n, sig), m = given.get(n) ?? (n === 9 ? given.get(2) : n === 3 ? given.get(10) : undefined); return m && m.alter !== null && m.alter !== undefined ? { ...pc, alter: m.alter } : pc; };
+  const tritone = given.has(4) && !given.has(5) && !given.has(6) && !given.has(3) && semis(bass, pcOf(4)) === 6;
+  let set = complete(new Set(given.keys()), tritone);
+  if (!marks.length && semis(bass, pcOf(5)) !== 7) set = [3, 6]; // no figure, and the fifth would be diminished: the sixth is meant
+  return { tones: set.map((n) => ({ n, pc: pcOf(n), printed: given.has(n) })) };
+}
+
+/** Unfigured basses: rule of the octave where the bass moves by step, plain triads where it leaps. */
+function ruleOfTheOctave(list, sig) {
+  return list.map((h, i) => {
+    const key = h.key, d = pcDegree(key, h.bass), next = list[i + 1], prev = list[i - 1], step = (a, b) => (a && b ? dia(b.pitch) - dia(a.pitch) : 0);
+    const out = step(h, next), into = step(prev, h), up = out === 1, down = out === -1, minor = key.mode === 'minor', lead = minor ? '#' : '';
+    const on = (n) => (degreePc(key, n)), figure = (ns, raise = {}) => ns.map((n) => { const pc = above(h.bass, n, fifths(key)); return { n, pc: raise[n] ? on(raise[n]) : pc, printed: false }; });
+    const base = d && d.at(-1);
+    if (d === '1') return { tones: figure([3, 5]) };
+    if (base === '2') return { tones: Math.abs(out) === 1 ? figure([3, 4, 6], { 6: `${lead}7` }) : figure(minor ? [3, 6] : [3, 5], minor ? { 6: `${lead}7` } : {}) };
+    if (d === '3') return { tones: figure([3, 6]) };
+    if (d === '#4') return { tones: figure([3, 5, 6], { 6: '2' }) };
+    if (d === '4') return { tones: up ? figure([3, 5, 6]) : down && into === -1 ? figure([2, 4, 6], { 4: `${lead}7` }) : figure([3, 5]) };
+    if (d === '5') return { tones: figure([3, 5], { 3: `${lead}7` }) };
+    if (base === '6') return { tones: Math.abs(out) === 1 || Math.abs(into) === 1 ? figure([3, 6], down && next && pcDegree(key, next.bass) === '5' && !minor ? { 6: '#4' } : {}) : figure([3, 5]) };
+    if (base === '7' && (d === '#7' || !minor)) return { tones: up ? figure([3, 5, 6]) : figure([3, 6]) };
+    if (d === '7') return { tones: down ? figure([3, 6]) : figure([3, 5]) };
+    return chordOf(h.bass, null, sig);
+  });
+}
+
+const RELATED = (home) => [{ key: home, relation: home.mode === 'major' ? 'I' : 'i' }, ...Object.entries(RELATIONS[home.mode]).map(([relation, r]) => ({ key: { tonic: degreePc(home, r.degree), mode: r.mode }, relation })),
+  { key: { tonic: home.tonic, mode: home.mode === 'major' ? 'minor' : 'major' }, relation: home.mode === 'major' ? 'i' : 'I' }];
+
+/** Local keys: the path that explains most notes with the fewest changes. weight(i) = how much an event counts. */
+function localKeys(list, home) {
+  const keys = RELATED(home), leading = (k) => degreePc(k, k.mode === 'major' ? '7' : '#7');
+  const cost = (h, i, k) => {
+    let c = 0;
+    for (const pc of [h.bass, ...(h.tones ?? []).map((t) => t.pc)]) {
+      const d = pcDegree(k, pc);
+      if (d === null) return 50;
+      if (/^[1-7]$/.test(d)) c += k.mode === 'minor' && d === '7' ? 0.6 : 0;
+      else c += k.mode === 'minor' && (d === '#7' || d === '#6') ? 0.15 : 1.6;
+    }
+    const prev = list[i - 1], next = list[i + 1], tonic = samePc(h.bass, k.tonic), sounds = (x, pc) => x && [x.bass, ...(x.tones ?? []).map((t) => t.pc)].some((p) => samePc(p, pc));
+    if (tonic && prev && samePc(prev.bass, degreePc(k, '5'))) c -= (prev.tones ? sounds(prev, leading(k)) : true) ? 2 : 0;
+    if (tonic && prev && samePc(prev.bass, leading(k))) c -= 1.2;
+    if (tonic && !next) c -= 1;
+    return c;
+  };
+  const move = (a, b) => (a === b ? 0 : 2.6 + 0.4 * Math.abs(fifths(a.key) - fifths(b.key)));
+  let layer = keys.map((k, j) => ({ total: cost(list[0], 0, k.key) + (j ? 4 : 0), path: [j] }));
+  for (let i = 1; i < list.length; i++) {
+    layer = keys.map((k, j) => { let best = null; layer.forEach((l, m) => { const t = l.total + move(keys[m], k); if (!best || t < best.total) best = { total: t, path: l.path }; }); return { total: best.total + cost(list[i], i, k.key), path: [...best.path, j] }; });
+  }
+  layer.forEach((l, j) => { if (j) l.total += 6; }); // the piece ends at home
+  return layer.sort((a, b) => a.total - b.total)[0].path.map((j) => keys[j]);
+}
+
+/** Home key: the last bass note, and the mode that suits the signature (old signatures may lack one flat). */
+export function homeKey(p) {
+  const last = parsePiece(p).notes.findLast((n) => n.pitch).pitch, tonic = { step: last.step, alter: last.alter };
+  const major = fifths({ tonic, mode: 'major' }), minor = fifths({ tonic, mode: 'minor' });
+  return { tonic, mode: Math.abs(major - p.fifths) <= Math.abs(minor - p.fifths) ? 'major' : 'minor' };
+}
+
+/** One entry per chord: {start, dur, pitch, bass, tones, held, text}. */
+function harmonies(p, parsed, home) {
+  const unit = unitOf(p.metre), sounding = [];
+  for (const n of parsed.notes) { const l = sounding.at(-1); if (l?.tie && n.pitch && l.pitch && pcKey(l.pitch) === pcKey(n.pitch) && l.pitch.octave === n.pitch.octave) { l.dur += n.dur; l.tie = n.tie; } else sounding.push({ ...n }); }
+  const at = (t) => sounding.findLast((n) => n.start <= t), figure = new Map();
+  for (const f of parsed.figures) { // a figure over a rest belongs to the note that follows
+    let n = at(f.at), t = f.at;
+    if (!n.pitch) { const next = sounding.find((x) => x.start > f.at && x.pitch); if (next && !parsed.figures.some((g) => g.at === next.start)) { n = next; t = next.start; } else continue; }
+    figure.set(t, f.text);
+  }
+  const times = [...new Set([...sounding.filter((n) => n.pitch).map((n) => n.start), ...figure.keys()])].sort((a, b) => a - b), out = [], main = barTicks(p.metre);
+  for (const t of times) {
+    const n = at(t), text = figure.get(t) ?? null, last = out.at(-1), bass = { step: n.pitch.step, alter: n.pitch.alter }, same = last && samePc(last.bass, bass), onset = n.start === t;
+    if (text === null && last) {
+      const inChord = same || last.tones.some((x) => samePc(x.pc, bass)), light = n.dur < unit;
+      if (same && (t % main !== 0 || !onset)) continue;
+      if (light && (t % unit !== 0 || inChord)) continue;
+    }
+    // a third printed over a held note resolves what was there before
+    const { tones } = same && text === null && last ? { tones: last.tones } : chordOf(bass, text, p.fifths);
+    out.push({ start: t, pitch: n.pitch, bass, tones, held: Boolean(last && same && !onset), text });
+  }
+  out.forEach((h, i) => { h.dur = (out[i + 1]?.start ?? parsed.length) - h.start; });
+  if (!p.figures) {
+    const bare = out.map((h) => ({ ...h, tones: null }));
+    localKeys(bare, home).forEach((k, i) => { bare[i].key = k.key; });
+    ruleOfTheOctave(bare, p.fifths).forEach((c, i) => { out[i].tones = c.tones; });
+  }
+  return out;
+}
+
+/** Patterns of the bass, as spans of harmonies [from, to] with the block that drills them. */
+export function findPatterns(list) {
+  const runs = [];
+  // attacks only: held chords belong to their bass note
+  const heads = list.map((h, i) => i).filter((i) => !i || !(samePc(list[i].bass, list[i - 1].bass))), move = (k) => { const d = dia(list[heads[k]].pitch) - dia(list[heads[k - 1]].pitch); return ((d % 7) + 7) % 7; };
+  const last = (k) => (heads[k + 1] ?? list.length) - 1, numbers = (i) => new Set(list[i].tones.map((t) => t.n));
+  const PAIRS = [['3,3', 'seq_fifths'], ['4,1', 'seq_romanesca'], ['5,1', 'seq_down3_up2'], ['2,6', 'seq_up3_down2'], ['4,4', 'seq_rising_fifths']];
+  for (let k = 1; k < heads.length; k++) {
+    for (const [pair, id] of PAIRS) {
+      const [a, b] = pair.split(',').map(Number);
+      let n = 0; while (k + n < heads.length && move(k + n) === (n % 2 ? b : a)) n++;
+      if (n >= 4) runs.push({ from: heads[k - 1], to: last(k + n - 1), id, weight: n + 2 });
+    }
+    for (const dir of [1, 6]) {
+      let n = 0; while (k + n < heads.length && move(k + n) === dir) n++;
+      if (n < 3) continue;
+      const span = { from: heads[k - 1], to: last(k + n - 1) }, inner = Array.from({ length: n + 1 }, (_, q) => k - 1 + q);
+      const chain = (test) => inner.filter((q) => test(heads[q], last(q))).length >= 3;
+      const id = dir === 6 && chain((i, j) => j > i && numbers(i).has(7) && numbers(j).has(6)) ? 'seq_step76' : dir === 1 && chain((i, j) => j > i && numbers(i).has(5) && numbers(j).has(6)) ? 'seq_step56'
+        : dir === 6 && chain((i, j) => numbers(i).has(2) && j > i) ? 'sus_23' : dir === 1 ? 'ro_up' : 'ro_down';
+      if (n === 3 && /^ro/.test(id)) continue; // four notes in a row are no scale yet, but a chain of suspensions is a pattern
+      runs.push({ ...span, id, weight: n + (/^ro/.test(id) ? 0 : 3) });
+    }
+    // chains with a tied bass repeat the note, so the steps are counted from the 4/2 chords
+    if (k + 2 < heads.length) { let q = k - 1, n = 0; while (q + 1 < heads.length && move(q + 1) === 6 && [...Array(last(q) - heads[q] + 1).keys()].some((x) => numbers(heads[q] + x).has(2))) { q++; n++; } if (n >= 3) runs.push({ from: heads[k - 1], to: last(q), id: 'sus_23', weight: n + 4 }); }
+  }
+  // cadences: 5 to 1 with the leading note
+  for (let k = 1; k < heads.length; k++) {
+    const i = heads[k], h = list[i], j = heads[k - 1], key = h.key, lead = key.mode === 'major' ? '7' : '#7';
+    if (pcDegree(key, h.bass) !== '1' || pcDegree(key, list[j].bass) !== '5') continue;
+    const stay = list.slice(j, i), named = (x, d) => x.tones.some((t) => samePc(t.pc, degreePc(key, d)));
+    if (!stay.some((x) => named(x, lead))) continue;
+    const long = stay.length, fourth = stay.some((x) => named(x, '1')), id = long >= 4 ? 'cad_double' : fourth ? 'cad_compound' : 'cad_simple';
+    let from = j;
+    for (let q = k - 2; q >= Math.max(0, k - 3); q--) { const d = pcDegree(key, list[heads[q]].bass); if (/^(4|#4|6|2|3)$/.test(d ?? '')) from = heads[q]; else break; }
+    runs.push({ from, to: i, id, weight: (fourth ? 7 : 3) + (i === heads.at(-1) ? 20 : 0), cadence: true, strong: h.dur >= Q || i === heads.at(-1) });
+  }
+  // the weightiest first, overlaps of one chord are joins
+  const taken = [];
+  for (const r of runs.sort((a, b) => b.weight - a.weight || a.from - b.from)) if (!taken.some((t) => r.from < t.to && r.to > t.from)) taken.push(r);
+  return taken.sort((a, b) => a.from - b.from);
+}
+
+/** @returns {{exercise: object, report: object, piece: object, forced: number}} */
+export function buildPiece(id, { voicing = 0 } = {}) {
+  const p = PIECE_BY_ID[id];
+  if (!p) throw new Error(`no piece ${id}`);
+  const parsed = parsePiece(p), home = homeKey(p), list = harmonies(p, parsed, home), path = localKeys(list, home);
+  list.forEach((h, i) => { h.key = path[i].key; h.relation = path[i].relation; });
+  const degree = (key, pc) => pcDegree(key, pc);
+  // chords
+  const settings = { language: 'baroque', texture: { voices: 4, position: 'auto', handSpan: 'ninth' } };
+  const strength = METRES[p.metre].slotStrength, slot = toNumber(METRES[p.metre].slot) * Q;
+  const harmoniesOut = list.map((h, i) => ({ id: `h${i + 1}`, start: time(h.start), dur: time(h.dur), block: 0, key: h.key, bass: degree(h.key, h.bass), tones: h.tones.map((t) => degree(h.key, t.pc)).filter(Boolean), held: h.held, figures: [] }));
+  const printed = new Map(list.map((h, i) => [i, h.text]));
+  harmoniesOut.forEach((h, i) => {
+    const text = printed.get(i);
+    h.figures = text === null ? (p.figures ? [] : figuresFor(h.key, h, harmoniesOut[i - 1], harmoniesOut[i + 1], home))
+      : parseFigure(text).map((f, k) => ({ number: f.n === 3 && f.alter !== null && !/3/.test(text.split('/')[k]) ? null : f.n, accidental: f.alter }));
+  });
+  const events = list.map((h, i) => ({ key: h.key, bass: harmoniesOut[i].bass, held: h.held, strength: strength[Math.floor(h.start / slot) % strength.length] ?? 1, start: false, block: 0,
+    at: time(h.start), dur: time(h.dur), harmony: harmoniesOut[i], voicesMax: midi(h.pitch) >= 64 ? 3 : undefined,
+    tones: h.tones.filter((t) => degree(h.key, t.pc)).map((t) => ({ degree: degree(h.key, t.pc), guide: false, dir: 0, optional: t.n === 5 && h.tones.some((x) => x.n === 7 || x.n === 9) })) }));
+  const alone = list.map((h) => midi(h.pitch) >= SOLO), bass = list.map((h, i) => (alone[i] ? { ...h.pitch, octave: h.pitch.octave - 1 } : h.pitch)), end = events.at(-1);
+  if (end.bass === '1' && voicing === 0) end.top = '1';
+  const rules = voicing ? { 0: { top: [events[0].tones[0], events[0].tones.at(-1), { degree: events[0].bass }][voicing - 1]?.degree } } : {};
+  let r = null;
+  for (let tries = 0; tries < 40; tries++) {
+    r = solve(events, bass, settings, { soft: 60, rules });
+    if (r.voices) break;
+    const e = events[r.failAt]; // no hand position holds all of it: fewer voices, then fewer tones
+    if (e.top) delete e.top; else if (rules[r.failAt]) delete rules[r.failAt]; else if (!e.voicesMax) e.voicesMax = 3; else if (e.voicesMax === 3 && midi(bass[r.failAt]) >= 67) e.voicesMax = 2; else if (e.tones.some((t) => !t.optional)) e.tones.findLast((t) => !t.optional).optional = true; else break;
+  }
+  if (!r.voices) throw Object.assign(new Error(`no realisation at bar ${Math.floor(list[r.failAt].start / barTicks(p.metre)) + 1}`), { code: 'NO_SOLUTION' });
+  alone.forEach((solo, i) => { if (solo) r.voices[i] = [null, null, null]; else if (alone[i - 1]) r.forced[i] = false; });
+  // upper voices enter with the first chord
+  const lead = list[0].start ? ['S', 'A', 'T'].map(() => [{ start: [0, 1], dur: time(list[0].start), pitch: null, harmony: null, role: 'rest' }]) : [];
+  const notes = layVoices(events, bass, r.voices, ['S', 'A', 'T'], p.metre, lead);
+  const harmonyAt = (t) => harmoniesOut[list.findLastIndex((h) => h.start <= t)]?.id ?? null;
+  notes.B = parsed.notes.map((n, i) => ({ id: `B${i + 1}`, start: time(n.start), dur: time(n.dur), pitch: n.pitch, tieStart: Boolean(n.tie && parsed.notes[i + 1]?.pitch), tieStop: Boolean(i && parsed.notes[i - 1].tie && n.pitch),
+    harmony: harmonyAt(n.start), role: !n.pitch ? 'rest' : list.some((h) => h.start === n.start) ? 'chord' : 'passing' }));
+  // form
+  const patterns = findPatterns(list), blocks = [], length = parsed.length;
+  const push = (from, to, id2, label) => blocks.push({ index: blocks.length, id: id2, variant: '', role: id2 ? 'drill' : 'filler', label, from, start: time(list[from].start), end: time(to), key: list[from].key, relation: list[from].relation, drilled: Boolean(id2), answerOf: null });
+  let free = 0;
+  const barOf = (t) => Math.floor(t / barTicks(p.metre)) + 1;
+  const gap = (to) => { if (to <= free) return; const end = list[to]?.start ?? length, a = barOf(list[free].start), b = barOf(end - 1); push(free, end, '', a === b ? `Bar ${a}` : `Bars ${a} to ${b}`); };
+  for (const t of patterns) { if (t.from < free && free >= t.to) continue; const from = Math.max(free, t.from); gap(from); push(from, t.to === list.length - 1 ? length : list[t.to].start, t.id, { ro_up: 'Rising scale', ro_down: 'Falling scale' }[t.id] ?? BLOCK_BY_ID[t.id].label + (/^cad/.test(t.id) ? ' cadence' : '')); free = t.to === list.length - 1 ? list.length : t.to; }
+  gap(list.length);
+  if (blocks.length) { blocks[0].start = [0, 1]; blocks.at(-1).end = time(length); }
+  harmoniesOut.forEach((h, i) => { h.block = Math.max(0, blocks.findLastIndex((b) => b.from <= i)); });
+  const keys = [];
+  list.forEach((h, i) => { const l = keys.at(-1); if (l && l.key === h.key) l.end = time(h.start + h.dur); else keys.push({ key: h.key, relation: h.relation, start: i ? time(h.start) : [0, 1], end: time(h.start + h.dur), pivot: null, confirmedBy: null }); });
+  const tempo = { '4/4': 66, '2/2': 60, '3/4': 72, '2/4': 60, '3/2': 66, '3/8': 84, '6/8': 48, '12/8': 48 }[p.metre];
+  const exercise = { version: 1, id: p.collection === 'fenaroli' ? `fenaroli-${id}` : id, title: collectionOf(p).name(p), settings: { ...settings, seed: 0, metre: p.metre, bars: parsed.bars, key: { tonic: home.tonic.step + (home.tonic.alter ? (home.tonic.alter > 0 ? '#' : 'b') : ''), mode: home.mode }, modulation: { enabled: false }, blocks: [] },
+    attempt: 0, metre: p.metre, bars: parsed.bars, length: time(length), key: home, fifths: p.fifths, tempo: { beat: METRES[p.metre].beat, bpm: tempo }, piece: { id, figured: Boolean(p.figures) },
+    voices: ['S', 'A', 'T', 'B'].map((v) => ({ id: v, staff: v === 'B' ? 2 : 1 })), notes, harmonies: harmoniesOut, blocks: blocks.map(({ from, ...b }) => b), keys, plan: { frameBars: 0, items: [], dropped: [] } };
+  // what the realisation could not solve by rule is said openly
+  const findings = r.forced.flatMap((f, i) => (f && !alone[i] ? [{ rule: 'realisation', severity: 'warning', message: `The step into this chord breaks a voice-leading rule, bar ${Math.floor(list[i].start / barTicks(p.metre)) + 1}`, start: time(list[i].start), end: time(list[i].start + list[i].dur), voices: ['S'], notes: ['S', 'A', 'T'].map((v) => notes[v].find((n) => n.start.join() === time(list[i].start).join())?.id).filter(Boolean), block: harmoniesOut[i].block }] : []));
+  return { exercise, report: { ok: true, errors: 0, warnings: findings.length, findings }, forced: findings.length };
+}
+
+const NAMES = ['As suggested', 'Another position', 'A third position', 'A fourth position'];
+/** The piece with other upper voices over the same bass. */
+export function buildWithVoicings(id) {
+  const first = buildPiece(id), seen = new Set(), text = (x) => JSON.stringify(x.notes.S.map((n) => n.pitch)), voicings = [];
+  seen.add(text(first.exercise));
+  for (const voicing of [1, 2, 3]) {
+    let other; try { other = buildPiece(id, { voicing }); } catch { continue; }
+    if (!seen.has(text(other.exercise))) { seen.add(text(other.exercise)); voicings.push({ label: NAMES[voicings.length + 1], exercise: other.exercise, report: other.report }); }
+  }
+  return { ...first, voicings };
+}
+/** Ids of the patterns this program finds in the bass of a piece. */
+export function patternsOf(p) {
+  const home = homeKey(p), list = harmonies(p, parsePiece(p), home), path = localKeys(list, home);
+  list.forEach((h, i) => { h.key = path[i].key; });
+  return [...new Set(findPatterns(list).map((x) => x.id))];
+}
+export const nextPiece = (id) => PIECES[(PIECES.findIndex((p) => p.id === id) + 1) % PIECES.length].id;
+/** Settings that drill the patterns of a piece in its key. `only` = one pattern. */
+export function drillSettings(exercise, only = null) {
+  const mode = exercise.key.mode, count = new Map();
+  for (const b of exercise.blocks) if (b.id && BLOCK_BY_ID[b.id].modes.includes(mode)) count.set(b.id, (count.get(b.id) ?? 0) + 1);
+  const ids = only && count.has(only) ? [only] : [...count].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id]) => id);
+  if (!ids.length) return null;
+  const metre = { '2/4': '4/4', '3/8': '3/4', '3/2': '3/4' }[exercise.metre] ?? exercise.metre;
+  return { language: 'baroque', style: metre === '12/8' || metre === '6/8' ? 'siciliana' : 'strict', key: { ...exercise.settings.key }, metre, bars: 16, blocks: ids.map((id) => ({ id, weight: 2 })) };
+}

@@ -38,6 +38,6 @@ In three voices tones are left out in this order: 5 or 8 first, in 6/5 the 3 (or
 - `signatures.js` is made from EXAMPLES.md by `node src/check/make-signatures.mjs`; rerun it when EXAMPLES.md changes, a test compares both.
 
 ## MusicXML: additional options (defaults follow SPEC 13)
-`degreeStyle: 'number' | 'roman'`, `keySignatures: 'home' | 'local'` (local: new signature at the next bar line, accidentals of figures adapted), `raised: 'sign' | 'slash'`, `extensions: false | true`.
+`degreeStyle: 'number' | 'roman' | 'circled'`, `keySignatures: 'home' | 'local'` (local: new signature at the next bar line, accidentals of figures adapted), `raised: 'sign' | 'slash'`, `extensions: false | true`.
 `parseMusicXml(text)` reads the result back. `sparse` keeps the first figure over a held bass if it moves on, because MuseScore ignores `<forward>` before figures.
 Tests are `tests/check.rules.test.js`, `tests/realise.test.js`, `tests/xml.test.js`; `tests/helpers/small-exercise.js` builds exercises by hand without the engine.

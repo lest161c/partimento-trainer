@@ -20,13 +20,15 @@ export function analyse(event, bass, next) {
   const third = tones.find((t) => t.num === 3);
   const pcSet = new Set(tones.map((t) => t.pc.step + t.pc.alter));
   const nextDegrees = next && new Set([...next.tones.map((t) => t.degree ?? t), next.bass].map((d) => { const pc = degreePc(next.key, d); return pc.step + pc.alter; }));
+  const augmented = tones.some((t) => t.num === 6 && t.semi === 10);
   for (const t of tones) {
     t.down = 0; t.prep = 0; t.up = 0; t.tend = false; // 2 = required, 1 = preferred
+    if (event.idiom === 'colour') continue; // chords as colours, SPEC-LANGUAGES.md
     if (t.num === 7 && !(N.has(4) && N.has(2)) && !(t.degree === lead && event.bass === '1')) { t.down = 2; t.prep = third && third.semi === 4 && t.semi === 10 ? 0 : 2; }
     if (t.num === 4 && N.has(5) && !N.has(6) && !(N.has(2) && !N.has(3))) { t.down = 2; t.prep = 2; }
     if (t.num === 4 && N.has(6) && !N.has(2) && !N.has(3)) t.down = 1;
     if (t.num === 2 && N.has(3)) { t.down = 2; t.prep = 2; }
-    if (t.num === 5 && N.has(6)) { t.down = 2; t.prep = t.semi === 7 ? 1 : 0; }
+    if (t.num === 5 && N.has(6) && !augmented) { t.down = 2; t.prep = t.semi === 7 ? 1 : 0; }
     if (t.num === 5 && t.semi === 6 && !N.has(6)) t.down = event.bass === lead || event.bass[0] === '#' ? 2 : 1;
     if (t.num === 3 && N.has(4) && N.has(6)) t.down = 1;
     const raised = t.degree[0] === '#' && t.degree !== '#6';
@@ -39,7 +41,7 @@ export function analyse(event, bass, next) {
     }
     if (t.degree[0] === 'b' || (t.num === 7 && t.semi === 10) || t.down === 2) t.noDouble = true;
   }
-  const bassLead = event.bass[0] === '#' || (event.bass === lead && dominant);
+  const bassLead = event.idiom !== 'colour' && (event.bass[0] === '#' || (event.bass === lead && dominant));
   const canDoubleBass = !bassLead && event.bass !== '7' && !N.has(2) && !pcSet.has(bass.step + bass.alter);
   if (canDoubleBass) tones.push({ degree: event.bass, pc: { step: bass.step, alter: bass.alter }, num: 1, semi: 0, optional: true, doubling: true, down: 0, up: 0, prep: 0, tend: false });
   return { tones, N, bassLead, dominant };

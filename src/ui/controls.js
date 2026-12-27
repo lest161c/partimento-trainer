@@ -1,6 +1,7 @@
 // The settings page. Keeps the user's raw choices; `normaliseSettings` says what the engine will really use and why.
-import { METRES, LENGTHS, TONICS, RELATIONS, STYLES, HAND_SPANS, PRESETS, DEFAULT_SETTINGS, formFor } from '../shared/constants.js';
-import { GROUPS, BLOCKS, BLOCK_BY_ID } from '../shared/catalogue.js';
+import { METRES, LENGTHS, TONICS, RELATIONS, STYLES, HAND_SPANS, PRESETS, DEFAULT_SETTINGS, formFor, stylesOf } from '../shared/constants.js';
+import { GROUPS, BLOCKS, BLOCK_BY_ID, inLanguage } from '../shared/catalogue.js';
+import { LANGUAGES } from '../shared/languages.js';
 import { normaliseSettings, frameBarsOf } from '../shared/settings.js';
 import { el, select, radios, setRadio, check, download } from './dom.js';
 import { circlePicker } from './circle.js';
@@ -15,8 +16,15 @@ const STYLE_NOTE = {
   siciliana: 'Dotted compound metre, Phrygian cadences',
   toccata: 'Pedal points, a running bass, broken chords',
   chorale: 'Slow chords, many suspensions, no division',
+  ren_motet: 'Broad, four voices, clausulae and suspensions',
+  ren_dance: 'Folia or passamezzo as a frame, an ornamented top line',
+  rom_song: 'Common-tone chords, falling thirds in the cadence',
+  rom_nocturne: 'Slow compound metre, omnibus, mediants, German sixth',
+  imp_prelude: 'Whole chords gliding, whole-tone colour',
+  imp_barcarolle: 'Compound metre, held bass, added sixths',
 };
-const CLOSING = [['auto', 'Automatic'], ['cad_simple', 'Simple cadence'], ['cad_compound', 'Compound cadence'], ['cad_double', 'Double cadence'], ['sch_cudworth', 'Cudworth cadence']];
+const closingLabel = (id) => (id.startsWith('cad_') ? `${BLOCK_BY_ID[id].label} cadence` : id === 'sch_cudworth' ? 'Cudworth cadence' : BLOCK_BY_ID[id].label);
+const closingOptions = (language) => [['auto', 'Automatic'], ...LANGUAGES[language].closings.map((id) => [id, closingLabel(id)])];
 const LEVEL = ['', 'First steps', 'Easy', 'Moderate', 'Demanding', 'Hard'];
 const WEIGHTS = [[1, 'little'], [2, 'normal'], [3, 'much']];
 const draw32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
@@ -87,6 +95,29 @@ export function settingsPage({ state, onChange, onCompose, viewControls }) {
     for (const o of count.options) o.disabled = o.value !== 'auto' && +o.value > max;
   });
 
+  // Harmonic language: decides which blocks, styles and last cadences are on offer
+  const own = {}; // what was chosen in each language, so that a look at another one loses nothing
+  const language = el('div', { class: 'styles', role: 'radiogroup', 'aria-label': 'Harmonic language', id: 'language' }, Object.entries(LANGUAGES).map(([id, x]) => el('label', { class: 'style' },
+    el('input', { type: 'radio', name: 'language', value: id, id: `language-${id}`, onchange: () => change((s) => {
+      const from = s.language ?? 'baroque';
+      own[from] = structuredClone({ blocks: s.blocks, style: s.style, closing: s.closing, metre: s.metre, voices: s.texture.voices });
+      const st = STYLES[stylesOf(id)[0]], back = own[id] ?? { blocks: x.defaultBlocks.map((b) => ({ id: b, weight: 2 })), style: stylesOf(id)[0], closing: 'auto', metre: st.metres[0], voices: st.voices };
+      s.language = id; s.blocks = structuredClone(back.blocks); s.style = back.style; s.closing = back.closing;
+      if (!touched.has('metre')) s.metre = back.metre;
+      if (!touched.has('voices')) s.texture.voices = back.voices;
+      note = `${x.label}: building blocks and style of this language are set.`;
+    }) }), el('span', {}, el('b', { text: x.label }), el('small', { text: `${x.period}. ${x.hint}` })))));
+  let shownLanguage = '';
+  syncs.push((n) => {
+    setRadio(language, n.language);
+    if (shownLanguage === n.language) return;
+    shownLanguage = n.language;
+    for (const g of groups) g.root.hidden = !g.list.some((b) => inLanguage(b.id, n.language));
+    for (const c of cards.values()) c.root.hidden = !inLanguage(c.b.id, n.language);
+    for (const l of style.children) l.hidden = !stylesOf(n.language).includes(l.firstElementChild.value);
+    closing.replaceChildren(...closingOptions(n.language).map(([value, text]) => el('option', { value, text })));
+  });
+
   // Building blocks
   const cards = new Map();
   const card = (b) => {
@@ -105,13 +136,13 @@ export function settingsPage({ state, onChange, onCompose, viewControls }) {
   const tally = el('p', { class: 'tally', id: 'block-count' });
   const groups = GROUPS.map((g) => {
     const list = BLOCKS.filter((b) => b.group === g.id);
-    return el('section', { class: 'group', 'aria-label': g.label },
+    return { list, root: el('section', { class: 'group', 'aria-label': g.label },
       el('header', {}, el('h3', { text: g.label }),
         el('button', { type: 'button', class: 'quiet', id: `blocks-all-${g.id}`, 'aria-label': `Select all in ${g.label}`, text: 'Select all', onclick: () => change((s) => {
           const n = norm();
-          s.blocks = [...s.blocks, ...list.filter((b) => !s.blocks.some((x) => x.id === b.id) && reachable(b, n)).map((b) => ({ id: b.id, weight: 2 }))];
+          s.blocks = [...s.blocks, ...list.filter((b) => inLanguage(b.id, n.language) && !s.blocks.some((x) => x.id === b.id) && reachable(b, n)).map((b) => ({ id: b.id, weight: 2 }))];
         }) })),
-      el('div', { class: 'cards' }, list.map(card)));
+      el('div', { class: 'cards' }, list.map(card))) };
   });
   const reachable = (b, n) => b.modes.includes(n.key.mode) || n.modulation.enabled;
   syncs.push((n, issues, s) => {
@@ -149,7 +180,7 @@ export function settingsPage({ state, onChange, onCompose, viewControls }) {
   const tempoAuto = check('tempo-auto', 'As the style suggests', (v) => change((s) => { s.tempo = v ? 'auto' : STYLES[s.style].tempo[s.metre] ?? 72; }));
   const tempo = el('input', { type: 'number', id: 'tempo', min: 30, max: 200, inputmode: 'numeric', onchange: (e) => { const v = e.target.value.trim() === '' ? 'empty' : Number(e.target.value); change((s) => { s.tempo = v; }); } });
   const pace = select('pace', [['auto', 'Automatic'], ['flowing', 'Flowing'], ['broad', 'Broad']], (v) => change((s) => { s.pace = v; }));
-  const closing = select('closing', CLOSING, (v) => change((s) => { s.closing = v; }));
+  const closing = select('closing', closingOptions('baroque'), (v) => change((s) => { s.closing = v; }));
   syncs.push((n) => {
     setRadio(bars, n.bars); bars.querySelector('[value="8"]').disabled = n.metre === '6/8';
     metre.value = n.metre; pace.value = n.pace; closing.value = n.closing;
@@ -187,12 +218,13 @@ export function settingsPage({ state, onChange, onCompose, viewControls }) {
   const fresh = el('button', { type: 'button', id: 'new-exercise', text: 'Compose with a new seed', onclick: () => onCompose(true) });
   const root = el('main', { class: 'settings', id: 'settings-page' },
     part('start', 'Start from', 'A ready choice, or your own below.', field('Preset', preset, ['preset'])),
+    part('language', 'Harmonic language', 'Each language has its own clichés to train, its own styles and its own rules for the check.', language, slot('language')),
     part('key', 'Key and modulation', 'Major keys outside, their relative minors inside. A dot marks the keys the exercise may visit.',
       el('div', { class: 'key-grid' }, circle.root, el('div', { class: 'stack' },
         el('div', { class: 'row' }, field('Tonic', tonic, ['tonic']), field('Mode', mode, ['mode'])), randomKey, el('hr'),
         modOn, targets, slot('mod-targets', 'mod-enabled'), el('div', { class: 'row end' }, field('How many of them', count, ['mod-count']), near)))),
     part('blocks', 'Building blocks', 'What this exercise drills. The pictures show the bass with its degrees, and above it the figures; for a schema, the top voice in discs.',
-      el('div', { class: 'row between' }, tally, el('button', { type: 'button', class: 'quiet', id: 'blocks-none', text: 'Clear all', onclick: () => change((s) => { s.blocks = []; }) })), slot('blocks'), groups),
+      el('div', { class: 'row between' }, tally, el('button', { type: 'button', class: 'quiet', id: 'blocks-none', text: 'Clear all', onclick: () => change((s) => { s.blocks = []; }) })), slot('blocks'), groups.map((g) => g.root)),
     part('style', 'Style and difficulty', 'Styles are bundles of musical features, not claims about a period.', style, slot('style'),
       field('Difficulty', el('div', { class: 'slider' }, difficulty, level), ['difficulty'], 'Governs the joins between your blocks, the number of keys and how rich the dissonances are.')),
     part('time', 'Length and metre', null, field('Bars', bars, ['bars']),
@@ -221,7 +253,7 @@ export function settingsPage({ state, onChange, onCompose, viewControls }) {
     for (const i of issues) { const p = slots.get(i.control); if (p) bySlot.get(p).push(i); }
     for (const [p, list] of bySlot) p.replaceChildren(...list.flatMap((i) => [`${i.message}. `, remedy(i, s)]).filter(Boolean));
     const home = keyFromSettings(n.key), names = n.blocks.map((b) => blockName(BLOCK_BY_ID[b.id]));
-    summary.replaceChildren(el('b', { text: `${n.bars} bars of ${n.metre} in ${keyText(home)}` }), `, ${STYLES[n.style].label.toLowerCase()}, `,
+    summary.replaceChildren(el('b', { text: `${n.bars} bars of ${n.metre} in ${keyText(home)}` }), `, ${n.language === 'baroque' ? '' : `${LANGUAGES[n.language].label}, `}${STYLES[n.style].label.toLowerCase()}, `,
       n.modulation.enabled ? `may visit ${n.modulation.targets.map((t) => keyText(relatedKey(home, t))).join(', ')}` : 'without modulation', `. Drills ${listText(names)}.`);
     const important = issues.filter((i) => i.severity !== 'info').map((i) => `${i.message}.`);
     const text = [note, ...important].filter(Boolean).join(' ');

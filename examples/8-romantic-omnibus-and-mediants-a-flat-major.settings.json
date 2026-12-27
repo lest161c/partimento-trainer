@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "key": {
+    "tonic": "Ab",
+    "mode": "major"
+  },
+  "language": "romantic",
+  "metre": "12/8",
+  "bars": 16,
+  "style": "rom_nocturne",
+  "difficulty": 4,
+  "blocks": [
+    {
+      "id": "rom_omnibus",
+      "weight": 2
+    },
+    {
+      "id": "rom_mediant",
+      "weight": 2
+    },
+    {
+      "id": "rom_ctdim",
+      "weight": 2
+    },
+    {
+      "id": "rom_aug6",
+      "weight": 2
+    }
+  ],
+  "modulation": {
+    "enabled": true,
+    "targets": [
+      "vi"
+    ],
+    "count": "auto"
+  },
+  "texture": {
+    "voices": 4,
+    "position": "auto",
+    "handSpan": "ninth"
+  },
+  "bassDiminution": "style",
+  "upperDiminution": "style",
+  "pace": "auto",
+  "closing": "auto",
+  "tempo": "auto",
+  "seed": 2
+}

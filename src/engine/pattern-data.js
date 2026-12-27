@@ -3,6 +3,7 @@
 // Every variant starts on slot 0 of a bar, fills whole bars and is verified by `npm run validate:patterns`.
 // In 3/4 a suspension stands on the first beat for two beats and resolves on the third; its preparation takes the bar before.
 // minor: 'auto' = same degrees with 7 -> #7; null = not in this mode. maxVoices: 3 = thinner texture inside the block.
+import { LANGUAGE_PATTERNS, LANGUAGE_MODULATIONS } from './pattern-languages.js';
 const v = (id, major, minor, d, t, extra = {}) => ({ id, major, minor, d, t, ...extra });
 
 export const PATTERNS = {
@@ -188,13 +189,16 @@ export const PATTERNS = {
     v('arpeggio', '5(2* 5 7) +7(2* 5) +2(7* 4 5) 1(1* 3 5)', 'auto', '1 1 2 4', '1 1 1 3',
       { answer: 'fifth', solo: { d: [['1', 1], ['3', 1], ['5', 2]], t: [['1', 1], ['3', 1], ['5', 1]] } }),
   ],
+  ...LANGUAGE_PATTERNS,
 };
 
 // Modulation links. Key = `${mode of the new key}:${degree of the old tonic in the new key}`.
 // The first event is the old tonic triad, already written in the degrees of the NEW key (the pivot).
+// languages: which harmonic languages use the link; without it all but the renaissance, which has no dominant seventh.
+const EVERY = { languages: ['baroque', 'renaissance', 'romantic', 'impressionist'] };
 export const MODULATIONS = {
   'major:4': [v('tritone_step', '4(1* 4 6) ~(2* 5 7) 3(1* 5)', null, '2 2 4', '2 1 3'),
-    v('up_tone', '4(1* 4 6) 5(7* 2 5) 1(1* 3 5)', null, '2 2 4', '2 1 3'),
+    v('up_tone', '4(1* 4 6) 5(7* 2 5) 1(1* 3 5)', null, '2 2 4', '2 1 3', EVERY),
     v('leading', '4(1* 4 6) -7(2* 4 5) 1(1* 3 5)', null, '2 2 4', '2 1 3')],
   'major:5': [v('seventh', '5(5* 7 2) ~(4* 7 2) 1(3* 1 5)', null, '2 2 4', '2 1 3'),
     v('step_down', '5(2* 5 7) 4(2* 5 7) 3(1* 5)', null, '2 2 4', '2 1 3')],
@@ -208,6 +212,7 @@ export const MODULATIONS = {
   'minor:6': [v('semitone_down', null, '6(1* 3 6) ~(1* 4) 5(#7* 2 5) 1(1* 3 5)', '1 1 2 4', '1 1 1 3')],
   'minor:7': [v('semitone_up', null, '7(4* 2 7) #7(4* 2 5) 1(3* 1 5)', '2 2 4', '2 1 3')],
   'minor:4': [v('tritone_step', null, '4(1* 4 6) ~(#7* 2 5) 3(1* 5)', '2 2 4', '2 1 3'),
-    v('up_tone', null, '4(1* 4 6) 5(#7* 2 5) 1(1* 3 5)', '2 2 4', '2 1 3')],
+    v('up_tone', null, '4(1* 4 6) 5(#7* 2 5) 1(1* 3 5)', '2 2 4', '2 1 3', EVERY)],
   'minor:5': [v('raised_third', null, '5(2* 5 7) ~(2* 4 #7) 1(1* 3 5)', '2 2 4', '2 1 3')],
 };
+for (const [table, links] of Object.entries(LANGUAGE_MODULATIONS)) MODULATIONS[table].push(...links);

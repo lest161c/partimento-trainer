@@ -1,6 +1,7 @@
 // Completes and checks Settings. Used by the interface (messages) and by the engine (normalised input).
-import { DEFAULT_SETTINGS, METRES, LENGTHS, TONICS, RELATIONS, STYLES, HAND_SPANS, formFor } from './constants.js';
-import { BLOCKS, BLOCK_BY_ID } from './catalogue.js';
+import { DEFAULT_SETTINGS, METRES, LENGTHS, TONICS, RELATIONS, STYLES, HAND_SPANS, formFor, stylesOf } from './constants.js';
+import { BLOCKS, BLOCK_BY_ID, inLanguage } from './catalogue.js';
+import { LANGUAGES } from './languages.js';
 import { degreePc } from './pitch.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -14,6 +15,12 @@ export function normaliseSettings(input = {}) {
   const say = (id, severity, control, message) => issues.push({ id, severity, control, message });
   const d = clone(DEFAULT_SETTINGS);
   const src = clone(input);
+  // Settings that name only a style belong to the language of that style; older settings have none and are baroque.
+  const known = src.language === undefined || src.language in LANGUAGES, language = known && src.language ? src.language : STYLES[src.style]?.language ?? 'baroque', L = LANGUAGES[language];
+  if (!known) say('invalid_value', 'warning', 'language', `Unknown value, set to ${language}`);
+  src.language = language;
+  d.style = stylesOf(language)[0];
+  if (language !== 'baroque') { d.metre = STYLES[d.style].metres[0]; d.blocks = L.defaultBlocks.map((id) => ({ id, weight: 2 })); }
   const s = { ...d, ...src, key: { ...d.key, ...src.key }, modulation: { ...d.modulation, ...src.modulation }, texture: { ...d.texture, ...src.texture } };
   const choose = (ok, control, fallback, set, text = `Unknown value, set to ${fallback}`) => { if (!ok) { set(fallback); say('invalid_value', 'warning', control, text); } };
   choose(s.key.mode in TONICS, 'mode', 'major', (x) => { s.key.mode = x; });
@@ -23,8 +30,12 @@ export function normaliseSettings(input = {}) {
     say('tonic_respelled', 'info', 'tonic', `${s.key.tonic} ${s.key.mode} is written as ${to} ${s.key.mode}`);
     s.key.tonic = to;
   }
-  choose(s.style in STYLES, 'style', 'strict', (x) => { s.style = x; });
-  choose(s.metre in METRES, 'metre', STYLES[s.style].metres[0], (x) => { s.metre = x; });
+  if (s.style in STYLES && !stylesOf(language).includes(s.style)) {
+    say('style_language', 'warning', 'style', `"${STYLES[s.style].label}" is no ${L.label} style; set to "${STYLES[d.style].label}"`);
+    s.style = d.style;
+  }
+  choose(s.style in STYLES, 'style', d.style, (x) => { s.style = x; });
+  choose(Object.hasOwn(METRES, s.metre), 'metre', STYLES[s.style].metres[0], (x) => { s.metre = x; });
   if (!STYLES[s.style].metres.includes(s.metre)) say('metre_unusual', 'info', 'metre', `${s.metre} is unusual for "${STYLES[s.style].label}"`);
   choose(LENGTHS.includes(s.bars), 'bars', 16, (x) => { s.bars = x; });
   if (s.metre === '6/8' && s.bars < 12) { s.bars = 12; say('length_6_8', 'warning', 'bars', '6/8 needs at least 12 bars'); }
@@ -34,7 +45,7 @@ export function normaliseSettings(input = {}) {
   choose(s.texture.handSpan in HAND_SPANS, 'hand-span', 'ninth', (x) => { s.texture.handSpan = x; });
   for (const [k, id, list, f] of [['bassDiminution', 'bass-diminution', ['style', 'none', 'light', 'full'], 'style'],
     ['upperDiminution', 'upper-diminution', ['style', 'none', 'light', 'florid'], 'style'], ['pace', 'pace', ['auto', 'flowing', 'broad'], 'auto'],
-    ['closing', 'closing', ['auto', 'cad_simple', 'cad_compound', 'cad_double', 'sch_cudworth'], 'auto']]) choose(list.includes(s[k]), id, f, (x) => { s[k] = x; });
+    ['closing', 'closing', ['auto', ...L.closings], 'auto']]) choose(list.includes(s[k]), id, f, (x) => { s[k] = x; });
   if (s.tempo !== 'auto') { const t = Number(s.tempo); choose(t >= 30 && t <= 200, 'tempo', 'auto', (x) => { s.tempo = x; }, 'The tempo must be a number from 30 to 200; the tempo of the style is used'); if (s.tempo !== 'auto') s.tempo = Math.round(t); }
   choose(Number.isInteger(s.seed) && s.seed >= 0 && s.seed <= 4294967295, 'seed', 1, (x) => { s.seed = x; }, 'The seed must be a whole number from 0 to 4294967295; set to 1');
 
@@ -48,6 +59,11 @@ export function normaliseSettings(input = {}) {
   const seen = new Set();
   s.blocks = (Array.isArray(s.blocks) ? s.blocks : []).filter((x) => BLOCK_BY_ID[x?.id] && !seen.has(x.id) && seen.add(x.id))
     .map((x) => ({ id: x.id, weight: [1, 2, 3].includes(x.weight) ? x.weight : 2 }));
+  const strange = s.blocks.filter((x) => !inLanguage(x.id, language));
+  if (strange.length) {
+    s.blocks = s.blocks.filter((x) => !strange.includes(x));
+    say('block_language', 'warning', 'blocks', `Not part of the ${L.label} language, removed: ${strange.map((x) => BLOCK_BY_ID[x.id].label).join(', ')}`);
+  }
   // Phrygian cadence and other minor-only blocks may still be heard in a related minor key.
   const minorReach = s.modulation.enabled && Object.values(RELATIONS[s.key.mode]).some((r) => r.mode === 'minor');
   const majorReach = s.modulation.enabled && Object.values(RELATIONS[s.key.mode]).some((r) => r.mode === 'major');
@@ -68,8 +84,9 @@ export function normaliseSettings(input = {}) {
     return false;
   });
   if (!s.blocks.some((x) => BLOCK_BY_ID[x.id].kind === 'pattern')) {
-    s.blocks.push({ id: 'cad_compound', weight: 2 });
-    say('no_blocks', 'warning', 'blocks', 'No building block selected; the compound cadence was added');
+    const id = language === 'baroque' ? 'cad_compound' : L.closings[0];
+    s.blocks.push({ id, weight: 2 });
+    say('no_blocks', 'warning', 'blocks', `No building block selected; ${id === 'cad_compound' ? 'the compound cadence' : `"${BLOCK_BY_ID[id].label}"`} was added`);
   }
   if (s.blocks.some((x) => x.id === 'dim_bass') && (s.bassDiminution === 'none' || (s.bassDiminution === 'style' && STYLES[s.style].bassDiminution === 'none'))) {
     s.bassDiminution = 'light';
@@ -121,6 +138,15 @@ export function normaliseSettings(input = {}) {
     const drop = pats.filter((x) => !keep.includes(x));
     say('too_many_blocks', 'warning', 'bars', `${s.bars} bars hold ${form.maxBlocks} building block(s); left out: ${drop.slice(0, 4).map((x) => BLOCK_BY_ID[x.id].label).join(', ')}${drop.length > 4 ? ` and ${drop.length - 4} more (dashed cards)` : ''}`);
     s.blocks = s.blocks.filter((x) => !drop.includes(x));
+  }
+  // Some chords need more voices than were chosen. The block that needs them was chosen too, so the hand gets them.
+  const full = [...s.blocks.map((x) => x.id), s.closing].filter((id) => (BLOCK_BY_ID[id]?.minVoices ?? 2) > s.texture.voices);
+  if (full.length) {
+    s.texture.voices = Math.max(...full.map((id) => BLOCK_BY_ID[id].minVoices));
+    say('voices_for_block', 'warning', 'voices', `"${BLOCK_BY_ID[full[0]].label}" needs ${s.texture.voices} voices`);
+  } else if (language === 'impressionist' && s.texture.voices < 3) {
+    s.texture.voices = 3;
+    say('voices_for_language', 'warning', 'voices', 'The chords of this language need at least three voices');
   }
   s.version = d.version;
   return { settings: s, issues };

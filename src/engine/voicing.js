@@ -14,11 +14,12 @@ export function analyse(e, next) {
   const S = new Set(tones.map((t) => t.n)), deg = new Set([...tones.map((t) => t.degree), e.bass]);
   const applied = [...deg].some((d) => /^b|^#[1345]/.test(d));
   const over = new Set(tones.map((t) => t.degree)), dominant = deg.has(ln) && (deg.has('2') || deg.has('4')) && !over.has('1') && !over.has('3');
+  const augmented = tones.some((t) => t.n === 6 && (midi({ ...t.pc, octave: 5 }) - midi({ ...bass, octave: 4 })) % 12 === 10); // over an augmented sixth the fifth is no dissonance
   const nextHas = next ? new Set([pcKey(degreePc(next.key, next.bass)), ...next.tones.map((t) => pcKey(degreePc(next.key, t.degree)))]) : new Set();
   const tonicNext = nextHas.has(pcKey(degreePc(e.key, '1'))) && !nextHas.has(pcKey(degreePc(e.key, ln)));
   for (const t of tones) {
-    t.falls = (t.n === 7 && !S.has(4)) || (t.n === 4 && S.has(5) && !S.has(6) && !S.has(2)) || (t.n === 2 && S.has(3)) || (t.n === 5 && S.has(6)) || t.degree === 'b7';
-    t.prepared = (t.n === 4 && S.has(5) && !S.has(6) && !S.has(2)) || (t.n === 2 && S.has(3)) || (t.n === 7 && !S.has(4) && !(e.bass === '5' && deg.has(ln)) && !applied);
+    t.falls = (t.n === 7 && !S.has(4)) || (t.n === 4 && S.has(5) && !S.has(6) && !S.has(2)) || (t.n === 2 && S.has(3)) || (t.n === 5 && S.has(6) && !augmented) || t.degree === 'b7';
+    t.prepared = (t.n === 4 && S.has(5) && !S.has(6) && !S.has(2)) || (t.n === 2 && S.has(3)) || (t.n === 7 && !S.has(4) && ((!(e.bass === '5' && deg.has(ln)) && !applied) || e.preparedOnly));
     t.leading = (dominant && t.degree === ln) || /^#[1345]$/.test(t.degree);
     t.rises = t.leading && (t.degree !== ln || tonicNext);
     // cost of leaving the tone out
@@ -35,6 +36,8 @@ export function analyse(e, next) {
     else if (t.n === 2) miss = has(3) || (has(4, 5) && !has(6)) ? NO : 1.5;
     else if (t.n === 7) miss = NO; // a dissonance that the figure names must sound
     t.miss = miss;
+    if (e.idiom === 'chromatic' && t.n === 7) t.prepared = false; // passing dominant sevenths of the omnibus
+    if (e.idiom === 'colour') { t.falls = t.prepared = t.leading = t.rises = false; t.miss = t.n === 3 && !e.held ? NO : 1.6; } // chords as colours: nothing has to resolve, everything should sound
   }
   // 4/6 of a dominant six-four falls when the bass is held
   if (e.bass === '5' && S.has(6) && S.has(4) && !S.has(3) && !S.has(2) && next?.held) for (const t of tones) if (t.n === 4 || t.n === 6) t.eases = true;
@@ -118,6 +121,11 @@ function transition(p, c, st, limit) {
   const A = p.set, B = c.set, n = Math.min(A.length, B.length), lastA = A.length;
   let cost = 0;
   const bm = st.bass1 - st.bass0;
+  if (st.parallel) { // the hand keeps its shape
+    const k = B[0].d - A[0].d;
+    if (A.length !== B.length || !k || Math.abs(k) > 2 || B.some((y, i) => y.d - A[i].d !== k)) return NO;
+    return bm && (st.bassD1 - st.bassD0 - k) % 7 ? NO : 0.5 * n;
+  }
   for (let i = 0; i < n; i++) {
     const x = A[i], y = B[i], mv = y.m - x.m, dd = y.d - x.d, ad = Math.abs(dd), am = Math.abs(mv);
     if ((ad === 1 && am === 3) || (ad === 2 && (am === 5 || am === 2)) || (ad === 4 && am === 8)) return NO;
@@ -209,7 +217,7 @@ export function voiceEvents(events, { pitches: bass, ends }, settings, rng, bind
     }
     const b = steps[k - 1], e = events[s.event];
     const st = { bass0: midi(b.bassEnd), bass1: midi(s.bass), bassD0: dia(b.bassEnd), bassD1: dia(s.bass), fixed: s.fixed && !(e.first && !e.topFixed), dir: s.fixed ? s.dir : 0, dirHard: s.dirHard,
-      fixedLeap: s.fixed && b.fixed && !e.first, tied: e.held, bassP0: b.bassEnd, bassP1: s.bass, chromatic: clashes(b, s) };
+      fixedLeap: s.fixed && b.fixed && !e.first, tied: e.held, bassP0: b.bassEnd, bassP1: s.bass, chromatic: clashes(b, s), parallel: Boolean(e.parallel) && s.part !== 2 };
     layer.sort((x, y) => x.total - y.total);
     const next = [];
     for (const c of cands) {

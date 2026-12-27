@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "key": {
+    "tonic": "Db",
+    "mode": "major"
+  },
+  "language": "impressionist",
+  "metre": "3/4",
+  "bars": 16,
+  "style": "imp_prelude",
+  "difficulty": 3,
+  "blocks": [
+    {
+      "id": "imp_triads",
+      "weight": 2
+    },
+    {
+      "id": "imp_ninths",
+      "weight": 2
+    },
+    {
+      "id": "imp_pedal",
+      "weight": 2
+    },
+    {
+      "id": "imp_whole_tone",
+      "weight": 2
+    }
+  ],
+  "modulation": {
+    "enabled": true,
+    "targets": [
+      "vi"
+    ],
+    "count": "auto"
+  },
+  "texture": {
+    "voices": 4,
+    "position": "auto",
+    "handSpan": "ninth"
+  },
+  "bassDiminution": "style",
+  "upperDiminution": "style",
+  "pace": "auto",
+  "closing": "auto",
+  "tempo": "auto",
+  "seed": 2
+}

@@ -3,7 +3,7 @@ import { RANGES, HAND_SPANS, METRES } from '../../shared/constants.js';
 import { BLOCK_BY_ID } from '../../shared/catalogue.js';
 import { add, cmp, mul } from '../../shared/fraction.js';
 import { dia, midi } from '../../shared/pitch.js';
-import { endOf, isPc, isPitch, isSequence, isCadence, perfectKind } from '../context.js';
+import { endOf, idiomOf, isPc, isPitch, isSequence, isCadence, perfectKind } from '../context.js';
 
 const pairsOf = (cx) => cx.voices.flatMap((a, i) => cx.voices.slice(i + 1).map((b) => [a, b]));
 const fixedBlock = (b) => Boolean(b) && BLOCK_BY_ID[b.id]?.fixedGuide === true;
@@ -28,6 +28,7 @@ export function parallels(cx) {
   for (const [a, b] of pairsOf(cx)) {
     for (let i = 1; i < cx.attacks.length; i++) { // between consecutive attacks
       const t = cx.attacks[i], na = cx.at(a, t), nb = cx.at(b, t);
+      if (cx.isShift(t)) continue;
       if (cmp(na.start, t) !== 0 || cmp(nb.start, t) !== 0) continue;
       const pa = cx.before(a, t), pb = cx.before(b, t);
       const r = forbidden(pa?.pitch, pb?.pitch, na.pitch, nb.pitch, b === 'B');
@@ -35,6 +36,7 @@ export function parallels(cx) {
     }
     for (let i = 1; i < cx.chords.length; i++) { // between the first notes of consecutive harmonies
       const h0 = cx.chords[i - 1].h, h1 = cx.chords[i].h;
+      if (cx.isShift(h1.start) || idiomOf(cx.chords[i].block) === 'colour') continue; // behind the surface parallels are no fault there
       const [a0, b0, a1, b1] = [cx.at(a, h0.start), cx.at(b, h0.start), cx.at(a, h1.start), cx.at(b, h1.start)];
       const r = forbidden(a0?.pitch, b0?.pitch, a1?.pitch, b1?.pitch, b === 'B');
       if (r) say(r, a, b, h1.start, endOf(h1), cmp(h0.dur, METRES[cx.ex.metre].slot) <= 0 ? level(r, a, b) : 'warning', [a0, b0, a1, b1]);
@@ -46,6 +48,7 @@ export function hidden_perfect(cx) {
   if (!cx.voices.includes('S')) return;
   for (let i = 1; i < cx.attacks.length; i++) {
     const t = cx.attacks[i], s1 = cx.at('S', t), b1 = cx.at('B', t);
+    if (cx.isShift(t)) continue;
     if (cmp(s1.start, t) !== 0 || cmp(b1.start, t) !== 0) continue;
     const s0 = cx.before('S', t), b0 = cx.before('B', t);
     if (!s0?.pitch || !b0?.pitch || !s1.pitch || !b1.pitch) continue;
@@ -143,7 +146,7 @@ export function cross_relation(cx) {
     for (const [a, b] of pairsOf(cx)) {
       const [a0, b0, a1, b1] = [cx.at(a, h0.start), cx.at(b, h0.start), cx.at(a, h1.start), cx.at(b, h1.start)];
       const pair = clash(a0, b1) && !clash(b0, b1) && !clash(a0, a1) ? [a0, b1] : clash(b0, a1) && !clash(a0, a1) && !clash(b0, b1) ? [b0, a1] : null;
-      if (pair) cx.report('cross_relation', 'warning', 'Cross relation', h1.start, endOf(h1), [a, b], pair);
+      if (pair) cx.report('cross_relation', idiomOf(cx.chords[i - 1].block) || idiomOf(cx.chords[i].block) ? 'info' : 'warning', 'Cross relation', h1.start, endOf(h1), [a, b], pair);
     }
   }
 }

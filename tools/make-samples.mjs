@@ -1,4 +1,4 @@
-// node tools/make-samples.mjs: six varied exercises as MusicXML with their settings, in examples/.
+// node tools/make-samples.mjs: nine varied exercises as MusicXML with their settings, in examples/.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { generate } from '../src/generate.js';
@@ -14,6 +14,9 @@ export const SAMPLES = [
   { name: '4-imitation-and-sequences-a-minor', settings: { seed: 3, key: { tonic: 'A', mode: 'minor' }, style: 'learned', metre: '2/2', bars: 24, difficulty: 4, texture: { voices: 3 }, modulation: both(['III', 'iv']), blocks: blocks('imitation', 'seq_fifths', 'seq_step76', 'cad_double') } },
   { name: '5-siciliana-e-minor', settings: { seed: 5, key: { tonic: 'E', mode: 'minor' }, style: 'siciliana', metre: '12/8', bars: 12, difficulty: 3, texture: { voices: 3 }, modulation: both(['III']), blocks: blocks('cad_phrygian', 'ro_down', 'cad_compound') } },
   { name: '6-toccata-over-pedals-e-flat-major', settings: { seed: 7, key: { tonic: 'Eb', mode: 'major' }, style: 'toccata', metre: '4/4', bars: 16, difficulty: 3, texture: { voices: 4 }, modulation: both(['V']), blocks: blocks('ped_tonic', 'ped_dominant', 'ro_down') } },
+  { name: '7-renaissance-clausulae-g-minor', settings: { seed: 4, language: 'renaissance', key: { tonic: 'G', mode: 'minor' }, style: 'ren_motet', metre: '2/2', bars: 16, difficulty: 2, texture: { voices: 4 }, modulation: both(['III']), blocks: blocks('ren_fauxbourdon', 'ren_tenor', 'ren_basis', 'ren_plagal') } },
+  { name: '8-romantic-omnibus-and-mediants-a-flat-major', settings: { seed: 2, language: 'romantic', key: { tonic: 'Ab', mode: 'major' }, style: 'rom_nocturne', metre: '12/8', bars: 16, difficulty: 4, texture: { voices: 4 }, modulation: both(['vi']), blocks: blocks('rom_omnibus', 'rom_mediant', 'rom_ctdim', 'rom_aug6') } },
+  { name: '9-impressionist-parallel-chords-d-flat-major', settings: { seed: 2, language: 'impressionist', key: { tonic: 'Db', mode: 'major' }, style: 'imp_prelude', metre: '3/4', bars: 16, difficulty: 3, texture: { voices: 4 }, modulation: both(['vi']), blocks: blocks('imp_triads', 'imp_ninths', 'imp_pedal', 'imp_whole_tone') } },
 ];
 export function sample({ settings }) {
   const { exercise, report } = generate(settings);

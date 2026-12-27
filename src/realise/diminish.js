@@ -2,6 +2,7 @@
 import { METRES, STYLES, HAND_SPANS, RANGES } from '../shared/constants.js';
 import { add, cmp, mul, div, toNumber, frac } from '../shared/fraction.js';
 import { degreePc, dia, midi, pcDegree, pcKey, samePitch, STEPS } from '../shared/pitch.js';
+import { BLOCK_BY_ID, isKeyCadence } from '../shared/catalogue.js';
 import { rng as makeRng } from '../shared/random.js';
 import { writeVoice } from './rhythm.js';
 
@@ -60,7 +61,7 @@ export function diminishTop(exercise, options = {}) {
   const uppers = Object.keys(notes).filter((v) => v !== 'S' && v !== 'B').map((v) => notes[v]);
   const plainAt = (h) => notes.S.find((n) => cmp(n.start, h.start) <= 0 && cmp(add(n.start, n.dur), h.start) > 0);
   const perBlock = new Map();
-  const goals = new Set(blocks.filter((b) => /^cad_|cudworth|prinner/.test(b.id)).map((b) => harmonies.findLast((h) => cmp(h.start, b.end) < 0)?.id)); // reached from 2 or 7
+  const goals = new Set(blocks.filter((b) => /^cad_|cudworth|prinner/.test(b.id) || isKeyCadence(b.id)).map((b) => harmonies.findLast((h) => cmp(h.start, b.end) < 0)?.id)); // reached from 2 or 7
   const segments = notes.S.filter((n) => cmp(n.start, harmonies[0].start) < 0).map((n) => ({ ...n, join: n.tieStop }));
 
   harmonies.forEach((h, i) => {
@@ -68,7 +69,7 @@ export function diminishTop(exercise, options = {}) {
     const original = notes.S.filter((n) => cmp(n.start, end) < 0 && cmp(add(n.start, n.dur), h.start) > 0);
     const plain = plainAt(h), after = next && plainAt(next);
     const simple = original.length && original.every((n) => n.pitch && samePitch(n.pitch, plain.pitch));
-    const holds = blocks.some((b) => PLAIN.has(b.id) && cmp(b.start, h.start) <= 0 && cmp(b.end, h.start) > 0);
+    const holds = blocks.some((b) => (PLAIN.has(b.id) || BLOCK_BY_ID[b.id]?.idiom === 'colour') && cmp(b.start, h.start) <= 0 && cmp(b.end, h.start) > 0);
     const pcs = new Set([...h.tones, h.bass]);
     const lead = h.key.mode === 'major' ? '7' : '#7';
     const own = plain?.pitch && pcDegree(h.key, plain.pitch);

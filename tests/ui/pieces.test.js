@@ -1,0 +1,94 @@
+// The page with historical pieces in a real browser: open, learn, transpose, reload, drill.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { openPage, wait } from './browser.mjs';
+
+const FILE = new URL('../../dist/partimento-trainer.html', import.meta.url).href;
+const drawn = (p) => p.until('document.body.dataset.page==="practice" && !document.body.classList.contains("busy") && document.querySelectorAll(".sheet g.note").length>0');
+const title = (p) => p.eval('document.getElementById("exercise-title").textContent');
+
+test('a Fenaroli piece can be opened, marked, moved, kept over a reload and drilled', async () => {
+  const p = await openPage(FILE, { width: 1366, height: 950 });
+  try {
+    await p.click('tab-pieces');
+    const shown = () => p.eval('document.querySelectorAll("#pieces-page .piece").length');
+    assert.equal(await shown(), 16); assert.match(await p.eval('document.getElementById("library-found").textContent'), /^91 pieces/);
+    await p.click('learned-1-3');
+    assert.match(await p.eval('document.querySelector("#pieces-page section[aria-label=\'Fenaroli, Book 1\']").textContent'), /1 of 16 learned/);
+    await p.click('piece-1-3'); await drawn(p);
+    assert.equal(await title(p), 'Fenaroli, Book 1, No. 3, A major');
+    assert.match(await p.eval('document.querySelector(".exercise-sub").textContent'), /Upper voices: suggestion/);
+    await p.click('next-key'); await wait(400); await drawn(p);
+    const moved = await title(p);
+    assert.match(moved, /^Fenaroli, Book 1, No. 3, /); assert.notEqual(moved, 'Fenaroli, Book 1, No. 3, A major');
+    await wait(400); await p.eval('location.reload()'); await wait(800); await drawn(p);
+    assert.equal(await title(p), moved);
+    await p.click('new-variant'); await wait(400); await drawn(p);
+    assert.equal(await title(p), 'Fenaroli, Book 1, No. 4, A minor');
+    await p.click('drill-patterns'); await wait(300); await drawn(p);
+    assert.equal(await p.eval('document.getElementById("new-variant").textContent'), 'New variant');
+    assert.match(await p.eval('document.querySelector(".exercise-sub").textContent'), /Drills /);
+    assert.equal(await title(p), 'A minor');
+    await p.click('tab-pieces');
+    assert.equal(await p.eval('document.getElementById("learned-1-3").checked'), true);
+    await p.click('book-handel'); await p.click('piece-handel-4'); await drawn(p);
+    assert.equal(await title(p), 'Handel, Exercise 4, D minor');
+    await p.click('tab-pieces');
+    // a link from somebody else leaves the marks alone
+    assert.ok(!/learned/.test(await p.eval('atob(location.hash.slice(3).replaceAll("-", "+").replaceAll("_", "/"))')));
+    // the list on a small screen
+    await p.size(390, 844); await wait(300);
+    assert.ok(await p.eval('document.documentElement.scrollWidth - document.documentElement.clientWidth') <= 0, 'list at 390 px');
+    await p.shot('pieces-small');
+    assert.deepEqual(p.problems, []);
+  } finally { await p.close(); }
+});
+
+test('the shelf is searched by words and tags', async () => {
+  const p = await openPage(FILE, { width: 1366, height: 950 });
+  try {
+    await p.click('tab-pieces');
+    const ids = async () => JSON.parse(await p.eval('JSON.stringify([...document.querySelectorAll("#pieces-page .piece > button")].map((b) => b.id))'));
+    const type = (text) => p.eval(`(() => { const s = document.getElementById('library-search'); s.value = ${JSON.stringify(text)}; s.dispatchEvent(new Event('input')); })()`);
+    await type('handel d minor'); const handel = await ids();
+    assert.ok(handel.length && handel.every((id) => id.startsWith('piece-handel-')), handel.join());
+    await type('#romanesca'); assert.equal((await ids()).length, 5);
+    await type('A♭ major #figured nothing-of-the-kind'); assert.deepEqual(await ids(), []);
+    assert.match(await p.eval('document.querySelector(".nothing").textContent'), /Nothing on the shelf/);
+    await type(''); await p.click('tag-minor'); await p.click('tag-3-4');
+    assert.deepEqual(await ids(), ['piece-2-12']);
+    await p.click('library-clear'); await p.click('book-fenaroli-4'); assert.equal((await ids()).length, 40);
+    assert.deepEqual(p.problems, []);
+  } finally { await p.close(); }
+});
+
+test('a composed exercise is kept note by note, with name, tags and figuration, and comes back after a reload', async () => {
+  const p = await openPage(FILE, { width: 1366, height: 950 });
+  const field = (id, text) => p.eval(`document.getElementById('${id}').value = ${JSON.stringify(text)}`), notes = () => p.eval('JSON.stringify(window.partimento.practice.exercise.notes)');
+  try {
+    await p.click('tab-practice'); await drawn(p);
+    await p.click('figure-alberti'); await wait(300); await p.click('next-key'); await wait(500); await drawn(p);
+    const before = await notes();
+    await p.click('save-piece'); await field('save-name', 'Morning <b>study</b>'); await field('save-tags', 'Warm-up, #left hand'); await p.click('save-new'); await wait(500);
+    assert.match(await title(p), /^Morning <b>study<\/b>, /);
+    await p.click('figure-none'); await wait(200); await p.click('new-variant'); await wait(400); await drawn(p);
+    assert.notEqual(await notes(), before); assert.doesNotMatch(await title(p), /Morning/);
+    await p.eval('location.reload()'); await wait(800); await drawn(p);
+    await p.click('tab-pieces'); await p.click('book-own');
+    const card = 'document.querySelector("#pieces-page .piece > button")';
+    assert.match(await p.eval(`${card}.textContent`), /Morning <b>study/); assert.equal(await p.eval(`${card}.querySelectorAll("b b").length`), 0);
+    await p.click('tag-warm-up'); assert.equal(await p.eval('document.querySelectorAll("#pieces-page .piece").length'), 1); await p.shot('own-shelf');
+    await p.eval(`${card}.click()`); await wait(500); await drawn(p);
+    assert.equal(await notes(), before);
+    await p.eval('location.reload()'); await wait(900); await drawn(p);
+    assert.equal(await notes(), before); assert.match(await title(p), /^Morning/);
+    assert.ok(!/"saved"/.test(await p.eval('atob(location.hash.slice(3).replaceAll("-", "+").replaceAll("_", "/"))')), 'links do not point to a private shelf');
+    // the same piece saved again stays one piece
+    await p.click('save-piece'); await field('save-name', 'Evening'); await p.click('save-again'); await wait(400);
+    await p.click('tab-pieces'); await p.click('book-own'); assert.equal(await p.eval('document.querySelectorAll("#pieces-page .piece").length'), 1);
+    const remove = 'document.querySelector("[id^=remove-]")';
+    await p.eval(`${remove}.click()`); assert.equal(await p.eval(`${remove}.textContent`), 'Really remove?'); await p.eval(`${remove}.click()`);
+    assert.equal(await p.eval('document.querySelectorAll("#pieces-page .piece").length'), 0);
+    assert.deepEqual(p.problems, []);
+  } finally { await p.close(); }
+});

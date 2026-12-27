@@ -1,6 +1,7 @@
 // Diminution of bass and top voice (SPEC 8.3): plain slots are replaced by 2, 3 or 4 notes that lead to the next one.
 import { STYLES, METRES, RANGES, HAND_SPANS } from '../shared/constants.js';
 import { degreePc, midi, dia, pcKey, pcDegree, parseDegree, fromDia } from '../shared/pitch.js';
+import { isKeyCadence } from '../shared/catalogue.js';
 import { TICKS } from './expand.js';
 
 // Offsets in scale steps. c = every note must belong to the chord, t = only over 5/3. Every leapt note is tested against
@@ -71,7 +72,7 @@ export function planDiminutions({ events, blocks, bass, ends, steps, settings, r
   }
   const make = (voice, i, k, slotInBar, wide) => {
     const e = events[i], next = events[i + 1], st = first[i], plan = forBlock[e.block];
-    if (!next || plan.skip || st.part || e.melody) return null;
+    if (!next || plan.skip || st.part || e.melody || e.idiom === 'colour' || next.parallel) return null;
     if (voice === 'B' && e.recall) return null; // the subject is heard as it was
     const isBass = voice === 'B', line = (x) => (isBass ? bass[x] : first[x].set[0]);
     const p = line(i), last = k === e.slots - 1, to = last ? line(i + 1) : p;
@@ -89,7 +90,7 @@ export function planDiminutions({ events, blocks, bass, ends, steps, settings, r
     if (dia(to) === dia(p) && midi(to) !== midi(p)) return null; // a chromatic step stays bare
     // a raised or leading note may only leave to come back; the last note before a cadence's 1 is 2 or 7
     const own = isBass ? e.bass : pcDegree(e.key, p), raised = /^#[1-57]$/.test(own ?? '') || (own === '7' && e.key.mode === 'major');
-    const closes = (source, key) => /^cad_|cudworth|prinner/.test(source) && pcDegree(key, to) === '1';
+    const closes = (source, key) => (/^cad_|cudworth|prinner/.test(source) || isKeyCadence(source)) && pcDegree(key, to) === '1';
     const goal = last && ((next.lastOfBlock && closes(next.source, next.key)) || (next.joinedKey && closes(next.joinedSource, next.joinedKey)));
     const semitone = isBass && last && Math.abs(midi(to) - midi(p)) === 1 && (e.bass[0] === '#' || next.bass[0] === '#');
     const steps5 = dia(to) - dia(p), triad = isBass && nums.has(3) && nums.has(5) && !nums.has(6) && !nums.has(7);

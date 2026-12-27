@@ -22,7 +22,7 @@ export function blockPicture(block, mode) {
     for (let l = bottom - 5 * GAP; l >= cy - 1; l -= GAP) root.append(svg('line', { class: 'staff-line', x1: x - 8, x2: x + 8, y1: l, y2: l }));
     if (held) root.append(svg('path', { class: 'tie', d: `M${x - step + 5} ${cy + 5}Q${x - step / 2} ${cy + 11} ${x - 5} ${cy + 5}` }));
     root.append(svg('ellipse', { class: held ? 'head held' : 'head', cx: x, cy, rx: 4.3, ry: 3.1, transform: `rotate(-20 ${x} ${cy})` }));
-    if (!held) root.append(svg('text', { class: 'degree', x, y: H - 5 }, degreeText(bass)));
+    if (!held) root.append(svg('circle', { class: 'degree-ring', cx: x + (bass.length > 1 ? 3 : 0), cy: H - 9, r: 7.5 }), svg('text', { class: 'degree', x: x + (bass.length > 1 ? 3 : 0), y: H - 5 }, bass.at(-1)), bass.length > 1 ? svg('text', { class: 'degree', x: x - 9, y: H - 5 }, degreeText(bass)[0]) : '');
     if (block.fixedGuide) {
       root.append(svg('circle', { class: 'top', cx: x, cy: 14, r: 9 }), svg('text', { class: 'top-degree', x, y: 18 }, degreeText(top)));
     } else if (figures) {

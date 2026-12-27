@@ -14,7 +14,8 @@ export interface Settings {
   key: { tonic: string; mode: Mode }; // tonic from TONICS[mode], e.g. "Bb"
   metre: '4/4' | '2/2' | '3/4' | '6/8' | '12/8';
   bars: 8 | 12 | 16 | 24 | 32;
-  style: 'strict' | 'galant' | 'learned' | 'siciliana' | 'toccata' | 'chorale';
+  language: 'baroque' | 'renaissance' | 'romantic' | 'impressionist';
+  style: 'strict' | 'galant' | 'learned' | 'siciliana' | 'toccata' | 'chorale' | 'ren_motet' | 'ren_dance' | 'rom_song' | 'rom_nocturne' | 'imp_prelude' | 'imp_barcarolle';
   difficulty: 1 | 2 | 3 | 4 | 5;
   blocks: { id: string; weight: 1 | 2 | 3 }[];
   modulation: { enabled: boolean; targets: Relation[]; count: 'auto' | 1 | 2 | 3 | 4 | 5 };

@@ -1,9 +1,17 @@
+import { LANGUAGES } from './languages.js';
 // What the interface and the settings validator need to know about each block. Musical content: SPEC section 4.
+// languages = harmonic languages the block belongs to (languages.js; baroque blocks may be shared by others).
+// closes = may be the last cadence; confirms = may confirm a key; coda = may follow the last cadence; minVoices = fewest voices that can show it.
+// idiom 'chromatic': chromatic lines replace the usual resolutions; 'colour': chords are colours, dissonances are free, parallels where the pattern shifts.
 // minFrameBars = shortest variant; fixedGuide = the top line belongs to the block; tail = only near the end or after a cadence.
 const c = (id, group, label, modes, difficulty, minFrameBars, hint, extra = {}) =>
   ({ id, group, label, modes, difficulty, minFrameBars, hint, fixedGuide: false, kind: 'pattern', ...extra });
 const BOTH = ['major', 'minor'];
-export const GROUPS = [
+const REN = { languages: ['renaissance'] }, ROM = { languages: ['romantic'], idiom: 'chromatic' }, IMP = { languages: ['impressionist'], idiom: 'colour', minVoices: 3, fixedGuide: true };
+export const GROUPS = [ // what only one language has comes first
+  { id: 'ren_clausula', label: 'Clausulae' }, { id: 'ren_ground', label: 'Fauxbourdon and grounds' },
+  { id: 'rom_cadence', label: 'Romantic cadences' }, { id: 'rom_turn', label: 'Chromatic turns' },
+  { id: 'imp_parallel', label: 'Parallel chords' }, { id: 'imp_colour', label: 'Colours and cadences' },
   { id: 'octave', label: 'Rule of the octave' }, { id: 'cadence', label: 'Cadences' }, { id: 'motion', label: 'Bass motions' },
   { id: 'schema', label: 'Galant schemata' }, { id: 'suspension', label: 'Suspensions' }, { id: 'pedal', label: 'Pedal points' },
   { id: 'technique', label: 'Techniques' },
@@ -49,8 +57,36 @@ export const BLOCKS = [
   c('ped_dominant', 'pedal', 'Dominant pedal', BOTH, 2, 2, 'Before the last cadence or a return', { use: 'retransition' }),
   c('dim_bass', 'technique', 'Diminution of the bass', BOTH, 3, 0, 'The other blocks get a divided bass', { kind: 'overlay' }),
   c('imitation', 'technique', 'Imitative entry', BOTH, 4, 3, 'One voice opens alone, the bass answers', { fixedGuide: true, use: 'first' }),
+  c('ren_tenor', 'ren_clausula', 'Tenor clausula', BOTH, 1, 2, 'Bass falls 2 to 1 under a 7-6 suspension', { ...REN, confirms: true }),
+  c('ren_basis', 'ren_clausula', 'Bass clausula', BOTH, 1, 2, 'Bass leaps 5 to 1 under a 4-3 suspension', { ...REN, closes: true }),
+  c('ren_plagal', 'ren_clausula', 'Plagal close', BOTH, 1, 2, '4 to 1 under a held 1; after the last cadence an Amen', { ...REN, coda: true }),
+  c('ren_landini', 'ren_clausula', 'Under-third cadence', BOTH, 2, 2, 'Top 7-6-1, called Landini cadence', { ...REN, confirms: true, fixedGuide: true }),
+  c('ren_fauxbourdon', 'ren_ground', 'Fauxbourdon', BOTH, 1, 3, 'Falling chain of sixth chords, top in sixths with the bass', { ...REN, fixedGuide: true }),
+  c('ren_antico', 'ren_ground', 'Passamezzo antico', ['minor'], 2, 3, 'Ground 1-7-1-5, 3-7-1-5-1', REN),
+  c('ren_moderno', 'ren_ground', 'Passamezzo moderno', ['major'], 2, 3, 'Ground 1-4-1-5, 1-4-1-5-1', REN),
+  c('ren_folia', 'ren_ground', 'Folia', ['minor'], 2, 3, 'Ground 1-5-1-7, 3-7-1-5-1', REN),
+  c('rom_aug6', 'rom_cadence', 'German sixth', BOTH, 2, 2, 'Lowered 6 with an augmented sixth, then six-four and dominant', { ...ROM, closes: true, fixedGuide: true, minVoices: 4 }),
+  c('rom_neapolitan', 'rom_cadence', 'Neapolitan sixth', BOTH, 2, 2, 'Lowered 2 on top over 4, then six-four and dominant', { ...ROM, closes: true, fixedGuide: true }),
+  c('rom_thirteenth', 'rom_cadence', 'Dominant thirteenth', BOTH, 3, 2, 'Top 5-4-3-1: the 3 sounds over the dominant seventh and falls to 1', { ...ROM, closes: true, fixedGuide: true, minVoices: 4 }),
+  c('rom_minor_plagal', 'rom_cadence', 'Minor subdominant', ['major'], 1, 2, 'Top 5-6-flat 6-5 over 1-4-1', { ...ROM, coda: true, fixedGuide: true }),
+  c('rom_omnibus', 'rom_turn', 'Omnibus', BOTH, 4, 3, 'Bass climbs from 5 to 1 by semitones, the top falls against it', { ...ROM, fixedGuide: true, minVoices: 4 }),
+  c('rom_ctdim', 'rom_turn', 'Common-tone diminished', BOTH, 2, 2, 'Diminished seventh as neighbour of the tonic, 1 stays', { ...ROM, fixedGuide: true, use: 'opening' }),
+  c('rom_mediant', 'rom_turn', 'Chromatic mediant', ['major'], 2, 2, 'Tonic to flat 6 or major 3 and back round a held note', { ...ROM, fixedGuide: true }),
+  c('rom_dominants', 'rom_turn', 'Chain of dominants', BOTH, 3, 2, 'Seventh chords by falling fifths, thirds and sevenths slide by semitone', { ...ROM, fixedGuide: true }),
+  c('imp_triads', 'imp_parallel', 'Parallel triads', BOTH, 1, 2, 'The whole hand shifts with the bass; fifths are wanted', IMP),
+  c('imp_ninths', 'imp_parallel', 'Parallel ninths', BOTH, 3, 2, 'Dominant ninth chords on 4 and 5 shifted as one shape', { ...IMP, minVoices: 4 }),
+  c('imp_pedal', 'imp_parallel', 'Parallel triads over a pedal', BOTH, 2, 2, 'Triads or a modal neighbour glide over a held 1', { ...IMP, use: 'opening' }),
+  c('imp_whole_tone', 'imp_colour', 'Whole-tone dominant', BOTH, 3, 2, 'Augmented triads a whole tone apart over 5', IMP),
+  c('imp_sixth', 'imp_colour', 'Added sixth', BOTH, 1, 3, 'Tonic with its sixth, reached from 4', IMP),
+  c('imp_modal', 'imp_colour', 'Modal cadence', BOTH, 1, 2, 'Lowered 7 steps up to 1, no leading note', { ...IMP, confirms: true, minVoices: 4 }),
+  c('imp_eleventh', 'imp_colour', 'Dominant eleventh', BOTH, 1, 2, 'Subdominant chord over 5, then 1; no leading note', { ...IMP, closes: true }),
 ];
+for (const id of ['cad_simple', 'cad_compound', 'cad_double', 'sch_cudworth']) BLOCKS.find((x) => x.id === id).closes = true;
+for (const id of ['sch_quiescenza', 'ped_tonic']) BLOCKS.find((x) => x.id === id).coda = true;
 export const BLOCK_BY_ID = Object.fromEntries(BLOCKS.map((x) => [x.id, x]));
+export const inLanguage = (id, language) => (BLOCK_BY_ID[id]?.languages ?? ['baroque']).includes(language) || LANGUAGES[language].shares.includes(id);
+/** Does this block, in this variant, close or confirm a key? */
+export const isKeyCadence = (id, variant) => Boolean(BLOCK_BY_ID[id]?.closes || BLOCK_BY_ID[id]?.confirms) || (id === 'sch_prinner' && variant === 'with5');
 const ALONE = { sus_23: '2-3 suspension in the bass', sus_chain: 'Suspension chains', seq_fifths: 'Falling fifths', seq_rising_fifths: 'Rising fifths' };
 // Halves of the octave are named as what they are.
 const PART = { 'ro_up/lower': 'Rising half, 1 to 5', 'ro_up/to_flat6': 'Rising to 6 and back', 'ro_down/upper': 'Falling half, 8 to 5', 'ro_down/lower': 'Falling half, 5 to 1' };
