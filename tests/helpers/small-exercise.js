@@ -8,6 +8,7 @@ import { add, mul, frac, cmp } from '../../src/shared/fraction.js';
 import { degreePc, fifths, midi, dia, fromDia, pcDegree, keyName, samePc } from '../../src/shared/pitch.js';
 import { normaliseSettings, parseTonic } from '../../src/shared/settings.js';
 import { BLOCK_BY_ID } from '../../src/shared/catalogue.js';
+import { shiftsAsBlock } from '../../src/shared/languages.js';
 import { voiceEvents } from '../../src/realise/index.js';
 import { layVoices } from '../../src/realise/exercise.js';
 import { writeVoice } from '../../src/realise/rhythm.js';
@@ -39,6 +40,11 @@ export function smallExercise(items, { tonic = 'C', mode = 'major', metre = '4/4
     const id = it.block, variant = it.table ? `${it.table}/${it.variant}` : it.variant;
     blocks.push({ index, id, variant, role: it.role ?? 'drill', label: BLOCK_BY_ID[id]?.label ?? 'Change of key', start: at(start), end: at(slot), key, relation: it.relation ?? (mode === 'major' ? 'I' : 'i'), drilled: settings.blocks.some((b) => b.id === id), answerOf: null });
     planItems.push({ block: id, variant, role: it.role ?? 'drill', key, relation: it.relation ?? 'I', frameBars: (slot - start) / (frame === 'd' ? 4 : 3), elided: Boolean(old), firstAlt: it.alt ?? null });
+  });
+  events.forEach((e, i) => { // as in the realiser: chords of a colour block that shift as one shape
+    const p = events[i - 1], shape = (x) => ({ top: x.tones.find((q) => q.guide)?.degree, tones: x.tones.map((q) => q.degree) });
+    e.idiom = BLOCK_BY_ID[items[e.block].block]?.idiom ?? null;
+    e.parallel = Boolean(p && p.block === e.block && e.idiom === 'colour' && shiftsAsBlock(shape(p), shape(e)));
   });
   // bass: cheapest octaves inside the range
   let layer = null;

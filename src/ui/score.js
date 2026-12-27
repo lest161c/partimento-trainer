@@ -24,7 +24,7 @@ export class Score {
     const tk = await verovioToolkit();
     const scale = Math.round(SCALE * size);
     tk.setOptions({
-      scale, pageWidth: Math.round((Math.max(320, width) * 100) / scale), adjustPageHeight: true, pageHeight: 60000, breaks: 'auto', header: 'none', footer: 'none', minLastJustification: 0.5,
+      scale, pageWidth: Math.floor((Math.max(320, width) * 100) / scale), adjustPageHeight: true, pageHeight: 60000, breaks: 'auto', header: 'none', footer: 'none', minLastJustification: 0.5,
       pageMarginTop: 140, pageMarginBottom: 60, pageMarginLeft: 20, pageMarginRight: 20, spacingSystem: 16, spacingStaff: 9, lyricSize: 4,
     });
     if (!tk.loadData(xml)) throw new Error('The score could not be read.');
@@ -102,6 +102,9 @@ export class Score {
     this.cursor.hidden = true;
     this.under.replaceChildren(...areas); this.over.replaceChildren(...spans, this.cursor);
     this.areas = areas; this.spans = spans;
+    // A label near the right edge ends there: anything that sticks out would call up a scroll bar and push the score about.
+    const edge = this.page.getBoundingClientRect().right;
+    for (const label of this.under.querySelectorAll('.area-label')) { const out = label.getBoundingClientRect().right - edge; if (out > 0) label.style.translate = `${-Math.ceil(out)}px 0`; }
   }
   /** @param {object} now state from position.js @param {{arrive: boolean, veiled: (bar:number)=>boolean}} o */
   show(now, { arrive, veiled, follow, cursor }) {

@@ -1,11 +1,12 @@
 // Turns the pattern data into "moves" the planner can join: lengths, start and end classes (SPEC 5), guides.
 import { PATTERNS, MODULATIONS } from './pattern-data.js';
 import { parseEvents, eventsText, parseSlots } from './pattern-parse.js';
-import { BLOCK_BY_ID } from '../shared/catalogue.js';
+import { BLOCKS, BLOCK_BY_ID, inLanguage, isKeyCadence } from '../shared/catalogue.js';
+import { shiftsAsBlock } from '../shared/languages.js';
 import { RELATIONS } from '../shared/constants.js';
 import { degreePc, pcDegree, samePc } from '../shared/pitch.js';
 
-export const PERFECT = ['cad_simple', 'cad_compound', 'cad_double', 'sch_cudworth'];
+export const PERFECT = BLOCKS.filter((b) => b.closes).map((b) => b.id);
 const DISSONANT = new Set(['seq_fifths/sevenths', 'seq_fifths/broad', 'seq_down3_up2/ninths', 'seq_romanesca/suspended', 'sch_prinner/suspended',
   'cad_double/seventh', 'cad_phrygian/suspended', 'sus_chain/sevens_and_nines', 'seq_rising_fifths/fourths']);
 const PLAIN = new Set(['seq_fifths/triads', 'seq_down3_up2/six_five', 'seq_romanesca/triads', 'sch_prinner/basic', 'cad_double/four_stage', 'cad_phrygian/short']);
@@ -35,20 +36,25 @@ function makeMove(block, variant, mode, frame, alt, name = variant.id) {
   const total = slots.reduce((a, b) => a + b, 0), info = BLOCK_BY_ID[block], last = events.at(-1);
   const guide = (e) => e.tones.find((t) => t.guide).degree;
   const id = `${block}/${variant.id}`;
+  events.forEach((e, i) => { // chords that shift as one shape (impressionist blocks)
+    const shape = (x) => ({ top: guide(x), tones: x.tones.map((t) => t.degree) });
+    e.parallel = i > 0 && info?.idiom === 'colour' && shiftsAsBlock(shape(events[i - 1]), shape(e));
+  });
   return {
     no: ++number, id, block, variant: name, alt, mode, events, slots, spb, solo: variant.solo?.[frame] ?? null, melody: variant.melody?.[mode] ?? null,
     maxVoices: variant.maxVoices ?? 4, bars: total / spb + (variant.solo ? 1 : 0),
     start: classOf(events[0], false), end: classOf(last, true, events.at(-2)?.bass === '#5'),
     endOnZero: (total - slots.at(-1)) % spb === 0, firstSlots: slots[0], lastSlots: slots.at(-1),
     fixed: info?.fixedGuide ?? false, firstGuide: guide(events[0]), lastGuide: guide(last),
-    cadence: PERFECT.includes(block) || id === 'sch_prinner/with5', use: info?.use ?? null, difficulty: info?.difficulty ?? 1,
+    cadence: isKeyCadence(block, variant.id), minVoices: info?.minVoices ?? 2, idiom: info?.idiom ?? null, use: info?.use ?? null, difficulty: info?.difficulty ?? 1,
     broad: total / events.length >= 1.9, average: total / events.length, dissonant: DISSONANT.has(id), plain: PLAIN.has(id),
   };
 }
 const cache = new Map();
-/** All moves of one mode ('major'|'minor') and frame ('d'|'t'). */
-export function movesFor(mode, frame) {
-  const k = mode + frame;
+/** All moves of one mode ('major'|'minor') and frame ('d'|'t'), or only those of one harmonic language. */
+export function movesFor(mode, frame, language = null) {
+  const k = mode + frame + (language ?? '');
+  if (language && !cache.has(k)) cache.set(k, movesFor(mode, frame).filter((m) => inLanguage(m.block, language)));
   if (!cache.has(k)) {
     const out = [];
     for (const [block, vs] of Object.entries(PATTERNS)) for (const v of vs) for (const alt of [null, ...(v.alt ?? []).keys()]) {
@@ -79,7 +85,8 @@ export function linkTable(from, to) {
   const third = pcDegree(to, degreePc(from, '3'));
   return /^[1-7]$/.test(p) && third && /^[1-7]$/.test(third) && samePc(degreePc(to, third), degreePc(from, '3')) ? `${to.mode}:${p}` : null;
 }
-export const linkMoves = (table, frame) => MODULATIONS[table].map((v) => makeMove('mod_out', v, table.split(':')[0], frame, null, `${table}/${v.id}`));
+const linkSpeaks = (v, language) => (v.languages ? v.languages.includes(language) : language !== 'renaissance');
+export const linkMoves = (table, frame, language = 'baroque') => MODULATIONS[table].filter((v) => linkSpeaks(v, language)).map((v) => makeMove('mod_out', v, table.split(':')[0], frame, null, `${table}/${v.id}`));
 
 /** How y may follow x in the same key: null, or {elided}. */
 export function join(x, y) {

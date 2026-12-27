@@ -1,4 +1,5 @@
 // Small reference voicer used to verify pattern data and to make the fixture. Not part of the app.
+import { shiftsAsBlock } from '../src/shared/languages.js';
 import { degreePc, dia, midi, pcKey, interval } from '../src/shared/pitch.js';
 const near = (pc, prev, dir) => { // octave placement nearest to prev (ties down), or forced direction
   const c = [];
@@ -30,7 +31,7 @@ export function dissonances(bass, uppers) { // simple figures needing downward r
   return out;
 }
 const PERF = (a, b) => { const v = interval(a, b); return v.simple === 5 && v.pc === 7 ? 5 : v.pc === 0 && v.simple === 1 ? 8 : 0; };
-export function voice(events, key0, nUpper, bassStart, topStart, { low = 48, span = 12 } = {}) {
+export function voice(events, key0, nUpper, bassStart, topStart, { low = 48, span = 12, idiom = null } = {}) {
   const { bass, top } = lines(events, key0, bassStart, topStart);
   const bad = top.findIndex((p) => midi(p) > 84 || midi(p) < 60);
   if (bad >= 0) return null;
@@ -65,19 +66,21 @@ export function voice(events, key0, nUpper, bassStart, topStart, { low = 48, spa
       for (const t of tones) if (tend(t) && t.degree !== '7' && cnt[pcKey(t.pc)] > 1) return null;
       for (const t of tones) if (tend(t) && cnt[pcKey(t.pc)] > 1) cost += 8;
       for (let k = 1; k < set.length; k++) if (midi(set[k]) === midi(set[k - 1])) cost += 6; // unison
-      if (/^#/.test(e.bass) && cnt[bpc]) return null;
+      if (/^#/.test(e.bass) && cnt[bpc] && !e.tones.some((t) => t.degree === e.bass)) return null; // unless the pattern asks for it
       if (e.bass === '7' && cnt[bpc] && key.mode === 'major') cost += 5;
       if (midi(set[0]) - midi(set[set.length - 1]) > span) return null; // one hand
       return { set, cost };
     }).filter(Boolean);
   });
+  const shape = (e) => ({ top: e.tones.find((t) => t.guide).degree, tones: e.tones.map((t) => t.degree) });
+  const parallel = events.map((e, i) => i > 0 && idiom === 'colour' && shiftsAsBlock(shape(events[i - 1]), shape(e)));
   let layer = cands[0].map((c) => ({ ...c, total: c.cost, prev: null }));
   for (let i = 1; i < events.length; i++) {
     const next = [];
     for (const c of cands[i]) {
       let best = null;
       for (const p of layer) {
-        const st = step(p.set, c.set, bass[i - 1], bass[i]);
+        const st = parallel[i] ? shift(p.set, c.set) : step(p.set, c.set, bass[i - 1], bass[i], idiom === 'colour');
         if (st === null) continue;
         const total = p.total + c.cost + st;
         if (!best || total < best.total) best = { ...c, total, prev: p };
@@ -92,10 +95,12 @@ export function voice(events, key0, nUpper, bassStart, topStart, { low = 48, spa
   while (n) { sets.unshift(n.set); n = n.prev; }
   return { bass, sets, cost };
 }
-export function step(a, b, ba, bb) {
+/** All voices by the same step, or not at all. */
+const shift = (a, b) => (a.every((p, i) => dia(b[i]) - dia(p) === dia(b[0]) - dia(a[0])) ? 0 : null);
+export function step(a, b, ba, bb, free = false) {
   const A = [...a, ba], B = [...b, bb];
   let cost = 0;
-  const dis = dissonances(ba, a);
+  const dis = free ? new Set() : dissonances(ba, a);
   for (let i = 0; i < A.length; i++) {
     const mv = midi(B[i]) - midi(A[i]), dd = dia(B[i]) - dia(A[i]);
     if (i < a.length) {

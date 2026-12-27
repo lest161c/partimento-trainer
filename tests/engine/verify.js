@@ -1,6 +1,7 @@
 // Independent reading of an Exercise for the engine tests: only pitches, times and the shared pitch arithmetic.
-import { METRES, RANGES, HAND_SPANS, STYLES, RELATIONS, LENGTHS, TONICS } from '../../src/shared/constants.js';
-import { BLOCKS, BLOCK_BY_ID } from '../../src/shared/catalogue.js';
+import { METRES, RANGES, HAND_SPANS, stylesOf, RELATIONS, LENGTHS, TONICS } from '../../src/shared/constants.js';
+import { BLOCKS, BLOCK_BY_ID, inLanguage } from '../../src/shared/catalogue.js';
+import { LANGUAGES } from '../../src/shared/languages.js';
 import { midi, dia, degreePc, pcKey, pcDegree } from '../../src/shared/pitch.js';
 import { rng } from '../../src/shared/random.js';
 
@@ -90,7 +91,7 @@ export function verify(x) {
   const fb = bar * M.barsPerFrame;
   if (Math.abs(n(end.dur) - fb) > 1e-9) bad('final_length', n(end.dur));
   const closing = x.blocks.find((b) => b.role === 'closing'), goalAt = closing && n(closing.end) - fb;
-  if (!closing || !['cad_simple', 'cad_compound', 'cad_double', 'sch_cudworth'].includes(closing.id)) bad('closing', closing?.id);
+  if (!closing || !BLOCK_BY_ID[closing.id]?.closes) bad('closing', closing?.id);
   else if (pcKey(sound('S', goalAt).pitch) !== pcKey(home.tonic)) bad('closing_top', 'not on 1');
   let at = 0;
   x.keys.forEach((k, i) => {
@@ -104,7 +105,7 @@ export function verify(x) {
     const ln = pcKey(degreePc(k.key, k.key.mode === 'major' ? '7' : '#7')), inLink = x.harmonies.filter((h) => n(h.start) >= n(k.start) && n(h.start) < n(x.blocks[block].end));
     if (!inLink.some((h) => [h.bass, ...h.tones].some((d) => pcKey(degreePc(h.key, d)) === ln)) && names.length > 2) bad('link_leading_note', i);
     const c = x.blocks[k.confirmedBy];
-    if (!c || !same(c.key, k.key) || !(c.id.startsWith('cad_') || ['sch_cudworth', 'sch_prinner'].includes(c.id))) bad('confirmed', i);
+    if (!c || !same(c.key, k.key) || !(c.id.startsWith('cad_') || ['sch_cudworth', 'sch_prinner'].includes(c.id) || BLOCK_BY_ID[c.id].closes || BLOCK_BY_ID[c.id].confirms)) bad('confirmed', i);
     else if (n(c.end) > n(k.end) + fb + 1e-9 || n(c.end) - fb - n(k.start) > 6 * fb + 1e-9) bad('confirmed_late', i);
     if (n(k.end) - n(k.start) < 2 * fb) bad('key_span', i);
   });
@@ -115,16 +116,17 @@ export function verify(x) {
   x.blocks.forEach((b, i) => { const p = x.blocks[i - 1]; if (p && p.id === b.id && p.variant === b.variant && p.relation === b.relation) bad('repetition', `${b.id}/${b.variant} twice in a row, ${x.plan.items[i].firstAlt}`); });
   return out;
 }
-export function randomSettings(seed) {
+/** Without a language as before (baroque only); with one, blocks, styles and closings of that language. */
+export function randomSettings(seed, language = 'baroque') {
   const r = rng(seed, 'random settings'), mode = r.pick(['major', 'minor']);
-  const metre = r.pick(Object.keys(METRES)), blocks = BLOCKS.filter(() => r.next() < 0.5);
+  const metre = r.pick(Object.keys(METRES)), known = BLOCKS.filter((b) => inLanguage(b.id, language)), blocks = known.filter(() => r.next() < 0.5);
   const size = 1 + r.int(5);
   return {
-    key: { tonic: r.pick(TONICS[mode]), mode }, metre, bars: r.pick(LENGTHS), style: r.pick(Object.keys(STYLES)), difficulty: 1 + r.int(5),
-    blocks: Array.from({ length: size }, () => r.pick(blocks.length ? blocks : BLOCKS)).map((b) => ({ id: b.id, weight: 1 + r.int(3) })),
+    language, key: { tonic: r.pick(TONICS[mode]), mode }, metre, bars: r.pick(LENGTHS), style: r.pick(stylesOf(language)), difficulty: 1 + r.int(5),
+    blocks: Array.from({ length: size }, () => r.pick(blocks.length ? blocks : known)).map((b) => ({ id: b.id, weight: 1 + r.int(3) })),
     modulation: { enabled: r.next() < 0.8, targets: Object.keys(RELATIONS[mode]).filter(() => r.next() < 0.5), count: r.next() < 0.7 ? 'auto' : 1 + r.int(5) },
     texture: { voices: 2 + r.int(3), position: r.pick(['auto', 'auto', 1, 2, 3]), handSpan: r.pick(['octave', 'ninth', 'tenth']) },
     bassDiminution: r.pick(['style', 'style', 'none', 'light', 'full']), upperDiminution: r.pick(['style', 'style', 'none', 'light', 'florid']),
-    pace: r.pick(['auto', 'flowing', 'broad']), closing: r.pick(['auto', 'auto', 'auto', 'cad_simple', 'cad_compound', 'cad_double', 'sch_cudworth']), seed: r.int(2 ** 31),
+    pace: r.pick(['auto', 'flowing', 'broad']), closing: r.pick(['auto', 'auto', 'auto', ...LANGUAGES[language].closings]), seed: r.int(2 ** 31),
   };
 }

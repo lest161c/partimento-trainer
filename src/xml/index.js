@@ -6,16 +6,18 @@ export { parseMusicXml } from './read.js';
 
 export const DEFAULT_OPTIONS = { realisation: 'full', figures: 'full', degrees: true, blockLabels: true, keyLabels: true,
   degreeStyle: 'number', keySignatures: 'home', raised: 'sign', extensions: false, sharedStems: false };
-const DIVISIONS = 4;
-const TYPES = { 24: ['whole', 1], 16: ['whole', 0], 12: ['half', 1], 8: ['half', 0], 6: ['quarter', 1], 4: ['quarter', 0], 3: ['eighth', 1], 2: ['eighth', 0], 1: ['16th', 0] };
+const TYPES = { 24: ['whole', 1], 16: ['whole', 0], 12: ['half', 1], 8: ['half', 0], 6: ['quarter', 1], 4: ['quarter', 0], 3: ['eighth', 1], 2: ['eighth', 0], 1: ['16th', 0], 0.5: ['32nd', 0] };
 const ACCIDENTAL = { '-2': 'flat-flat', '-1': 'flat', 0: 'natural', 1: 'sharp', 2: 'double-sharp' };
 const PREFIX = { '-2': 'flat-flat', '-1': 'flat', 0: 'natural', 1: 'sharp', 2: 'sharp-sharp' };
 const VOICE_NUMBER = { S: 1, A: 2, T: 3, B: 5 };
 export const escapeXml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+let DIVISIONS = 4; // 8 for a piece with thirty-second notes; set at the start of toMusicXml
 const units = (f) => { const n = f[0] * DIVISIONS / f[1]; if (!Number.isInteger(n)) throw new Error(`duration ${f} does not fit the divisions`); return n; };
 const sign = (alter) => (alter > 0 ? '♯'.repeat(alter) : '♭'.repeat(-alter));
 const keyText = (k) => `${k.tonic.step}${sign(k.tonic.alter)} ${k.mode}`;
 const degreeText = (d) => d.replace('#', '♯').replace('b', '♭');
+/** Scale degrees in circles cannot be taken for figures: "#7" -> "♯⑦". */
+export const circled = (d) => degreeText(d).replace(/[1-7]/, (n) => String.fromCodePoint(0x245f + Number(n)));
 const endOf = (x) => add(x.start, x.dur);
 const numberOver = (bass, pc) => ((STEPS.indexOf(pc.step) - STEPS.indexOf(bass.step) + 7) % 7) + 1;
 
@@ -64,6 +66,7 @@ function shownFigures(h, next, sig, homeSig, options) {
 /** @param {import('../shared/types').Exercise} exercise @param {Partial<import('../shared/types').XmlOptions>} [options] @returns {string} */
 export function toMusicXml(exercise, options = {}) {
   const o = { ...DEFAULT_OPTIONS, ...options }, ex = exercise, M = METRES[ex.metre], homeSig = ex.fifths;
+  DIVISIONS = Object.values(ex.notes).some((l) => l.some((n) => n.dur[1] > 4)) ? 8 : 4;
   const upper = o.realisation === 'none' ? [] : ex.voices.map((v) => v.id).filter((v) => v !== 'B' && (o.realisation === 'full' || v === 'S'));
   const two = upper.length > 0, out = [];
   const line = (depth, text) => out.push('  '.repeat(depth) + text);
@@ -112,10 +115,11 @@ export function toMusicXml(exercise, options = {}) {
     }
     for (const { list } of groups.values()) {
       if (list.length < 2) continue;
-      const short = list.map((n) => toNumber(n.dur) < 0.5);
+      const short = list.map((n) => toNumber(n.dur) < 0.5), shorter = list.map((n) => toNumber(n.dur) < 0.25);
       list.forEach((n, i) => {
         const marks = [i === 0 ? 'begin' : i === list.length - 1 ? 'end' : 'continue'];
         if (short[i]) marks.push(short[i - 1] ? (short[i + 1] ? 'continue' : 'end') : short[i + 1] ? 'begin' : i === 0 ? 'forward hook' : 'backward hook');
+        if (shorter[i]) marks.push(shorter[i - 1] ? (shorter[i + 1] ? 'continue' : 'end') : shorter[i + 1] ? 'begin' : i === 0 ? 'forward hook' : 'backward hook');
         beams.set(n.id, marks);
       });
     }
@@ -155,8 +159,8 @@ export function toMusicXml(exercise, options = {}) {
     const i = ex.harmonies.findIndex((h) => cmp(h.start, n.start) === 0), h = ex.harmonies[i];
     if (!o.degrees || !h || h.held) return null;
     if (o.degreeStyle === 'roman') return romanOf(h);
-    const span = ex.keys.find((k) => k.pivot?.harmony === h.id);
-    return span ? `${degreeText(span.pivot.oldDegree)}=${degreeText(span.pivot.newDegree)}` : degreeText(h.bass);
+    const span = ex.keys.find((k) => k.pivot?.harmony === h.id), show = o.degreeStyle === 'circled' ? circled : degreeText;
+    return span ? `${show(span.pivot.oldDegree)}=${show(span.pivot.newDegree)}` : show(h.bass);
   };
 
   // On request the tenor shares the stem of the alto wherever both move together through a whole bar.
@@ -166,7 +170,7 @@ export function toMusicXml(exercise, options = {}) {
     return a.length === t.length && a.every((n, i) => n.pitch && t[i].pitch && cmp(n.start, t[i].start) === 0 && cmp(n.dur, t[i].dur) === 0);
   };
   const writeNote = (n, v, chord = false) => {
-    const d = units(n.dur), [type, dots] = TYPES[d], full = !n.pitch && cmp(n.dur, M.bar) === 0;
+    const d = units(n.dur), [type, dots] = TYPES[(d * 4) / DIVISIONS], full = !n.pitch && cmp(n.dur, M.bar) === 0;
     const hidden = !n.pitch && v !== 'S' && v !== 'B' ? ' print-object="no"' : ''; // a resting inner voice needs no sign
     line(3, `<note id="${escapeXml(n.id)}"${hidden}>`);
     if (chord) line(4, '<chord/>');
@@ -211,7 +215,7 @@ export function toMusicXml(exercise, options = {}) {
       line(3, '</attributes>');
     }
     if (first) {
-      const [unit, dot] = TYPES[units(ex.tempo.beat)];
+      const [unit, dot] = TYPES[(units(ex.tempo.beat) * 4) / DIVISIONS];
       line(3, '<direction placement="above">');
       line(4, `<direction-type><metronome><beat-unit>${unit}</beat-unit>${dot ? '<beat-unit-dot/>' : ''}<per-minute>${ex.tempo.bpm}</per-minute></metronome></direction-type>`);
       if (two) line(4, '<staff>1</staff>');

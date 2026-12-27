@@ -1,6 +1,8 @@
 // Display and playback choices. The same set is used on the settings page and in the practice view, so ids carry a prefix there.
 import { el, select, radios, setRadio, check } from './dom.js';
 import { SOUNDS } from './audio.js';
+import { PICTURES } from './pictures.js';
+import { FIGURATIONS, FIGURATION_GROUPS } from '../figuration/index.js';
 
 /** @param {{view: () => object, onChange: () => void, prefix?: string}} o */
 export function viewControls({ view, onChange, prefix = '' }) {
@@ -13,12 +15,20 @@ export function viewControls({ view, onChange, prefix = '' }) {
 
   const sound = select(id('view-sound'), SOUNDS.map((s) => [s.id, s.label]), (v) => set((s) => { s.sound = v; }));
   syncs.push((s) => { sound.value = s.sound; });
+  const picture = select(id('view-picture'), [['none', 'None'], ...PICTURES.map((p) => [p.id, p.label])], (v) => set((s) => { s.picture = v; }));
+  syncs.push((s) => { picture.value = s.picture; });
+  const figuration = () => {
+    const list = el('select', { id: id('view-figuration'), onchange: (e) => set((s) => { s.figuration.kind = e.target.value; }) }, FIGURATION_GROUPS.map(([g, label]) => el('optgroup', { label }, FIGURATIONS.filter((f) => f.group === g).map((f) => el('option', { value: f.id, text: f.label })))));
+    syncs.push((s) => { list.value = s.figuration.kind; });
+    return el('div', { class: 'field' }, el('label', { for: id('view-figuration'), text: 'Figuration or ornament to drill' }), list);
+  };
   const realisation = () => choice('view-realisation', 'Realisation', [['none', 'Hidden'], ['guide', 'Top voice'], ['full', 'Shown']], (s) => s.realisation, (s, v) => { s.realisation = v; });
   return {
-    realisation,
+    realisation, figuration,
     display: [
       line('Figures', choice('view-figures', 'Figures', [['full', 'All'], ['sparse', 'Only new'], ['none', 'None']], (s) => s.figures, (s, v) => { s.figures = v; })),
       el('div', { class: 'checks' }, own('view-degrees', 'Scale degrees', 'degrees'), own('view-blocks', 'Block names', 'blockLabels'), own('view-keys', 'Key areas', 'keyLabels'), own('view-keyboard', 'Keyboard', 'keyboard'), own('view-now', 'Current figure, large', 'now')),
+      el('div', { class: 'field' }, el('label', { for: id('view-picture'), text: 'Picture of the harmony' }), picture),
     ],
     playback: [
       el('div', { class: 'checks' }, play('play-bass', 'Play the bass', 'bass'), play('play-realisation', 'Play the realisation', 'realisation'), play('play-countin', 'Count-in', 'countIn'), play('play-metronome', 'Metronome', 'metronome'),

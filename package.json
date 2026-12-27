@@ -13,7 +13,9 @@
     "generate": "node tools/generate.mjs",
     "soak": "node tools/soak.mjs",
     "batch": "node tools/batch.mjs",
-    "build": "node tools/build.mjs"
+    "build": "node tools/build.mjs",
+    "guide": "node tools/make-guide-images.mjs",
+    "site": "node tools/build-site.mjs"
   },
   "engines": { "node": ">=22" },
   "devDependencies": {

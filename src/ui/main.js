@@ -5,26 +5,35 @@ import { practicePage } from './practice.js';
 import { viewControls } from './view-controls.js';
 import { completeSettings, completeView, load, makeHash, readHash, save } from './storage.js';
 import { normaliseSettings } from '../shared/settings.js';
+import { incipitOf, piecesPage } from './pieces.js';
+import { cleanTags, listSaved, newId, pack, unpackData } from './saved.js';
+import { keyText } from './text.js';
+import { check } from '../check/index.js';
+import { BLOCK_BY_ID } from '../shared/catalogue.js';
+import { buildWithVoicings, drillSettings, nextPiece } from '../library/build.js';
 import { cancelComposing, composeExercise } from './compose.js';
 
 const draw32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
 let notice = '';
 function initial() {
-  try { const shared = readHash(location.hash); if (shared) return shared; } catch { notice = 'The link was damaged, so your last settings are shown.'; }
-  return load() ?? { settings: { ...completeSettings({}), seed: draw32() }, view: completeView({}), shown: null, open: false };
+  const own = load();
+  if (own && makeHash(own) === location.hash) return own; // the page was only loaded again
+  try { const shared = readHash(location.hash); if (shared) return { ...shared, learned: load()?.learned ?? [] }; } catch { notice = 'The link was damaged, so your last settings are shown.'; }
+  return load() ?? { settings: { ...completeSettings({}), seed: draw32() }, view: completeView({}), shown: null, open: false, learned: [] };
 }
 const state = initial();
 let composed = false; // state.shown is on the practice page
 
 const setupView = viewControls({ view: () => state.view, onChange: viewChanged });
 const settings = settingsPage({ state, onChange: settingsChanged, onCompose: composeHere,
-  viewControls: [el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Realisation' }), setupView.realisation()), ...setupView.display, ...setupView.playback] });
-const practice = practicePage({ state, onView: viewChanged, onShown: (tonic, voicing) => { Object.assign(state.shown, { tonic, voicing }); store(); }, onNew: variant, onShare: share, onRenew: () => compose({ settings: state.settings }) });
-byId('app').append(settings.root, settings.bar, practice.root);
-const tabs = { settings: byId('tab-settings'), practice: byId('tab-practice') };
+  viewControls: [el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Realisation' }), setupView.realisation()), setupView.figuration(), ...setupView.display, ...setupView.playback] });
+const practice = practicePage({ state, onView: viewChanged, onShown: (tonic, voicing) => { Object.assign(state.shown, { tonic, voicing }); store(); }, onNew: variant, onShare: share, onRenew: () => compose({ settings: state.settings }), onDrill: drillPiece, onSave: savePiece });
+const pieces = piecesPage({ state, onOpen: (id) => openPiece(id), onOpenSaved: (entry) => openSaved(entry), onChange: () => store(), say });
+byId('app').append(settings.root, settings.bar, pieces.root, practice.root);
+const tabs = { settings: byId('tab-settings'), pieces: byId('tab-pieces'), practice: byId('tab-practice') };
 
 const text = (s) => JSON.stringify(normaliseSettings(s).settings);
-const stale = () => composed && text(state.settings) !== text(state.shown.settings);
+const stale = () => composed && !state.shown.piece && text(state.settings) !== text(state.shown.settings);
 function store() {
   save(state);
   try { history.replaceState(null, '', makeHash(state)); } catch { /* some browsers forbid this for local files */ }
@@ -41,10 +50,11 @@ async function share() {
 function show(page) {
   const practising = page === 'practice';
   state.open = practising;
-  settings.root.hidden = settings.bar.hidden = practising;
+  settings.root.hidden = settings.bar.hidden = page !== 'settings'; pieces.root.hidden = page !== 'pieces';
+  if (page === 'pieces') pieces.sync();
   practice.stale(stale()); practice.visible(practising);
   document.body.dataset.page = page;
-  tabs.settings.toggleAttribute('aria-current', !practising); tabs.practice.toggleAttribute('aria-current', practising);
+  for (const [name, tab] of Object.entries(tabs)) tab.toggleAttribute('aria-current', name === page);
   if (!practising) window.scrollTo(0, 0);
   store();
 }
@@ -55,9 +65,45 @@ function composeHere(fresh) {
 /** New music from the settings of the shown exercise, in the key it was moved to. */
 function variant() {
   if (composing || !composed) return;
+  if (state.shown.piece) return openPiece(nextPiece(state.shown.piece));
   const same = !stale(), seed = draw32();
   if (same) { state.settings.seed = seed; settings.sync(); }
   return compose({ settings: { ...state.shown.settings, seed }, tonic: state.shown.tonic });
+}
+/** A historical piece needs no search: it is built at once. */
+function openPiece(id, { tonic = null, voicing = 0 } = {}) {
+  if (composing) return;
+  const result = buildWithVoicings(id);
+  composed = true; state.shown = { piece: id, settings: completeSettings(state.settings), tonic, voicing };
+  show('practice'); practice.load(result, { tonic, voicing });
+}
+/** Keeps what is on the practice page on the reader's own shelf. */
+async function savePiece({ name, tags, fresh }) {
+  const { saved, ...shown } = state.shown, old = !fresh && saved ? listSaved().find((x) => x.id === saved) : null, ex = practice.plain, { plan, ...music } = ex;
+  const entry = { id: old?.id ?? newId(), name: name.trim() || keyText(ex.key), tags: cleanTags(tags), saved: Date.now(), ...shown, piece: shown.piece ?? null, voicing: shown.piece ? shown.voicing : 0, figuration: { ...state.view.figuration },
+    data: shown.piece ? null : await pack(music), about: { key: keyText(practice.exercise.key), metre: ex.metre, bars: ex.bars, tags: pieces.tagsFor(ex), incipit: incipitOf(practice.exercise) } };
+  if (!pieces.save(entry)) return say('The browser did not keep it: its storage is full or switched off. Use Export instead.');
+  state.shown.saved = entry.id; practice.named(entry); store();
+  return say(`"${entry.name}" is on your shelf in the Library.`);
+}
+async function openSaved(entry) {
+  if (composing) return;
+  let result;
+  try {
+    if (entry.piece) result = buildWithVoicings(entry.piece);
+    else { const exercise = { ...await unpackData(entry.data), plan: { frameBars: 0, items: [], dropped: [] } }; result = { exercise, report: check(exercise), voicings: [] }; }
+    state.view.figuration = { ...entry.figuration };
+    composed = true; state.shown = { ...(entry.piece ? { piece: entry.piece } : {}), saved: entry.id, settings: structuredClone(entry.settings), tonic: entry.tonic, voicing: entry.voicing };
+    show('practice'); practice.load(result, { ...state.shown, saved: entry }); setupView.sync(); store();
+  } catch (e) { console.error(e); composed = false; show('pieces'); say('This saved piece is damaged and cannot be opened.'); }
+}
+/** An exercise from the patterns of the piece on view, or from one of them. */
+function drillPiece(only) {
+  const wish = drillSettings(practice.exercise, only);
+  if (!wish || composing) return undefined;
+  state.settings = { ...completeSettings(wish), seed: draw32() }; settings.sync();
+  say(`Drill: ${wish.blocks.map((b) => BLOCK_BY_ID[b.id].label).join(', ')}. The piece is still in the Library.`);
+  return compose({ settings: state.settings });
 }
 let composing = false;
 const working = byId('working');
@@ -87,6 +133,7 @@ async function compose({ settings: wanted, tonic = null, voicing = 0 }) {
 }
 
 tabs.settings.addEventListener('click', () => show('settings'));
+tabs.pieces.addEventListener('click', () => show('pieces'));
 tabs.practice.addEventListener('click', () => (composed ? show('practice') : compose({ settings: state.settings })));
 // After a click the focus stays on the clicked control. Space then still means "play", as long as the keyboard is not used to move around.
 let clicked = false;
@@ -107,5 +154,8 @@ document.addEventListener('keyup', (e) => { if (e.key === ' ' && swallow) { swal
 window.addEventListener('hashchange', () => { if (location.hash !== makeHash(state)) location.reload(); });
 settings.sync(); setupView.sync(); practice.changed();
 if (notice) say(notice);
-if (state.open) { show('practice'); compose(state.shown ?? { settings: state.settings }); } else show('settings');
+const kept = state.open && state.shown?.saved && listSaved().find((x) => x.id === state.shown.saved);
+if (kept) openSaved({ ...kept, tonic: state.shown.tonic, voicing: state.shown.voicing, figuration: state.view.figuration });
+else if (state.open && state.shown?.piece) openPiece(state.shown.piece, state.shown);
+else if (state.open) { show('practice'); compose(state.shown ?? { settings: state.settings }); } else show('settings');
 window.partimento = { state, practice }; // for tests and the curious

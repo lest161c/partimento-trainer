@@ -1,10 +1,10 @@
 // Blocks, joins, cadences, keys and the wishes of the user: SPEC 4, 5, 6, 8, 9.
 import { formFor, RELATIONS } from '../../shared/constants.js';
-import { BLOCK_BY_ID } from '../../shared/catalogue.js';
+import { BLOCK_BY_ID, isKeyCadence } from '../../shared/catalogue.js';
 import { add, sub, cmp, div, mul, toNumber } from '../../shared/fraction.js';
 import { degreePc, dia, pcDegree } from '../../shared/pitch.js';
 import { parseTonic } from '../../shared/settings.js';
-import { endOf, isPc, isKey, leadingOf, isCadence } from '../context.js';
+import { endOf, idiomOf, numberOver, isPc, isKey, leadingOf, isCadence } from '../context.js';
 
 const isMod = (b) => /^mod_/.test(b.id);
 const keyText = (k) => `${k.tonic.step}${k.tonic.alter > 0 ? '#' : k.tonic.alter < 0 ? 'b' : ''} ${k.mode}`;
@@ -32,7 +32,7 @@ export function block_signature(cx) {
       const e = expectedAt(cx, sig, i, h, b.key), bass = cx.at('B', h.start);
       if (!isPc(bass?.pitch, degreePc(b.key, e.bass))) { say(`the bass should be degree ${e.bass}`, h.start, ['B'], [bass]); return; }
       const chord = cx.chords.find((x) => x.h === h), room = chord.upper.length === 2 && chord.N.has(7) ? 1 : chord.upper.length; // 7 without 3 in three voices
-      if (room > 1) for (const d of e.tones) if ((room > 2 ? /^[#b]/ : /^#[47]/).test(d) && !h.tones.some((x) => isPc(degreePc(h.key, x), degreePc(b.key, d)))) say(`degree ${d} is missing over ${e.bass}`, h.start);
+      if (room > 1) for (const d of e.tones) if ((room > 2 ? /^[#b]/ : /^#[47]/).test(d) && !(idiomOf(b) && [1, 5].includes(numberOver(degreePc(b.key, e.bass), degreePc(b.key, d)))) && !h.tones.some((x) => isPc(degreePc(h.key, x), degreePc(b.key, d)))) say(`degree ${d} is missing over ${e.bass}`, h.start);
       if (!fixed) return;
       const c = cx.chords.find((x) => x.h === h);
       const tops = [...c.upper.filter((u) => u.v === 'S').map((u) => u.p), ...cx.ex.notes.S.filter((n) => n.pitch && cmp(n.start, h.start) >= 0 && cmp(n.start, endOf(h)) < 0 && ['chord', 'suspension'].includes(n.role)).map((n) => n.pitch)];
@@ -110,7 +110,7 @@ export function final_cadence(cx) {
   if (!isKey(close.key, ex.key)) say(`The piece closes in ${keyText(close.key)}`, close.start);
   const c0 = cx.chords.find((c) => c.h === before), c1 = cx.chords.find((c) => c.h === goal);
   if (!isPc(c0.bass, degreePc(ex.key, '5')) || !isPc(c1.bass, one)) say('The last cadence does not go from 5 to 1 in the bass', before.start, ['B'], [cx.at('B', before.start), cx.at('B', goal.start)]);
-  else if (cx.uppers.length > 1 && !c0.upper.some((u) => isPc(u.p, degreePc(ex.key, L)))) say('The last dominant has no leading note', before.start);
+  else if (cx.language.closingLeadingNote && cx.uppers.length > 1 && !c0.upper.some((u) => isPc(u.p, degreePc(ex.key, L)))) say('The last dominant has no leading note', before.start);
   const top = c1.upper.find((u) => u.v === 'S');
   if (!top || !isPc(top.p, one)) say('The top voice does not close on 1', goal.start, ['S'], [cx.at('S', goal.start)]);
   const last = ex.harmonies[ex.harmonies.length - 1];
@@ -134,7 +134,7 @@ export function opening_key(cx) {
   const L = degreePc(ex.key, leadingOf(ex.key));
   const heard = cx.voices.some((v) => ex.notes[v].some((n) => cmp(n.start, limit) < 0 && isPc(n.pitch, L)));
   // several minor openings of the pattern list keep the lowered 7 for more than two bars; two parts cannot show every tone
-  if (!heard) cx.report('opening_key', ex.key.mode === 'major' && cx.uppers.length > 1 ? 'error' : 'warning', 'No leading note in the first two bars', [0, 1], limit);
+  if (!heard && cx.language.openingLeadingNote) cx.report('opening_key', ex.key.mode === 'major' && cx.uppers.length > 1 ? 'error' : 'warning', 'No leading note in the first two bars', [0, 1], limit);
 }
 
 const naturalScale = (key) => ['1', '2', '3', '4', '5', '6', '7'].map((d) => degreePc(key, d));
@@ -163,7 +163,7 @@ export function modulation_confirmed(cx) {
   cx.ex.keys.forEach((k, i) => {
     if (i === 0 || isKey(k.key, cx.ex.key)) return;
     const link = cx.ex.blocks.find((b) => isMod(b) && cmp(b.start, k.start) === 0), from = link ? sub(link.end, cx.frameBar) : k.start;
-    const good = cx.ex.blocks.filter((b) => ['cad_simple', 'cad_compound', 'cad_double', 'sch_cudworth'].includes(b.id) || (b.id === 'sch_prinner' && b.variant === 'with5'))
+    const good = cx.ex.blocks.filter((b) => isKeyCadence(b.id, b.variant))
       .filter((b) => isKey(b.key, k.key) && cmp(b.start, k.start) >= 0 && cmp(b.start, k.end) < 0);
     const goalOf = (b) => { const H = cx.harmoniesOf(b); return H[H.length - 1]?.start ?? b.end; };
     const near = good.find((b) => cmp(sub(goalOf(b), from), limit) <= 0);

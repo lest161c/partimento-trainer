@@ -2,6 +2,7 @@
 // length, scored; the best plans are returned in order.
 import { METRES, RANGES, STYLES, RELATIONS, RELATION_WEIGHT, formFor } from '../shared/constants.js';
 import { BLOCK_BY_ID } from '../shared/catalogue.js';
+import { LANGUAGES, languageOf } from '../shared/languages.js';
 import { midi } from '../shared/pitch.js';
 import { parseTonic, frameBarsOf } from '../shared/settings.js';
 import { movesFor, relatedKey, linkTable, linkMoves, join, FOLLOW, PERFECT } from './library.js';
@@ -76,6 +77,7 @@ function context(settings, relax, loosen = 0) {
   const metre = METRES[settings.metre], frame = metre.frame, F = frameBarsOf(settings), form = formFor(F);
   const home = { tonic: parseTonic(settings.key.tonic), mode: settings.key.mode };
   const style = STYLES[settings.style], level = settings.difficulty;
+  const L = languageOf(settings), moves = (mode) => movesFor(mode, frame, settings.language ?? 'baroque').filter((m) => m.minVoices <= settings.texture.voices);
   let selected = settings.blocks.filter((b) => BLOCK_BY_ID[b.id].kind === 'pattern');
   const dropped = [];
   for (let n = 1; n <= Math.min(relax, 3); n++) dropped.push(`relaxed:${n}`);
@@ -84,7 +86,7 @@ function context(settings, relax, loosen = 0) {
   const foreignOff = relax >= 3 || !settings.modulation.enabled;
   // at home a cadence may also be the last one of the piece, where it has more room
   const mayClose = (id) => PERFECT.includes(id) && (settings.closing === 'auto' || settings.closing === id);
-  const possible = (id, key) => movesFor(key.mode, frame).some((m) => m.block === id && singable(m, key, settings.texture.voices, key === home && mayClose(id)));
+  const possible = (id, key) => moves(key.mode).some((m) => m.block === id && singable(m, key, settings.texture.voices, key === home && mayClose(id)));
   if (foreignOff) for (const b of selected.filter((x) => !possible(x.id, home))) drop(b);
   const patterns = selected.length;
   for (let n = 4; n <= relax && selected.length > 1 && n < 3 + patterns; n++) {
@@ -117,7 +119,7 @@ function context(settings, relax, loosen = 0) {
   const pools = {};
   for (const mode of ['major', 'minor']) {
     pools[mode] = [];
-    for (const m of movesFor(mode, frame)) {
+    for (const m of moves(mode)) {
       const sel = weightOf[m.block];
       if (m.block === 'imitation' || (settings.texture.voices === 3 && m.id === 'sch_ponte/arpeggio')) continue; // the alto cannot keep the leading note under this top voice
       if (!sel && ((m.difficulty > level && !lastResort) || ['sch_quiescenza', 'sch_ponte', 'ped_dominant', 'ped_tonic'].includes(m.block) && !style.prefer[m.block])) continue;
@@ -125,8 +127,8 @@ function context(settings, relax, loosen = 0) {
       pools[mode].push({ m, w, sel: Boolean(sel) });
     }
   }
-  const all = movesFor(home.mode, frame).filter((m) => singable(m, home, settings.texture.voices, true));
-  const openers = (ids, w) => all.filter((m) => ids.includes(m.block) && singable(m, home, settings.texture.voices) && opensKey(m, settings.texture.voices)).map((m) => ({ m, w: w * basic(m), sel: Boolean(weightOf[m.block]) }));
+  const all = moves(home.mode).filter((m) => singable(m, home, settings.texture.voices, true));
+  const openers = (ids, w) => all.filter((m) => ids.includes(m.block) && singable(m, home, settings.texture.voices) && (L.openingLeadingNote ? opensKey(m, settings.texture.voices) : m.start === 'T')).map((m) => ({ m, w: w * basic(m), sel: Boolean(weightOf[m.block]) }));
   let opening;
   if (weightOf.imitation) opening = openers(['imitation'], 1);
   else {
@@ -137,17 +139,18 @@ function context(settings, relax, loosen = 0) {
     const usual = style.opening.filter((id) => !weightOf[id] && (id === 'imitation' ? level >= 3 && F >= 12 : BLOCK_BY_ID[id].difficulty <= Math.max(2, level)));
     opening = [...openers(schema, 6), ...openers(own, 3), ...openers(plain, 0.4), ...openers(usual, schema.length ? 0.3 : 2)];
     if (F <= 8 || loosen > 1) opening.push(...openers(mine.filter((id) => ![...schema, ...own, ...plain, ...UNFIT_OPENING].includes(id)), 1.5));
-    if (!opening.length || loosen > 1) opening.push(...openers(['sch_do_re_mi', 'ro_up', 'cad_simple'], 0.5));
+    if (!opening.length || loosen > 1) opening.push(...openers(L === LANGUAGES.baroque ? ['sch_do_re_mi', 'ro_up', 'cad_simple'] : style.opening, 0.5));
   }
   if (lastResort) opening.push(...openers([...new Set(all.map((m) => m.block))].filter((id) => id !== 'imitation'), 0.1));
   const wantTop = { 1: '1', 2: '3', 3: '5' }[settings.texture.position];
   if (wantTop) opening = opening.map((o) => ({ ...o, w: o.m.fixed && o.m.firstGuide !== wantTop ? o.w * 0.15 : o.w }));
-  let closeIds = only ? [only] : ownCadences.length && loosen < 2 ? ownCadences : [...new Set([...ownCadences, ...style.closing, 'cad_simple', 'cad_compound'])];
+  let closeIds = only ? [only] : ownCadences.length && loosen < 2 ? ownCadences : [...new Set([...ownCadences, ...style.closing, ...(L === LANGUAGES.baroque ? ['cad_simple', 'cad_compound'] : [])])];
   if (!only && !ownCadences.length && level === 1) closeIds = closeIds.filter((id) => BLOCK_BY_ID[id].difficulty <= 2);
   const closing = all.filter((m) => closeIds.includes(m.block) && m.start !== 'S6')
     .map((m) => ({ m, w: basic(m) * (weightOf[m.block] ? 5 : only || style.closing.includes(m.block) ? 1 : 0.1), sel: Boolean(weightOf[m.block]) }));
+  if (!closing.length && L !== LANGUAGES.baroque) closing.push(...all.filter((m) => L.closings.includes(m.block) && m.start !== 'S6').map((m) => ({ m, w: basic(m), sel: Boolean(weightOf[m.block]) })));
   if (!closing.length) closing.push(...all.filter((m) => m.block === 'cad_compound' && m.start !== 'S6').map((m) => ({ m, w: basic(m), sel: Boolean(weightOf[m.block]) })));
-  const coda = all.filter((m) => ['sch_quiescenza', 'ped_tonic'].includes(m.block) && weightOf[m.block] && m.lastSlots === m.spb && (settings.texture.voices > 2 || m.block === 'ped_tonic'))
+  const coda = all.filter((m) => BLOCK_BY_ID[m.block].coda && weightOf[m.block] && m.lastSlots === m.spb && (settings.texture.voices > 2 || m.block === 'ped_tonic'))
     .map((m) => ({ m, w: 1, sel: true }));
   const wanted = selected.every((b) => b.id === 'imitation') ? 1 : Math.max(form.statements, selected.length); // an entry opens the piece once
   // Related keys: long enough to be heard as keys, home first.
@@ -159,7 +162,7 @@ function context(settings, relax, loosen = 0) {
 
 function linksFor(ctx, from, to) {
   const table = linkTable(from, to);
-  const all = linkMoves(table, ctx.frame);
+  const all = linkMoves(table, ctx.frame, ctx.settings.language);
   const ok = all.filter((m) => (ctx.level === 1 ? LEVEL1_LINKS.test(m.variant) : ctx.level === 2 ? !m.variant.includes('tritone') : true));
   return (ok.length ? ok : all).map((m) => ({ m, w: 1 }));
 }

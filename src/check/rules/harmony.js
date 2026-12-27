@@ -1,7 +1,7 @@
 // Chords one by one and their dissonances: SPEC 2, 3.4, 7.
 import { cmp, add } from '../../shared/fraction.js';
 import { degreePc, dia, midi, pcDegree, signatureAlter, fifths } from '../../shared/pitch.js';
-import { endOf, isPc, isPitch, isSequence, isPedal, isCadence, leadingOf, numberOver, semisOver } from '../context.js';
+import { endOf, idiomOf, isPc, isPitch, isSequence, isPedal, isCadence, leadingOf, numberOver, semisOver } from '../context.js';
 
 const name = (p) => p.step + (p.alter > 0 ? '#'.repeat(p.alter) : 'b'.repeat(-p.alter));
 
@@ -93,8 +93,8 @@ export function chord_incomplete(cx) {
     const has = (...x) => x.some((k) => c.N.has(k));
     // in three voices the first, the last and a cadence's goal may be bare
     const goal = c.i === 0 || c.i === cx.chords.length - 1 || goals.has(c.h);
-    if (!has(3, 6, 4, 2)) cx.report('chord_incomplete', n === 2 && (goal || has(7)) ? 'warning' : 'error', 'The chord has neither third nor sixth nor a dissonance', c.h.start, end, [], c.upper.map((u) => u.note), c.h.block);
-    if (c.claimed.size > n) for (const k of [7, 2, 4]) {
+    if (!has(3, 6, 4, 2) && !(idiomOf(c.block) === 'colour' && c.h.held)) cx.report('chord_incomplete', n === 2 && (goal || has(7)) ? 'warning' : 'error', 'The chord has neither third nor sixth nor a dissonance', c.h.start, end, [], c.upper.map((u) => u.note), c.h.block);
+    if (c.claimed.size > n && idiomOf(c.block) !== 'colour') for (const k of [7, 2, 4]) {
       if (c.claimed.has(k) && !c.N.has(k) && !(k === 4 && c.claimed.has(3)) && !(k === 2 && c.claimed.has(4))) cx.report('chord_incomplete', 'error', `The dissonance ${k === 2 ? 9 : k} is written but does not sound`, c.h.start, end, [], [], c.h.block);
     }
     if (!c.N.has(5) && !has(6, 4, 2) && n >= 2) cx.report('chord_incomplete', 'info', 'The fifth is missing', c.h.start, end, [], [], c.h.block);
@@ -104,6 +104,8 @@ export function chord_incomplete(cx) {
 /** Which notes of a chord are dissonances: prepare = needs preparation, fall = must resolve down by step. */
 export function dissonancesOf(cx, c) {
   const { N, upper, h } = c, out = [];
+  if (idiomOf(c.block) === 'colour') return out; // chords as colours
+  const augmented = upper.some((u) => u.n === 6 && u.s === 10); // over an augmented sixth the fifth is no dissonance
   const L = leadingOf(h.key), tones = new Set(h.tones);
   const pc3 = h.tones.map((d) => degreePc(h.key, d)).find((pc) => numberOver(degreePc(h.key, h.bass), pc) === 3);
   const third = pc3 && { s: semisOver(degreePc(h.key, h.bass), pc3) };
@@ -114,10 +116,10 @@ export function dissonancesOf(cx, c) {
     if (u.n === 7 && !(degree === L && h.bass === '1') && !(N.has(2) && N.has(4) && !N.has(3))) {
       kind = 'seventh';
       const dominant = (third && third.s === 4 && u.s === 10) || (h.bass === '5' && (tones.has(L) || !third)) || [...tones, h.bass].some((d) => /^#[1345]$/.test(d));
-      prepare = !dominant;
+      prepare = !dominant || cx.language.preparedOnly;
     } else if (u.n === 4 && N.has(5) && !N.has(6) && !(N.has(2) && !N.has(3)) && u.s === 5) { kind = 'fourth'; prepare = true; }
     else if (u.n === 2 && N.has(3)) { kind = 'ninth'; prepare = true; }
-    else if (u.n === 5 && N.has(6)) kind = u.s === 6 ? 'diminished fifth' : 'fifth beside the sixth';
+    else if (u.n === 5 && N.has(6) && !augmented) kind = u.s === 6 ? 'diminished fifth' : 'fifth beside the sixth';
     else if (u.n === 5 && u.s === 6 && (h.bass === L || h.bass[0] === '#') && !isSequence(c.block)) kind = 'diminished fifth';
     if (kind) out.push({ ...u, kind, prepare: prepare && !pedal, pedal });
   }
@@ -159,7 +161,7 @@ export function dissonance_resolution(cx) {
       else if (r.end) cx.report('dissonance_resolution', 'error', `The ${d.kind} ${name(d.p)} never resolves`, h.start, end, [d.v], [d.note]);
       else if (!r.ok) cx.report('dissonance_resolution', 'error', `The ${d.kind} ${name(d.p)} does not fall by step`, h.start, endOf(r.chord.h), [d.v], [d.note, r.note]);
     }
-    if (bass && N.has(2) && N.has(4) && !N.has(3) && !isPedal(c.block)) { // 4/2: the bass is the dissonance
+    if (bass && N.has(2) && N.has(4) && !N.has(3) && !isPedal(c.block) && !idiomOf(c.block)) { // 4/2: the bass is the dissonance
       let j = c.i + 1;
       while (j < cx.chords.length && cx.chords[j].h.held) j++;
       const next = cx.chords[j]?.bass;
@@ -193,7 +195,7 @@ export function leadingTones(c) {
 }
 
 export function leading_note_doubled(cx) {
-  for (const c of cx.chords) for (const d of leadingTones(c)) {
+  for (const c of cx.chords) if (idiomOf(c.block) !== 'colour') for (const d of leadingTones(c)) {
     const pc = degreePc(c.h.key, d);
     const who = [...c.upper.filter((u) => isPc(u.p, pc)).map((u) => ({ v: u.v, note: u.note })), ...(isPc(c.bass, pc) ? [{ v: 'B', note: cx.at('B', c.h.start) }] : [])];
     if (who.length < 2) continue;
@@ -205,7 +207,7 @@ export function leading_note_doubled(cx) {
 export function leading_note_resolution(cx) {
   for (const c of cx.chords) {
     const next = cx.chords[c.i + 1];
-    if (!next) continue;
+    if (!next || idiomOf(c.block) === 'colour' || (idiomOf(c.block) && idiomOf(next.block))) continue;
     for (const d of leadingTones(c)) {
       const pc = degreePc(c.h.key, d), goal = degreePc(c.h.key, String((+d.slice(-1) % 7) + 1));
       const after = [...next.h.tones, next.h.bass].map((x) => degreePc(next.h.key, x));

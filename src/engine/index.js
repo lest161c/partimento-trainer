@@ -1,6 +1,6 @@
 /** @typedef {import('../shared/types').Settings} Settings @typedef {import('../shared/types').Exercise} Exercise */
 import { rng } from '../shared/random.js';
-import { RANGES, METRES } from '../shared/constants.js';
+import { RANGES, METRES, STYLES } from '../shared/constants.js';
 import { degreePc, dia, midi, fromDia, parseDegree } from '../shared/pitch.js';
 import { planCandidates, noSolution, STEPS_DOWN } from './plan.js';
 import { lineShape, linePenalty } from '../shared/line.js';
@@ -77,7 +77,7 @@ function dullness({ voices, slots, settings }) {
   for (let b = 0; b < F - 1; b++) {
     const attacks = new Set(Object.values(voices).flat().filter((n) => n.p && !n.join && n.tick >= b * bar && n.tick < (b + 1) * bar).map((n) => n.tick));
     still = attacks.size > 1 ? 0 : still + 1;
-    if (still > 1) d += settings.style === 'chorale' || settings.style === 'strict' ? 0.7 : 2.5;
+    if (still > 1) d += STYLES[settings.style].still ? 0.7 : 2.5;
   }
   return d;
 }

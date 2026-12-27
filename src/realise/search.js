@@ -11,6 +11,11 @@ const perfect = (hi, lo, dHi, dLo) => { // 1 = unison or octave, 5 = perfect fif
 export function transition(a, b, ba, bb, ev) {
   let cost = 0;
   const n = Math.min(a.n, b.n);
+  if (ev.parallel) { // the hand keeps its shape
+    const k = b.d[0] - a.d[0];
+    if (a.n !== b.n || !k || Math.abs(k) > 2 || b.d.some((d, i) => d - a.d[i] !== k)) return Infinity;
+    return bb.m !== ba.m && (bb.d - ba.d - k) % 7 ? Infinity : 0.5 * n;
+  }
   if (ev.split) for (let i = 1; i < n; i++) if (a.m[i] !== b.m[i]) cost += 3;
   for (let i = 0; i < b.n; i++) if (b.t[i].prep) {
     if (i < a.n && a.m[i] === b.m[i] && a.d[i] === b.d[i]) continue;
@@ -75,8 +80,9 @@ export function transition(a, b, ba, bb, ev) {
   return cost;
 }
 
-/** @returns {{voices: object[][], numbers: Set<number>[], cost: number}|{failAt: number}} */
-export function solve(events, bass, settings, { rng = null, rules = {}, numbers = null } = {}) {
+/** soft: price at which a hard rule may be broken where a given bass leaves no other way (historical pieces); 0 = never. forced[i] tells where.
+ *  @returns {{voices: object[][], numbers: Set<number>[], cost: number, forced: boolean[]}|{failAt: number}} */
+export function solve(events, bass, settings, { rng = null, rules = {}, numbers = null, soft = 0 } = {}) {
   const nUpper = settings.texture.voices - 1;
   const B = bass.map((p) => ({ m: midi(p), d: dia(p), a: p.alter }));
   let layer = null;
@@ -91,22 +97,23 @@ export function solve(events, bass, settings, { rng = null, rules = {}, numbers 
       for (const c of cs) if (!c.t.some((t) => t.prep === 2)) now.push({ c, total: c.cost, prev: null });
     } else {
       for (const c of cs) {
-        let best = Infinity, from = null;
+        let best = Infinity, from = null, broken = false;
         for (const p of layer) { // sorted by total: stop when nothing can improve
           if (p.total + c.cost >= best) break;
-          const v = p.total + c.cost + transition(p.c, c, B[i - 1], B[i], ev);
-          if (v < best) { best = v; from = p; }
+          const t = transition(p.c, c, B[i - 1], B[i], ev), v = p.total + c.cost + (t === Infinity ? soft || t : t);
+          if (v < best) { best = v; from = p; broken = t === Infinity; }
         }
-        if (from) now.push({ c, total: best, prev: from });
+        if (from) now.push({ c, total: best, prev: from, broken });
       }
     }
     if (!now.length) return { failAt: i, candidates: cs.length };
     layer = now.sort((x, y) => x.total - y.total);
   }
-  const cost = layer[0].total, voices = [], sounding = [];
+  const cost = layer[0].total, voices = [], sounding = [], forced = [];
   for (let s = layer[0]; s; s = s.prev) {
     voices.unshift([...s.c.p, ...Array(nUpper - s.c.n).fill(null)]);
     sounding.unshift(new Set(s.c.t.map((t) => t.num)));
+    forced.unshift(Boolean(s.broken));
   }
-  return { voices, numbers: sounding, cost };
+  return { voices, numbers: sounding, cost, forced };
 }

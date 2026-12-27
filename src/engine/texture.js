@@ -68,6 +68,7 @@ const perfect = (a, b) => { const m = (((midi(a) - midi(b)) % 12) + 12) % 12, d 
 export function attackBreaches(voices, events, slotOf) {
   const names = Object.keys(voices), ptr = Object.fromEntries(names.map((v) => [v, 0])), out = [];
   const times = [...new Set(names.flatMap((v) => voices[v].map((n) => n.tick)))].sort((a, b) => a - b);
+  const shifted = new Set(events.filter((e) => e.parallel).map((e) => e.tick)); // parallels are meant here
   let before = null;
   for (const t of times) {
     const now = {};
@@ -79,7 +80,7 @@ export function attackBreaches(voices, events, slotOf) {
       if (!a || !b) continue;
       const isBass = j === names.length - 1;
       if (midi(a) < midi(b) || (isBass && midi(a) === midi(b))) report('crossing', i, j);
-      if (!before) continue;
+      if (!before || shifted.has(t)) continue;
       const a0 = before[names[i]].p, b0 = before[names[j]].p;
       if (!a0 || !b0) continue;
       const ma = midi(a) - midi(a0), mb = midi(b) - midi(b0);
@@ -95,7 +96,7 @@ export function attackBreaches(voices, events, slotOf) {
   // consecutive harmonies on neighbouring slots, first notes
   const at = (v, tick) => voices[v].findLast((n) => n.tick <= tick);
   for (let i = 1; i < events.length; i++) {
-    if (events[i - 1].slots > 1 && !slotOf) continue;
+    if ((events[i - 1].slots > 1 && !slotOf) || events[i].parallel) continue;
     for (let x = 0; x < names.length; x++) for (let y = x + 1; y < names.length; y++) {
       const a0 = at(names[x], events[i - 1].tick), a = at(names[x], events[i].tick), b0 = at(names[y], events[i - 1].tick), b = at(names[y], events[i].tick);
       if (!a0.p || !a.p || !b0.p || !b.p || midi(a.p) === midi(a0.p) || midi(b.p) === midi(b0.p)) continue;

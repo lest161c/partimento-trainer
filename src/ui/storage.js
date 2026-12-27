@@ -1,9 +1,14 @@
 // Settings and view: in the browser's storage, in the address (#s=...) and in a file.
 import { DEFAULT_SETTINGS, DEFAULT_VIEW } from '../shared/constants.js';
+import { PIECE_BY_ID } from '../library/build.js';
+import { FIGURATION_BY_ID, FIGURATION_DEFAULT } from '../figuration/index.js';
+
+/** Pictures beside the score; drawn by pictures.js. */
+const PICTURE_IDS = ['none', 'tonnetz', 'fifths', 'clock', 'steps', 'lines'];
 
 const STORE = 'partimento-trainer/v1';
 /** Display choices of this interface on top of the shared defaults. */
-export const VIEW_DEFAULTS = { ...DEFAULT_VIEW, keyboard: true, now: true, size: 1, sound: 'plucked' };
+export const VIEW_DEFAULTS = { ...DEFAULT_VIEW, keyboard: true, now: true, size: 1, sound: 'plucked', picture: 'none', figuration: { ...FIGURATION_DEFAULT } };
 const object = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 /** Only known fields of the right type survive, so that an old or damaged link cannot break the page. */
 function merge(base, input) {
@@ -21,6 +26,7 @@ export function completeView(input) {
   const oneOf = (o, k, list, d) => { if (!list.includes(o[k])) o[k] = d; };
   oneOf(v, 'realisation', ['none', 'guide', 'full'], 'guide'); oneOf(v, 'figures', ['none', 'sparse', 'full'], 'full');
   oneOf(v, 'sound', ['plucked', 'organ'], 'plucked'); oneOf(v.play, 'reveal', ['off', 'bar'], 'off');
+  oneOf(v, 'picture', PICTURE_IDS, 'none'); oneOf(v.figuration, 'kind', Object.keys(FIGURATION_BY_ID), 'none'); oneOf(v.figuration, 'pace', ['auto', 'slow', 'fast'], 'auto'); oneOf(v.figuration, 'where', ['all', 'some', 'cadence'], 'all');
   v.play.speed = Math.min(1.5, Math.max(0.4, v.play.speed)); v.size = Math.min(1.6, Math.max(0.6, v.size));
   return v;
 }
@@ -44,15 +50,23 @@ export function readHash(hash) {
   if (!hash.startsWith('#s=')) return null;
   const data = decode(hash.slice(3)); // throws on damaged input
   if (!data || typeof data !== 'object') throw new Error('no settings in the link');
-  return unpack(data);
+  const { learned, ...state } = unpack(data); // what somebody has learned is not part of a link
+  return state;
 }
 function unpack(data) {
   const d = object(data), settings = completeSettings(d.settings), old = d.open === true ? { settings: d.settings, tonic: d.tonic } : null; // links made before `shown` existed
   const s = d.shown && typeof d.shown === 'object' ? d.shown : old;
-  const shown = s && { settings: completeSettings(s.settings), tonic: typeof s.tonic === 'string' ? s.tonic : null, voicing: Number.isInteger(s.voicing) && s.voicing > 0 ? s.voicing : 0 };
-  return { settings, view: completeView(d.view), shown, open: d.open === true };
+  const piece = s && typeof s.piece === 'string' && PIECE_BY_ID[s.piece] ? { piece: s.piece } : {};
+  const saved = s && typeof s.saved === 'string' ? { saved: s.saved } : {};
+  const shown = s && { ...piece, ...saved, settings: completeSettings(s.settings), tonic: typeof s.tonic === 'string' ? s.tonic : null, voicing: Number.isInteger(s.voicing) && s.voicing > 0 ? s.voicing : 0 };
+  const learned = Array.isArray(d.learned) ? d.learned.filter((x) => PIECE_BY_ID[x]) : [];
+  return { settings, view: completeView(d.view), shown, open: d.open === true, learned };
 }
-export const makeHash = (state) => `#s=${encode(state)}`;
+/** Learned marks and the place on the reader's own shelf stay here; they are not part of a link. */
+export function makeHash({ learned, ...state }) {
+  if (state.shown?.saved) { const { saved, ...shown } = state.shown; state.shown = shown; }
+  return `#s=${encode(state)}`;
+}
 export function load() {
   try { const text = localStorage.getItem(STORE); return text ? unpack(JSON.parse(text)) : null; } catch { return null; }
 }

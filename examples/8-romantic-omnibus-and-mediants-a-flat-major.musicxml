@@ -1,0 +1,1706 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="4.0">
+  <work><work-title>Exercise in A-flat major</work-title></work>
+  <identification><encoding><software>partimento-trainer</software></encoding></identification>
+  <part-list><score-part id="P1"><part-name print-object="no">Partimento</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>4</divisions>
+        <key><fifths>-4</fifths><mode>major</mode></key>
+        <time><beats>12</beats><beat-type>8</beat-type></time>
+        <staves>2</staves>
+        <clef number="1"><sign>G</sign><line>2</line></clef>
+        <clef number="2"><sign>F</sign><line>4</line></clef>
+      </attributes>
+      <direction placement="above">
+        <direction-type><metronome><beat-unit>quarter</beat-unit><beat-unit-dot/><per-minute>56</per-minute></metronome></direction-type>
+        <staff>1</staff>
+        <sound tempo="84"/>
+      </direction>
+      <direction placement="above">
+        <direction-type><words font-weight="bold">Chromatic mediant</words></direction-type>
+        <staff>1</staff>
+      </direction>
+      <note id="S1">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S2">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="A1">
+        <pitch><step>C</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A2">
+        <pitch><step>C</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <accidental>flat</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="T1">
+        <pitch><step>A</step><alter>-1</alter><octave>3</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T2">
+        <pitch><step>A</step><alter>-1</alter><octave>3</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <direction placement="below">
+        <direction-type><words font-style="italic">A♭ major</words></direction-type>
+        <staff>2</staff>
+      </direction>
+      <note id="B1">
+        <pitch><step>A</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>1</text></lyric>
+      </note>
+      <figured-bass>
+        <figure><prefix>flat</prefix><figure-number>5</figure-number></figure>
+        <duration>12</duration>
+      </figured-bass>
+      <note id="B2">
+        <pitch><step>F</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <accidental>flat</accidental>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>♭6</text></lyric>
+      </note>
+    </measure>
+    <measure number="2">
+      <direction placement="above">
+        <direction-type><words font-weight="bold">Common-tone diminished</words></direction-type>
+        <staff>1</staff>
+      </direction>
+      <note id="S3">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S4">
+        <pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S5">
+        <pitch><step>D</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <accidental>natural</accidental>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="A3">
+        <pitch><step>C</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <accidental cautionary="yes">natural</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A4">
+        <pitch><step>B</step><alter>0</alter><octave>3</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <accidental>natural</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="T3">
+        <pitch><step>A</step><alter>-1</alter><octave>3</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T4">
+        <pitch><step>F</step><alter>0</alter><octave>3</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <figured-bass>
+        <figure><figure-number>3</figure-number></figure>
+        <duration>12</duration>
+      </figured-bass>
+      <figured-bass>
+        <figure><figure-number>6</figure-number></figure>
+        <figure><prefix>natural</prefix><figure-number>4</figure-number></figure>
+        <figure><prefix>natural</prefix><figure-number>2</figure-number></figure>
+        <duration>12</duration>
+      </figured-bass>
+      <note id="B3">
+        <pitch><step>A</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>24</duration>
+        <voice>5</voice>
+        <type>whole</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>1</text></lyric>
+      </note>
+    </measure>
+    <measure number="3">
+      <direction placement="above">
+        <direction-type><words font-weight="bold">Omnibus</words></direction-type>
+        <staff>1</staff>
+      </direction>
+      <note id="S6">
+        <pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S7">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S8">
+        <pitch><step>G</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="A5">
+        <pitch><step>C</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A6">
+        <pitch><step>D</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <accidental cautionary="yes">flat</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="T5">
+        <pitch><step>A</step><alter>-1</alter><octave>3</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T6">
+        <pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <accidental cautionary="yes">flat</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="B4">
+        <pitch><step>A</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>1</text></lyric>
+      </note>
+      <figured-bass>
+        <figure><figure-number>7</figure-number></figure>
+        <duration>12</duration>
+      </figured-bass>
+      <note id="B5">
+        <pitch><step>E</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>5</text></lyric>
+      </note>
+    </measure>
+    <measure number="4">
+      <note id="S9">
+        <pitch><step>G</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <accidental>flat</accidental>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S10">
+        <pitch><step>F</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S11">
+        <pitch><step>F</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <accidental>flat</accidental>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S12">
+        <pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="A7">
+        <pitch><step>D</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A8">
+        <pitch><step>D</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A9">
+        <pitch><step>D</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A10">
+        <pitch><step>D</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="T7">
+        <pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch>
+        <duration>6</duration>
+        <voice>3</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T8">
+        <pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch>
+        <duration>6</duration>
+        <voice>3</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T9">
+        <pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch>
+        <duration>6</duration>
+        <voice>3</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T10">
+        <pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch>
+        <duration>6</duration>
+        <voice>3</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <figured-bass>
+        <figure><figure-number>4</figure-number></figure>
+        <figure><prefix>flat</prefix><figure-number>2</figure-number></figure>
+        <duration>6</duration>
+      </figured-bass>
+      <note id="B6">
+        <pitch><step>F</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>6</duration>
+        <voice>5</voice>
+        <type>quarter</type>
+        <dot/>
+        <accidental>flat</accidental>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>♭6</text></lyric>
+      </note>
+      <figured-bass>
+        <figure><figure-number>6</figure-number></figure>
+        <figure><figure-number>4</figure-number></figure>
+        <duration>6</duration>
+      </figured-bass>
+      <note id="B7">
+        <pitch><step>F</step><alter>0</alter><octave>2</octave></pitch>
+        <duration>6</duration>
+        <voice>5</voice>
+        <type>quarter</type>
+        <dot/>
+        <accidental>natural</accidental>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>6</text></lyric>
+      </note>
+      <figured-bass>
+        <figure><prefix>flat</prefix><figure-number>7</figure-number></figure>
+        <duration>6</duration>
+      </figured-bass>
+      <note id="B8">
+        <pitch><step>G</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>6</duration>
+        <voice>5</voice>
+        <type>quarter</type>
+        <dot/>
+        <accidental>flat</accidental>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>♭7</text></lyric>
+      </note>
+      <figured-bass>
+        <figure><figure-number>6</figure-number></figure>
+        <figure><figure-number>5</figure-number></figure>
+        <duration>6</duration>
+      </figured-bass>
+      <note id="B9">
+        <pitch><step>G</step><alter>0</alter><octave>2</octave></pitch>
+        <duration>6</duration>
+        <voice>5</voice>
+        <type>quarter</type>
+        <dot/>
+        <accidental>natural</accidental>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>7</text></lyric>
+      </note>
+    </measure>
+    <measure number="5">
+      <direction placement="above">
+        <direction-type><words font-weight="bold">Chromatic mediant</words></direction-type>
+        <staff>1</staff>
+      </direction>
+      <note id="S13">
+        <pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S14">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S15">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="A11">
+        <pitch><step>C</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A12">
+        <pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A13">
+        <pitch><step>F</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <accidental>flat</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="T11">
+        <pitch><step>A</step><alter>-1</alter><octave>3</octave></pitch>
+        <duration>6</duration>
+        <voice>3</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T12">
+        <pitch><step>C</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>3</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T13">
+        <pitch><step>C</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <accidental>flat</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="B10">
+        <pitch><step>A</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>1</text></lyric>
+      </note>
+      <figured-bass>
+        <figure><prefix>flat</prefix><figure-number>5</figure-number></figure>
+        <duration>12</duration>
+      </figured-bass>
+      <note id="B11">
+        <pitch><step>F</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <accidental>flat</accidental>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>♭6</text></lyric>
+      </note>
+    </measure>
+    <measure number="6">
+      <direction placement="above">
+        <direction-type><words font-weight="bold">German sixth</words></direction-type>
+        <staff>1</staff>
+      </direction>
+      <note id="S16">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S17">
+        <pitch><step>C</step><alter>0</alter><octave>5</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S18">
+        <pitch><step>C</step><alter>-1</alter><octave>5</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <accidental>flat</accidental>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="A14">
+        <pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A15">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="T14">
+        <pitch><step>C</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <accidental cautionary="yes">natural</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T15">
+        <pitch><step>D</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <accidental>natural</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="B12">
+        <pitch><step>A</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>1</text></lyric>
+      </note>
+      <figured-bass>
+        <figure><prefix>natural</prefix><figure-number>6</figure-number></figure>
+        <figure><prefix>flat</prefix><figure-number>5</figure-number></figure>
+        <duration>12</duration>
+      </figured-bass>
+      <note id="B13">
+        <pitch><step>F</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <accidental>flat</accidental>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>♭6</text></lyric>
+      </note>
+    </measure>
+    <measure number="7">
+      <note id="S19">
+        <pitch><step>C</step><alter>0</alter><octave>5</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <accidental cautionary="yes">natural</accidental>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S20">
+        <pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S21">
+        <pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>2</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">begin</beam>
+      </note>
+      <note id="S22">
+        <pitch><step>C</step><alter>0</alter><octave>5</octave></pitch>
+        <duration>2</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">continue</beam>
+      </note>
+      <note id="S23">
+        <pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>2</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">end</beam>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="A16">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A17">
+        <pitch><step>G</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="T16">
+        <pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>24</duration>
+        <voice>3</voice>
+        <type>whole</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <figured-bass>
+        <figure><figure-number>6</figure-number></figure>
+        <figure><figure-number>4</figure-number></figure>
+        <duration>12</duration>
+      </figured-bass>
+      <figured-bass>
+        <figure><figure-number>5</figure-number></figure>
+        <figure><figure-number>3</figure-number></figure>
+        <duration>12</duration>
+      </figured-bass>
+      <note id="B14">
+        <pitch><step>E</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>24</duration>
+        <voice>5</voice>
+        <type>whole</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>5</text></lyric>
+      </note>
+    </measure>
+    <measure number="8">
+      <note id="S24">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S25">
+        <pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="A18">
+        <pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A19">
+        <pitch><step>E</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <accidental>natural</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="T17">
+        <pitch><step>C</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T18">
+        <pitch><step>C</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <direction placement="below">
+        <direction-type><words font-style="italic">F minor</words></direction-type>
+        <staff>2</staff>
+      </direction>
+      <note id="B15">
+        <pitch><step>A</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>1=3</text></lyric>
+      </note>
+      <figured-bass>
+        <figure><prefix>natural</prefix><figure-number>6</figure-number></figure>
+        <figure><figure-number>4</figure-number></figure>
+        <figure><figure-number>3</figure-number></figure>
+        <duration>12</duration>
+      </figured-bass>
+      <note id="B16">
+        <pitch><step>G</step><alter>0</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>2</text></lyric>
+      </note>
+    </measure>
+    <measure number="9">
+      <direction placement="above">
+        <direction-type><words font-weight="bold">German sixth</words></direction-type>
+        <staff>1</staff>
+      </direction>
+      <note id="S26">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S27">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="A20">
+        <pitch><step>F</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A21">
+        <pitch><step>F</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="T19">
+        <pitch><step>C</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T20">
+        <pitch><step>B</step><alter>0</alter><octave>3</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <accidental>natural</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="B17">
+        <pitch><step>F</step><alter>0</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>1</text></lyric>
+      </note>
+      <figured-bass>
+        <figure><prefix>natural</prefix><figure-number>6</figure-number></figure>
+        <figure><figure-number>5</figure-number></figure>
+        <duration>12</duration>
+      </figured-bass>
+      <note id="B18">
+        <pitch><step>D</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>6</text></lyric>
+      </note>
+    </measure>
+    <measure number="10">
+      <note id="S28">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S29">
+        <pitch><step>G</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="A22">
+        <pitch><step>F</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A23">
+        <pitch><step>E</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <accidental>natural</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="T21">
+        <pitch><step>C</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>24</duration>
+        <voice>3</voice>
+        <type>whole</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <figured-bass>
+        <figure><figure-number>6</figure-number></figure>
+        <figure><figure-number>4</figure-number></figure>
+        <duration>12</duration>
+      </figured-bass>
+      <figured-bass>
+        <figure><figure-number>5</figure-number></figure>
+        <figure><prefix>natural</prefix></figure>
+        <duration>12</duration>
+      </figured-bass>
+      <note id="B19">
+        <pitch><step>C</step><alter>0</alter><octave>2</octave></pitch>
+        <duration>24</duration>
+        <voice>5</voice>
+        <type>whole</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>5</text></lyric>
+      </note>
+    </measure>
+    <measure number="11">
+      <direction placement="above">
+        <direction-type><words font-weight="bold">Common-tone diminished</words></direction-type>
+        <staff>1</staff>
+      </direction>
+      <note id="S30">
+        <pitch><step>F</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S31">
+        <pitch><step>C</step><alter>0</alter><octave>5</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S32">
+        <pitch><step>B</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <accidental>natural</accidental>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="A24">
+        <pitch><step>F</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A25">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <tie type="start"/>
+        <voice>2</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+        <notations><tied type="start"/></notations>
+      </note>
+      <note id="A26">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <tie type="stop"/>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+        <notations><tied type="stop"/></notations>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="T22">
+        <pitch><step>A</step><alter>-1</alter><octave>3</octave></pitch>
+        <duration>6</duration>
+        <voice>3</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T23">
+        <pitch><step>C</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>3</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T24">
+        <pitch><step>D</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <accidental>natural</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <figured-bass>
+        <figure><figure-number>3</figure-number></figure>
+        <duration>12</duration>
+      </figured-bass>
+      <figured-bass>
+        <figure><prefix>natural</prefix><figure-number>6</figure-number></figure>
+        <figure><prefix>natural</prefix><figure-number>4</figure-number></figure>
+        <figure><figure-number>3</figure-number></figure>
+        <duration>12</duration>
+      </figured-bass>
+      <note id="B20">
+        <pitch><step>F</step><alter>0</alter><octave>2</octave></pitch>
+        <duration>24</duration>
+        <voice>5</voice>
+        <type>whole</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>1</text></lyric>
+      </note>
+    </measure>
+    <measure number="12">
+      <note id="S33">
+        <pitch><step>C</step><alter>0</alter><octave>5</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S34">
+        <pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <accidental cautionary="yes">flat</accidental>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S35">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="A27">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A28">
+        <pitch><step>G</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A29">
+        <pitch><step>E</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <dot/>
+        <accidental>natural</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="T25">
+        <pitch><step>C</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T26">
+        <pitch><step>D</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>3</voice>
+        <type>quarter</type>
+        <dot/>
+        <accidental cautionary="yes">flat</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T27">
+        <pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch>
+        <duration>6</duration>
+        <voice>3</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="B21">
+        <pitch><step>F</step><alter>0</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>1</text></lyric>
+      </note>
+      <figured-bass>
+        <figure><figure-number>6</figure-number></figure>
+        <duration>6</duration>
+      </figured-bass>
+      <note id="B22">
+        <pitch><step>B</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>6</duration>
+        <voice>5</voice>
+        <type>quarter</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>4</text></lyric>
+      </note>
+      <figured-bass>
+        <figure><figure-number>7</figure-number></figure>
+        <figure><figure-number>6</figure-number></figure>
+        <figure><prefix>natural</prefix></figure>
+        <duration>6</duration>
+      </figured-bass>
+      <note id="B23">
+        <pitch><step>C</step><alter>0</alter><octave>3</octave></pitch>
+        <duration>6</duration>
+        <voice>5</voice>
+        <type>quarter</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>5</text></lyric>
+      </note>
+    </measure>
+    <measure number="13">
+      <note id="S36">
+        <pitch><step>F</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S37">
+        <pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S38">
+        <pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>2</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">begin</beam>
+      </note>
+      <note id="S39">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>2</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">continue</beam>
+      </note>
+      <note id="S40">
+        <pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>2</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">end</beam>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="A30">
+        <pitch><step>C</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A31">
+        <pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <accidental cautionary="yes">flat</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="T28">
+        <pitch><step>A</step><alter>-1</alter><octave>3</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T29">
+        <pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <direction placement="below">
+        <direction-type><words font-style="italic">A♭ major</words></direction-type>
+        <staff>2</staff>
+      </direction>
+      <note id="B24">
+        <pitch><step>F</step><alter>0</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>1=6</text></lyric>
+      </note>
+      <figured-bass>
+        <figure><figure-number>6</figure-number></figure>
+        <duration>12</duration>
+      </figured-bass>
+      <note id="B25">
+        <pitch><step>G</step><alter>0</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>7</text></lyric>
+      </note>
+    </measure>
+    <measure number="14">
+      <direction placement="above">
+        <direction-type><words font-weight="bold">Chromatic mediant</words></direction-type>
+        <staff>1</staff>
+      </direction>
+      <note id="S41">
+        <pitch><step>C</step><alter>0</alter><octave>5</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S42">
+        <pitch><step>C</step><alter>0</alter><octave>5</octave></pitch>
+        <duration>12</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="A32">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A33">
+        <pitch><step>G</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="T30">
+        <pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T31">
+        <pitch><step>E</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <accidental>natural</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="B26">
+        <pitch><step>A</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>1</text></lyric>
+      </note>
+      <figured-bass>
+        <figure><prefix>natural</prefix></figure>
+        <duration>12</duration>
+      </figured-bass>
+      <note id="B27">
+        <pitch><step>C</step><alter>0</alter><octave>3</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>3</text></lyric>
+      </note>
+    </measure>
+    <measure number="15">
+      <direction placement="above">
+        <direction-type><words font-weight="bold">German sixth</words></direction-type>
+        <staff>1</staff>
+      </direction>
+      <note id="S43">
+        <pitch><step>C</step><alter>0</alter><octave>5</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S44">
+        <pitch><step>C</step><alter>-1</alter><octave>5</octave></pitch>
+        <duration>6</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <accidental>flat</accidental>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="S45">
+        <pitch><step>C</step><alter>0</alter><octave>5</octave></pitch>
+        <duration>2</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <accidental>natural</accidental>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">begin</beam>
+      </note>
+      <note id="S46">
+        <pitch><step>D</step><alter>-1</alter><octave>5</octave></pitch>
+        <duration>2</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">continue</beam>
+      </note>
+      <note id="S47">
+        <pitch><step>C</step><alter>0</alter><octave>5</octave></pitch>
+        <duration>2</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">end</beam>
+      </note>
+      <note id="S48">
+        <pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>2</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">begin</beam>
+      </note>
+      <note id="S49">
+        <pitch><step>C</step><alter>0</alter><octave>5</octave></pitch>
+        <duration>2</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">continue</beam>
+      </note>
+      <note id="S50">
+        <pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>2</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">end</beam>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="A34">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A35">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A36">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="A37">
+        <pitch><step>G</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="T32">
+        <pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>3</voice>
+        <type>quarter</type>
+        <dot/>
+        <accidental cautionary="yes">flat</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T33">
+        <pitch><step>D</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>6</duration>
+        <voice>3</voice>
+        <type>quarter</type>
+        <dot/>
+        <accidental>natural</accidental>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="T34">
+        <pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>12</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="B28">
+        <pitch><step>A</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>6</duration>
+        <voice>5</voice>
+        <type>quarter</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>1</text></lyric>
+      </note>
+      <figured-bass>
+        <figure><prefix>natural</prefix><figure-number>6</figure-number></figure>
+        <figure><prefix>flat</prefix><figure-number>5</figure-number></figure>
+        <duration>6</duration>
+      </figured-bass>
+      <note id="B29">
+        <pitch><step>F</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>6</duration>
+        <voice>5</voice>
+        <type>quarter</type>
+        <dot/>
+        <accidental>flat</accidental>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>♭6</text></lyric>
+      </note>
+      <figured-bass>
+        <figure><figure-number>6</figure-number></figure>
+        <figure><figure-number>4</figure-number></figure>
+        <duration>6</duration>
+      </figured-bass>
+      <figured-bass>
+        <figure><figure-number>5</figure-number></figure>
+        <figure><figure-number>3</figure-number></figure>
+        <duration>6</duration>
+      </figured-bass>
+      <note id="B30">
+        <pitch><step>E</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>12</duration>
+        <voice>5</voice>
+        <type>half</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>5</text></lyric>
+      </note>
+    </measure>
+    <measure number="16">
+      <note id="S51">
+        <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>24</duration>
+        <voice>1</voice>
+        <type>whole</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="A38">
+        <pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch>
+        <duration>24</duration>
+        <voice>2</voice>
+        <type>whole</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="T35">
+        <pitch><step>C</step><alter>0</alter><octave>4</octave></pitch>
+        <duration>24</duration>
+        <voice>3</voice>
+        <type>whole</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup><duration>24</duration></backup>
+      <note id="B31">
+        <pitch><step>A</step><alter>-1</alter><octave>2</octave></pitch>
+        <duration>24</duration>
+        <voice>5</voice>
+        <type>whole</type>
+        <dot/>
+        <staff>2</staff>
+        <lyric number="1"><syllabic>single</syllabic><text>1</text></lyric>
+      </note>
+      <barline location="right"><bar-style>light-heavy</bar-style></barline>
+    </measure>
+  </part>
+</score-partwise>
