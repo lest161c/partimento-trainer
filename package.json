@@ -2,6 +2,7 @@
   "name": "partimento-trainer",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Composes compact partimento exercises and shows them as an animated score",
   "scripts": {

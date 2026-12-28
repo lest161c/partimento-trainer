@@ -154,3 +154,11 @@ The program is a drill machine, not a composer. Judge its pieces as exercises.
 - Eight of the ten sounds are recordings with one note for every few keys; two are computed. They were measured (pitch, loudness, length), but nobody has judged them by ear.
 - Saved pieces live in one browser on one device. Clearing its data removes them, so save the shelf to a file from time to time.
 - Tested in Chromium only, with simulated phone sizes, not on real phones.
+
+## Licence
+
+The code of this project is under the [MIT licence](LICENSE). Parts by others keep their own terms:
+
+- Verovio, which is included in the built page, is under the [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html). Its source is at [github.com/rism-digital/verovio](https://github.com/rism-digital/verovio).
+- The recorded sounds (VCSL, VSCO 2 CE) are CC0.
+- The historical music is in the public domain. The sources of the editions are listed in [SPEC-LIBRARY.md](SPEC-LIBRARY.md).
