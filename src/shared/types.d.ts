@@ -77,6 +77,12 @@ export interface Exercise {
   voices: { id: VoiceId; staff: 1 | 2 }[]; // top to bottom, bass always last
   notes: Record<string, Note[]>; // per voice id, gapless from 0 to length, sorted
   harmonies: Harmony[]; blocks: BlockSpan[]; keys: KeySpan[]; plan: Plan;
+  form?: FormSpans; // only when the settings ask for a form (SPEC-FORMS.md)
+  returns?: (number | null)[]; // per harmony: index of the harmony it repeats
+}
+export interface FormSpans {
+  id: string; sections: { letter: string; start: Frac; end: Frac }[];
+  phrases: { section: number; motif: string; start: Frac; end: Frac; close: 'full' | 'half' | 'open'; relation: string; like: number | null; whole: boolean }[]; // like = index of the phrase that returns
 }
 export interface Finding {
   rule: string; severity: 'error' | 'warning' | 'info'; message: string; // plain English

@@ -19,6 +19,7 @@ The [guide](docs/GUIDE.md) explains every page with pictures.
 ![The first page with its choices](docs/images/home.png)
 
 - **New partimenti** in four harmonic languages, with the patterns that you choose.
+- **Dances and other kinds of pieces**, from the pavane and the minuet to the nocturne and the fantasia, each in a real musical form.
 - **Changes of key**, each period with its own ways.
 - **The rule of the octave** as 13 composers and teachers might play it.
 - **Melodies to harmonise.**
@@ -35,6 +36,19 @@ Each language has its own clichés to train, its own styles and presets, and its
 - **Impressionist:** parallel triads and ninths, chords over a pedal, whole-tone dominant, added sixth, cadences without a leading note. Parallel fifths are wanted there.
 
 `SPEC-LANGUAGES.md` describes the blocks, rules and sources. For playing in these styles, see also the YouTube channel [En blanc et noir](https://www.youtube.com/@en-blanc-et-noir); this project has no connection to it.
+
+## Dances, pieces and forms
+
+One choice is enough: "Baroque, minuet" or "Romantic, waltz". It sets metre, tempo, form, style, building blocks and the way of playing. Then change whatever you like.
+
+![A minuet with its parts over the score and in the form line](docs/images/form.png)
+
+- **42 kinds of pieces:** 16 baroque, 9 Renaissance, 11 romantic, 6 impressionist.
+- **11 forms:** period, sentence, two-part, rounded two-part, three-part (da capo), song form, rondo, ritornello, bar form, dance in strains, variations on a ground. Or type your own, such as ABACA.
+- **What comes back sounds the same**, or returns with ornaments. A part can be looped by its letter.
+- **Eight dance rhythms** for the inner voices, among them waltz, sarabande, polonaise and siciliana.
+
+A form may ask for a certain length or a second key. The page says what it changed. `SPEC-FORMS.md` has the details.
 
 ## Changes of key
 
@@ -58,7 +72,7 @@ The bass and the printed figures are the composers'. The upper voices, keys and 
 
 ## Figurations and ornaments
 
-Any exercise or piece can be drilled in another figuration: arpeggios and broken chords in the right hand; Alberti bass, rocking and wide arpeggios, broken octaves and drum bass in the left; or ornaments: appoggiatura, mordent, turn, trill, slide, passing and neighbour notes, divisions. "Write out two bars only" gives you the model, and you go on.
+Any exercise or piece can be drilled in another figuration: arpeggios and broken chords in the right hand; Alberti bass, rocking and wide arpeggios, broken octaves and drum bass in the left; dance rhythms in the inner voices; or ornaments: appoggiatura, mordent, turn, trill, slide, passing and neighbour notes, divisions. "Write out two bars only" gives you the model, and you go on.
 
 ![Alberti bass under a melody](docs/images/figure-alberti.png)
 
@@ -80,16 +94,16 @@ Keys: Space play, arrows step, Home start, L loop, R uncover, N new variant, K n
 ## How a piece is made
 
 - `src/engine` plans keys and blocks, joins them, and writes the bass and upper voices. It follows rules, not a trained model.
-- `src/check` judges the finished notes against 42 rules: parallels, dissonances, leading notes, modulations, cadences, ranges and more. It does not use the engine's code.
+- `src/check` judges the finished notes against 43 rules: parallels, dissonances, leading notes, modulations, cadences, form, ranges and more. It does not use the engine's code.
 - `src/generate.js` connects the two. A piece with an error is repaired with other upper voices or thrown away. It is never shown. Of up to three good ones the best is kept: few warnings, and a top line that goes somewhere.
 - `src/realise` finds other upper voices for a finished bass.
-- `src/figuration` turns finished chords into arpeggios, Alberti basses and ornaments.
+- `src/figuration` turns finished chords into arpeggios, Alberti basses, dance rhythms and ornaments.
 - `src/library` holds the historical pieces, the rules of the octave and the melodies.
 - `src/xml` writes MusicXML, and `src/ui` is the page.
 
 The checker also gives warnings. These are rough spots that the style allows but a careful writer would avoid. They are listed below the score.
 
-The rules come from the teaching of Furno and Fenaroli and from modern descriptions of galant schemata. All composed exercises are new music; the only historical pieces are the basses by Fenaroli and Handel and the melodies with their hymn-book settings. `SPEC.md` names the sources and marks our own decisions; `EXAMPLES.md` shows every pattern. `SPEC-PRACTICE.md` describes figurations, pictures and the library.
+The rules come from the teaching of Furno and Fenaroli and from modern descriptions of galant schemata. All composed exercises are new music; the only historical pieces are the basses by Fenaroli and Handel and the melodies with their hymn-book settings. `SPEC.md` names the sources and marks our own decisions; `EXAMPLES.md` shows every pattern. `SPEC-FORMS.md` describes forms and dances, `SPEC-PRACTICE.md` figurations, pictures and the library.
 
 ## Work on the code
 
@@ -120,8 +134,9 @@ The recorded sounds come from [VCSL](https://github.com/sgossner/VCSL) and [VSCO
 
 The program is a drill machine, not a composer. Judge its pieces as exercises.
 
-- **It joins ready patterns.** Each block is a fixed bass with known chords. The joins, keys and cadences follow rules, but there is no larger idea. Long pieces (24 and 32 bars) show this most.
-- **The top line is chosen, not invented.** The program prefers a line with a range, few repeated notes and one high point. It has no motives and no phrases that answer each other.
+- **It joins ready patterns.** Each block is a fixed bass with known chords. A form decides which phrases return, where they close and in which key, but nothing is developed: a middle part contrasts by key and pattern, not by a worked-out idea.
+- **The top line is chosen, not invented.** The program prefers a line with a range, few repeated notes and one high point. Phrases return and answer each other, but there are no motives that grow.
+- **Dances are recipes, too.** Metre, tempo, form and rhythm follow common descriptions; the choice of patterns is ours. The program cannot write upbeats, which a real gavotte, bourrée or allemande has. Repeats are not written as repeat signs.
 - **Styles are recipes.** They change openings, metre, rhythm, ornaments and favourite blocks. They do not imitate a composer or a period.
 - **The languages are vocabularies.** The new ones know fewer patterns than the baroque one. Renaissance pieces use major and minor, not the church modes.
 - **Ornaments and figurations are formulas.** They keep the harmony and avoid new parallels, but they do not follow the style of a period. The running bass of the toccata repeats a few figures.
@@ -135,7 +150,7 @@ The program is a drill machine, not a composer. Judge its pieces as exercises.
 ## Technical limits
 
 - After "Next key" or another change of key some notes may lie a little outside the usual range of a voice. The page says so. Composing in that key on the Compose page avoids it.
-- Most pieces take under half a second. Long pieces with many wishes can take 15 seconds; you can cancel.
+- Most pieces take under half a second. Pieces in a form take one or two seconds, long ones with many wishes up to 25; you can cancel.
 - Eight of the ten sounds are recordings with one note for every few keys; two are computed. They were measured (pitch, loudness, length), but nobody has judged them by ear.
 - Saved pieces live in one browser on one device. Clearing its data removes them, so save the shelf to a file from time to time.
 - Tested in Chromium only, with simulated phone sizes, not on real phones.

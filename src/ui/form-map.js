@@ -2,6 +2,7 @@
 import { el } from './dom.js';
 import { standaloneLabel } from '../shared/catalogue.js';
 import { MEANS_BY_ID, meansOf } from '../shared/modulations.js';
+import { huesOf } from './form-picture.js';
 import { keyText, pcText } from './text.js';
 
 export function blockTitle(exercise, b) {
@@ -17,7 +18,8 @@ const shortTitle = (b) => (b.role === 'modulation' ? pcText(b.key.tonic) + (b.ke
 export function formMap({ onBar, onRange, onBlock }) {
   const bars = el('div', { class: 'map-bars' }), keys = el('div', { class: 'map-keys' }), blocks = el('div', { class: 'map-blocks' });
   const loop = el('div', { class: 'map-loop', hidden: true }), head = el('div', { class: 'map-head' });
-  const line = el('div', { class: 'map' }, keys, blocks, bars, loop, head);
+  const sections = el('div', { class: 'map-form', hidden: true });
+  const line = el('div', { class: 'map' }, sections, keys, blocks, bars, loop, head);
   const root = el('div', { class: 'map-scroll', role: 'group', 'aria-label': 'Form of the exercise' }, line);
   let index = null, anchor = 0, last = 0;
   const at = (e) => { const r = bars.getBoundingClientRect(); return Math.min(index.bars, Math.max(1, Math.ceil(((e.clientX - r.left) / r.width) * index.bars))); };
@@ -38,6 +40,9 @@ export function formMap({ onBar, onRange, onBlock }) {
           if (e.key === 'Enter') { e.preventDefault(); e.shiftKey ? onRange(Math.min(current, k + 1), Math.max(current, k + 1)) : onBar(k + 1); }
         } })));
       line.style.setProperty('--bars', i.bars); root.scrollLeft = 0;
+      const parts = i.sections, hues = huesOf(parts.map((s) => s.letter));
+      sections.hidden = !parts.length;
+      sections.replaceChildren(...parts.map((s, n) => el('button', { type: 'button', class: `letter-${hues[n]}`, style: `left:${pct(s.q0)};width:${pct(s.q1 - s.q0)}`, title: `Loop part ${s.letter}`, 'aria-label': `Loop part ${s.letter}, bars ${i.barAt(s.q0)} to ${i.barAt(s.q1 - 0.01)}`, text: s.letter, onclick: () => onRange(i.barAt(s.q0), i.barAt(s.q1 - 0.01)) })));
       keys.replaceChildren(...i.keys.map((k) => el('span', { class: `hue-${k.relation}`, style: `left:${pct(k.q0)};width:${pct(k.q1 - k.q0)}`, title: keyText(k.key), text: keyText(k.key) })));
       blocks.replaceChildren(...i.blocks.map((b, n) => {
         const q1 = i.blocks[n + 1] ? Math.min(b.q1, i.blocks[n + 1].q0) : b.q1, name = blockTitle(i.exercise, b);

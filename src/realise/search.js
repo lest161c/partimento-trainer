@@ -97,6 +97,8 @@ export function solve(events, bass, settings, { rng = null, rules = {}, numbers 
     const ev = { ...events[i], guideDir: g?.dir ?? 0 };
     const info = analyse(ev, bass[i], events[i + 1]);
     const cs = candidates(ev, bass[i], info, nUpper, settings, { ...rules[i], numbers: numbers?.[i], nextHeld: Boolean(events[i + 1]?.held) });
+    const like = rules[i]?.like;
+    if (like) for (const c of cs) for (let k = 0; k < c.n; k++) if (c.m[k] !== like[k]) c.cost += k ? 1.5 : 9;
     if (rng) for (const c of cs) c.cost += rng.next() * 0.7;
     const now = [];
     if (!layer) {

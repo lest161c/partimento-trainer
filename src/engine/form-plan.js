@@ -1,0 +1,220 @@
+// Plans for a musical form (SPEC-FORMS.md): phrase by phrase, each with its length, close and key; what was heard before returns.
+import { inLanguage } from '../shared/catalogue.js';
+import { planOf, parsePhrase } from '../shared/forms.js';
+import { relationWeight, MEANS_BY_ID } from '../shared/modulations.js';
+import { movesFor, relatedKey, FOLLOW, join } from './library.js';
+import { context, linksFor, singable } from './plan.js';
+
+const TRIES = 70, NODES = 260;
+const NEAR = { major: ['V', 'vi', 'IV'], minor: ['III', 'v', 'iv'] };
+const follows = (x, m) => (m.start === 'Q' ? x.end === 'T' && x.cadence : FOLLOW[x.end]?.includes(m.start));
+
+/** Keys for the roles near, other and third. Without modulation every part stays at home. */
+function chooseKeys(ctx, rng) {
+  const { modulation, key } = ctx.settings, homeId = key.mode === 'major' ? 'I' : 'i', out = { home: homeId };
+  if (!modulation.enabled) return { home: homeId, n: homeId, o: homeId, p: homeId };
+  const wished = new Set((Array.isArray(modulation.means) ? modulation.means : []).flatMap((id) => MEANS_BY_ID[id].reach[key.mode]));
+  let pool = [...modulation.targets];
+  const near = NEAR[key.mode].find((r) => pool.includes(r) && rng.next() < 0.85);
+  const take = (list) => {
+    const from = list.length ? list : modulation.targets, r = rng.weighted(from.map((x) => ({ x, weight: relationWeight(x) * (wished.has(x) ? 5 : 1) }))).x;
+    pool = pool.filter((x) => x !== r);
+    return r;
+  };
+  if (near && !(wished.size && !wished.has(near) && rng.next() < 0.7)) { out.n = near; pool = pool.filter((x) => x !== near); } else out.n = take(pool);
+  out.o = take(pool); out.p = take(pool);
+  return out;
+}
+
+/** All moves of one phrase, or null. `head`: moves that must come first. */
+function fill(ctx, rng, spec) {
+  const { x: before, bars, from, to, lead, turn, close, last, first, head, like, used, closers, sectionStart } = spec;
+  let nodes = 0;
+  const linkRole = to.relation === ctx.homeId ? 'mod_back' : from.relation === ctx.homeId ? 'mod_out' : 'mod_on';
+  const links = lead || turn ? linksFor(ctx, from.key, to.key, linkRole).filter(({ m }) => m.bars === 2 && m.endOnZero && !(m.after === 'cadence' && !lead)) : [];
+  const ends = (s) => s.pos === bars && s.key === to && s.x.endOnZero && s.x.lastSlots === s.x.spb && (last ? closers.has(s.x.id)
+    : close === 'f' ? s.x.cadence && (!closers || closers.has(s.x.id)) : close === 'h' ? s.x.end === 'D' : close === 'x' ? s.x.end === 'T' && !s.x.cadence : !s.x.cadence && ['D', 'T3', 'T'].includes(s.x.end));
+  const step = (s) => {
+    if (s.pos === bars) return ends(s) ? s.items : null;
+    if (++nodes > NODES) return null;
+    const opts = [], n = s.items.length;
+    const put = (m, elided, w, kind = 'block') => { const pos = s.pos + m.bars - (elided ? 1 : 0); if (pos <= bars && w > 0) opts.push({ m, elided, pos, kind, rank: -Math.log(rng.next() + 1e-9) / w }); };
+    if (lead && !n) {
+      for (const { m, w } of links) if (!(s.x.fixed && m.fixed && s.x.lastGuide !== m.firstGuide && m.firstSlots < 2)) put(m, true, w, 'link');
+    } else if (head && s.copied < head.length) {
+      const h = head[s.copied];
+      const j = !s.x ? { elided: false } : (lead && s.copied === 0) || h.elided && s.copied > 0 ? join(s.x, h.m) : follows(s.x, h.m) ? { elided: false } : null;
+      if (j && (s.copied === 0 ? j.elided === lead : j.elided === h.elided)) put(h.m, j.elided, 1, 'copy');
+    } else {
+      if (turn && s.key === from && from !== to && s.x?.end === 'T' && s.x.endOnZero && n) for (const { m, w } of links) if (!(s.x.fixed && m.fixed && s.x.lastGuide !== m.firstGuide && m.firstSlots < 2)) put(m, true, 14 * w, 'link');
+      const pool = !s.x ? ctx.opening.filter((o) => !o.m.solo) : ctx.pools[s.key.key.mode];
+      for (const { m, w, sel } of pool) {
+        if (m.id === s.x?.id || (m.cadence && !(close === 'f' || last))) continue;
+        if (!singable(m, s.key.key, ctx.settings.texture.voices)) continue;
+        const short = head && s.copied === head.length && n === head.length + (lead ? 1 : 0) && s.pos - 1 < Math.min(2, bars / 2); // the return would be cut off
+        const j = !s.x ? { elided: false } : n && short ? (follows(s.x, m) ? { elided: false } : null) : n ? join(s.x, m) : follows(s.x, m) ? { elided: false } : null;
+        if (!j || (lead && n === 1 && !j.elided)) continue;
+        let weight = w * (sel ? (used.has(m.block) ? 1 : 5) : used.has(m.block) ? 0.25 : 1);
+        if (m.block === s.x?.block) weight *= 0.05;
+        if (m.use === 'opening') weight *= !n && sectionStart ? 3 : 0.3;
+        for (const elided of j.elided && !(lead && n === 1) && follows(s.x, m) ? [true, false] : [j.elided]) {
+          const pos = s.pos + m.bars - (elided ? 1 : 0);
+          if (m.cadence && pos !== bars) continue; // a cadence only at the end of a phrase
+          put(m, elided, weight * (pos % 2 ? 0.6 : 1.4) * (pos === bars && like && m.id === like ? 40 : 1));
+        }
+      }
+      if (last || (closers && close === 'f')) for (const { m, w } of ctx.closing) { // cadences of the ending that the general stock does not hold
+        if (m.id === s.x?.id || !s.x || ctx.pools[s.key.key.mode].some((o) => o.m.no === m.no) || m.mode !== s.key.key.mode) continue;
+        const short = head && s.copied === head.length && n === head.length + (lead ? 1 : 0) && s.pos - 1 < Math.min(2, bars / 2);
+        const j = n && !short ? join(s.x, m) : follows(s.x, m) ? { elided: false } : null;
+        if (j && s.pos + m.bars - (j.elided ? 1 : 0) === bars) put(m, j.elided, w * (like === m.id ? 40 : 1));
+      }
+    }
+    opts.sort((a, b) => a.rank - b.rank);
+    for (const o of opts) {
+      const r = step({ pos: o.pos, x: o.m, key: o.kind === 'link' ? to : s.key, copied: s.copied + (o.kind === 'copy' ? 1 : 0),
+        items: [...s.items, { m: o.m, elided: o.elided, link: o.kind === 'link', key: o.kind === 'link' ? to : s.key, from: o.kind === 'copy' ? head[s.copied].index : null }] });
+      if (r) return r;
+      if (nodes > NODES) return null;
+    }
+    return null;
+  };
+  void first;
+  return step({ pos: 0, x: before, key: lead ? from : turn ? from : to, copied: 0, items: [] });
+}
+
+/** The beginning of a phrase, at least two bars that sound the same with another continuation, or null.
+ *  A pattern that shares its last bar with the next one gives one bar less. */
+function headOf(body, bars) {
+  const part = [], need = Math.min(2, bars / 2);
+  let n = 0;
+  for (const [k, it] of body.entries()) {
+    if (it.link || it.m.cadence) return null;
+    part.push(it); n += it.m.bars - (it.elided && k ? 1 : 0);
+    if (n > bars - 1) return null;
+    const after = body[k + 1];
+    if (n - (after?.elided && !after.link ? 1 : 0) >= need) return part;
+  }
+  return null;
+}
+
+/** One attempt at the whole form. */
+function build(ctx, rng, sections, still) {
+  const roles = chooseKeys(ctx, rng), span = (relation) => ({ relation, key: relatedKey(ctx.home, relation) });
+  const spans = Object.fromEntries(Object.entries(roles).map(([k, r]) => [k, span(r)])), home = spans.home;
+  for (const k of ['n', 'o', 'p']) if (spans[k].relation === home.relation) spans[k] = home; else for (const q of ['n', 'o']) if (q !== k && spans[q].relation === spans[k].relation) spans[k] = spans[q];
+  const phrases = sections.flatMap(([letter, text], s) => text.split(' ').map((t, k) => ({ ...parsePhrase(t), section: s, letter, start: k === 0 }))), end = phrases.at(-1);
+  const closing = new Set(ctx.closing.map(({ m }) => m.id)), memory = new Map(), items = [], out = [], used = new Set();
+  let x = null, at = home, pos = 0;
+  for (const [i, p] of phrases.entries()) {
+    const last = i === phrases.length - 1, moves = roles.n !== roles.home;
+    let to = spans[p.key], close = p.close;
+    if (!moves && (p.key !== 'home')) { close = last || phrases[i + 1]?.motif === p.motif || still ? 'f' : 'h'; }
+    const change = to !== at, lead = change && !p.turn && x?.end === 'T' && x.endOnZero, turn = change && !lead;
+    const before = memory.get(p.motif + close) ?? memory.get(p.motif), closers = last || (p.motif === end.motif && close === 'f' && to.key.mode === home.key.mode) ? closing : null;
+    const like = p.like ? memory.get(p.like)?.items.at(-1).m.id : null;
+    let got = null, whole = false;
+    const base = { x, bars: p.bars, from: at, to, lead, turn, close, last, like, used, closers, sectionStart: p.start };
+    if (before) {
+      // the same moves in this key: another mode has its own version of a pattern, if it has one
+      const inKey = (list) => { const o = list.map((it) => ({ ...it, m: it.m.mode === (it.link ? it.m.mode : at0(it).mode) ? it.m : movesFor(at0(it).mode, ctx.frame, ctx.settings.language ?? 'baroque').find((m) => m.id === it.m.id && m.alt === it.m.alt) })); return o.every((it) => it.m) ? o : null; };
+      const at0 = () => (turn ? at : to).key;
+      const body = before.items.filter((it, k) => !(it.link && k === 0)), linked = body.some((it) => it.link);
+      const again = { ...base, close: before.close === 'h' ? before.really : close };
+      if (!linked && !turn && before.bars === p.bars && before.close === close) {
+        const head = inKey(body);
+        if (head) { got = fill(ctx, rng, { ...again, head }); whole = Boolean(got) && got.filter((g) => !g.link).length === head.length; }
+      } else if (linked && turn && before.bars === p.bars && before.close === close && before.from === at && before.to === to) {
+        got = body.map((it, k) => ({ ...it, from: it.index, elided: k ? it.elided : false })); whole = follows(x, got[0].m); if (!whole) got = null;
+      }
+      if (!got) { // its beginning at least
+        const part = headOf(body, p.bars);
+        if (!part) return null;
+        const head = inKey(part);
+        if (head) got = fill(ctx, rng, { ...base, head }) ?? (close === 'h' ? fill(ctx, rng, { ...base, close: 'o', head }) : null);
+        if (!got) return null; // a return that nobody can hear is none
+      }
+    } else {
+      // a phrase that will return with another close needs a beginning that can be recognised by itself
+      const partly = phrases.slice(i + 1).some((q) => q.motif === p.motif && (q.close !== p.close || q.bars !== p.bars));
+      for (const c of close === 'h' ? ['h', 'h', 'h', 'o', 'o', 'o'] : partly ? [close, close, close] : [close]) {
+        got = fill(ctx, rng, { ...base, close: c });
+        if (got && (!partly || headOf(got.filter((it, k) => !(it.link && k === 0)), p.bars))) break;
+        got = null;
+      }
+    }
+    if (!got) return null;
+    const from = items.length, sourceFrom = before?.phrase ?? null;
+    for (const it of got) {
+      const index = items.length;
+      items.push({ ...it, index, phrase: i });
+      it.index = index;
+      if (ctx.weightOf[it.m.block] || !it.link) used.add(it.m.block);
+    }
+    const placed = items.slice(from);
+    const heard = { items: placed, bars: p.bars, close, from: at, to, phrase: i, really: close === 'h' && got.at(-1).m.end !== 'D' ? 'o' : close };
+    if (!memory.has(p.motif)) memory.set(p.motif, heard);
+    if (!memory.has(p.motif + close)) memory.set(p.motif + close, heard);
+    out.push({ section: p.section, motif: p.motif, bars: p.bars, from: pos, close: got.at(-1).m.cadence ? 'full' : got.at(-1).m.end === 'D' ? 'half' : 'open', relation: to.relation, like: sourceFrom, whole });
+    pos += p.bars; x = got.at(-1).m; at = to;
+  }
+  return { items, phrases: out, home, sections };
+}
+
+function toPlan(ctx, w, still, form) {
+  const confirmed = new Set(), list = w.items.map((it, i) => {
+    const { m } = it, sel = Boolean(ctx.weightOf[m.block]), relation = it.key.relation, foreign = relation !== w.home.relation;
+    const before = i ? w.items[i - 1].key.relation : relation;
+    if (it.link) confirmed.delete('now');
+    const role = i === 0 ? 'opening' : it.link ? 'modulation' : i === w.items.length - 1 ? 'closing' : m.cadence && foreign && !confirmed.has('now') ? 'confirm' : sel ? 'drill' : 'link';
+    if (role === 'confirm') confirmed.add('now');
+    return { block: it.link ? (relation === w.home.relation ? 'mod_back' : before === w.home.relation ? 'mod_out' : 'mod_on') : m.block, variant: m.variant, role, key: it.key.key, relation, frameBars: m.bars, elided: it.elided, firstAlt: m.alt,
+      ...(it.from !== null && it.from !== undefined ? { copyOf: it.from } : {}), phrase: it.phrase, ...(still ? { variation: it.phrase } : {}) };
+  });
+  // The last chord of the piece has 1 on top, and so has every place where the same close is heard.
+  const lastSource = list.at(-1).copyOf ?? list.length - 1;
+  for (const [i, it] of list.entries()) if (!still && (i === lastSource || it.copyOf === lastSource) && !(w.items[i + 1]?.link && w.items[i + 1].m.fixed)) it.goalTop = true;
+  let bar = 0;
+  const sections = w.sections.map(([letter], s) => { const own = w.phrases.filter((p) => p.section === s), from = bar; bar += own.reduce((a, p) => a + p.bars, 0); return { letter, from, bars: bar - from }; });
+  const count = new Set(w.items.map((x) => x.m.block)), missing = ctx.selected.filter((b) => !count.has(b.id)).map((b) => b.id), means = ctx.settings.modulation.means, ways = new Set(w.items.map((x) => x.m.means).filter(Boolean));
+  return { frameBars: ctx.F, items: list, form: { id: form.id, sections, phrases: w.phrases },
+    dropped: [...ctx.dropped, ...missing, ...(Array.isArray(means) && ctx.settings.modulation.enabled ? means.filter((id) => !ways.has(id)).map((id) => `means:${id}`) : [])] };
+}
+
+function score(ctx, w) {
+  const blocks = w.items.filter((x) => !x.link), have = new Set(blocks.map((x) => x.m.block)), F = ctx.F;
+  let s = 0;
+  for (const b of ctx.selected) s += have.has(b.id) ? 6 : -14;
+  s += 14 * blocks.filter((x) => ctx.weightOf[x.m.block]).reduce((a, x) => a + x.m.bars - (x.elided ? 1 : 0), 0) / F;
+  // different parts should bring something different
+  const motifs = new Map();
+  for (const x of blocks) if (x.from === null && !x.m.cadence) motifs.set(x.m.block, new Set([...(motifs.get(x.m.block) ?? []), x.phrase]));
+  for (const [id, set] of motifs) s -= (ctx.weightOf[id] ? 1 : 3) * (set.size - 1);
+  const cads = blocks.filter((x) => x.from === null && x.m.cadence).map((x) => x.m.id);
+  s -= 1.5 * (cads.length - new Set(cads).size);
+  for (const x of blocks) if (x.from === null) s += Math.min(1, 0.35 * (ctx.style.prefer[x.m.block] ?? 0));
+  if (ctx.style.opening.includes(blocks[0].m.block)) s += 4;
+  s += 3 * w.phrases.filter((p) => p.whole).length - 2 * w.phrases.filter((p) => p.close === 'open').length;
+  const means = ctx.settings.modulation.means, ways = new Set(w.items.map((x) => x.m.means).filter(Boolean));
+  if (Array.isArray(means)) s += 12 * means.filter((id) => ways.has(id)).length; else if (means) s += 2 * [...ways].filter((id) => id !== 'pivot').length;
+  return s;
+}
+
+/** Best plans in this form, best first, in the shape of plan.js. */
+export function formCandidates(settings, form, rng, { tries = TRIES, keep = 24, loosen = 0 } = {}) {
+  const ctx = context(settings, loosen ? 1 : 0, loosen), F = settings && ctx?.F, sections = ctx && planOf(form, F), still = form.id === 'ground';
+  if (!sections) return [];
+  const extra = context(settings, 0, 2)?.opening ?? []; // short phrases need short openings
+  ctx.opening = [...ctx.opening, ...extra.filter((o) => !ctx.opening.some((q) => q.m.no === o.m.no)).map((o) => ({ ...o, w: o.w * 0.2 }))];
+  if (settings.closing === 'auto' && inLanguage('cad_simple', settings.language ?? 'baroque')) // and sometimes the shortest close
+    ctx.closing = [...ctx.closing, ...(context({ ...settings, closing: 'cad_simple' }, 0, 0)?.closing ?? []).filter((o) => o.m.block === 'cad_simple' && !ctx.closing.some((q) => q.m.no === o.m.no)).map((o) => ({ ...o, w: 0.15 }))];
+  ctx.homeId = settings.key.mode === 'major' ? 'I' : 'i';
+  const found = new Map();
+  for (let n = 0; n < tries || (!found.size && n < 5 * tries); n++) {
+    const w = build(ctx, rng, sections, still);
+    if (!w) continue;
+    const id = w.items.map((x) => `${x.m.id}${x.m.alt}${x.key.relation}${x.elided}`).join();
+    if (!found.has(id)) found.set(id, { w, score: score(ctx, w) });
+  }
+  return [...found.values()].sort((a, b) => b.score - a.score).slice(0, keep).map(({ w, score: s }) => ({ score: s, home: ctx.home, moves: w.items.map((x) => x.m), plan: toPlan(ctx, w, still, form) }));
+}

@@ -1,4 +1,5 @@
 // Voices, harmonies, blocks and keys in the Exercise format of src/shared/types.d.ts.
+import { GENRE_BY_ID } from '../shared/genres.js';
 import { METRES, STYLES } from '../shared/constants.js';
 import { frac, mul } from '../shared/fraction.js';
 import { fifths, degreePc, pcDegree, samePitch, pcKey } from '../shared/pitch.js';
@@ -84,7 +85,7 @@ export function assemble({ settings, attempt, home, plan, moves, events, blocks,
 
   const spans = blocks.map((b) => ({ index: b.index, id: b.id, variant: b.variant, role: b.role,
     label: b.label ?? `${b.id === 'mod_back' ? 'Back to' : 'To'} ${keyText(b.key)}`,
-    start: time(b.start * TICKS), end: time(b.end * TICKS), key: b.key, relation: b.relation, drilled: b.drilled, answerOf: b.answerOf }));
+    start: time(b.start * TICKS), end: time(b.end * TICKS), key: b.key, relation: b.relation, drilled: b.drilled, answerOf: b.answerOf, ...(b.copyOf !== undefined ? { copyOf: b.copyOf } : {}) }));
   const length = time(slots * TICKS), keys = [];
   const open = (b, pivot) => {
     if (keys.length) keys.at(-1).end = b.start;
@@ -104,11 +105,14 @@ export function assemble({ settings, attempt, home, plan, moves, events, blocks,
     const own = spans.filter((b) => b.id === id);
     return { id, statements: own.length, keys: [...new Set(own.map((b) => keyText(b.key)))], bars: own.map((b) => Math.floor((b.start[0] * M.bar[1]) / (b.start[1] * M.bar[0])) + 1) };
   }).filter((d) => d.id !== 'dim_bass');
-  const style = STYLES[settings.style];
+  const style = STYLES[settings.style], barTicks = (METRES[settings.metre].frame === 'd' ? 4 : 3) * TICKS, bars = (x) => ({ start: time(x.from * barTicks), end: time((x.from + x.bars) * barTicks) });
+  const form = plan.form && { id: plan.form.id, sections: plan.form.sections.map((x) => ({ letter: x.letter, ...bars(x) })),
+    phrases: plan.form.phrases.map((p) => ({ section: p.section, motif: p.motif, ...bars(p), close: p.close, relation: p.relation, like: p.like, whole: p.whole })) };
+  const { form: _, ...rest } = plan;
   return {
-    version: 1, id: `pt-${hash32(JSON.stringify(settings) + attempt).toString(16).padStart(8, '0')}`, title: `Exercise in ${keyText(home)}`,
+    version: 1, id: `pt-${hash32(JSON.stringify(settings) + attempt).toString(16).padStart(8, '0')}`, title: `${GENRE_BY_ID[settings.genre]?.label ?? 'Exercise'} in ${keyText(home)}`,
     settings, attempt, metre: settings.metre, bars: settings.bars, length, key: home, fifths: fifths(home),
     tempo: { beat: M.beat, bpm: settings.tempo === 'auto' ? style.tempo[settings.metre] ?? { '4/4': 72, '2/2': 88, '3/4': 76, '6/8': 60, '12/8': 60 }[settings.metre] : settings.tempo },
-    voices: order.map((id) => ({ id, staff: id === 'B' ? 2 : 1 })), notes, harmonies, blocks: spans, keys, plan: { ...plan, drills },
+    voices: order.map((id) => ({ id, staff: id === 'B' ? 2 : 1 })), notes, harmonies, blocks: spans, keys, plan: { ...rest, drills }, ...(form ? { form } : {}), ...(events.some((e) => e.like !== undefined) && form.id !== 'ground' ? { returns: events.map((e) => e.like ?? null) } : {}),
   };
 }

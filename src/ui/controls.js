@@ -1,6 +1,10 @@
 // The settings page. Keeps the user's raw choices; `normaliseSettings` says what the engine will really use and why.
 import { METRES, LENGTHS, TONICS, STYLES, HAND_SPANS, PRESETS, DEFAULT_SETTINGS, formFor, stylesOf } from '../shared/constants.js';
 import { GROUPS, BLOCKS, BLOCK_BY_ID, inLanguage } from '../shared/catalogue.js';
+import { FORMS, FORM_BY_ID, RETURNS, lengthsOf, planOf, schemeOf } from '../shared/forms.js';
+import { GENRES, GENRE_BY_ID, genreSettings } from '../shared/genres.js';
+import { FIGURATION_BY_ID } from '../figuration/index.js';
+import { formPicture } from './form-picture.js';
 import { LANGUAGES } from '../shared/languages.js';
 import { MEANS, MEANS_BY_ID, relationLabel, relationsFor, writable } from '../shared/modulations.js';
 import { normaliseSettings, frameBarsOf } from '../shared/settings.js';
@@ -30,8 +34,8 @@ const LEVEL = ['', 'First steps', 'Easy', 'Moderate', 'Demanding', 'Hard'];
 const WEIGHTS = [[1, 'little'], [2, 'normal'], [3, 'much']];
 const draw32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
-/** @param {{state: {settings: object, view: object}, onChange: () => void, onCompose: (fresh: boolean) => void, viewControls: HTMLElement[]}} o */
-export function settingsPage({ state, onChange, onCompose, viewControls }) {
+/** @param {{state: {settings: object, view: object}, onChange: () => void, onCompose: (fresh: boolean) => void, onFigure: (kind: string) => void, viewControls: HTMLElement[]}} o */
+export function settingsPage({ state, onChange, onCompose, onFigure, viewControls }) {
   const syncs = [];            // functions run after every change with (normalised, issues, raw)
   const touched = new Set();   // metre and voices follow the style until the user sets them
   let forced = null;           // mode before a preset changed it
@@ -46,7 +50,8 @@ export function settingsPage({ state, onChange, onCompose, viewControls }) {
     if (!p) return;
     change((s) => {
       const { key, seed, tempo } = s;
-      Object.assign(s, structuredClone(DEFAULT_SETTINGS), structuredClone(p.set), { key: { ...key }, seed, tempo });
+      Object.assign(s, structuredClone(DEFAULT_SETTINGS), structuredClone(p.set), { key: { ...key }, seed, tempo, form: { id: 'auto', returns: 'same' } });
+      delete s.genre;
       s.texture = { ...DEFAULT_SETTINGS.texture, ...p.set.texture };
       const was = s.key.mode, back = forced?.preset === s.key.mode ? forced.own : null;
       forced = null;
@@ -55,6 +60,52 @@ export function settingsPage({ state, onChange, onCompose, viewControls }) {
       else if (!p.mode && back) { setMode(s, back); note = `The key is ${keyText(keyFromSettings(s.key))} again.`; }
     }, { keepPreset: true });
     touched.clear();
+  });
+
+  // Dance or kind of piece: one coarse choice that fills in all the finer ones below
+  const genre = el('div', { class: 'chips', id: 'genre', role: 'radiogroup', 'aria-label': 'Dance or kind of piece' }, [{ id: 'none', label: 'No particular one' }, ...GENRES].map((x) => el('label', { class: 'chip', title: x.hint },
+    el('input', { type: 'radio', name: 'genre', value: x.id, id: `genre-${x.id}`, onchange: () => {
+      if (x.id === 'none') { change((s) => { delete s.genre; }); return onFigure('none'); }
+      change((s) => {
+        const was = s.key.mode;
+        if (x.mode) setMode(s, x.mode);
+        Object.assign(s, genreSettings(x.id, { key: s.key, seed: s.seed }));
+        note = `${x.label}: metre, tempo, form, style and building blocks are set${s.key.mode !== was ? `, and the key is now ${keyText(keyFromSettings(s.key))}` : ''}. You can change all of them.`;
+      });
+      forced = null; touched.clear();
+      return onFigure(x.figuration ?? 'none');
+    } }), el('span', { text: x.label }))));
+  const genreHint = el('p', { class: 'help', id: 'genre-hint' });
+  syncs.push((n) => {
+    for (const l of genre.children) { const id = l.firstElementChild.value; l.hidden = id !== 'none' && GENRE_BY_ID[id].language !== n.language; }
+    setRadio(genre, n.genre ?? 'none');
+    const x = GENRE_BY_ID[n.genre];
+    genreHint.textContent = x ? `${x.hint}.${x.figuration ? ` Played as: ${FIGURATION_BY_ID[x.figuration].label.toLowerCase()}.` : ''}` : 'A choice here sets metre, tempo, form, style, building blocks and the way of playing. Refine them below.';
+  });
+
+  // Form
+  const pictures = new Map(), CHOICES = [{ id: 'auto', label: 'Chosen by the program', hint: 'One that is usual in the language and fits the length' }, ...FORMS,
+    { id: 'custom', label: 'A form of your own', hint: 'Letters for the parts, for example ABACA. A stands in the home key' }, { id: 'free', label: 'No form', hint: 'Building blocks one after the other, nothing returns' }];
+  const form = el('div', { class: 'styles forms', role: 'radiogroup', 'aria-label': 'Form', id: 'form' }, CHOICES.map((x) => {
+    const picture = el('span', { class: 'form-place' }); pictures.set(x.id, picture);
+    return el('label', { class: 'style' }, el('input', { type: 'radio', name: 'form', value: x.id, id: `form-${x.id}`, onchange: () => change((s) => { s.form = { returns: 'same', ...(s.form ?? {}), id: x.id, ...(x.id === 'custom' ? { scheme: s.form?.scheme ?? 'ABACA' } : {}) }; }) }),
+      el('span', {}, el('b', { text: x.label }), picture, el('small', { text: x.hint })));
+  }));
+  const scheme = el('input', { type: 'text', id: 'form-scheme', maxlength: 8, autocomplete: 'off', spellcheck: 'false', onchange: (e) => { const v = e.target.value; change((s) => { s.form = { returns: 'same', ...(s.form ?? {}), id: 'custom', scheme: v }; }); } });
+  const returns = radios('form-returns', RETURNS, (v) => change((s) => { s.form = { id: 'auto', ...(s.form ?? {}), returns: v }; }), { label: 'What comes back' });
+  syncs.push((n) => {
+    const id = n.form?.id ?? 'free', F = frameBarsOf(n);
+    setRadio(form, id); setRadio(returns, n.form?.returns ?? 'same');
+    for (const i of returns.querySelectorAll('input')) i.disabled = ['free', 'ground'].includes(id);
+    for (const l of form.children) { const f = FORM_BY_ID[l.firstElementChild.value]; l.hidden = Boolean(f) && !f.languages.includes(n.language) && f.id !== id; }
+    for (const [k, place] of pictures) {
+      const own = k === 'custom' ? { id: k, scheme: n.form?.scheme ?? 'ABACA' } : { id: k }, fit = ['auto', 'free'].includes(k) ? null : planOf(own, F) ?? planOf(own, (lengthsOf(own, n.metre).at(-1) ?? 0) / METRES[n.metre].barsPerFrame);
+      const text = JSON.stringify(fit); if (place.dataset.plan !== text) { place.dataset.plan = text; place.replaceChildren(...(fit ? [formPicture(fit)] : [])); }
+    }
+    scheme.value = n.form?.scheme ?? 'ABACA'; scheme.disabled = id !== 'custom';
+    const fits = ['auto', 'free'].includes(id) ? null : lengthsOf(n.form, n.metre);
+    for (const i of bars.querySelectorAll('input')) { i.disabled = (n.metre === '6/8' && i.value === '8') || Boolean(fits && !fits.includes(+i.value)); i.parentElement.title = fits && i.disabled ? 'This form needs another length' : ''; }
+    if (fits && !FORM_BY_ID[id]?.still) count.disabled = true; // the form decides
   });
 
   // Key
@@ -110,9 +161,10 @@ export function settingsPage({ state, onChange, onCompose, viewControls }) {
   const language = el('div', { class: 'styles', role: 'radiogroup', 'aria-label': 'Harmonic language', id: 'language' }, Object.entries(LANGUAGES).map(([id, x]) => el('label', { class: 'style' },
     el('input', { type: 'radio', name: 'language', value: id, id: `language-${id}`, onchange: () => change((s) => {
       const from = s.language ?? 'baroque';
-      own[from] = structuredClone({ modulation: s.modulation, mode: s.key.mode, blocks: s.blocks, style: s.style, closing: s.closing, metre: s.metre, voices: s.texture.voices });
+      own[from] = structuredClone({ genre: s.genre, form: s.form, tempo: s.tempo, bars: s.bars, modulation: s.modulation, mode: s.key.mode, blocks: s.blocks, style: s.style, closing: s.closing, metre: s.metre, voices: s.texture.voices });
       const st = STYLES[stylesOf(id)[0]], back = own[id] ?? { blocks: x.defaultBlocks.map((b) => ({ id: b, weight: 2 })), style: stylesOf(id)[0], closing: 'auto', metre: st.metres[0], voices: st.voices };
       s.modulation = back.modulation && back.mode === s.key.mode ? structuredClone(back.modulation) : { ...s.modulation, targets: [...x.targets[s.key.mode]], means: 'auto' };
+      for (const k of ['genre', 'form', 'tempo', 'bars']) if (back[k] !== undefined) s[k] = structuredClone(back[k]); else if (k === 'genre') delete s.genre; else if (k === 'form' && s.form && FORM_BY_ID[s.form.id] && !FORM_BY_ID[s.form.id].languages.includes(id)) s.form = { ...s.form, id: 'auto' }; else if (k === 'tempo') s.tempo = 'auto';
       s.language = id; s.blocks = structuredClone(back.blocks); s.style = back.style; s.closing = back.closing;
       if (!touched.has('metre')) s.metre = back.metre;
       if (!touched.has('voices')) s.texture.voices = back.voices;
@@ -193,7 +245,7 @@ export function settingsPage({ state, onChange, onCompose, viewControls }) {
   const pace = select('pace', [['auto', 'Automatic'], ['flowing', 'Flowing'], ['broad', 'Broad']], (v) => change((s) => { s.pace = v; }));
   const closing = select('closing', closingOptions('baroque'), (v) => change((s) => { s.closing = v; }));
   syncs.push((n) => {
-    setRadio(bars, n.bars); bars.querySelector('[value="8"]').disabled = n.metre === '6/8';
+    setRadio(bars, n.bars);
     metre.value = n.metre; pace.value = n.pace; closing.value = n.closing;
     const auto = n.tempo === 'auto';
     tempoAuto.firstChild.checked = auto; tempo.disabled = auto; tempo.value = auto ? STYLES[n.style].tempo[n.metre] ?? 72 : n.tempo;
@@ -228,8 +280,10 @@ export function settingsPage({ state, onChange, onCompose, viewControls }) {
   const compose = el('button', { type: 'button', id: 'generate', class: 'primary', text: 'Compose', title: 'Ctrl+Enter', 'aria-keyshortcuts': 'Control+Enter', onclick: () => onCompose(false) });
   const fresh = el('button', { type: 'button', id: 'new-exercise', text: 'Compose with a new seed', onclick: () => onCompose(true) });
   const root = el('main', { class: 'settings', id: 'settings-page' },
-    part('start', 'Start from', 'A ready choice, or your own below.', field('Preset', preset, ['preset'])),
     part('language', 'Harmonic language', 'Each language has its own clichés to train, its own styles and its own rules for the check.', language, slot('language')),
+    part('genre', 'Dance or kind of piece', 'The quick way: one choice fills in everything below, in the usual manner of that piece.', genre, genreHint, slot('genre'), field('Or start from a preset for one kind of pattern', preset, ['preset'])),
+    part('form', 'Form', 'Which parts there are, where they close and what comes back. Equal letters are the same music.', form, slot('form'),
+      el('div', { class: 'row' }, field('Your own form', scheme, ['form-scheme']), field('What comes back', returns, ['form-returns']))),
     part('key', 'Key and modulation', 'Major keys outside, their relative minors inside. A dot marks the keys the exercise may visit.',
       el('div', { class: 'key-grid' }, circle.root, el('div', { class: 'stack' },
         el('div', { class: 'row' }, field('Tonic', tonic, ['tonic']), field('Mode', mode, ['mode'])), randomKey, el('hr'),
@@ -265,7 +319,7 @@ export function settingsPage({ state, onChange, onCompose, viewControls }) {
     for (const i of issues) { const p = slots.get(i.control); if (p) bySlot.get(p).push(i); }
     for (const [p, list] of bySlot) p.replaceChildren(...list.flatMap((i) => [`${i.message}. `, remedy(i, s)]).filter(Boolean));
     const home = keyFromSettings(n.key), names = n.blocks.map((b) => blockName(BLOCK_BY_ID[b.id]));
-    summary.replaceChildren(el('b', { text: `${n.bars} bars of ${n.metre} in ${keyText(home)}` }), `, ${n.language === 'baroque' ? '' : `${LANGUAGES[n.language].label}, `}${STYLES[n.style].label.toLowerCase()}, `,
+    summary.replaceChildren(el('b', { text: `${n.bars} bars of ${n.metre} in ${keyText(home)}` }), `, ${n.genre ? `${GENRE_BY_ID[n.genre].label.toLowerCase()}, ` : ''}${n.form && !['auto', 'free'].includes(n.form.id) ? `${(FORM_BY_ID[n.form.id]?.label ?? schemeOf(n.form)).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}, ` : ''}${n.language === 'baroque' ? '' : `${LANGUAGES[n.language].label}, `}${STYLES[n.style].label.toLowerCase()}, `,
       n.modulation.enabled ? `may visit ${n.modulation.targets.map((t) => keyText(relatedKey(home, t))).join(', ')}` : 'without modulation', n.modulation.enabled && Array.isArray(n.modulation.means) ? ` by ${listText(n.modulation.means.map((id) => MEANS_BY_ID[id].label.toLowerCase()))}` : '', `. Drills ${listText(names)}.`);
     const important = issues.filter((i) => i.severity !== 'info').map((i) => `${i.message}.`);
     const text = [note, ...important].filter(Boolean).join(' ');

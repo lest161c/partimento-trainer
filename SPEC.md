@@ -254,6 +254,8 @@ Selected blocks are used at every level. `dim_bass` or an explicit diminution se
 
 ## 9. Form
 
+This section describes the free planner, used without `settings.form` or with `free`. Musical forms, returns and genres: `SPEC-FORMS.md`.
+
 Frame bars F = bars / barsPerFrame. `FORM` gives per F: number of foreign keys (min, max), minimum number of drilled statements, maximum of selected patterns. **[D]**
 
 1. **Opening** (role `opening`): `imitation` if selected; else a selected block with `use: 'opening'`, or `ro_up`, `ro_down`, `cad_simple`, or one the style itself opens with; else from `STYLES[s].opening`, and the selected block follows. `cad_evaded`, `cad_deceptive` and `seq_chromatic` never open. A selected `sch_prinner` follows directly after an opening schema. It must sound the home tonic on beat one and the leading note within 2 frame bars.

@@ -41,6 +41,21 @@ test('home: start, drills, books, going on', { timeout: 240000 }, async (t) => {
       await p.click('tab-home'); await p.click('home-new'); await drawn(p);
       assert.equal(await p.eval('partimento.state.view.figuration.kind'), 'none');
     });
+    await t.test('a dance as one choice; its parts can be looped; blocks refine it', async () => {
+      await p.click('tab-home'); await p.click('home-language-romantic'); await p.click('home-genre-waltz'); await p.click('home-new'); await drawn(p);
+      assert.ok((await p.eval('document.getElementById("exercise-title").textContent')).startsWith('Waltz in '));
+      assert.equal(await p.eval('partimento.state.view.figuration.kind'), 'r_waltz');
+      assert.equal(await p.eval('[...document.querySelectorAll(".map-form button")].map((b) => b.textContent).join("")'), 'AABA');
+      assert.ok(await p.eval('document.querySelectorAll(".sheet-over .part-letter, .part-letter").length >= 4'));
+      await p.eval('document.querySelectorAll(".map-form button")[2].click()');
+      assert.deepEqual(await p.eval('[document.getElementById("loop-from")?.value, document.getElementById("loop-to")?.value]'), ['17', '24']);
+      await p.click('tab-settings'); assert.ok(await p.eval('document.getElementById("genre-waltz").checked && document.getElementById("form-song").checked'));
+      await p.click('block-rom_aug6'); assert.ok(await p.eval('document.getElementById("genre-waltz").checked'));
+      await p.click('form-ternary'); assert.equal(await p.eval('partimento.state.settings.form.id'), 'ternary');
+      await p.click('language-baroque'); assert.ok(await p.eval('document.getElementById("genre-none").checked && document.getElementById("genre-waltz").closest("label").hidden && !document.getElementById("genre-gavotte").closest("label").hidden'));
+      await p.click('genre-gavotte'); assert.deepEqual(await p.eval('[partimento.state.settings.metre, partimento.state.settings.form.id]'), ['2/2', 'binary']);
+      await p.click('tab-home'); await p.click('home-language-baroque'); await p.click('home-genre-any');
+    });
     await t.test('the books open at the right place', async () => {
       for (const [id, book] of [['octave', 'octave'], ['melody', 'melody'], ['pieces', 'fenaroli-1'], ['shelf', 'own']]) {
         await p.click('tab-home'); await p.click(`home-${id}`);

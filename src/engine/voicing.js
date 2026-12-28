@@ -89,6 +89,7 @@ function candidates(step, nUpper, bass, span) {
     for (let k = 1; k < set.length; k++) if (set[k].m === set[k - 1].m) cost += 4;
     if (set.length > 2 && set[2].m - step.bassLow > 28) return;
     if (step.soft && set[0].t.id !== step.soft) cost += step.softCost;
+    if (step.like) for (let k = 0; k < set.length; k++) if (step.like[k] !== undefined && set[k].m !== step.like[k]) cost += k ? 1.5 : 9; // what comes back is recognised by its top voice
     if (step.hint && set[0].t.id !== step.hint) cost += 4;
     if (nUpper === 1 && step.info.S.size > 0 && set[0].t.n === 5 && !step.fixed) cost += 7;
     cost += 0.16 * Math.max(0, Math.abs(set[0].m - step.aim) - 2);
@@ -179,7 +180,7 @@ const clashes = (a, b) => { const l = (s) => [s.bass, ...s.info.tones.map((t) =>
 
 /** Hand positions for all events. steps: one per event, two where the top voice is split.
  *  @returns {null | {steps: object[], cost: number}} step = {event, part, set: Pitch[], tones, falls: boolean[], prepared: boolean[]} */
-export function voiceEvents(events, { pitches: bass, ends }, settings, rng, bind = true) {
+export function voiceEvents(events, { pitches: bass, ends }, settings, rng, bind = true, like = null) {
   // the top voice aims at an arch: up to one high point in the second half, then back
   const total = events.at(-1).tick + events.at(-1).ticks, peak = 0.55 + 0.25 * rng.next(), height = 75 + rng.int(4), low = 69;
   const aimAt = (tick) => { const t = tick / total; return low + (height - low) * (t < peak ? t / peak : 1 - 0.8 * ((t - peak) / (1 - peak))); };
@@ -187,7 +188,7 @@ export function voiceEvents(events, { pitches: bass, ends }, settings, rng, bind
   const steps = [];
   events.forEach((e, i) => {
     const n = Math.min(voices, e.voicesMax - 1), info = analyse(e, events[i + 1]), pc = (d) => pcKey(degreePc(e.key, d));
-    const base = { event: i, info, n, bass: bass[i], bassEnd: ends[i], bassTop: Math.max(midi(bass[i]), midi(ends[i])), bassLow: Math.min(midi(bass[i]), midi(ends[i])),
+    const base = { event: i, info, n, like: like?.[i] ?? null, bass: bass[i], bassEnd: ends[i], bassTop: Math.max(midi(bass[i]), midi(ends[i])), bassLow: Math.min(midi(bass[i]), midi(ends[i])),
       aim: aimAt(e.tick), bassDegree: e.bass, openGoal: (e.source === 'sch_cudworth' && i === events.length - 1), fixed: e.topFixed, dir: e.guideDir, dirHard: e.guideHard,
       melody: e.melody ? (p) => e.melody.map(([d]) => midi(fromDia(degreePc(e.key, d), dia(p) + parseDegree(d).degree - parseDegree(e.top).degree))) : null };
     // in two parts the top voice has to bring the leading note of a new key

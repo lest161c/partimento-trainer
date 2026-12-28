@@ -21,14 +21,14 @@ export function blockHint(exercise, block) {
 
 export function indexExercise(exercise) {
   const num = (x) => ({ ...x, q0: toNumber(x.start), q1: x.end ? toNumber(x.end) : toNumber(x.start) + toNumber(x.dur) });
-  const harmonies = exercise.harmonies.map(num), blocks = exercise.blocks.map(num), keys = exercise.keys.map(num);
+  const harmonies = exercise.harmonies.map(num), blocks = exercise.blocks.map(num), keys = exercise.keys.map(num), sections = (exercise.form?.sections ?? []).map(num);
   const notes = exercise.voices.flatMap(({ id }) => exercise.notes[id].filter((n) => n.pitch)
     .map((n) => ({ ...num(n), voice: id, midi: midi(n.pitch) })));
   const barLength = toNumber(METRES[exercise.metre].bar), length = toNumber(exercise.length);
   const steps = [...new Set([...harmonies.map((h) => h.q0), ...notes.filter((n) => n.role === 'solo').map((n) => n.q0)])].sort((a, b) => a - b);
   const last = (list, q) => list.findLast((x) => x.q0 <= q + EPS && q < x.q1 - EPS) ?? null;
   return {
-    exercise, harmonies, blocks, keys, notes, steps, barLength, length, bars: exercise.bars,
+    exercise, harmonies, blocks, keys, sections, notes, steps, barLength, length, bars: exercise.bars,
     barAt: (q) => Math.min(exercise.bars, Math.floor((q + EPS) / barLength) + 1),
     /** State at q; sounding notes, harmony, block (the later one where two share an event), key span, bar. */
     at(q) {

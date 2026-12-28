@@ -48,6 +48,15 @@ function lateGoal() {
 const ornament = (pitch) => { const e = fixture(), l = e.notes.A, i = l.findIndex((n) => n.id === 'A10'); l[i].dur = [1, 1]; l.splice(i + 1, 0, { ...l[i], start: [21, 1], pitch: P(pitch), role: 'neighbour' }); l.forEach((n, k) => { n.id = `A${k + 1}`; }); return e; };
 const change = (fn) => { const e = fixture(); fn(e); return e; };
 
+/** The fixture read as a form of one closed phrase after an opening of the same length. */
+function inForm(last) {
+  const e = fixture(), half = [e.length[0] / 2, e.length[1]], start = [0, 1], common = { motif: 'a', relation: 'I', like: null, whole: false };
+  e.settings.form = { id: 'custom', scheme: 'AB', returns: 'same' };
+  e.form = { id: 'custom', sections: [{ letter: 'A', start, end: half }, { letter: 'B', start: half, end: e.length }],
+    phrases: [{ ...common, section: 0, start, end: half, close: 'open' }, { ...common, motif: 'b', section: 1, start: half, end: e.length, close: 'full', ...last }] };
+  return e;
+}
+
 test('the fixture has no error and all rules were run', () => {
   const r = check(fixture());
   assert.deepEqual(r.findings.filter((f) => f.severity === 'error'), []);
@@ -89,6 +98,9 @@ const CASES = [
   ['coverage', () => change((e) => { e.settings.blocks.push({ id: 'sch_fonte', weight: 1 }); }), () => change((e) => { e.settings.blocks.push({ id: 'sch_fonte', weight: 1 }); e.plan.dropped.push('sch_fonte'); }), []],
   ['settings_match', () => change((e) => { e.settings.bars = 12; }), () => fixture(), []],
   ['settings_match', () => change((e) => { e.settings.modulation.targets = ['vi']; }), () => fixture(), []],
+  ['form_sections', () => inForm({ close: 'half' }), () => inForm({}), []],
+  ['form_sections', () => inForm({ like: 0, whole: true }), () => inForm({}), []],
+  ['form_sections', () => change((e) => { e.settings.form = { id: 'period', returns: 'same' }; }), () => change((e) => { e.settings.form = { id: 'period', returns: 'same' }; e.plan.dropped.push('form:period'); }), []],
   ['imitation', () => withSolo(['C5', 'D5', 'C5', 'D5']), () => withSolo(), ['melodic_leap']],
 ];
 test('every error rule finds its damage and spares the near miss', () => {

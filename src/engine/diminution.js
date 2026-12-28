@@ -64,9 +64,11 @@ export function planDiminutions({ events, blocks, bass, ends, steps, settings, r
   let motive = null;
   const forBlock = blocks.map((b) => ({
     ...(motive = motive && !b.id.startsWith('mod_') ? motive : { choice: rng.int(4), bass: rng.pick(MASKS[spb][level.bass] ?? [[]]), top: rng.pick(MASKS[spb][level.top] ?? [[]]), busy: rng.next() < 0.5 }),
-    skip: b.solo,
+    skip: b.solo, rich: b.variation !== undefined ? [null, 'light', 'light', 'florid'][Math.min(3, b.variation)] : b.copyOf !== undefined && settings.form?.returns === 'varied' ? 'florid' : undefined,
     bassOn: rng.next() < (level.bass === 'full' ? 0.95 : 0.75) + (settings.difficulty === 5 ? 0.15 : 0), topOn: siciliana || rng.next() < 0.85,
   }));
+  for (const p of forBlock) if (p.rich !== undefined) { p.topOn = Boolean(p.rich); if (p.rich) p.top = rng.pick(MASKS[spb][p.rich === 'florid' ? 'full' : 'light']); }
+  const topOf = (block) => { const r = forBlock[block].rich; return r === undefined ? level.top : r ?? 'none'; };
   if (level.forced) { // at least half of the drilled blocks, chosen evenly
     blocks.filter((b) => b.drilled).forEach((b) => { forBlock[b.index].bassOn = true; });
   }
@@ -85,7 +87,7 @@ export function planDiminutions({ events, blocks, bass, ends, steps, settings, r
       if (st.falls[0] || (last && (first[i + 1].prepared[0] || (next.held && dia(to) === dia(p))))) return null;
       if (first[i + 1].part || next.melody && !last) return null;
     }
-    const mode = isBass ? level.bass : level.top;
+    const mode = isBass ? level.bass : topOf(e.block);
     const kinds = compound ? [3] : mode === 'light' ? [2] : mode === 'full' || (plan.busy ? k + slotInBar : slotInBar) % 2 ? [4, 2] : [2, 4];
     if (dia(to) === dia(p) && midi(to) !== midi(p)) return null; // a chromatic step stays bare
     // a raised or leading note may only leave to come back; the last note before a cadence's 1 is 2 or 7
@@ -135,7 +137,7 @@ export function planDiminutions({ events, blocks, bass, ends, steps, settings, r
       const bassHere = level.bass !== 'none' && plan.bassOn && plan.bass.includes(at) && !(level.bass === 'light' && e.slots > 1 && k < e.slots - 1);
       const d = bassHere ? make('B', i, k, at) : null;
       if (d) { out.set(`B|${i}|${k}`, d); continue; }
-      const topHere = level.top !== 'none' && plan.topOn && plan.top.includes(at) && !(level.top === 'light' && e.slots > 1 && k < e.slots - 1);
+      const topHere = topOf(e.block) !== 'none' && plan.topOn && plan.top.includes(at) && !(topOf(e.block) === 'light' && e.slots > 1 && k < e.slots - 1);
       const t = topHere ? make('S', i, k, at) : null;
       if (t) out.set(`S|${i}|${k}`, t);
     }
