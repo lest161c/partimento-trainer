@@ -57,7 +57,7 @@ function keySequence(s, home, count, needs, rng, passable) { // needs: per block
 /** The falling scale of the Cudworth cadence needs its octave inside the range of the top voice (impossible on B flat
  *  and B), and in three parts the alto needs room for the third under the last note, except in the very last chord. In minor no
  *  three-part middle form was found in any key: the alto cannot go from the raised 7 to the third. */
-function singable(m, key, voices, final = false) {
+export function singable(m, key, voices, final = false) {
   if (!m.melody) return true;
   if (voices === 3 && !final && key.mode === 'minor') return false;
   const low = midi({ ...key.tonic, octave: 4 }), room = voices === 3 && !final ? 8 : 0;
@@ -74,7 +74,7 @@ function opensKey(m, voices) {
 }
 
 /** `loosen` 0: all rules of form hold. 1: a related key may be shorter and without a block of its own. 2: they are only wishes. */
-function context(settings, relax, loosen = 0) {
+export function context(settings, relax, loosen = 0) {
   const metre = METRES[settings.metre], frame = metre.frame, F = frameBarsOf(settings), form = formFor(F);
   const home = { tonic: parseTonic(settings.key.tonic), mode: settings.key.mode };
   const style = STYLES[settings.style], level = settings.difficulty;
@@ -177,7 +177,7 @@ function waysFor(ctx, from, to, role) {
   }
   return common.length ? { free: true, list: weigh(simple.length ? simple : common) } : { free: false, list: weigh(all) };
 }
-function linksFor(ctx, from, to, role) {
+export function linksFor(ctx, from, to, role) {
   if (ctx.settings.modulation.means) return waysFor(ctx, from, to, role).list;
   const table = linkTable(from, to);
   const all = linkMoves(table, ctx.frame, ctx.settings.language);

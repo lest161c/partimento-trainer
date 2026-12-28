@@ -1,8 +1,11 @@
 /** @typedef {import('../shared/types').Settings} Settings @typedef {import('../shared/types').Exercise} Exercise */
 import { rng } from '../shared/random.js';
 import { RANGES, METRES, STYLES } from '../shared/constants.js';
-import { degreePc, dia, midi, fromDia, parseDegree } from '../shared/pitch.js';
+import { degreePc, dia, midi, fromDia, parseDegree, pcKey } from '../shared/pitch.js';
 import { planCandidates, noSolution, STEPS_DOWN } from './plan.js';
+import { formCandidates } from './form-plan.js';
+import { formsFor, planOf } from '../shared/forms.js';
+import { frameBarsOf } from '../shared/settings.js';
 import { lineShape, linePenalty } from '../shared/line.js';
 import { expandPlan, TICKS } from './expand.js';
 import { placeBass } from './bassline.js';
@@ -28,17 +31,71 @@ function placeSolo(solo, first, key) {
   return best?.ps ?? null;
 }
 
+/** For every chord that repeats another one, or is repeated: the pitch it should have, moved into its own key. */
+function likeness(events, pitch) {
+  const wanted = Array(events.length).fill(null), shift = new Map();
+  events.forEach((e, i) => {
+    if (e.like === undefined) return;
+    const from = events[e.like], p = pitch(e.like);
+    if (!p) return;
+    wanted[e.like] = p;
+    const key = `${from.key.tonic.step}${from.key.tonic.alter}>${e.key.tonic.step}${e.key.tonic.alter}`;
+    if (!shift.has(key)) { // the nearest way, unless that leaves the range
+      const near = ((dia({ ...e.key.tonic, octave: 4 }) - dia({ ...from.key.tonic, octave: 4 })) % 7 + 10) % 7 - 3;
+      shift.set(key, near);
+    }
+    wanted[i] = moved(p, shift.get(key), e, from);
+  });
+  return wanted;
+}
+/** The same place in another key: the note of the new chord on the wanted step. */
+function moved(p, steps, e, from) {
+  if (!steps && from.key.mode === e.key.mode) return p;
+  const want = dia(p) + steps, own = [e.bass, ...e.tones.map((t) => t.degree)].map((d) => degreePc(e.key, d)).find((pc) => ((dia({ ...pc, octave: 4 }) - want) % 7) === 0);
+  return own ? fromDia(own, want) : null;
+}
+/** Ornaments come back with the music, if the notes around them are the same. */
+function repeatDiminutions({ events, bass, ends, steps, blocks, settings }, dims) {
+  const first = events.map((_, i) => steps.find((s) => s.event === i)), varied = settings.form?.returns === 'varied';
+  events.forEach((e, i) => {
+    const from = e.like, block = blocks[e.block];
+    if (from === undefined || i === events.length - 1 || block.variation !== undefined || !same(e, events[from])) return; // the last chord of the piece rests
+    for (const v of ['S', 'B']) {
+      if (v === 'S' && varied) continue;
+      const line = (x) => (v === 'B' ? bass[x] : first[x]?.set[0]), next = (x) => (x + 1 < events.length ? midi(line(x + 1)) : null);
+      const alike = midi(line(i)) === midi(line(from)) && (v !== 'B' || ends[i] === bass[i]) && next(i) === next(from);
+      for (let k = 0; k < e.slots; k++) {
+        const old = dims.get(`${v}|${from}|${k}`);
+        if (old && !alike && k === e.slots - 1) continue; // it would lead elsewhere
+        if (midi(line(i)) !== midi(line(from))) continue;
+        dims.delete(`${v}|${i}|${k}`);
+        if (old) dims.set(`${v}|${i}|${k}`, { ...old });
+      }
+    }
+  });
+  function same(a, b) { return pcKey(a.key.tonic) === pcKey(b.key.tonic) && a.key.mode === b.key.mode; }
+}
+
 /** From a plan to complete voices, or null with a reason in `why`. */
 function realise(candidate, settings, attempt, number, why, { bind = true, turn = '' } = {}) {
   const { events, blocks, solo, slots } = expandPlan(candidate.plan, settings, `${attempt}.${number}${turn}`);
-  const bass = placeBass(events, rng(settings.seed, 'bass', attempt, number));
+  let bass = placeBass(events, rng(settings.seed, 'bass', attempt, number));
   if (!bass) { why.push('bass'); return null; }
+  const returns = events.some((e) => e.like !== undefined);
+  if (returns) bass = placeBass(events, rng(settings.seed, 'bass', attempt, number), likeness(events, (i) => bass.pitches[i]).map((p) => p && midi(p))) ?? bass;
   const { pitches, ends } = bass;
-  const v = voiceEvents(events, bass, settings, rng(settings.seed, 'voicing', attempt, number), bind);
+  let v = voiceEvents(events, bass, settings, rng(settings.seed, 'voicing', attempt, number), bind);
+  // Second round: what was heard before comes back with the same hand positions, as far as its new neighbours allow.
+  if (returns && !candidate.plan.items.some((x) => x.variation !== undefined) && v?.steps) {
+    const sets = events.map((_, i) => v.steps.find((s) => s.event === i).set);
+    const like = [0, 1, 2].map((k) => likeness(events, (i) => sets[i][k])), second = voiceEvents(events, bass, settings, rng(settings.seed, 'voicing', attempt, number), bind, events.map((_, i) => like.map((l) => (l[i] ? midi(l[i]) : undefined))));
+    if (second?.steps) v = second;
+  }
   if (!v?.steps) { why.push(`voicing at ${events[v?.failAt ?? 0].source}/${events[v?.failAt ?? 0].variant}:${events[v?.failAt ?? 0].bass}`); return null; }
   if (solo) { solo.pitches = placeSolo(solo, v.steps[0].set[0], events[0].key); if (!solo.pitches) { why.push('solo'); return null; } }
   const base = { events, blocks, bass: pitches, ends, steps: v.steps, solo, settings, total: slots * TICKS };
   const dims = planDiminutions({ ...base, rng: rng(settings.seed, 'diminution', attempt, number) });
+  if (returns) repeatDiminutions(base, dims);
   for (let round = 0; round < 60; round++) {
     const voices = buildVoices({ ...base, dims });
     const bad = attackBreaches(voices, events);
@@ -55,7 +112,7 @@ function realise(candidate, settings, attempt, number, why, { bind = true, turn 
 function plainRepeats({ events, blocks, steps }) {
   const seen = new Set();
   let n = 0;
-  for (const b of blocks.filter((x) => x.drilled)) {
+  for (const b of blocks.filter((x) => x.drilled && x.copyOf === undefined)) {
     const i = events.findIndex((e) => e.block === b.index), top = steps.find((s) => s.event === i).set[0];
     const id = [b.id, b.variant, b.relation, top.step, top.octave].join();
     if (seen.has(id)) n++;
@@ -82,6 +139,16 @@ function dullness({ voices, slots, settings }) {
   return d;
 }
 
+/** The chosen form; left to itself, one that is usual in the language and fits the length, the same for all attempts at first. */
+function formsToTry(settings) {
+  const { form } = settings, F = frameBarsOf(settings);
+  if (!form || form.id === 'free') return [];
+  if (form.id !== 'auto') return [form];
+  // left to itself the program does not stand in the way of a wish that a form cannot meet
+  if (settings.modulation.count !== 'auto' || Array.isArray(settings.modulation.means) || settings.blocks.some((b) => b.id === 'imitation')) return [];
+  const r = rng(settings.seed, 'which form'), usual = formsFor(settings.language ?? 'baroque').filter((f) => !f.still && planOf(f, F) && (!f.keys || settings.modulation.enabled));
+  return usual.map((f) => ({ f, at: r.next() })).sort((a, b) => a.at - b.at).slice(0, 3).map(({ f }) => ({ ...form, id: f.id }));
+}
 const KEEP = 6; // complete realisations that are compared
 /** Composes one exercise. Pure and deterministic in (settings, attempt). Contract: SPEC section 11.
  *  @param {Settings} settings already normalised @param {{attempt?: number}} [options] @returns {Exercise} */
@@ -90,9 +157,10 @@ export function compose(settings, { attempt = 0 } = {}) { return composeWithSkel
 /** Like compose, plus the target top voice per harmony for other realisations:
  *  skeleton[i] = {harmony, top: degree, fixed: boolean, first: pitch class key or null, voicesMax}. */
 export function composeWithSkeleton(settings, { attempt = 0 } = {}) {
-  const why = [];
-  for (const [relax, loosen] of STEPS_DOWN) {
-    const list = planCandidates(settings, rng(settings.seed, 'plan', attempt, relax, loosen), relax, loosen);
+  const why = [], forms = formsToTry(settings);
+  for (const [relax, loosen, form] of [...forms.flatMap((f) => [[0, 0, f], [0, 2, f]]), ...STEPS_DOWN]) {
+    const list = form ? formCandidates(settings, form, rng(settings.seed, 'form', form.id, attempt, loosen), { loosen }) : planCandidates(settings, rng(settings.seed, 'plan', attempt, relax, loosen), relax, loosen);
+    if (!form && settings.form && !['free', 'auto'].includes(settings.form.id)) for (const c of list) c.plan.dropped.push(`form:${settings.form.id}`);
     let best = null, n = 0;
     for (const bind of [true, false]) { // sequences with their exact model first
       for (const [number, c] of list.entries()) {

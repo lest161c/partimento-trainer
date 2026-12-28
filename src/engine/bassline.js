@@ -7,7 +7,7 @@ const canBreak = (events, i) => events[i].joined !== undefined && events[i].slot
 
 /** @returns {{pitches: object[], ends: object[]}|null} one pitch per event; `ends` differs where a shared chord at a block
  *  join leaps an octave in its second half, which lets long descents (or ascents) start again. */
-export function placeBass(events, rng = null) {
+export function placeBass(events, rng = null, like = null) {
   const [lo, hi] = RANGES.B, centre = 47 + (rng ? rng.int(4) : 1);
   let layer = null;
   for (let i = 0; i < events.length; i++) {
@@ -16,7 +16,7 @@ export function placeBass(events, rng = null) {
     for (let o = 1; o <= 4; o++) {
       const p = withOctave(pc, o), m = midi(p);
       if (m < lo || m > hi) continue;
-      const own = 0.05 * Math.abs(m - centre) + (m > 57 ? 1 : 0);
+      const own = 0.05 * Math.abs(m - centre) + (m > 57 ? 1 : 0) + (like?.[i] != null && like[i] !== m ? 8 : 0);
       if (!layer) { next.push({ p, m, cost: own, prev: null, move: 0 }); continue; }
       let best = null;
       for (const q of layer) for (const shift of canBreak(events, i - 1) ? [0, 7, -7] : [0]) {

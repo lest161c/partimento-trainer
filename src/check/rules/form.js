@@ -175,9 +175,9 @@ export function modulation_confirmed(cx) {
 }
 
 export function modulation_return(cx) {
-  const K = cx.ex.keys, last = K[K.length - 1], quarter = mul(cx.ex.length, [3, 4]);
+  const K = cx.ex.keys, last = K[K.length - 1], quarter = cx.ex.form ? sub(cx.ex.length, mul(cx.frameBar, [3, 1])) : mul(cx.ex.length, [3, 4]); // in a form its last phrase is enough
   if (!isKey(last.key, cx.ex.key)) cx.report('modulation_return', 'error', 'The piece does not return to the home key', last.start, last.end);
-  else if (cmp(last.start, quarter) > 0) cx.report('modulation_return', 'error', 'The home key returns only after three quarters of the piece', last.start, last.end);
+  else if (cmp(last.start, quarter) > 0) cx.report('modulation_return', 'error', `The home key returns only ${cx.ex.form ? 'in the last two bars' : 'after three quarters of the piece'}`, last.start, last.end);
 }
 
 /** A related key is a place to be in, not a cadence in passing. */
@@ -187,7 +187,7 @@ export function key_span(cx) {
     const n = frames(cx, sub(k.end, k.start)), home = isKey(k.key, cx.ex.key);
     if (!home && n < least) cx.report('key_span', 'warning', `Only ${n} bars in ${keyText(k.key)}`, k.start, k.end);
     else if (!home && long && !cx.ex.blocks.some((b) => b.drilled && b.role !== 'confirm' && !isMod(b) && isKey(b.key, k.key) && cmp(b.start, k.start) >= 0 && cmp(b.start, k.end) < 0)) cx.report('key_span', 'info', `Nothing is drilled in ${keyText(k.key)}`, k.start, k.end);
-    else if (i === 0 && K.length > 1 && long && n < 4) cx.report('key_span', 'warning', `The home key lasts only ${n} bars before the first change`, k.start, k.end);
+    else if (i === 0 && K.length > 1 && long && n < 4 && !cx.ex.form) cx.report('key_span', 'warning', `The home key lasts only ${n} bars before the first change`, k.start, k.end);
   });
 }
 
@@ -196,6 +196,7 @@ export function drill_form(cx) {
   const { ex } = cx, B = ex.blocks, chosen = (id) => ex.settings.blocks.some((b) => b.id === id);
   const say = (text, b = null, severity = 'warning') => cx.report('drill_form', severity, text, b?.start ?? [0, 1], b?.end ?? ex.length, [], [], b?.index ?? null);
   if (['cad_evaded', 'cad_deceptive', 'seq_chromatic'].includes(B[0].id)) say(`${B[0].label ?? B[0].id} is no opening`, B[0]);
+  if (ex.form) return; // phrases of two and four bars have their own measure
   for (const id of ['ro_up', 'ro_down']) if (chosen(id) && B.some((b) => b.id === id) && !B.some((b) => b.id === id && /^(full|broad)$/.test(b.variant))) say(`${BLOCK_BY_ID[id].label} is never heard whole`);
   if (frames(cx, ex.length) >= 12 && ['ped_tonic', 'sch_quiescenza'].some(chosen) && B.at(-1).role !== 'coda') say('No closing passage over the tonic after the last cadence', null, 'info');
 }
@@ -222,12 +223,13 @@ export function coverage(cx) {
 const drilledOf = (cx) => cx.ex.blocks.filter((b) => cx.ex.settings.blocks.some((s) => s.id === b.id));
 export function drill_count(cx) {
   const want = formFor(frames(cx, cx.ex.length)).statements, have = drilledOf(cx).length;
-  if (have < want) cx.report('drill_count', 'warning', `${have} drilled statements, ${want} are intended for this length`, [0, 1], cx.ex.length, [], [], null);
+  if (have < want && !cx.ex.form) cx.report('drill_count', 'warning', `${have} drilled statements, ${want} are intended for this length`, [0, 1], cx.ex.length, [], [], null);
 }
 
 export function drill_variety(cx) {
   const seen = new Map();
   for (const b of drilledOf(cx)) {
+    if (b.copyOf !== undefined) continue; // a return is meant: form_sections
     const H = cx.harmoniesOf(b), top = H[0] && cx.pitchAt('S', H[0].start);
     const id = [b.id, b.variant, keyText(b.key), top ? pcDegree(b.key, top) : '-', H[0]?.bass].join('|');
     if (seen.has(id)) cx.report('drill_variety', 'warning', `${b.label ?? b.id} returns without any change`, b.start, b.end, [], [], b.index);

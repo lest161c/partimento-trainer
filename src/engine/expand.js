@@ -21,7 +21,7 @@ const LINES = {
 export function expandPlan(plan, settings, seed = 0) {
   const { frame } = METRES[settings.metre], spb = frame === 'd' ? 4 : 3;
   const random = rng(settings.seed, 'skeleton', seed), { preparedOnly } = languageOf(settings);
-  const events = [], blocks = [], heard = new Map();
+  const events = [], blocks = [], heard = new Map(), chosen = [], place = [];
   let slot = 0, solo = null;
   plan.items.forEach((item, index) => {
     const m = findMove(item, frame);
@@ -31,13 +31,15 @@ export function expandPlan(plan, settings, seed = 0) {
     const start = slot;
     if (m.solo) { solo = { notes: m.solo, ticks: spb * TICKS }; slot += spb; }
     // which position: first statement as notated or free, later ones another one
+    const again = item.copyOf !== undefined && item.variation === undefined ? chosen[item.copyOf] : null; // a return takes the same position
     const nth = heard.get(item.block) ?? 0;
     heard.set(item.block, nth + 1);
     // in three parts only this line sings the 5 of every 6/5
-    const line = !m.fixed && m.block.startsWith('seq_') && LINES[id] && ((id === 'seq_down3_up2/six_five' && settings.texture.voices < 4) || (nth + random.int(2)) % 2)
+    const line = again ? again.line : !m.fixed && m.block.startsWith('seq_') && LINES[id] && ((id === 'seq_down3_up2/six_five' && settings.texture.voices < 4) || (nth + random.int(2)) % 2)
       ? LINES[id].split(' ').map((d) => (d === '7!' ? (item.key.mode === 'minor' ? '#7' : '7') : d)) : null;
     const triad = ['1', '3', '5'];
-    const hint = isMod || m.fixed || m.block.startsWith('seq_') ? null : triad[(nth + random.int(3)) % 3];
+    const hint = again ? again.hint : isMod || m.fixed || m.block.startsWith('seq_') ? null : triad[(nth + random.int(3)) % 3];
+    chosen.push({ line, hint }); place.push([]);
     m.events.forEach((e, i) => {
       const guide = line ? line[i] : e.tones.find((t) => t.guide).degree;
       const ev = {
@@ -63,18 +65,23 @@ export function expandPlan(plan, settings, seed = 0) {
         if (old.wish) ev.wish = old.wish;
         ev.joined = old.block; ev.joinedSource = old.source; ev.joinedKey = old.key;
       }
+      if (i === 0 && old && index) place[index - 1][place[index - 1].length - 1] = events.length;
+      place[index].push(events.length);
       events.push(ev);
       slot += m.slots[i];
     });
     // the first related key is confirmed with its own 1 on top, if the hand allows it
     if (item.role === 'confirm' && !plan.items.slice(0, index).some((x) => x.role === 'confirm')) events.at(-1).wish = pcKey(degreePc(item.key, '1'));
+    if (item.goalTop && item.role !== 'closing' && events.at(-1).tones.some((t) => t.degree === '1')) { events.at(-1).topMust = pcKey(degreePc(item.key, '1')); }
     if (item.role === 'closing') events.at(-1).topMust = pcKey(degreePc(item.key, '1'));
     if (index === 0 && !m.fixed) {
       const pos = settings.texture.position;
       if (pos !== 'auto') { events[0].topMust = pcKey(degreePc(item.key, triad[pos - 1])); events[0].top = triad[pos - 1]; }
     }
     blocks.push({ index, id: item.block, variant: item.variant, role: item.role, start, end: slot, key: item.key, relation: item.relation,
-      drilled: settings.blocks.some((b) => b.id === item.block), answerOf: m.solo ? index : null, label: item.recall ? 'Subject in the bass' : standaloneLabel(item.block, item.variant), solo: Boolean(m.solo) });
+      drilled: settings.blocks.some((b) => b.id === item.block), answerOf: m.solo ? index : null, label: item.recall ? 'Subject in the bass' : standaloneLabel(item.block, item.variant), solo: Boolean(m.solo), ...(item.copyOf !== undefined ? { copyOf: item.copyOf } : {}), ...(item.variation !== undefined ? { variation: item.variation } : {}) });
   });
+  // which chord repeats which
+  plan.items.forEach((item, index) => { if (item.copyOf !== undefined) place[index].forEach((at, i) => { const from = place[item.copyOf][i]; if (from < at && events[at].slots === events[from].slots) events[at].like = events[from].like ?? from; }); });
   return { events, blocks, solo, slots: slot };
 }

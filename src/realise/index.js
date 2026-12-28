@@ -1,7 +1,7 @@
 // Realisation of a figured bass in 2 to 4 voices. Imports only src/shared. API: SPEC-NOTES-realiser.md.
 import { solve } from './search.js';
 import { analyse } from './chord.js';
-import { pitchName } from '../shared/pitch.js';
+import { midi, pitchName } from '../shared/pitch.js';
 
 export { realise, realisations, layVoices } from './exercise.js';
 export { diminishTop } from './diminish.js';
@@ -31,7 +31,7 @@ const text = (voices) => voices.map((v) => v.map((p) => (p ? pitchName(p) : '-')
 
 /** Different realisations by starting position. Where the top voice is prescribed, the inner voices or the register differ.
  *  @returns {{label: string, voices: object[][], cost: number}[]} best first */
-export function alternatives(events, bass, settings, { count = 3, keepFigure = true, free = false, given = null } = {}) {
+export function alternatives(events, bass, settings, { count = 3, keepFigure = true, free = false, given = null, returns = null } = {}) {
   const list = withDefaults(events, free ? { ...settings, texture: { ...settings.texture, position: 'auto' } } : settings);
   const found = [], seen = new Set();
   // The figures stay as they are in the best realisation. In two voices the figures name more than one note can show.
@@ -44,7 +44,17 @@ export function alternatives(events, bass, settings, { count = 3, keepFigure = t
     if (keepFigure && settings.texture.voices > 2) numbers = base.numbers;
   }
   const tryOne = (label, rules, mustDiffer) => {
-    const r = solve(list, bass, settings, { rules, numbers });
+    let r = solve(list, bass, settings, { rules, numbers });
+    if (r.voices && returns) { // what comes back in the bass comes back above it, too
+      const other = (x) => returns.filter((k, i) => k !== null && midi(x.voices[k][0]) !== midi(x.voices[i][0])).length;
+      for (const model of [(k) => k, (k, i) => i]) { // the later place like the first one, or the first one like the later
+        const like = { ...rules };
+        returns.forEach((k, i) => { if (k !== null) for (const at of [k, i]) like[at] = { ...like[at], like: r.voices[model(k, i)].map((p) => p && midi(p)) }; });
+        const again = solve(list, bass, settings, { rules: like, numbers });
+        if (again.voices && other(again) < other(r)) r = again;
+      }
+      if (other(r) > 0.25 * returns.filter((k) => k !== null).length) return; // the listener would not know it again
+    }
     if (!r.voices || seen.has(text(r.voices))) return;
     if (mustDiffer && found.some((f) => f.voices[mustDiffer.at].every((p, k) => (p && pitchName(p)) === (r.voices[mustDiffer.at][k] && pitchName(r.voices[mustDiffer.at][k]))))) return;
     seen.add(text(r.voices));

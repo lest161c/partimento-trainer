@@ -3,11 +3,39 @@ import { DEFAULT_SETTINGS, METRES, LENGTHS, TONICS, STYLES, HAND_SPANS, formFor,
 import { BLOCKS, BLOCK_BY_ID, inLanguage } from './catalogue.js';
 import { LANGUAGES } from './languages.js';
 import { degreePc } from './pitch.js';
+import { FORM_BY_ID, RETURNS, SCHEME, lengthsOf, planOf } from './forms.js';
+import { GENRE_BY_ID, isGenre } from './genres.js';
 import { MEANS_BY_ID, relationLabel, relationOf, relationsFor, writable } from './modulations.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 export const parseTonic = (name) => ({ step: name[0], alter: name.endsWith('#') ? 1 : name.length > 1 ? -1 : 0 });
 export const frameBarsOf = (s) => s.bars / METRES[s.metre].barsPerFrame;
+
+/** A form asks for a length it can fill, some for a second key; what stands in its way is changed and named. */
+function normaliseForm(s, language, say) {
+  const raw = typeof s.form === 'string' ? { id: s.form } : s.form ?? {}, known = ['free', 'auto', 'custom'].includes(raw.id) || FORM_BY_ID[raw.id];
+  if (!known) say('invalid_value', 'warning', 'form', 'Unknown form, set to "Chosen by the program"');
+  s.form = { id: known ? raw.id : 'auto', returns: RETURNS.some(([r]) => r === raw.returns) ? raw.returns : 'same' };
+  if (s.form.id === 'custom') {
+    const scheme = String(raw.scheme ?? 'ABA').toUpperCase().replace(/[^A-E]/g, '').slice(0, 8);
+    s.form.scheme = SCHEME.test(scheme) ? scheme : 'ABA';
+    if (s.form.scheme !== raw.scheme) say('form_scheme', 'warning', 'form-scheme', `A form of your own begins with A and has 2 to 8 letters from A to E; read as ${s.form.scheme}`);
+  }
+  if (['free', 'auto'].includes(s.form.id)) return;
+  const f = FORM_BY_ID[s.form.id], name = f ? f.label : s.form.scheme;
+  if (f && !f.languages.includes(language)) say('form_language', 'info', 'form', `"${name}" is unusual in the ${LANGUAGES[language].label} language`);
+  if (!planOf(s.form, frameBarsOf(s))) {
+    const fit = lengthsOf(s.form, s.metre);
+    if (!fit.length) { say('form_length', 'warning', 'form', `"${name}" does not divide into even phrases at any length in ${s.metre}; the program chooses a form`); s.form = { id: 'auto', returns: s.form.returns }; return; }
+    s.bars = [...fit].sort((a, b) => Math.abs(a - s.bars) - Math.abs(b - s.bars) || b - a)[0];
+    say('form_bars', 'warning', 'bars', `"${name}" needs ${fit.join(', ').replace(/, (\d+)$/, ' or $1')} bars; set to ${s.bars}`);
+  }
+  if (f?.keys && !s.modulation.enabled) { s.modulation.enabled = true; if (!s.modulation.targets.length) s.modulation.targets = s.key.mode === 'major' ? ['V', 'vi'] : ['III', 'v']; say('form_keys', 'warning', 'mod-enabled', `"${name}" lives from a second key: related keys were switched on`); }
+  if (f?.still) {
+    if (s.modulation.enabled) { s.modulation.enabled = false; say('form_still', 'info', 'mod-enabled', 'The bass of a ground stays in one key: related keys were switched off'); }
+  } else if (s.modulation.enabled && s.modulation.count !== 'auto') { s.modulation.count = 'auto'; say('form_count', 'info', 'mod-count', 'The form decides how many related keys there are'); }
+  if (s.blocks.some((x) => x.id === 'imitation')) { s.blocks = s.blocks.filter((x) => x.id !== 'imitation'); if (!s.blocks.length) s.blocks = [{ id: 'cad_compound', weight: 2 }]; say('form_imitation', 'warning', 'block-imitation', 'An imitation opens with one voice alone and does not return; removed for this form'); }
+}
 
 /** @returns {{settings: object, issues: {id:string, severity:'error'|'warning'|'info', control:string, message:string}[]}}
  *  `settings` is always valid; every change made to the input is reported as an issue. */
@@ -173,6 +201,12 @@ export function normaliseSettings(input = {}) {
   } else if (language === 'impressionist' && s.texture.voices < 3) {
     s.texture.voices = 3;
     say('voices_for_language', 'warning', 'voices', 'The chords of this language need at least three voices');
+  }
+  // Form. Settings without the field have none, as all settings once did.
+  if (s.form !== undefined) normaliseForm(s, language, say);
+  if (s.genre !== undefined && !isGenre(s.genre, s)) { // it stays what it is, but under no name
+    if (GENRE_BY_ID[s.genre]) say('genre_left', 'info', 'genre', `In this language or metre the piece is no ${GENRE_BY_ID[s.genre].label.toLowerCase()} any more`);
+    delete s.genre;
   }
   s.version = d.version;
   return { settings: s, issues };

@@ -1,7 +1,7 @@
 // Figurations and ornaments to drill: a layer over a finished exercise. The harmony, the bass line and the upper voices of the
 // exercise stay the source; only the way they are played changes. SPEC-PRACTICE.md.
 import { HAND_SPANS, METRES, RANGES } from '../shared/constants.js';
-import { add, cmp, div, frac, mul, sub, toNumber } from '../shared/fraction.js';
+import { add, cmp, div, frac, mod, mul, sub, toNumber } from '../shared/fraction.js';
 import { degreePc, dia, midi, pcDegree, samePitch } from '../shared/pitch.js';
 import { rng as makeRng } from '../shared/random.js';
 import { scaleNote } from '../realise/diminish.js';
@@ -22,6 +22,15 @@ export const FIGURATIONS = [
   { id: 'lh_wide', group: 'left', label: 'Wide arpeggio', wide: true, four: '0121', six: '012121', hint: 'Bass, fifth or sixth, tenth: an open position for the left hand.' },
   { id: 'octaves', group: 'left', label: 'Broken octaves', chords: true, four: '08', six: '080808', hint: 'Each bass note alternates with its octave (murky bass).' },
   { id: 'drum', group: 'left', label: 'Drum bass', chords: true, four: '0', six: '0', hint: 'Each bass note is repeated.' },
+  // Dance rhythms: the inner voices strike the chord again. Moments in quarters of the bar in three (t) and in four (d), or of each group of three eighths (c).
+  { id: 'r_waltz', group: 'rhythm', label: 'Waltz', four: '.11', rest: true, t: [1, 2], d: [1, 2, 3], c: [0.5, 1], hint: 'The bass alone on the first beat, the chord on the others.' },
+  { id: 'r_mazurka', group: 'rhythm', label: 'Mazurka', four: '1.11', t: [0, 0.75, 1, 2], d: [0, 0.75, 1, 2, 3], c: [0, 0.75, 1], hint: 'A dotted first beat that pushes towards the second and third.' },
+  { id: 'r_sarabande', group: 'rhythm', label: 'Sarabande', four: '11..', t: [0, 1], d: [0, 1, 3], c: [0, 0.5], hint: 'The chord again on the second beat, which is held.' },
+  { id: 'r_polonaise', group: 'rhythm', label: 'Polonaise', four: '1111', t: [0, 0.5, 0.75, 1, 1.5, 2, 2.5], d: [0, 0.5, 0.75, 1, 2, 2.5, 3], c: [0, 0.5, 1], hint: 'Eighth and two sixteenths, then eighths.' },
+  { id: 'r_pavane', group: 'rhythm', label: 'Pavane', four: '1.11', t: [0, 2], d: [0, 2, 3], c: [0, 1], hint: 'Long, short, short, like the drum of the procession.' },
+  { id: 'r_siciliana', group: 'rhythm', label: 'Siciliana', four: '1.11', t: [0, 0.75, 1, 1.75, 2], d: [0, 0.75, 1, 2, 2.75, 3], c: [0, 0.75, 1], hint: 'The dotted figure of the siciliana.' },
+  { id: 'r_gigue', group: 'rhythm', label: 'Gigue', four: '1.1', t: [0, 0.5, 1, 1.5, 2, 2.5], d: [0, 1, 1.5, 2, 3, 3.5], c: [0, 1], hint: 'Long and short in every group of three.' },
+  { id: 'r_beats', group: 'rhythm', label: 'Even steps', four: '1111', t: [0, 1, 2], d: [0, 1, 2, 3], c: [0], hint: 'The chord again on every beat.' },
   { id: 'appoggiatura', group: 'ornament', label: 'Appoggiatura from above', hint: 'The upper neighbour takes half of the note, two thirds of a dotted one.' },
   { id: 'appoggiatura_low', group: 'ornament', label: 'Appoggiatura from below', hint: 'The lower neighbour takes half of the note, two thirds of a dotted one.' },
   { id: 'mordent', group: 'ornament', label: 'Mordent', hint: 'Note, lower neighbour, note.' },
@@ -36,7 +45,7 @@ export const FIGURATIONS = [
   { id: 'mixed', group: 'ornament', label: 'Mixed ornaments', hint: 'A different ornament each time.' },
 ];
 export const FIGURATION_BY_ID = Object.fromEntries(FIGURATIONS.map((f) => [f.id, f]));
-export const FIGURATION_GROUPS = [['plain', 'Plain'], ['right', 'Right hand'], ['left', 'Left hand'], ['ornament', 'Ornaments']];
+export const FIGURATION_GROUPS = [['plain', 'Plain'], ['right', 'Right hand'], ['left', 'Left hand'], ['rhythm', 'Dance rhythms'], ['ornament', 'Ornaments']];
 export const FIGURATION_DEFAULT = { kind: 'none', pace: 'auto', where: 'all', model: false };
 
 const MODEL_BARS = 2, end = (n) => add(n.start, n.dur), later = (a, b) => (cmp(a, b) > 0 ? a : b), earlier = (a, b) => (cmp(a, b) < 0 ? a : b);
@@ -63,9 +72,28 @@ export function figurate(exercise, choice = {}) {
   const c = { ...FIGURATION_DEFAULT, ...choice }, f = FIGURATION_BY_ID[c.kind];
   if (!f || f.id === 'none') return exercise;
   const until = c.model ? mul(METRES[exercise.metre].bar, frac(MODEL_BARS)) : exercise.length;
-  const notes = f.group === 'ornament' ? ornament(exercise, f, c, until) : broken(exercise, f, c, until);
+  const notes = f.group === 'ornament' ? ornament(exercise, f, c, until) : f.group === 'rhythm' ? rhythm(exercise, f, until) : broken(exercise, f, c, until);
   const voices = exercise.voices.filter((v) => v.id === 'B' || notes[v.id].some((n) => n.pitch));
   return { ...exercise, voices, notes: Object.fromEntries(voices.map((v) => [v.id, notes[v.id]])), figuration: { kind: f.id, label: f.label } };
+}
+
+/** The voices between top and bass strike again in the rhythm of a dance. Suspensions stay tied. With two voices the upper one takes part. */
+function rhythm(ex, f, until) {
+  const { notes, metre } = ex, M = METRES[metre], compound = compoundOf(metre), period = compound ? frac(3, 2) : M.bar, moments = (compound ? f.c : M.beats % 3 === 0 ? f.t : f.d).map((x) => frac(x * 4, 4));
+  const inner = ex.voices.map((v) => v.id).filter((v) => v !== 'B' && v !== 'S'), out = { ...notes };
+  for (const v of inner.length ? inner : ['S']) {
+    const line = [];
+    for (const n of notes[v]) {
+      const stop = end(n), whole = { start: n.start, dur: n.dur, pitch: n.pitch, harmony: n.harmony, role: n.role, join: Boolean(n.tieStop) };
+      if (!n.pitch || n.role === 'suspension' || n.role === 'solo' || cmp(n.start, until) >= 0) { line.push(whole); continue; }
+      const cuts = [], first = sub(n.start, mod(n.start, period));
+      for (let t = first; cmp(t, stop) < 0; t = add(t, period)) for (const m of moments) { const at = add(t, m); if (cmp(at, n.start) > 0 && cmp(at, stop) < 0) cuts.push(at); }
+      const from = [n.start, ...cuts], silent = f.rest && inner.length && !n.tieStop && cuts.length && cmp(n.start, first) === 0;
+      from.forEach((start, k) => line.push({ ...whole, start, dur: sub(from[k + 1] ?? stop, start), ...(k ? { join: false } : silent ? { pitch: null, role: 'rest' } : {}) }));
+    }
+    out[v] = writeVoice(v, line, metre);
+  }
+  return out;
 }
 
 function broken(ex, f, c, until) {

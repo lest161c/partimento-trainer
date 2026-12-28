@@ -44,6 +44,7 @@ button.primary:hover:not(:disabled) { color: var(--on-bass); filter: brightness(
 button.quiet { background: none; border-color: transparent; color: var(--bass); padding: 6px 8px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 button[aria-pressed=true] { background: var(--bass-soft); border-color: var(--bass); color: var(--bass); }
 select { padding-right: 8px; max-width: 100%; }
+#form-scheme { font: 700 17px var(--serif); letter-spacing: .12em; text-transform: uppercase; width: 8.5em; color: inherit; background: var(--sheet); border: 1px solid var(--edge); border-radius: var(--r); min-height: 42px; padding: 6px 13px; } #form-scheme:disabled { opacity: .5; }
 input[type=number] { width: 8.5em; font-variant-numeric: tabular-nums; }
 input[type=checkbox], input[type=radio] { width: 20px; height: 20px; margin: 0; accent-color: var(--bass); flex: none; }
 input[type=range] { accent-color: var(--bass); height: 42px; margin: 0; }
@@ -212,6 +213,13 @@ body[data-page=practice] #app { flex: 1; min-height: 0; }
 .map { position: relative; display: grid; gap: 2px; min-width: calc(var(--bars, 16) * 24px); }
 .map > .map-keys, .map > .map-blocks { position: relative; height: 22px; }
 .map > .map-blocks { height: 32px; }
+.map > .map-form { position: relative; height: 24px; } .map > .map-form[hidden] { display: none; }
+.map-form button { position: absolute; top: 0; bottom: 0; min-height: 0; padding: 0 7px; text-align: left; font: 700 15px/1 var(--serif); border: 1px solid var(--ground); border-radius: 3px; color: var(--ink); background: color-mix(in srgb, var(--part) 30%, var(--sheet)); overflow: hidden; }
+.letter-0 { --part: #b4532a; } .letter-1 { --part: #2f7f86; } .letter-2 { --part: #8a7a1f; } .letter-3 { --part: #6b569c; } .letter-4 { --part: #4d8a4a; }
+.form-picture { display: flex; gap: 2px; height: 20px; width: 210px; max-width: 100%; margin: 4px 0; } .form-picture span { min-width: 0; overflow: hidden; border-radius: 2px; text-align: center; font: 700 13px/20px var(--serif); background: color-mix(in srgb, var(--part) 30%, var(--sheet)); }
+.part-letter { display: inline-block; min-width: 1.3em; margin-right: 5px; padding: 0 4px; border: 1.5px solid currentColor; border-radius: 2px; text-align: center; font-family: var(--serif); }
+.home-lead .chips { max-width: 900px; } .chip[hidden], .style[hidden] { display: none; }
+.chip input[type=radio]:checked + span { border-color: var(--bass); background: var(--bass); color: var(--on-bass); box-shadow: none; } .chip input[type=radio]:checked + span::before { content: none; }
 .map-keys span { position: absolute; top: 0; bottom: 0; padding: 0 7px; font: 700 14px/22px var(--serif); background: color-mix(in srgb, var(--hue) 34%, var(--sheet)); border-left: 2px solid var(--hue); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .map-blocks button { position: absolute; top: 0; bottom: 0; min-height: 0; padding: 0 6px; font-size: 13px; line-height: 1.1; text-align: left; overflow: hidden; border: 1px solid var(--ground); background: var(--raised); color: var(--muted); border-radius: 3px; }
 .map-blocks button { container-type: inline-size; } .map-blocks .short { display: none; } @container (max-width: 74px) { .map-blocks .long { display: none; } .map-blocks button .short { display: block; font-size: 12px; margin: 0 -3px; } }
@@ -258,7 +266,7 @@ body[data-page=practice] #app { flex: 1; min-height: 0; }
 .round svg { width: 24px; height: 24px; fill: currentColor; }
 #play { width: 66px; }
 .tempo { display: flex; align-items: center; gap: 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
-.tempo input { width: 150px; } .tempo output { min-width: 96px; color: var(--muted); }
+.tempo input { width: 126px; } .tempo output { min-width: 100px; white-space: nowrap; color: var(--muted); }
 .realisation { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .pop { margin: auto auto 78px 50%; translate: -50% 0; border: 1px solid var(--edge); border-radius: var(--r); background: var(--sheet); color: var(--ink); padding: 16px; box-shadow: 0 8px 30px rgb(0 0 0 / .22); max-width: min(94vw, 640px); max-height: 80dvh; overflow: auto; }
 .pop:popover-open { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }

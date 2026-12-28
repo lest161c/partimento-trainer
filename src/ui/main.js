@@ -18,18 +18,19 @@ import { cancelComposing, composeExercise } from './compose.js';
 const draw32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
 let notice = '';
 /** One's own settings from before there were ways of modulating get all of them. A link stays what it was: it describes one exercise. */
-const modern = (own) => { if (own && !own.open && own.settings.modulation.means === undefined) own.settings.modulation.means = 'auto'; return own; };
+const modern = (own) => { if (own && !own.open && own.settings.form === undefined) own.settings.form = { id: 'auto', returns: 'same' }; if (own && !own.open && own.settings.modulation.means === undefined) own.settings.modulation.means = 'auto'; return own; };
 function initial() {
   const own = load();
   if (own && makeHash(own) === location.hash) return modern(own); // the page was only loaded again
   try { const shared = readHash(location.hash); if (shared) return { ...shared, learned: load()?.learned ?? [] }; } catch { notice = 'The link was damaged, so your last settings are shown.'; }
-  return modern(load()) ?? { settings: { ...completeSettings({ modulation: { means: 'auto' } }), seed: draw32() }, view: completeView({}), shown: null, open: false, learned: [] };
+  return modern(load()) ?? { settings: { ...completeSettings({ modulation: { means: 'auto' }, form: { id: 'auto', returns: 'same' } }), seed: draw32() }, view: completeView({}), shown: null, open: false, learned: [] };
 }
 const state = initial();
 let composed = false; // state.shown is on the practice page
 
 const setupView = viewControls({ view: () => state.view, onChange: viewChanged });
 const settings = settingsPage({ state, onChange: settingsChanged, onCompose: composeHere,
+  onFigure: (kind) => { if (state.view.figuration.kind !== kind) { state.view.figuration = { ...state.view.figuration, kind }; viewChanged(); } },
   viewControls: [el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Realisation' }), setupView.realisation()), setupView.figuration(), ...setupView.display, ...setupView.playback] });
 const practice = practicePage({ state, onView: viewChanged, onShown: (tonic, voicing) => { Object.assign(state.shown, { tonic, voicing }); store(); }, onNew: variant, onShare: share, onRenew: () => compose({ settings: state.settings }), onDrill: drillPiece, onSave: savePiece, onOpen: openPiece });
 const pieces = piecesPage({ state, onOpen: (id) => openPiece(id), onOpenSaved: (entry) => openSaved(entry), onChange: () => store(), say });
@@ -144,6 +145,7 @@ async function compose({ settings: wanted, tonic = null, voicing = 0 }) {
     settings.busy(false, '');
     const lost = result.exercise.plan.dropped.filter((d) => !d.startsWith('relaxed'));
     if (result.report.errors) say('No version without mistakes was found. See the check below the score.');
+    else if (lost.some((d) => d.startsWith('form:'))) say('The chosen form found no solution with these choices, so the blocks follow each other freely. Four voices, more bars or other blocks help.');
     else if (lost.length) say('Not every block found a place in this length.');
     else if (practice.advice) say(practice.advice.replace(/^\. /, '').concat('.'));
   } catch (e) {

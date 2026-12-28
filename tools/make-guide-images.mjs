@@ -31,8 +31,9 @@ async function settings() {
   const p = await openPage(url, { width: 1280, height: 860 });
   try {
     await p.click('tab-settings'); await set(p, 'seed', '7'); await wait(300);
-    await mark(p, { A: ['#preset', -14, 6], B: ['#language', -16, 6], C: '.circle', D: ['#mod-enabled', -14, 0], E: '#compose, #generate' }); await take(p, 'settings');
-    await unmark(p); await p.eval('scrollTo(0, document.getElementById("blocks-none").getBoundingClientRect().top + scrollY - 90)'); await wait(300); await take(p, 'blocks');
+    await mark(p, { A: ['#language', -16, 6], B: ['#genre', -16, 6], C: ['#preset', -14, 6], D: '#generate' }); await take(p, 'settings');
+    await unmark(p); await p.eval('scrollTo(0, document.getElementById("part-form").getBoundingClientRect().top + scrollY - 90)'); await wait(300); await take(p, 'forms');
+    await p.eval('scrollTo(0, document.getElementById("blocks-none").getBoundingClientRect().top + scrollY - 90)'); await wait(300); await take(p, 'blocks');
   } finally { await p.close(); }
 }
 async function library() {
@@ -70,8 +71,16 @@ async function pictures() {
     for (const k of ['tonnetz', 'fifths', 'clock', 'steps', 'lines']) { await set(p, 'picture-kind', k); await wait(200); await take(p, `picture-${k}`, '#pictures'); }
   } finally { await p.close(); }
 }
+async function dances() {
+  const p = await openPage(url, { width: 1366, height: 900 });
+  try {
+    const dance = async (language, genre) => { await p.click('tab-settings'); await p.click(`language-${language}`); await p.click(`genre-${genre}`); await p.eval("partimento.state.settings.key = { tonic: 'G', mode: 'major' }"); await set(p, 'seed', '12'); await p.click('generate'); await drawn(p); await wait(4800); };
+    await dance('baroque', 'minuet'); await take(p, 'form');
+    await dance('romantic', 'waltz'); await p.click('practice-view-realisation-full'); await wait(500); await take(p, 'figure-waltz', '.score-frame');
+  } finally { await p.close(); }
+}
 async function phone() {
   const p = await openPage(url, { width: 390, height: 844, touch: true });
   try { await open(p, 'handel', 'handel-4'); await p.click('picture'); await wait(900); await take(p, 'phone'); } finally { await p.close(); }
 }
-await Promise.all([settings(), library(), home()]); await Promise.all([practice(), figures()]); await Promise.all([pictures(), phone()]);
+await Promise.all([settings(), library(), home()]); await Promise.all([practice(), figures()]); await Promise.all([pictures(), phone(), dances()]);

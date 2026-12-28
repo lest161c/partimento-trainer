@@ -22,6 +22,8 @@ import { viewControls } from './view-controls.js';
 import { PICTURES, picturePanel } from './pictures.js';
 import { figureMenu, nextFiguration } from './figure-menu.js';
 import { figurate, FIGURATION_BY_ID } from '../figuration/index.js';
+import { FORM_BY_ID } from '../shared/forms.js';
+import { GENRE_BY_ID } from '../shared/genres.js';
 import { chordPcs } from '../shared/chord.js';
 import { blockName, degreeText, figureRows, keyText, listText, nextTonic, pcText, tonicText } from './text.js';
 
@@ -234,14 +236,14 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
     if (keep && state0 !== 'stopped') { player.q = q; player.set('paused'); }
     const mode = ex.key.mode;
     tonic.replaceChildren(...readableTonics(base).concat(ex.settings.key.tonic).filter((t, i, a) => a.indexOf(t) === i).map((t) => el('option', { value: t, text: `${tonicText(t)} ${mode}` }))); tonic.value = ex.settings.key.tonic;
-    title.textContent = ex.piece ? `${ex.title}, ${keyText(ex.key)}` : named?.name && !named.name.startsWith(keyText(ex.key)) ? `${named.name}, ${keyText(ex.key)}` : keyText(ex.key);
+    title.textContent = ex.piece ? `${ex.title}, ${keyText(ex.key)}` : named?.name && !named.name.startsWith(keyText(ex.key)) ? `${named.name}, ${keyText(ex.key)}` : GENRE_BY_ID[ex.settings.genre] ? `${GENRE_BY_ID[ex.settings.genre].label} in ${keyText(ex.key)}` : keyText(ex.key);
     const own = ex.piece?.kind;
     newButton.textContent = ex.piece ? { octave: 'Next composer', melody: 'Next melody' }[own] ?? 'Next piece' : 'New variant'; newButton.title = ex.piece ? { octave: 'The same scale by the next composer (N)', melody: 'The next melody (N)' }[own] ?? 'The next piece of the collection (N)' : 'Same settings, new music (N)'; drill.hidden = !ex.piece || Boolean(own); figureButton.hidden = own === 'melody'; octaveBar.hidden = own !== 'octave'; voicingLabel.textContent = own === 'melody' ? 'Harmony ' : 'Voicing ';
     root.querySelectorAll('#practice-view-realisation .segment')[1].querySelector('.segment-text').textContent = own === 'melody' ? 'With bass' : 'Top voice';
     if (own === 'octave') { composer.value = ex.piece.rule; scaleMode.value = ex.piece.mode; scaleWay.value = ex.piece.way; }
     byId('download-musicxml-none').textContent = own === 'melody' ? 'MusicXML, melody only' : 'MusicXML, bass only'; byId('download-musicxml-guide').textContent = own === 'melody' ? 'MusicXML, melody and bass' : 'MusicXML, bass and top voice';
     const drills = [...new Set(ex.blocks.filter((b) => b.drilled && BLOCK_BY_ID[b.id]).map((b) => blockName(BLOCK_BY_ID[b.id])))];
-    sub.textContent = own === 'octave' ? OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'Chords: from the source. Upper voices: suggestion' : 'Our reading of the style, not a rule by the composer' : own === 'melody' ? `${ex.bars} bars of ${ex.metre}. Harmonise the melody. This is not partimento` : ex.piece ? `${ex.bars} bars of ${ex.metre}. ${ex.piece.figured ? 'Upper voices: suggestion' : 'Figures, upper voices: suggestion'}` : `${ex.bars} bars of ${ex.metre}. Drills ${listText(drills)}${advice()}`;
+    sub.textContent = own === 'octave' ? OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'Chords: from the source. Upper voices: suggestion' : 'Our reading of the style, not a rule by the composer' : own === 'melody' ? `${ex.bars} bars of ${ex.metre}. Harmonise the melody. This is not partimento` : ex.piece ? `${ex.bars} bars of ${ex.metre}. ${ex.piece.figured ? 'Upper voices: suggestion' : 'Figures, upper voices: suggestion'}` : `${ex.bars} bars of ${ex.metre}${ex.form ? `, ${ex.form.id === 'custom' ? `form ${ex.form.sections.map((s) => s.letter).join('')}` : `${FORM_BY_ID[ex.form.id].label.toLowerCase()} ${ex.form.sections.length < 7 ? ex.form.sections.map((s) => s.letter).join(' ') : ''}`.trim()}` : ''}. Drills ${listText(drills)}${advice()}`;
     if (exercise.figuration) { const same = JSON.stringify(exercise.notes) === JSON.stringify(ex.notes); sub.textContent = `${same ? `${exercise.figuration.label}: no place for it here` : exercise.figuration.label}. ${sub.textContent}`; }
     sub.title = sub.textContent;
     from.max = to.max = ex.bars;
@@ -299,7 +301,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   const drawn = () => JSON.stringify([view().realisation, view().figures, view().degrees, view().size, view().play.reveal]);
   let last = '';
 
-  const name = () => exercise.piece ? `${exercise.id}` : `partimento-${exercise.title.replace(/^Exercise in /, '').replaceAll(' ', '-')}-${original.exercise.settings.seed}`;
+  const name = () => exercise.piece ? `${exercise.id}` : `partimento-${exercise.title.replace(/^Exercise in /, '').replace(' in ', '-').replaceAll(' ', '-')}-${original.exercise.settings.seed}`;
   const xmlFor = (realisation, extra = {}) => toMusicXml(...sheet(realisation), { figures: isMelody() && realisation === 'none' ? 'none' : isMelody() ? view().figures : effective().figures, degrees: view().degrees, degreeStyle: 'circled', blockLabels: view().blockLabels, keyLabels: view().keyLabels, ...extra });
   function save(kind) {
     exportMenu.hidePopover();

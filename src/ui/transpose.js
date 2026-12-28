@@ -50,7 +50,7 @@ export function transposeExercise(exercise, tonic, like = exercise) {
   return {
     ...exercise,
     id: `${exercise.id}-${tonicName(key.tonic)}`,
-    title: exercise.piece ? exercise.title : `Exercise in ${spoken(key)}`,
+    title: exercise.piece ? exercise.title : exercise.title.replace(/ in .*/, ` in ${spoken(key)}`),
     settings: { ...exercise.settings, key: { tonic: tonicName(key.tonic), mode: key.mode } },
     key, fifths: fifths(key) + exercise.fifths - fifths(exercise.key), // an old signature stays one flat short
     notes: Object.fromEntries(Object.entries(exercise.notes).map(([v, list]) => [v, list.map((n) => ({ ...n, pitch: movePitch(n.pitch) }))])),

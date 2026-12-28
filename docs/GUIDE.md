@@ -8,7 +8,7 @@ A partimento is a bass line with figures. You play the bass with the left hand a
 
 ![The first page, with letters on its parts](images/home.png)
 
-- **A. A new partimento.** Choose a harmonic language and press "Compose one for me". "Choose what it drills" opens the page with all choices.
+- **A. A new partimento.** Choose a harmonic language and, if you like, a dance or another kind of piece. Then press "Compose one for me". "Choose what it drills" opens the page with all choices.
 - **B. Changes of key.** Opens a list below. Each period has its own ways into another key; press one to drill it.
 - **C. Rule of the octave**, one scale by 13 composers.
 - **D. Harmonise a melody.** The tune is given.
@@ -76,7 +76,7 @@ The bass plays a scale. Each line shows the chords of one composer, step by step
 - **C. Pattern.** A thick line marks a pattern that you can drill, for example a cadence.
 - **D. Figures.** The intervals above the bass, as in the old prints.
 - **E. Scale degrees.** The place of the bass note in the current key, always in a circle. So a 6 is an interval, and ⑥ is a degree.
-- **F. Form line.** The whole piece in one line. Press a pattern to loop it, or drag over bar numbers to loop these bars.
+- **F. Form line.** The whole piece in one line. Press a pattern to loop it, or drag over bar numbers to loop these bars. In a new piece with a form the top row shows its parts: press a letter to loop that part.
 - **G. Now.** The figure, the bass note and its degree, in large type.
 - **H. Keyboard.** A square mark is the bass, round marks are the upper voices.
 - **I. Player.** Stop, step back, play, step forward, loop, tempo.
@@ -108,6 +108,10 @@ The same four bars by Fenaroli (Book 1, No. 1), first plain:
 **Wide arpeggio.** Bass, fifth or sixth, tenth.
 
 ![Wide arpeggio in the left hand](images/figure-lh_wide.png)
+
+**Dance rhythms.** The inner voices strike the chord again in the rhythm of a waltz, a sarabande, a polonaise and so on. The melody and the bass stay.
+
+![Waltz: the bass alone on the first beat](images/figure-waltz.png)
 
 **Trill.** Every note begins with its upper neighbour. For real music choose "At cadences".
 
@@ -146,13 +150,29 @@ If you hide the figures and the upper voices, the picture shows only the bass. I
 
 ![The Compose page, with letters on its parts](images/settings.png)
 
-- **A. Preset.** A ready choice to start from.
-- **B. Harmonic language.** Baroque, Renaissance, romantic or impressionist. Each has its own patterns and its own rules.
-- **C. Key.** Press a field of the circle.
-- **D. Related keys** that the exercise may visit.
-- **E. Compose.** The same settings and seed always give the same piece. "Compose with a new seed" gives a new one.
+- **A. Harmonic language.** Baroque, Renaissance, romantic or impressionist. Each has its own patterns and its own rules.
+- **B. Dance or kind of piece.** The quick way: a minuet, a pavane, a nocturne. It fills in everything below.
+- **C. Preset.** A ready choice for one kind of pattern.
+- **D. Compose.** The same settings and seed always give the same piece. "Compose with a new seed" gives a new one.
 
-Below the related keys you can tick **ways of changing the key**. With nothing ticked, the exercise takes what is usual in its language.
+### Form
+
+![The forms, each with a picture of its parts](images/forms.png)
+
+Equal letters are the same music. The width shows the length of a part.
+
+- **Chosen by the program** takes a form that is usual in the language and fits the length.
+- **A form of your own:** type letters, for example ABACA. A stands in the home key.
+- **What comes back** can return as before or with ornaments.
+- **No form** puts blocks one after the other. Use it to drill one pattern again and again.
+
+Some forms need a certain length or a second key. The page then changes this and says so. If a form finds no solution, the piece is composed without it, and a message tells you. Four voices and more bars help.
+
+![A minuet: A travels to a new key, B finds the way back, A' closes](images/form.png)
+
+### Key and patterns
+
+Press a field of the circle for the key, and tick the related keys that the exercise may visit. Below them you can tick **ways of changing the key**. With nothing ticked, the exercise takes what is usual in its language.
 
 ![Romantic ways of changing the key on the first page](images/keys.png)
 

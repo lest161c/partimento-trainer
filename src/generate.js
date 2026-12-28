@@ -21,7 +21,7 @@ export const MAX_ATTEMPTS = 24;
 const HOPELESS = 5; // so many attempts without any plan or voicing: the settings contradict each other
 const CANDIDATES = 3; // accepted attempts that are compared
 /** Warnings are allowed, but fewer are better. A wish that was not met counts more than a rough spot. */
-const WEIGHT = { coverage: 4, drill_count: 2, voice_crossing: 0.5 };
+const WEIGHT = { form_sections: 10, coverage: 4, drill_count: 2, voice_crossing: 0.5 };
 const roughness = (report, exercise) => 0.4 * linePenalty(lineShape(topLine(exercise), exercise.length[0] / exercise.length[1]), exercise.plan.frameBars) + report.findings.reduce((sum, f) => sum + (f.severity === 'warning' ? WEIGHT[f.rule] ?? 1 : 0), 0);
 const errorRules = (report) => [...new Set(report.findings.filter((f) => f.severity === 'error').map((f) => f.rule))];
 
