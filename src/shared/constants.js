@@ -48,6 +48,8 @@ export const formFor = (frameBars) => FORM.find((f) => frameBars <= f.max);
 
 // MIDI limits (inclusive).
 export const RANGES = { S: [60, 81], A: [55, 76], T: [48, 72], B: [36, 62] };
+/** A romantic melody rises higher above the hand (SPEC-ROMANTIC-MELODY.md). */
+export const rangesFor = (language) => (language === 'romantic' ? { ...RANGES, S: [60, 86] } : RANGES);
 export const VOICE_IDS = { 2: ['S', 'B'], 3: ['S', 'A', 'B'], 4: ['S', 'A', 'T', 'B'] };
 export const HAND_SPANS = { octave: 12, ninth: 14, tenth: 16 };
 

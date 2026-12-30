@@ -10,6 +10,7 @@ import { analyse } from './chord.js';
 import { writeVoice } from './rhythm.js';
 import { diminishTop } from './diminish.js';
 import { tidy } from './tidy.js';
+import { singOver, sings } from './top-line.js';
 
 export const noteAt = (list, t) => list?.find((n) => cmp(n.start, t) <= 0 && cmp(add(n.start, n.dur), t) > 0) ?? null;
 const inside = (list, h) => (list ?? []).filter((n) => cmp(n.start, h.start) >= 0 && cmp(n.start, add(h.start, h.dur)) < 0);
@@ -28,7 +29,8 @@ export function eventsOf(exercise) {
     const tops = inside(notes.S, h).concat(noteAt(notes.S, h.start) ?? []).filter((n) => n.pitch).sort((x, y) => cmp(x.start, y.start));
     const single = !notes.A?.length; // in two parts the harmony may list no more than one tone
     const token = (n) => h.tones.find((d) => samePc(degreePc(h.key, d), n.pitch)) ?? (single && n.role === 'chord' ? pcDegree(h.key, n.pitch) : undefined);
-    const topNote = tops.find((n) => token(n));
+    const framed = tops.filter((n) => n.frame && inside(notes.S, h).includes(n)); // a romantic line says which of its notes are the frame
+    const topNote = framed[0] ?? tops.find((n) => token(n));
     const verbatim = [block, before].some((x) => x?.id === 'sch_cudworth');
     const slot = Math.round(toNumber(div(mod(h.start, frameBar), M.slot)));
     const base = { key: h.key, bass: h.bass, held: h.held, strength: M.slotStrength[slot],
@@ -40,7 +42,7 @@ export function eventsOf(exercise) {
     if (upper.length) base.voicesMax = 1 + upper.filter((v) => noteAt(notes[v], h.start)?.pitch).length;
     const tonesWith = (g) => [...new Set([...h.tones, ...(g ? [g] : [])])].map((degree) => ({ degree, guide: degree === g }));
     // shared chord with two prescribed tops: the second one begins on a later slot
-    const second = before && own(block) && topNote ? [...tops].reverse().find((n) => cmp(n.start, h.start) > 0 && mod(n.start, M.slot)[0] === 0 && n.role === 'chord' && pcDegree(h.key, n.pitch) && !samePc(n.pitch, topNote.pitch)) : null;
+    const second = before && own(block) && topNote ? framed.length ? framed.find((n) => cmp(n.start, h.start) > 0 && !samePitch(n.pitch, topNote.pitch)) : [...tops].reverse().find((n) => cmp(n.start, h.start) > 0 && mod(n.start, M.slot)[0] === 0 && n.role === 'chord' && pcDegree(h.key, n.pitch) && !samePc(n.pitch, topNote.pitch)) : null;
     if (second) {
       const first = sub(second.start, h.start);
       events.push({ ...base, dur: first, at: h.start, tones: tonesWith(token(topNote)) });
@@ -105,7 +107,8 @@ function rebuild(exercise, events, bass, voices, options) {
     return { ...h, tones: h.tones.length > room - 1 ? h.tones : s };
   });
   const out = { ...exercise, harmonies, notes: { ...upper, B: exercise.notes.B } };
-  return options.diminution === false ? out : diminishTop(out, options);
+  if (options.diminution === false) return out;
+  return sings(exercise.settings) ? singOver(out, events, bass, voices) : diminishTop(out, options);
 }
 
 /** "5 on top at chord 4" -> "degree 5 on top from bar 2" */

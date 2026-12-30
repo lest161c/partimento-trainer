@@ -1,5 +1,5 @@
 // Independent reading of an Exercise for the engine tests: only pitches, times and the shared pitch arithmetic.
-import { METRES, RANGES, HAND_SPANS, stylesOf, RELATIONS, LENGTHS, TONICS } from '../../src/shared/constants.js';
+import { METRES, rangesFor, HAND_SPANS, stylesOf, RELATIONS, LENGTHS, TONICS } from '../../src/shared/constants.js';
 import { BLOCKS, BLOCK_BY_ID, inLanguage } from '../../src/shared/catalogue.js';
 import { LANGUAGES } from '../../src/shared/languages.js';
 import { midi, dia, degreePc, pcKey, pcDegree } from '../../src/shared/pitch.js';
@@ -9,6 +9,8 @@ const n = (f) => f[0] / f[1];
 const PRINT = [6, 4, 3, 2, 1.5, 1, 0.75, 0.5, 0.25];
 export function verify(x) {
   const out = [], bad = (rule, msg) => out.push({ rule, msg });
+  // a romantic melody has liberties of its own, each as narrow as SPEC-ROMANTIC-MELODY.md section 5 says
+  const RANGES = rangesFor(x.settings.language), song = x.settings.language === 'romantic';
   const M = METRES[x.metre], bar = n(M.bar), total = x.bars * bar, home = x.key, names = x.voices.map((v) => v.id);
   if (n(x.length) !== total) bad('length', `${n(x.length)} instead of ${total}`);
   const ids = new Set();
@@ -29,7 +31,8 @@ export function verify(x) {
         if (prev?.pitch) {
           const ds = Math.abs(dia(o.pitch) - dia(prev.pitch)), ms = Math.abs(midi(o.pitch) - midi(prev.pitch));
           if (ds === 1 && ms > 2) bad('augmented_second', `${prev.id}-${o.id}`);
-          if (ds > 7 || ds === 6) bad('leap', `${prev.id}-${o.id}`);
+          const back = x.notes[v][i + 1]?.pitch, seventh = song && v === 'S' && ds === 6 && ms === 10 && midi(o.pitch) > midi(prev.pitch) && back && dia(back) === dia(o.pitch) - 1;
+          if ((ds > 7 || ds === 6) && !seventh) bad('leap', `${prev.id}-${o.id}`);
           if (!'SB'.includes(v) && ds > 4) bad('leap', `${prev.id}-${o.id}`);
         }
       }
@@ -62,7 +65,9 @@ export function verify(x) {
   for (const v of names) for (const o of x.notes[v]) if (o.pitch) {
     const h = x.harmonies.find((q) => q.id === o.harmony) ?? x.harmonies[0], d = pcDegree(h.key, o.pitch);
     const scale = h.key.mode === 'major' ? /^[1-7]$/ : /^([1-7]|#6|#7)$/;
-    if (!d || !(scale.test(d) || h.tones.includes(d) || h.bass === d)) bad('foreign_note', `${o.id} ${d} in ${h.id}`);
+    const i = x.notes[v].indexOf(o), to = x.notes[v][i + 1], at = to && x.harmonies.find((q) => q.id === to.harmony);
+    const leads = song && v === 'S' && to?.pitch && n(o.dur) <= n(M.slot) && Math.abs(midi(to.pitch) - midi(o.pitch)) === 1 && Math.abs(dia(to.pitch) - dia(o.pitch)) === 1 && [at.bass, ...at.tones].includes(pcDegree(at.key, to.pitch));
+    if (!leads && (!d || !(scale.test(d) || h.tones.includes(d) || h.bass === d))) bad('foreign_note', `${o.id} ${d} in ${h.id}`);
   }
   // two-voice frame, hand
   const times = [...new Set(names.flatMap((v) => x.notes[v].map((o) => n(o.start))))].sort((a, b) => a - b);
@@ -72,7 +77,8 @@ export function verify(x) {
     const m = now.map((p) => p && midi(p));
     const present = m.filter((q) => q !== null);
     if (present.some((q, i) => i && q > present[i - 1])) bad('crossing', t);
-    if (up.length && midi(up[0]) - midi(up.at(-1)) > HAND_SPANS[x.settings.texture.handSpan]) bad('hand_span', t);
+    const struck = names.slice(1, -1).some((v) => { const o = sound(v, t); return o && n(o.start) === t && !o.tieStop; });
+    if (up.length && midi(up[0]) - midi(up.at(-1)) > (song && !struck ? 24 : HAND_SPANS[x.settings.texture.handSpan])) bad('hand_span', t);
     if (last) for (let i = 0; i < now.length; i++) for (let j = i + 1; j < now.length; j++) {
       if ([now[i], now[j], last[i], last[j]].some((p) => !p)) continue;
       if (midi(now[i]) === midi(last[i]) || midi(now[j]) === midi(last[j])) continue;

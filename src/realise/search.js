@@ -31,7 +31,7 @@ export function transition(a, b, ba, bb, ev) { // ev.from = {m, d}: last note of
       if (!good && t.down === 2) return Infinity;
       if (!good) cost += i === 0 && ev.fixed ? 0 : 1.5;
     }
-    if (t.up === 2 && dd !== 1) {
+    if (t.up === 2 && dd !== 1 && !(ev.slides && dd === 0 && mv === -1)) { // chromatic dominants: the leading note becomes the next seventh
       if (i === 0 && (!ev.start || (a.m[0] + 1 - bb.m) % 12 === 0)) return Infinity;
       cost += dd === -2 ? 2 : 5;
     }
@@ -94,7 +94,7 @@ export function solve(events, bass, settings, { rng = null, rules = {}, numbers 
   let layer = null;
   for (let i = 0; i < events.length; i++) {
     const g = events[i].tones.find((t) => t.guide);
-    const ev = { ...events[i], guideDir: g?.dir ?? 0 };
+    const ev = { ...events[i], guideDir: g?.dir ?? 0, slides: events[i].idiom === 'chromatic' && settings.language === 'romantic' };
     const info = analyse(ev, bass[i], events[i + 1]);
     const cs = candidates(ev, bass[i], info, nUpper, settings, { ...rules[i], numbers: numbers?.[i], nextHeld: Boolean(events[i + 1]?.held) });
     const like = rules[i]?.like;

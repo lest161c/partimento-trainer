@@ -1,5 +1,5 @@
 // Upper voices: shortest path through all legal hand positions per harmony; the rules are SPEC section 7.
-import { RANGES, HAND_SPANS } from '../shared/constants.js';
+import { RANGES, HAND_SPANS, rangesFor } from '../shared/constants.js';
 import { degreePc, midi, dia, pcKey, withOctave, fromDia, parseDegree } from '../shared/pitch.js';
 
 const NO = Infinity;
@@ -50,12 +50,12 @@ export function analyse(e, next) {
   return { tones, bassId, S };
 }
 
-function candidates(step, nUpper, bass, span) {
-  const { tones } = step.info, ranges = [RANGES.S, RANGES.A, RANGES.T];
+function candidates(step, nUpper, bass, span, top) {
+  const { tones } = step.info, ranges = [top, RANGES.A, RANGES.T];
   const low = bass, pools = [];
   for (let v = 0; v < nUpper; v++) {
     const list = [];
-    for (const t of tones) for (let o = 3; o <= 5; o++) {
+    for (const t of tones) for (let o = 3; o <= 6; o++) {
       const p = withOctave(t.pc, o), m = midi(p);
       if (m >= ranges[v][0] && m <= ranges[v][1] && m > low) list.push({ t, p, m, d: dia(p) });
     }
@@ -91,8 +91,9 @@ function candidates(step, nUpper, bass, span) {
     if (step.soft && set[0].t.id !== step.soft) cost += step.softCost;
     if (step.like) for (let k = 0; k < set.length; k++) if (step.like[k] !== undefined && set[k].m !== step.like[k]) cost += k ? 1.5 : 9; // what comes back is recognised by its top voice
     if (step.hint && set[0].t.id !== step.hint) cost += 4;
+    if (step.apart && set[1]) cost += 0.22 * Math.max(0, 7 - (set[0].m - set[1].m)); // a melody stands off from its accompaniment
     if (nUpper === 1 && step.info.S.size > 0 && set[0].t.n === 5 && !step.fixed) cost += 7;
-    cost += 0.16 * Math.max(0, Math.abs(set[0].m - step.aim) - 2);
+    cost += step.pull * Math.max(0, Math.abs(set[0].m - step.aim) - 2);
     if (/^#?7$/.test(step.bassDegree) && set.filter((x) => x.t.n === 5).length > 1) cost += 4; // in 5/3 on 7 the third is doubled
     out.push({ set, cost });
   };
@@ -180,16 +181,16 @@ const clashes = (a, b) => { const l = (s) => [s.bass, ...s.info.tones.map((t) =>
 
 /** Hand positions for all events. steps: one per event, two where the top voice is split.
  *  @returns {null | {steps: object[], cost: number}} step = {event, part, set: Pitch[], tones, falls: boolean[], prepared: boolean[]} */
-export function voiceEvents(events, { pitches: bass, ends }, settings, rng, bind = true, like = null) {
+export function voiceEvents(events, { pitches: bass, ends }, settings, rng, bind = true, like = null, aim = null) {
   // the top voice aims at an arch: up to one high point in the second half, then back
   const total = events.at(-1).tick + events.at(-1).ticks, peak = 0.55 + 0.25 * rng.next(), height = 75 + rng.int(4), low = 69;
-  const aimAt = (tick) => { const t = tick / total; return low + (height - low) * (t < peak ? t / peak : 1 - 0.8 * ((t - peak) / (1 - peak))); };
+  const aimAt = aim ?? ((tick) => { const t = tick / total; return low + (height - low) * (t < peak ? t / peak : 1 - 0.8 * ((t - peak) / (1 - peak))); });
   const voices = settings.texture.voices - 1, span = HAND_SPANS[settings.texture.handSpan];
   const steps = [];
   events.forEach((e, i) => {
     const n = Math.min(voices, e.voicesMax - 1), info = analyse(e, events[i + 1]), pc = (d) => pcKey(degreePc(e.key, d));
     const base = { event: i, info, n, like: like?.[i] ?? null, bass: bass[i], bassEnd: ends[i], bassTop: Math.max(midi(bass[i]), midi(ends[i])), bassLow: Math.min(midi(bass[i]), midi(ends[i])),
-      aim: aimAt(e.tick), bassDegree: e.bass, openGoal: (e.source === 'sch_cudworth' && i === events.length - 1), fixed: e.topFixed, dir: e.guideDir, dirHard: e.guideHard,
+      aim: aimAt(e.tick), pull: aim ? 0.35 : 0.16, apart: Boolean(aim), bassDegree: e.bass, openGoal: (e.source === 'sch_cudworth' && i === events.length - 1), fixed: e.topFixed, dir: e.guideDir, dirHard: e.guideHard,
       melody: e.melody ? (p) => e.melody.map(([d]) => midi(fromDia(degreePc(e.key, d), dia(p) + parseDegree(d).degree - parseDegree(e.top).degree))) : null };
     // in two parts the top voice has to bring the leading note of a new key
     const ln = e.key.mode === 'major' ? '7' : '#7', needsLn = voices === 1 && e.source.startsWith('mod_') && e.bass !== ln && info.tones.some((t) => t.degree === ln && t.leading);
@@ -211,7 +212,7 @@ export function voiceEvents(events, { pitches: bass, ends }, settings, rng, bind
   const jitter = () => rng.next() * 0.35;
   let layer = null;
   for (let k = 0; k < steps.length; k++) {
-    const s = steps[k], cands = candidates(s, s.n, s.bassTop, span);
+    const s = steps[k], cands = candidates(s, s.n, s.bassTop, span, rangesFor(settings.language).S);
     for (const c of cands) c.cost += jitter();
     if (!layer) {
       layer = cands.filter((c) => c.cost < NO).map((c) => ({ set: c.set, total: c.cost, prev: null }));

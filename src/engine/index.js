@@ -13,6 +13,8 @@ import { voiceEvents } from './voicing.js';
 import { planDiminutions } from './diminution.js';
 import { buildVoices, attackBreaches } from './texture.js';
 import { assemble } from './assemble.js';
+import { sings, singTop, phrasesFor } from './top-line.js';
+import { archOf } from '../shared/cantilena.js';
 
 /** Solo of an imitation: contour of its degrees, octave so that it leads into the first structural note. */
 function placeSolo(solo, first, key) {
@@ -81,14 +83,15 @@ function realise(candidate, settings, attempt, number, why, { bind = true, turn 
   const { events, blocks, solo, slots } = expandPlan(candidate.plan, settings, `${attempt}.${number}${turn}`);
   let bass = placeBass(events, rng(settings.seed, 'bass', attempt, number));
   if (!bass) { why.push('bass'); return null; }
-  const returns = events.some((e) => e.like !== undefined);
+  const returns = events.some((e) => e.like !== undefined), spb = METRES[settings.metre].frame === 'd' ? 4 : 3, bars = slots / spb;
+  const arch = settings.language === 'romantic' ? archOf(phrasesFor(candidate.plan.form, bars, settings), bars, rng(settings.seed, 'arch', attempt, number)) : null, aim = arch && ((tick) => arch(tick / TICKS / spb));
   if (returns) bass = placeBass(events, rng(settings.seed, 'bass', attempt, number), likeness(events, (i) => bass.pitches[i]).map((p) => p && midi(p))) ?? bass;
   const { pitches, ends } = bass;
-  let v = voiceEvents(events, bass, settings, rng(settings.seed, 'voicing', attempt, number), bind);
+  let v = voiceEvents(events, bass, settings, rng(settings.seed, 'voicing', attempt, number), bind, null, aim);
   // Second round: what was heard before comes back with the same hand positions, as far as its new neighbours allow.
   if (returns && !candidate.plan.items.some((x) => x.variation !== undefined) && v?.steps) {
     const sets = events.map((_, i) => v.steps.find((s) => s.event === i).set);
-    const like = [0, 1, 2].map((k) => likeness(events, (i) => sets[i][k])), second = voiceEvents(events, bass, settings, rng(settings.seed, 'voicing', attempt, number), bind, events.map((_, i) => like.map((l) => (l[i] ? midi(l[i]) : undefined))));
+    const like = [0, 1, 2].map((k) => likeness(events, (i) => sets[i][k])), second = voiceEvents(events, bass, settings, rng(settings.seed, 'voicing', attempt, number), bind, events.map((_, i) => like.map((l) => (l[i] ? midi(l[i]) : undefined))), aim);
     if (second?.steps) v = second;
   }
   if (!v?.steps) { why.push(`voicing at ${events[v?.failAt ?? 0].source}/${events[v?.failAt ?? 0].variant}:${events[v?.failAt ?? 0].bass}`); return null; }
@@ -99,7 +102,7 @@ function realise(candidate, settings, attempt, number, why, { bind = true, turn 
   for (let round = 0; round < 60; round++) {
     const voices = buildVoices({ ...base, dims });
     const bad = attackBreaches(voices, events);
-    if (!bad.length) return { ...base, slots, voices, cost: v.cost };
+    if (!bad.length) return { ...base, slots, voices: sings(settings) ? singTop(base, voices, candidate.plan.form, rng(settings.seed, 'cantilena', attempt)) : voices, cost: v.cost };
     const keys = new Set(bad.flatMap((b) => b.keys));
     if (!keys.size) { why.push(`${bad[0].what} at slot ${bad[0].tick / TICKS} ${events.find((e) => e.tick + e.ticks > bad[0].tick)?.source}`); return null; }
     for (const k of keys) dims.delete(k);
