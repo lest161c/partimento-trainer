@@ -18,7 +18,7 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
   let ticket = 0;
   const start = { n: F.map((l) => ({ p: 0, s: 0, e: l[0].s, b: 0, c: 0, prev: null, r: 0, q: 0, k: 0, from: 0, lo: 999, hi: 0, fixed: true })), owed: Array(N).fill(0), next: Array(N).fill(0), cost: 0, sus: 0, six: 0, born: -1, ticket: ticket++ };
   const buckets = Array.from({ length: L + 1 }, () => []), put = (st) => { let t = L; for (const n of st.n) if (n.e < t) t = n.e; for (let u = st.born + 2 - (st.born & 1); u < t; u += 2) st.cost += u > entryStart ? still(u) : 0; buckets[t].push(st); };
-  /** A beat on which nobody strikes. */
+  /** What a beat costs on which nobody strikes. */
   const entryStart = Math.min(...F.map((l) => l[0].s)) + 4, still = (t) => (t > plan.Tf ? 0.4 : closing.has(t) ? 0.8 : after.has(t) ? 5 : manner.still);
 
   /** A new note after `a` in voice v; its cost, or NONE. */
@@ -112,7 +112,7 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
 
   /** Judges the sound at time t; sets what the voices owe. Returns the cost, or NONE. */
   function judge(st, t) {
-    const n = st.n; let low = -1, sounding = 0, hits = 0, c = 0, lowWas = -1, lowM = 999, new4 = false;
+    const n = st.n; let low = -1, sounding = 0, hits = 0, c = 0, lowWas = -1, lowM = 999;
     for (let v = 0; v < N; v++) { if (n[v].p) { sounding++; if (n[v].s === t) hits++; if (low < 0 || M[n[v].p] <= M[n[low].p]) low = v; } const w = n[v].s === t ? n[v].prev?.p ?? 0 : n[v].p; if (w && M[w] <= lowM) { lowM = M[w]; lowWas = v; } }
     if (!sounding) return plan.points.some((p) => p.kind === 'block' && p.start > t && p.start - t <= 12) ? 1 : NONE; // a full stop only before a passage in chords
     if (t > 24 && !inBlock(t) && !n.some((x) => x.p && (x.s < t || x.prev?.p))) return NONE; // nor does everybody else end where a voice enters

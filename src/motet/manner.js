@@ -2,8 +2,8 @@
 // A new manner is a new row; the search itself knows no composer. Rows without an entry of their own fall back to Palestrina (index.js).
 const PALESTRINA = {
   // the motif: rhythms with their weight; the last note is where the free continuation begins
-  rhythms: [[[2, 2, 1, 1, 2], 2], [[2, 1, 1, 2, 1, 1, 2], 2], [[4, 2, 2, 1, 1, 2], 3], [[3, 1, 1, 1, 2], 3], [[2, 1, 1, 1.5, 0.5, 1, 2], 2], [[4, 2, 1, 1, 1, 1, 2], 2], [[2, 2, 3, 1, 2], 2],
-    [[3, 1, 2, 1, 0.5, 0.5, 2], 2], [[2, 1.5, 0.5, 1, 1, 2], 3], [[2, 2, 2, 1, 1, 2], 2], [[4, 2, 1.5, 0.5, 1, 1, 2], 2], [[2, 1, 1, 1, 1, 2], 2], [[2, 2, 1.5, 0.5, 1, 1, 2], 3], [[3, 1, 1.5, 0.5, 1, 1, 2], 2]],
+  rhythms: [[[2, 2, 1, 1, 2], 0.5], [[2, 1, 1, 2, 1, 1, 2], 2], [[4, 2, 2, 1, 1, 2], 3], [[3, 1, 1, 1, 2], 1], [[2, 1, 1, 1.5, 0.5, 1, 2], 2], [[4, 2, 1, 1, 1, 1, 2], 2], [[2, 2, 3, 1, 2], 2],
+    [[3, 1, 2, 1, 0.5, 0.5, 2], 2], [[2, 1.5, 0.5, 1, 1, 2], 3], [[2, 2, 2, 1, 1, 2], 2], [[4, 2, 1.5, 0.5, 1, 1, 2], 2], [[2, 1, 1, 1, 1, 2], 3], [[2, 2, 1.5, 0.5, 1, 1, 2], 3], [[3, 1, 1.5, 0.5, 1, 1, 2], 2]],
   motifLeaps: [1, 2], // leaps of a third or more in a motif
   motifRepeat: 0.06, // chance that a note of the motif repeats the one before
   // distance from entry to entry in quarters

@@ -86,7 +86,7 @@ export function planMotet({ bars, count, T, manner, rng, why = () => null }) {
   let cadences = [];
   const reach = (v, s, p) => { // can the free line of voice v arrive at p by time s?
     const before = F[v].findLast((n) => n.s < s); if (!before) return false; if (before.e > s) return false;
-    const gap = (s - before.e) / 2, dd = Math.abs(dOf(before.p) - dOf(p)); 
+    const gap = (s - before.e) / 2, dd = Math.abs(dOf(before.p) - dOf(p));
     if (gap === 0) { const k = F[v].indexOf(before), older = F[v][k - 1]; return before.p !== p && singable(before.p, p, T) && (!older || older.e < before.s || smooth(older.p, before.p, p, T)); }
     return gap >= 1 && dd <= gap * 1.3 + 1.5;
   };
