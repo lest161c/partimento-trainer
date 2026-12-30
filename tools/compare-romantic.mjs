@@ -16,11 +16,17 @@ function measure(line, bars) {
 }
 /** Attacks of a voice; ties joined. */
 function sung(list) { const out = []; for (const n of list) { if (!n.pitch) continue; if (n.tieStop && out.length) out.at(-1).len += toNumber(n.dur); else out.push({ pitch: n.pitch, at: toNumber(n.start), len: toNumber(n.dur) }); } return out; }
+/** The left hand: what sounds on the lower staff, the lowest note of every moment. */
+function lower(x) {
+  const at = new Map();
+  for (const v of x.voices.filter((v) => v.staff === 2 || v.id === 'B')) for (const n of sung(x.notes[v.id])) if (!at.has(n.at) || midi(n.pitch) < midi(at.get(n.at).pitch)) at.set(n.at, n);
+  return [...at.values()].sort((a, b) => a.at - b.at);
+}
 function row([id, seed]) {
   const g = GENRES.find((x) => x.id === id), mode = g.mode ?? (seed % 2 ? 'major' : 'minor'), t = performance.now();
   try {
     const { exercise, report } = generate(genreSettings(id, { key: { tonic: TONICS[mode][(seed * 5) % TONICS[mode].length], mode }, seed })), x = figurate(exercise, { kind: g.figuration ?? 'none' });
-    const top = sung(exercise.notes.S), low = measure(sung(x.notes.B), x.bars), peak = top.reduce((a, b) => (midi(b.pitch) > midi(a.pitch) ? b : a));
+    const top = sung(exercise.notes.S), low = measure(lower(x), x.bars), peak = top.reduce((a, b) => (midi(b.pitch) > midi(a.pitch) ? b : a));
     return { id, seed, ms: performance.now() - t, warnings: report.warnings, dropped: exercise.plan.dropped, ...measure(top, x.bars), bassPerBar: low.perBar, bassLeap: low.leap, peak: peak.at / toNumber(x.length),
       opening: x.blocks[0].id, closing: x.blocks.at(-1).id, blocks: x.blocks.map((b) => b.id) };
   } catch (e) { if (e.code !== 'NO_SOLUTION') throw e; return { id, seed, failed: true }; }

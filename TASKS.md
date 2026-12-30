@@ -31,11 +31,11 @@ What the numbers mean:
 
 | Track | Worktree | State |
 |---|---|---|
-| A Harmony, cadences, openings | `harmony` | open |
-| B Accompaniment, arpeggios | `texture` | open |
-| C Melody | `melody` | open |
-| D Changes of key, form, expression | `drama` | open |
-| E Melodies by Mendelssohn, Chopin, Schumann | `library` | open |
+| A Harmony, cadences, openings | `harmony` | in work |
+| B Accompaniment, arpeggios | `texture` | merged: 11 textures; genre defaults and pedal still to come |
+| C Melody | `melody` | in work |
+| D Changes of key, form, expression | `drama` | in work |
+| E Melodies by Mendelssohn, Chopin, Schumann | `library` | in work |
 | Review of each track, then of the whole | | open |
 | Merge, genre recipes, documents, build, all tests | `main` | open |
 
