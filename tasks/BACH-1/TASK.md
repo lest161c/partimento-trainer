@@ -2,7 +2,7 @@
 
 - **Branch:** `bach-melodies`, from `puzzle` (5f29458), because the building-block quiz exists only there
 - **Worktree:** `runs/bach`
-- **Status:** done, not committed
+- **Status:** done, merged with main
 
 ## Goal
 
@@ -85,3 +85,4 @@ One JSON file per melody in `data/<package letter>/<id>.json`:
 - 2026-12-30 "Ich steh an deiner Krippen hier", BWV 469: the program finds no inner voices for its figures. Left out; BWV 248/59 has the same text.
 - 2026-12-30 The suggestions left holes where the tune rests; fixed in `melody.js`.
 - 2026-12-30 All 240 tests pass.
+- 2026-12-30 Main merged in (combinations, German interface, schema puzzle). Conflicts in pieces.js, style.css and home.test.js: both sides kept. German texts for the Bach book and puzzles added.

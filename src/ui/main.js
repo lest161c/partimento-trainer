@@ -1,5 +1,6 @@
 // Entry point: holds the state, switches between the two pages, stores and shares.
 import { byId, el } from './dom.js';
+import { languageSwitch } from './language.js';
 import { settingsPage } from './controls.js';
 import { homePage } from './home.js';
 import { practicePage } from './practice.js';
@@ -14,12 +15,13 @@ import { check } from '../check/index.js';
 import { BLOCK_BY_ID } from '../shared/catalogue.js';
 import { drillSettings } from '../library/build.js';
 import { kindOf, nextById, openById } from '../library/index.js';
+import { COMBINATION_BY_ID, combinationSettings, drawCombination, figurationOf } from '../shared/combinations.js';
 import { cancelComposing, composeExercise } from './compose.js';
 
 const draw32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
 let notice = '';
 /** One's own settings from before there were ways of modulating get all of them. A link stays what it was: it describes one exercise. */
-const modern = (own) => { if (own && !own.open && own.settings.form === undefined) own.settings.form = { id: 'auto', returns: 'same' }; if (own && !own.open && own.settings.modulation.means === undefined) own.settings.modulation.means = 'auto'; return own; };
+const modern = (own) => { if (own && !own.open && own.settings.form === undefined) own.settings.form = { id: 'auto', returns: 'same' }; if (own && !own.open && own.settings.modulation.means === undefined) own.settings.modulation.means = 'auto'; if (own && !own.open) own.settings.surplus = 'draw'; return own; };
 function initial() {
   const own = load();
   if (own && makeHash(own) === location.hash) return modern(own); // the page was only loaded again
@@ -32,12 +34,14 @@ let composed = false; // state.shown is on the practice page
 const setupView = viewControls({ view: () => state.view, onChange: viewChanged });
 const settings = settingsPage({ state, onChange: settingsChanged, onCompose: composeHere,
   onFigure: (kind) => { if (state.view.figuration.kind !== kind) { state.view.figuration = { ...state.view.figuration, kind }; viewChanged(); } },
+  onBook: (book) => { show('pieces'); pieces.open(book); },
   viewControls: [el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Realisation' }), setupView.realisation()), setupView.figuration(), ...setupView.display, ...setupView.playback] });
 const practice = practicePage({ state, onView: viewChanged, onShown: (tonic, voicing) => { Object.assign(state.shown, { tonic, voicing }); store(); }, onNew: variant, onShare: share, onRenew: () => compose({ settings: state.settings }), onDrill: drillPiece, onSave: savePiece, onOpen: openPiece });
-const pieces = piecesPage({ state, onOpen: (id) => openPiece(id), onOpenSaved: (entry) => openSaved(entry), onChange: () => store(), say });
+const pieces = piecesPage({ state, onOpen: (id) => openPiece(id), onOpenSaved: (entry) => openSaved(entry), onTry: tryCombination, onChange: () => store(), say });
 const puzzle = puzzlePage({ state });
 const home = homePage({ state, puzzles: () => puzzle.count(), onPage: (page) => show(page), onBook: (book) => { show('pieces'); pieces.open(book); },
   onContinue: () => { if (composed) return show('practice'); const s = state.shown, saved = s.saved && listSaved().find((x) => x.id === s.saved); return saved ? openSaved({ ...saved, tonic: s.tonic, voicing: s.voicing }) : s.piece ? openPiece(s.piece, s) : compose(s); },
+  onTry: (id) => tryCombination(id, true),
   onCompose: (wish, figuration = null) => {
     if (composing) return;
     state.settings = { ...completeSettings(wish), seed: draw32() }; settings.resetTouched(); settings.sync();
@@ -72,7 +76,7 @@ function show(page) {
   puzzle.show(page === 'puzzle');
   try { sessionStorage.setItem(PAGE, page); } catch { /* loading again then starts at home */ }
   practice.stale(stale()); practice.visible(practising);
-  document.body.dataset.page = page;
+  document.body.dataset.page = page; document.body.classList.toggle('titled', page === 'home');
   for (const [name, tab] of Object.entries(tabs)) tab.toggleAttribute('aria-current', name === page);
   if (!practising) window.scrollTo(0, 0);
   store();
@@ -105,6 +109,17 @@ function openPiece(id, { tonic = null, voicing = 0, kept = false } = {}) {
   if (!kept) viewFor(id);
   composed = true; state.shown = { piece: id, settings: completeSettings(state.settings), tonic, voicing };
   show('practice'); practice.load(result, { tonic, voicing });
+}
+/** One version of a combination, drawn anew each time: composed at once, or laid out on the Compose page. */
+function tryCombination(id, now) {
+  if (composing) return;
+  const x = COMBINATION_BY_ID[id], kind = figurationOf(x);
+  state.settings = { ...completeSettings(combinationSettings(id, { seed: draw32() })), surplus: 'draw' };
+  settings.resetTouched(); settings.from(id); settings.sync();
+  if (state.view.figuration.kind !== kind) { state.view.figuration = { ...state.view.figuration, kind }; setupView.sync(); }
+  if (!now) return show('settings');
+  say(`${x.label}. ${x.about}`);
+  return compose({ settings: state.settings });
 }
 /** Keeps what is on the practice page on the reader's own shelf. */
 async function savePiece({ name, tags, fresh }) {
@@ -163,6 +178,8 @@ async function compose({ settings: wanted, tonic = null, voicing = 0 }) {
   } finally { clearTimeout(slow); working.hidden = true; composing = false; document.body.classList.remove('busy'); }
 }
 
+let drawnLast = null;
+byId('random-composition').addEventListener('click', () => { if (!composing) tryCombination(drawnLast = drawCombination({ seed: draw32(), not: drawnLast }), true); });
 tabs.home.addEventListener('click', () => show('home'));
 tabs.settings.addEventListener('click', () => show('settings'));
 tabs.pieces.addEventListener('click', () => show('pieces'));
@@ -185,6 +202,7 @@ document.addEventListener('keyup', (e) => { if (e.key === ' ' && swallow) { swal
 // A link pasted into this window replaces what is here.
 window.addEventListener('hashchange', () => { if (location.hash !== makeHash(state)) location.reload(); });
 settings.sync(); setupView.sync(); practice.changed();
+languageSwitch(() => { settings.sync(); pieces.redraw(); window.dispatchEvent(new Event('resize')); }); // labels beside the score change their width
 function lastPage() { try { const p = sessionStorage.getItem(PAGE); return ['settings', 'pieces', 'puzzle'].includes(p) ? p : 'home'; } catch { return 'home'; } }
 if (notice) say(notice);
 const kept = state.open && state.shown?.saved && listSaved().find((x) => x.id === state.shown.saved);

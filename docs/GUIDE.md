@@ -1,4 +1,4 @@
-# Guide to the partimento trainer
+# Guide to Practica Partimenti, the partimento trainer
 
 [Open the trainer](https://lest161c.github.io/partimento-trainer/). It runs in the browser and needs no account. You can also download it as one file, see the [README](../README.md).
 
@@ -156,10 +156,24 @@ If you hide the figures and the upper voices, the picture shows only the bass. I
 
 ![The Compose page, with letters on its parts](images/settings.png)
 
-- **A. Harmonic language.** Baroque, Renaissance, romantic or impressionist. Each has its own patterns and its own rules.
-- **B. Dance or kind of piece.** The quick way: a minuet, a pavane, a nocturne. It fills in everything below.
-- **C. Preset.** A ready choice for one kind of pattern.
+- **A. Let the program choose.** Draws a combination of blocks that work well together and fills in everything below. Limit it to a period or a kind, or pick one from the list.
+- **B. Harmonic language.** Baroque, Renaissance, romantic or impressionist. Each has its own patterns and its own rules.
+- **C. Dance or kind of piece.** The quick way: a minuet, a pavane, a nocturne. It fills in everything below.
 - **D. Compose.** The same settings and seed always give the same piece. "Compose with a new seed" gives a new one.
+
+### Combinations and recipes
+
+![The book of recipes in the library](images/recipes.png)
+
+The book "Recipes" in the Library holds 77 combinations. Each says which block opens, which goes on and which closes. "Or" marks blocks that can replace each other. "Compose" plays one version at once, "Show the settings" lays it out on the Compose page, and "Then try" suggests the next step.
+
+To make your own:
+
+1. Take one block that opens, one or two that move, and one that closes. That is enough for 16 bars.
+2. Change one thing at a time: the middle block, the mode or the form.
+3. Not sure what fits? Tick many blocks, or press "Select all". Every exercise then draws a few that go well together. The focus "much" makes a block come up more often.
+
+**Random composition**, at the top of every page, needs no choice at all: a new piece, any period.
 
 ### Form
 
@@ -189,6 +203,10 @@ Further down you choose what the exercise drills:
 ![Building blocks as cards, each with a small picture of its bass](images/blocks.png)
 
 Each card shows the bass with its degrees in circles and the figures above. Two or three blocks are enough for one exercise.
+
+## English or German
+
+The switch at the top right changes the language at once, also in the middle of a piece. The browser remembers it. Names you give to your own pieces are left as they are.
 
 ## On the phone
 

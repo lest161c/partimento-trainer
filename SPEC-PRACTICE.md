@@ -74,3 +74,23 @@ A page of its own, opened from Home (`src/ui/puzzle.js`, data in `src/library/pu
 - **Places** are spans in quarters, set by hand; they need not begin at a bar line. The tray holds one piece for each place and two or three that belong nowhere. `tests/puzzles.test.js` proves from the degrees and figures that exactly one kind of piece in the tray fits each place, so a sensible answer is never refused.
 - **Right:** the piece stays, with a singing bowl on the tonic. **Wrong:** a knock on wood, the piece glides back, and a sentence says which degrees stand there and what the piece asks for. Both sounds are computed (`audio.js`).
 - **Input:** drag with mouse or finger; or choose a piece, then a place, also with the keyboard; Escape lets go. "Listen" plays the bars with all voices. Solved puzzles are kept in `partimento-trainer/puzzles/v1`.
+
+## 11. Combinations (`src/shared/combinations.js`) **[D]**
+
+- A combination has places in order (opening, middle, close). Each place lists blocks that may replace each other. It also has form and length pairs, metres, a style or genre, an explanation and a hint. `versionsOf` lists all versions. `node tools/check-combinations.mjs` composes each of them; a version must give no warning, no mistake and no block without a place.
+- `combinationSettings(id, { seed, keep })` draws one version. `keep` is a key that stays if the mode allows it.
+- **Pool.** With `surplus: 'draw'`, more blocks than `FORM.maxBlocks` are a pool. `drawBlocks` takes a version of a combination that lies wholly in the pool, else an opening, a middle and a close. Focus "much" counts 10, "little" 0.2. Ways of changing the key are drawn likewise. `generate` draws again (up to 8 times) if something found no place, and at last leaves out what cannot be placed. The same seed gives the same piece.
+- Settings without `surplus` (old links) keep the heaviest blocks, as before.
+- The old list of 14 presets is part of the combinations, with the same ids.
+
+## 12. Name and initial
+
+"Practica Partimenti" is the title, "partimento trainer" stays in the page title and description for search engines. Storage keys, file names and addresses did not change. The initial P and the icon are drawn by `tools/make-initial.mjs`, without a font or a picture as a model.
+
+## 13. Language of the interface (`src/ui/language.js`, `src/ui/lang/`)
+
+- The program writes English only. `language.js` watches the page (MutationObserver) and shows each text and label in the chosen language; it remembers the English, so the way back needs no reload. No other part knows about it, except the library search (`shownText`).
+- `lang/de.js` holds phrases, rules and note names. `#` stands for a number, `{k}` for a key. `lang/translate.js` looks a text up whole, then by rule, then by sentence, then as a list of names. What is unknown stays English.
+- `translate="no"` and the engraved score are left alone. Single note names change only in pictures and on the keyboard, because "B" is also a part of a form.
+- `tests/language.test.js` fails when a block, combination, form, dance or way of modulating has no German, or when a German text loses a number or a key.
+- Internal messages of the checker about damaged exercises are not translated; a user never sees them.
