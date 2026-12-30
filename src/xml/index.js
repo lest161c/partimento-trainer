@@ -2,6 +2,7 @@
 import { METRES } from '../shared/constants.js';
 import { add, sub, cmp, mul, div, frac, toNumber } from '../shared/fraction.js';
 import { degreePc, fifths, members, signatureAlter, STEPS, dia } from '../shared/pitch.js';
+import { pedalled } from '../shared/sustain.js';
 export { parseMusicXml } from './read.js';
 
 export const DEFAULT_OPTIONS = { realisation: 'full', figures: 'full', degrees: true, blockLabels: true, keyLabels: true,
@@ -143,7 +144,7 @@ export function toMusicXml(exercise, options = {}) {
   const keyMarks = o.keyLabels ? ex.keys.map((k) => ({ at: k.start, text: keyText(k.key) })) : [];
   const marks = two && ex.expression ? expressionMarks(ex.expression) : [], stress = new Map(two && ex.expression ? ex.expression.accents.map((a) => [a.at.join('/'), a.kind]) : []);
   // One pedal per harmony, only for textures that rely on it.
-  const pedal = two && ex.figuration?.pedal && ex.harmonies.length ? [...ex.harmonies.map((h, i) => ({ at: h.start, type: i ? 'change' : 'start' })), { at: endOf(ex.harmonies.at(-1)), type: 'stop', end: true }] : [];
+  const pedal = two ? pedalled(ex).flatMap((run) => [...run.map((h, i) => ({ at: h.start, type: i ? 'change' : 'start' })), { at: run.at(-1).end, type: 'stop', end: true }]) : [];
   const writePedal = (n) => {
     for (const p of pedal) {
       if (cmp(p.at, n.start) < (p.end ? 1 : 0) || cmp(p.at, endOf(n)) > (p.end ? 0 : -1)) continue;
