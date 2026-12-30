@@ -23,6 +23,18 @@
         <direction-type><words font-weight="bold">Chromatic mediant</words></direction-type>
         <staff>1</staff>
       </direction>
+      <direction placement="below">
+        <direction-type><dynamics><p/></dynamics></direction-type>
+        <staff>1</staff>
+      </direction>
+      <direction placement="below">
+        <direction-type><words font-style="italic" xml:lang="it">cantabile</words></direction-type>
+        <staff>1</staff>
+      </direction>
+      <direction placement="below">
+        <direction-type><wedge type="crescendo" number="1"/></direction-type>
+        <staff>1</staff>
+      </direction>
       <note id="S1">
         <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
         <duration>12</duration>
@@ -32,6 +44,11 @@
         <stem>up</stem>
         <staff>1</staff>
       </note>
+      <direction placement="below">
+        <direction-type><wedge type="stop" number="1"/></direction-type>
+        <offset>12</offset>
+        <staff>1</staff>
+      </direction>
       <note id="S2">
         <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
         <duration>12</duration>
@@ -114,6 +131,10 @@
         <direction-type><words font-weight="bold">Common-tone diminished</words></direction-type>
         <staff>1</staff>
       </direction>
+      <direction placement="below">
+        <direction-type><wedge type="diminuendo" number="1"/></direction-type>
+        <staff>1</staff>
+      </direction>
       <note id="S3">
         <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
         <duration>6</duration>
@@ -132,6 +153,11 @@
         <stem>up</stem>
         <staff>1</staff>
       </note>
+      <direction placement="below">
+        <direction-type><wedge type="stop" number="1"/></direction-type>
+        <offset>12</offset>
+        <staff>1</staff>
+      </direction>
       <note id="S5">
         <pitch><step>D</step><alter>0</alter><octave>4</octave></pitch>
         <duration>12</duration>
@@ -960,6 +986,10 @@
       </note>
     </measure>
     <measure number="10">
+      <direction placement="below">
+        <direction-type><wedge type="crescendo" number="1"/></direction-type>
+        <staff>1</staff>
+      </direction>
       <note id="S28">
         <pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch>
         <duration>12</duration>
@@ -1052,6 +1082,11 @@
         <stem>up</stem>
         <staff>1</staff>
       </note>
+      <direction placement="below">
+        <direction-type><wedge type="stop" number="1"/></direction-type>
+        <offset>12</offset>
+        <staff>1</staff>
+      </direction>
       <note id="S32">
         <pitch><step>B</step><alter>0</alter><octave>4</octave></pitch>
         <duration>12</duration>
@@ -1145,6 +1180,10 @@
       </note>
     </measure>
     <measure number="12">
+      <direction placement="below">
+        <direction-type><dynamics><f/></dynamics></direction-type>
+        <staff>1</staff>
+      </direction>
       <note id="S33">
         <pitch><step>C</step><alter>0</alter><octave>5</octave></pitch>
         <duration>12</duration>
@@ -1153,6 +1192,7 @@
         <dot/>
         <stem>up</stem>
         <staff>1</staff>
+        <notations><articulations><accent/></articulations></notations>
       </note>
       <note id="S34">
         <pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch>
@@ -1271,6 +1311,10 @@
       </note>
     </measure>
     <measure number="13">
+      <direction placement="below">
+        <direction-type><wedge type="diminuendo" number="1"/></direction-type>
+        <staff>1</staff>
+      </direction>
       <note id="S36">
         <pitch><step>F</step><alter>0</alter><octave>4</octave></pitch>
         <duration>12</duration>
@@ -1397,6 +1441,11 @@
         <stem>up</stem>
         <staff>1</staff>
       </note>
+      <direction placement="below">
+        <direction-type><wedge type="stop" number="1"/></direction-type>
+        <offset>12</offset>
+        <staff>1</staff>
+      </direction>
       <note id="S42">
         <pitch><step>C</step><alter>0</alter><octave>5</octave></pitch>
         <duration>12</duration>
@@ -1472,6 +1521,14 @@
     <measure number="15">
       <direction placement="above">
         <direction-type><words font-weight="bold">German sixth</words></direction-type>
+        <staff>1</staff>
+      </direction>
+      <direction placement="below">
+        <direction-type><dynamics><p/></dynamics></direction-type>
+        <staff>1</staff>
+      </direction>
+      <direction placement="below">
+        <direction-type><words font-style="italic" xml:lang="it">poco rit.</words></direction-type>
         <staff>1</staff>
       </direction>
       <note id="S43">
