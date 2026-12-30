@@ -36,7 +36,8 @@ export function analyse(e, next) {
     else if (t.n === 2) miss = has(3) || (has(4, 5) && !has(6)) ? NO : 1.5;
     else if (t.n === 7) miss = NO; // a dissonance that the figure names must sound
     t.miss = miss;
-    if (e.idiom === 'chromatic' && t.n === 7) t.prepared = false; // passing dominant sevenths of the omnibus
+    if (e.idiom === 'chromatic' && (t.n === 7 || (t.n === 2 && e.bass === '5' && deg.has(ln)))) t.prepared = false; // passing dominant sevenths of the omnibus; the ninth of a dominant
+    t.slides = e.idiom === 'chromatic' && t.n === 7; // it may also sink by a semitone on the same step
     if (e.idiom === 'colour') { t.falls = t.prepared = t.leading = t.rises = false; t.miss = t.n === 3 && !e.held ? NO : 1.6; } // chords as colours: nothing has to resolve, everything should sound
   }
   if (e.plain) for (const t of tones) { t.falls = t.prepared = t.leading = t.rises = false; t.miss = t.n === 3 ? NO : t.n === 5 ? 1 : 0.5; }
@@ -132,7 +133,7 @@ function transition(p, c, st, limit) {
   }
   for (let i = 0; i < n; i++) {
     const x = A[i], y = B[i], mv = y.m - x.m, dd = y.d - x.d, ad = Math.abs(dd), am = Math.abs(mv);
-    if ((ad === 1 && am === 3) || (ad === 2 && (am === 5 || am === 2)) || (ad === 4 && am === 8)) return NO;
+    if ((ad === 1 && am === 3) || (ad === 2 && (am === 5 || (am === 2 && !(st.sigh && i === 0 && dd < 0)))) || (ad === 4 && am === 8)) return NO;
     if (i === 0) {
       if (st.fixed) { if (ad > 4) return NO; if (ad === 3 && am === 6 && !st.fixedLeap) return NO; if (st.dir && Math.sign(dd) !== st.dir) { if (st.dirHard) return NO; cost += 5; } }
       else { if (ad > 4 || (am === 6 && ad === 3)) return NO; }
@@ -145,7 +146,7 @@ function transition(p, c, st, limit) {
       const before = x.d - p.prev.set[i].d;
       if (Math.abs(before) > 1 && Math.sign(before) === Math.sign(dd) && [6, 8].includes(Math.abs(before) + ad)) cost += 5;
     }
-    if (x.t.falls && !(mv === 0 || dd === -1)) return NO;
+    if (x.t.falls && !(mv === 0 || dd === -1 || (x.t.slides && dd === 0 && mv === -1))) return NO;
     if (x.t.eases && !(dd === -1 || mv === 0)) cost += 6;
     if (y.t.prepared && mv !== 0) return NO;
     if (x.t.rises && !(mv === 0 || (dd === 1 && mv === 1) || (dd === 0 && mv === -1))) {
@@ -221,7 +222,7 @@ export function voiceEvents(events, { pitches: bass, ends }, settings, rng, bind
     }
     const b = steps[k - 1], e = events[s.event];
     const st = { bass0: midi(b.bassEnd), bass1: midi(s.bass), bassD0: dia(b.bassEnd), bassD1: dia(s.bass), fixed: s.fixed && !(e.first && !e.topFixed), dir: s.fixed ? s.dir : 0, dirHard: s.dirHard,
-      fixedLeap: s.fixed && b.fixed && !e.first, tied: e.held, bassP0: b.bassEnd, bassP1: s.bass, chromatic: clashes(b, s), parallel: Boolean(e.parallel) && s.part !== 2 };
+      fixedLeap: s.fixed && b.fixed && !e.first, tied: e.held, bassP0: b.bassEnd, bassP1: s.bass, chromatic: clashes(b, s), sigh: s.fixed && e.idiom === 'chromatic', /* flat 2 to the leading note: a diminished third in the top */ parallel: Boolean(e.parallel) && s.part !== 2 };
     layer.sort((x, y) => x.total - y.total);
     const next = [];
     for (const c of cands) {

@@ -1,4 +1,5 @@
 // Is the change of key what it is called? Every way of modulating (SPEC-MODULATIONS.md) has something that must be heard. Judges sounding notes.
+import { BLOCK_BY_ID } from '../../shared/catalogue.js';
 import { relationOf, MEANS_BY_ID, isLink, meansOf, relationsFor } from '../../shared/modulations.js';
 import { cmp } from '../../shared/fraction.js';
 import { degreePc, dia, midi, pcDegree } from '../../shared/pitch.js';
@@ -77,7 +78,7 @@ export function modulation_means(cx) {
     if (M.when && M.when !== b.id) say(`it belongs to the way ${M.when === 'mod_back' ? 'back to' : 'out of'} the home key`);
     if (M.after === 'cadence' && !cx.ex.plan.dropped.includes('relaxed:form2')) {
       const before = ex.blocks[b.index - 1];
-      if (before && !/^cad_(simple|compound|double)|cudworth|_basis|_tenor|_landini|rom_(aug6|neapolitan|thirteenth)|imp_(eleventh|modal)|prinner/.test(before.id)) cx.report('modulation_means', 'warning', `${M.label}: no cadence closes the phrase before it`, b.start, b.end, [], [], b.index);
+      if (before && !/^cad_(simple|compound|double)|cudworth|_basis|_tenor|_landini|imp_(eleventh|modal)|prinner/.test(before.id) && !BLOCK_BY_ID[before.id]?.closes) cx.report('modulation_means', 'warning', `${M.label}: no cadence closes the phrase before it`, b.start, b.end, [], [], b.index);
     }
   });
   if (Array.isArray(asked) && ex.settings.modulation.enabled) for (const id of asked) if (!used.has(id)) {

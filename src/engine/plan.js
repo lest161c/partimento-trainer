@@ -129,7 +129,7 @@ export function context(settings, relax, loosen = 0) {
     }
   }
   const all = moves(home.mode).filter((m) => singable(m, home, settings.texture.voices, true));
-  const openers = (ids, w) => all.filter((m) => ids.includes(m.block) && singable(m, home, settings.texture.voices) && (L.openingLeadingNote ? opensKey(m, settings.texture.voices) : m.start === 'T')).map((m) => ({ m, w: w * basic(m), sel: Boolean(weightOf[m.block]) }));
+  const openers = (ids, w) => all.filter((m) => ids.includes(m.block) && singable(m, home, settings.texture.voices) && (L.openingLeadingNote ? opensKey(m, settings.texture.voices) : m.start === 'T' || BLOCK_BY_ID[m.block].offTonic)).map((m) => ({ m, w: w * basic(m), sel: Boolean(weightOf[m.block]) }));
   let opening;
   if (weightOf.imitation) opening = openers(['imitation'], 1);
   else {

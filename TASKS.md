@@ -31,7 +31,7 @@ What the numbers mean:
 
 | Track | Worktree | State |
 |---|---|---|
-| A Harmony, cadences, openings | `harmony` | in work |
+| A Harmony, cadences, openings | `harmony` | merged: 17 new blocks, 6 kinds of opening, new genre recipes and combinations |
 | B Accompaniment, arpeggios | `texture` | merged: 11 textures; genre defaults and pedal still to come |
 | C Melody | `melody` | merged: motif per phrase, leaps, appoggiaturas, breath; high point still too early |
 | D Changes of key, form, expression | `drama` | merged: 4 new ways home or away, dominant pedal, coda, dynamics that are played, pedal |

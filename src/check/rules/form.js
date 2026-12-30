@@ -50,6 +50,7 @@ export function block_signature(cx) {
 export function classOf(e, prev, mode) {
   const has = (d) => e.tones.includes(d), L = mode === 'major' ? '7' : '#7';
   if (e.bass[0] === '#') return mode === 'minor' && e.bass === '#7' ? 'L7' : 'A';
+  if (e.bass === '2' && has('#4')) return 'A'; // the dominant of the dominant
   if (e.bass === '1') return has(mode === 'major' ? 'b7' : '7') || has('#3') ? 'Q' : 'T';
   if (e.bass === '3') return has('b7') ? 'A' : has('7') ? 'T3r' : 'T3';
   if (e.bass === '4') return has(L) ? 'D42' : has('2') ? 'S65' : 'S4';
@@ -107,7 +108,9 @@ export function final_cadence(cx) {
   const close = [...B].reverse().find((b) => b.role !== 'coda');
   const H = cx.harmoniesOf(close), goal = H[H.length - 1];
   if (!goal || H.length < 2) { say('No closing cadence'); return; }
-  const before = [...cx.ex.harmonies].filter((h) => cmp(h.start, goal.start) < 0).pop();
+  let before = [...cx.ex.harmonies].filter((h) => cmp(h.start, goal.start) < 0).pop();
+  // A romantic close may linger over its 1 (7 and 2 above it, or subdominant chords): the dominant is what stands before that bass.
+  if (idiomOf(close) === 'chromatic' && goal.held) before = ex.harmonies.filter((h) => cmp(h.start, goal.start) < 0 && h.bass !== '1').pop() ?? before;
   const L = leadingOf(ex.key), one = degreePc(ex.key, '1');
   if (!isKey(close.key, ex.key)) say(`The piece closes in ${keyText(close.key)}`, close.start);
   const c0 = cx.chords.find((c) => c.h === before), c1 = cx.chords.find((c) => c.h === goal);
@@ -130,6 +133,8 @@ export function opening_key(cx) {
   if (cmp(first.start, [0, 1]) > 0) {
     const n = ex.notes.S?.[0];
     if (!isPc(n?.pitch, one)) cx.report('opening_key', 'error', 'The solo does not begin on 1', [0, 1], first.start, ['S'], [n]);
+  } else if (BLOCK_BY_ID[ex.blocks[0].id]?.offTonic && isKey(first.key, ex.key)) { // made to begin elsewhere: then the tonic must be there soon
+    if (!cx.chords.some((c) => cmp(c.h.start, limit) < 0 && isPc(c.bass, one) && c.N.has(3))) cx.report('opening_key', 'error', 'The tonic does not come within two bars', [0, 1], limit);
   } else if (!isKey(first.key, ex.key) || !isPc(cx.chords[0].bass, one) || cx.chords[0].N.has(6) || cx.chords[0].N.has(4)) {
     if (!isPc(cx.chords[0].bass, one) || !isKey(first.key, ex.key)) cx.report('opening_key', 'error', 'The piece does not begin with the tonic', [0, 1], endOf(first), ['B'], [ex.notes.B[0]]);
   }

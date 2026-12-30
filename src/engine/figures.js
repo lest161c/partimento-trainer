@@ -28,7 +28,7 @@ export function figuresFor(key, event, prev, next, homeKey) {
     show = [...m.keys()].filter((n) => n !== 1 && changed(n));
     if (has(4) && has(5) && !has(6) && m.size <= 3 && !show.includes(4)) show.push(4); // 6/4 then 5/4
     if (show.length && !ninth && !names(show, m.keys())) show = [...(SHORT[text(m.keys())] ?? [...m.keys()].filter((n) => n !== 1))]; // the new numbers alone would name another chord
-    if (p.has(2) && p.has(3) && !has(2)) show.push(1);
+    if (p.has(2) && p.has(3) && !has(2)) { show.push(1); if (has(7) && !show.includes(7)) show.push(7); } // 9/7 to 8/7: the seventh is still there
   } else {
     show = [...(SHORT[text(m.keys())] ?? [...m.keys()].filter((n) => n !== 1))];
     if (!show.length && next?.held) show = has(5) ? [5] : [3];

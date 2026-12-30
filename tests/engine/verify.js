@@ -92,7 +92,8 @@ export function verify(x) {
   const closingId = x.blocks.find((b) => b.role === 'closing')?.id;
   const first = x.harmonies[0], end = x.harmonies.at(-1);
   const same = (a, b) => pcKey(a.tonic) === pcKey(b.tonic) && a.mode === b.mode;
-  if (!same(first.key, home) || (first.bass !== '1' && x.blocks[0].id !== 'imitation')) bad('opening_key', first.bass);
+  const away = BLOCK_BY_ID[x.blocks[0].id]?.offTonic, arrives = x.harmonies.find((h) => h.bass === '1' && h.tones.includes('3')); // made to begin elsewhere: the tonic within two bars
+  if (!same(first.key, home) || (away ? !arrives || n(arrives.start) >= 2 * bar * M.barsPerFrame : first.bass !== '1' && x.blocks[0].id !== 'imitation')) bad('opening_key', first.bass);
   if (!same(end.key, home) || end.bass !== '1' || !end.tones.includes('3') && names.length > 2 && !(names.length === 3 && closingId === 'sch_cudworth')) bad('final_key', end.bass);
   const fb = bar * M.barsPerFrame;
   if (Math.abs(n(end.dur) - fb) > 1e-9) bad('final_length', n(end.dur));
