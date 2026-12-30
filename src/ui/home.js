@@ -33,7 +33,7 @@ export function modulationDrill(language, ids) {
 }
 
 /** @param {{state: object, onCompose: (settings: object, figuration?: string) => void, onPage: (page: string) => void, onBook: (book: string) => void, onContinue: () => void}} o */
-export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue }) {
+export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue, puzzles }) {
   let language = 'baroque', genre = null, open = null, last = null; // last = the combination drawn before
   const notes = (list) => list.filter((n) => n.pitch).slice(0, 9).map((n) => [dia(n.pitch), n.dur / 8]);
   const first = PIECES[0], fenaroli = parsePiece(first).notes.filter((n) => n.pitch).slice(0, 9).map((n) => [dia(n.pitch), n.dur / 64]);
@@ -55,10 +55,11 @@ export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue }
   const tile = (id, title, text, picture, onclick, panel = false) => el('li', {}, el('button', { type: 'button', class: 'home-tile', id: `home-${id}`, onclick, 'aria-expanded': panel ? 'false' : null, 'aria-controls': panel ? 'home-panel' : null },
     el('span', { class: 'home-words' }, el('b', { text: title }), el('span', { text })), picture));
   const toggle = (id) => () => { open = open === id ? null : id; draw(); if (open) panel.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
-  const shelf = el('span', {});
+  const shelf = el('span', {}), puzzleText = el('span', {});
   const tiles = el('ul', { class: 'home-tiles' },
     tile('keys', 'Changes of key', 'Common chords, Fonte and Monte, German sixths, gliding chords: each way by itself', incipit([[24, 1], [25, 1], [26, 2]].map(([d, l]) => [d - 4, l])), toggle('keys'), true),
     tile('octave', 'Rule of the octave', `One scale, ${OCTAVES.length} composers, from Palestrina to Debussy`, incipit(scale), () => onBook('octave')),
+    el('li', {}, el('button', { type: 'button', class: 'home-tile', id: 'home-puzzle', onclick: () => onPage('puzzle') }, el('span', { class: 'home-words' }, el('b', { text: 'Schema puzzle' }), puzzleText), incipit([[25, 2], [24, 2], [23, 2], [22, 2]]))),
     tile('melody', 'Harmonise a melody', 'The tune is given. Find the bass and the chords', incipit(tune, true), () => onBook('melody')),
     tile('pieces', 'Historical basses', 'Fenaroli\'s partimenti and Handel\'s exercises, 91 pieces', incipit(fenaroli), () => onBook('fenaroli-1')),
     tile('combi', 'Combinations to try', `${COMBINATIONS.length} sets of blocks that work well together, with hints for making your own`, incipit([18, 20, 22, 21, 19, 22, 18].map((d) => [d, 1])), () => onBook('combi')),
@@ -87,6 +88,7 @@ export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue }
       onchange: () => { genre = x.id || null; draw(); document.getElementById(`home-genre-${x.id || 'any'}`)?.focus(); } }), el('span', { text: x.label }))));
     hint.textContent = genre ? `${GENRE_BY_ID[genre].hint}. ${GENRE_BY_ID[genre].bars} bars of ${GENRE_BY_ID[genre].metre}.` : `${LANGUAGES[language].period.replace(/^a/, 'A')}. ${LANGUAGES[language].hint}. The surprise is one of ${combinationsFor(language).length} combinations that work well together.`;
     const n = listSaved().length; shelf.textContent = n ? `${n} saved ${n === 1 ? 'piece' : 'pieces'}` : 'Empty so far. "Save" on the practice page puts a piece here';
+    const [done, all] = puzzles(); puzzleText.textContent = `Drag the patterns onto real basses and melodies. ${done ? `${done} of ${all} solved` : `${all} puzzles`}`;
     const past = state.shown;
     goOn.hidden = !past;
     if (past) {

@@ -72,6 +72,10 @@ Another book has 17 hymns and songs to harmonise. The melody is given and you fi
 
 If you tick more blocks than an exercise can hold, even all of them, every exercise draws a few that go well together.
 
+## Schema puzzle
+
+Drag patterns onto the bars of real basses and melodies, from Pachelbel's canon to Mozart's K. 545. A fitting piece answers with a singing bowl, a wrong one with a knock on wood and a hint. 15 puzzles in four levels, opened from Home.
+
 ## Library
 
 ![The library with books on a shelf, a search and tags](docs/images/library.png)

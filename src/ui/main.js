@@ -8,6 +8,7 @@ import { viewControls } from './view-controls.js';
 import { completeSettings, completeView, load, makeHash, readHash, save } from './storage.js';
 import { normaliseSettings } from '../shared/settings.js';
 import { incipitOf, piecesPage } from './pieces.js';
+import { puzzlePage } from './puzzle.js';
 import { cleanTags, listSaved, newId, pack, unpackData } from './saved.js';
 import { keyText } from './text.js';
 import { check } from '../check/index.js';
@@ -37,7 +38,8 @@ const settings = settingsPage({ state, onChange: settingsChanged, onCompose: com
   viewControls: [el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Realisation' }), setupView.realisation()), setupView.figuration(), ...setupView.display, ...setupView.playback] });
 const practice = practicePage({ state, onView: viewChanged, onShown: (tonic, voicing) => { Object.assign(state.shown, { tonic, voicing }); store(); }, onNew: variant, onShare: share, onRenew: () => compose({ settings: state.settings }), onDrill: drillPiece, onSave: savePiece, onOpen: openPiece });
 const pieces = piecesPage({ state, onOpen: (id) => openPiece(id), onOpenSaved: (entry) => openSaved(entry), onTry: tryCombination, onChange: () => store(), say });
-const home = homePage({ state, onPage: (page) => show(page), onBook: (book) => { show('pieces'); pieces.open(book); },
+const puzzle = puzzlePage({ state });
+const home = homePage({ state, puzzles: () => puzzle.count(), onPage: (page) => show(page), onBook: (book) => { show('pieces'); pieces.open(book); },
   onContinue: () => { if (composed) return show('practice'); const s = state.shown, saved = s.saved && listSaved().find((x) => x.id === s.saved); return saved ? openSaved({ ...saved, tonic: s.tonic, voicing: s.voicing }) : s.piece ? openPiece(s.piece, s) : compose(s); },
   onTry: (id) => tryCombination(id, true),
   onCompose: (wish, figuration = null) => {
@@ -46,7 +48,7 @@ const home = homePage({ state, onPage: (page) => show(page), onBook: (book) => {
     if (figuration || state.view.figuration.kind !== 'none') { state.view.figuration = { ...state.view.figuration, kind: figuration ?? 'none' }; setupView.sync(); }
     compose({ settings: state.settings });
   } });
-byId('app').append(home.root, settings.root, settings.bar, pieces.root, practice.root);
+byId('app').append(home.root, settings.root, settings.bar, pieces.root, puzzle.root, practice.root);
 const tabs = { home: byId('tab-home'), settings: byId('tab-settings'), pieces: byId('tab-pieces'), practice: byId('tab-practice') };
 
 const text = (s) => JSON.stringify(normaliseSettings(s).settings);
@@ -71,6 +73,7 @@ function show(page) {
   home.root.hidden = page !== 'home'; settings.root.hidden = settings.bar.hidden = page !== 'settings'; pieces.root.hidden = page !== 'pieces';
   if (page === 'pieces') pieces.sync();
   if (page === 'home') home.sync();
+  puzzle.show(page === 'puzzle');
   try { sessionStorage.setItem(PAGE, page); } catch { /* loading again then starts at home */ }
   practice.stale(stale()); practice.visible(practising);
   document.body.dataset.page = page; document.body.classList.toggle('titled', page === 'home');
@@ -200,10 +203,10 @@ document.addEventListener('keyup', (e) => { if (e.key === ' ' && swallow) { swal
 window.addEventListener('hashchange', () => { if (location.hash !== makeHash(state)) location.reload(); });
 settings.sync(); setupView.sync(); practice.changed();
 languageSwitch(() => { settings.sync(); pieces.redraw(); window.dispatchEvent(new Event('resize')); }); // labels beside the score change their width
-function lastPage() { try { const p = sessionStorage.getItem(PAGE); return ['settings', 'pieces'].includes(p) ? p : 'home'; } catch { return 'home'; } }
+function lastPage() { try { const p = sessionStorage.getItem(PAGE); return ['settings', 'pieces', 'puzzle'].includes(p) ? p : 'home'; } catch { return 'home'; } }
 if (notice) say(notice);
 const kept = state.open && state.shown?.saved && listSaved().find((x) => x.id === state.shown.saved);
 if (kept) openSaved({ ...kept, tonic: state.shown.tonic, voicing: state.shown.voicing, figuration: state.view.figuration });
 else if (state.open && state.shown?.piece) openPiece(state.shown.piece, { ...state.shown, kept: true });
 else if (state.open) { show('practice'); compose(state.shown ?? { settings: state.settings }); } else show(lastPage());
-window.partimento = { state, practice }; // for tests and the curious
+window.partimento = { state, practice, puzzle }; // for tests and the curious

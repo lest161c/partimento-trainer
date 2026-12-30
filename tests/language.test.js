@@ -8,6 +8,7 @@ import { COMBINATIONS } from '../src/shared/combinations.js';
 import { FORMS } from '../src/shared/forms.js';
 import { GENRES } from '../src/shared/genres.js';
 import { MEANS } from '../src/shared/modulations.js';
+import { PUZZLES } from '../src/library/puzzles.js';
 
 const say = translator(de);
 test('every German text has the numbers and keys of the English one', () => {
@@ -30,5 +31,6 @@ test('nothing in the catalogues is left without German', () => {
   for (const b of BLOCKS) { look(b.label); look(b.hint); look(b.description); }
   for (const c of COMBINATIONS) { look(c.label); look(c.about); look(c.tip); look(c.more); }
   for (const x of [...FORMS, ...GENRES, ...MEANS]) { look(x.label); look(x.hint); }
+  for (const p of PUZZLES) { look(`${p.by}: ${p.title}`); look(p.about); look(p.source); }
   assert.deepEqual([...missing], []);
 });
