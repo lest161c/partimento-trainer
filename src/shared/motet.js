@@ -16,7 +16,7 @@ export const CHURCH_MODES = {
   phrygian: { label: 'Phrygian', key: 'minor', offset: -4, cadences: ['4', '6', '3', '1'] },
   lydian: { label: 'Lydian', key: 'major', offset: 1, cadences: ['1', '5', '6'] },
   mixolydian: { label: 'Mixolydian', key: 'major', offset: -1, cadences: ['1', '4', '5', 'b7'] },
-  aeolian: { label: 'Aeolian', key: 'minor', offset: -3, cadences: ['1', '4', '3', '7'] },
+  aeolian: { label: 'Aeolian', key: 'minor', offset: -3, cadences: ['1', '4', '5', '3', '7'] },
   ionian: { label: 'Ionian', key: 'major', offset: 0, cadences: ['1', '5', '4', '6'] },
 };
 export const MANNERS = {

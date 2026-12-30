@@ -1,10 +1,10 @@
 // Lines -> Exercise, as SPEC-MOTET.md section 6 asks: harmonies are read from the sound, facts are written down for the checker.
-import { METRES, STYLES } from '../shared/constants.js';
+import { METRES } from '../shared/constants.js';
 import { frac, toNumber } from '../shared/fraction.js';
-import { pcDegree, pitchName } from '../shared/pitch.js';
+import { pcDegree, pitchName, signatureAlter } from '../shared/pitch.js';
 import { hash32 } from '../shared/random.js';
 import { churchName } from '../shared/motet.js';
-import { figuresFor } from '../engine/figures.js';
+import { figuresFor, intervalSet } from '../engine/figures.js';
 import { writeVoice } from '../realise/rhythm.js';
 import { dOf } from './tuning.js';
 
@@ -50,7 +50,12 @@ export function assemble({ settings, attempt, plan, lines, T, church, manner }) 
     harmonies.push({ from: t, end: L, bass: degree(low.p), tones, held: Boolean(was && low.s < t && was.low === low), block: Math.max(0, spans.findLastIndex((b) => b.from <= t)) }); was = { id, low };
   }
   const list = harmonies.map(({ from, end, block, bass, tones, held }, i) => ({ id: `h${i + 1}`, start: time(i ? from : second), dur: time(end - (i ? from : second)), block, key, bass, tones, held, figures: [] }));
-  list.forEach((h, i) => { h.figures = figuresFor(key, h, list[i - 1], list[i + 1], key, T.sig); });
+  list.forEach((h, i) => {
+    h.figures = figuresFor(key, h, list[i - 1], list[i + 1], key, T.sig);
+    // a second and a sixth, both new over a held bass: the new numbers alone (SPEC 3.4, rule 4), not the short form 4/2
+    const over = intervalSet(key, h), mark = (number) => { const pc = over.get(number); return { number, accidental: pc.alter === signatureAlter(T.sig, pc.step) ? null : pc.alter }; };
+    if (h.held && [...over.keys()].filter((n) => n !== 1).sort().join() === '2,6' && h.figures.some((f) => f.number === 4)) h.figures = [mark(6), mark(2)];
+  });
   const harmonyAt = (t) => { let id = null; for (const h of list) { if (toNumber(h.start) > t) break; id = h.id; } return id; };
   const write = (v, segments) => writeVoice(v, segments.map((n) => ({ start: time(n.s), dur: time(n.e - n.s), pitch: n.p ? T.pitch(n.p) : null, harmony: null, role: n.role, join: n.join })), settings.metre).map((n) => ({ ...n, harmony: harmonyAt(toNumber(n.start)) }));
   const notes = Object.fromEntries(names.map((v, i) => [v, write(v, cut[i])]));
@@ -81,7 +86,7 @@ export function assemble({ settings, attempt, plan, lines, T, church, manner }) 
   return {
     version: 1, id: `pt-${hash32(JSON.stringify(settings) + attempt).toString(16).padStart(8, '0')}`, title: `Motet in ${churchName(church)}`,
     settings, attempt, metre: settings.metre, bars: settings.bars, length: whole, key, fifths: T.sig, churchMode: church,
-    tempo: { beat: M.beat, bpm: settings.tempo === 'auto' || settings.tempo === undefined ? STYLES.ren_motet.tempo[settings.metre] : settings.tempo },
+    tempo: { beat: M.beat, bpm: settings.tempo === 'auto' || settings.tempo === undefined ? 108 / toNumber(M.beat) : settings.tempo },
     voices: names.map((id) => ({ id, staff: id === 'T' || id === 'B' ? 2 : 1 })), notes, harmonies: list, blocks,
     keys: [{ key, relation, start: [0, 1], end: whole, pivot: null, confirmedBy: null }], plan: { frameBars: settings.bars, items: [], dropped: [] },
     form: { id: 'points', sections, phrases: [] }, lowest, motet: facts,

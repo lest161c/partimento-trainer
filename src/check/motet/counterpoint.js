@@ -187,7 +187,7 @@ export function ficta(view, say, isClose = () => false) {
       const third = [view.lowest(x.start), view.lowest(x.end - 0.25)].some((l) => l && (x.midi - l.midi) % 12 === 4);
       if (!up && !(third && (isClose(x.start) || x.dur >= 2 || !x.next)) && !(x.next?.alter > 0 && x.next.dia === x.dia - 1) && low) say('ficta', 'warning', 'Raised note that is neither a leading note nor the third of a close', x.start, [v], [x]);
     } else {
-      const tritone = (o) => o && o !== x && Math.abs(o.midi - d - x.midi) % 12 === 6, near = [x.prev, x.next, x.prev?.prev, x.next?.next, x.next?.next?.next, x.prev?.prev?.prev];
+      const tritone = (o) => o && o !== x && Math.abs(o.midi + d - x.midi) % 12 === 6, near = [x.prev, x.next, x.prev?.prev, x.next?.next, x.next?.next?.next, x.prev?.prev?.prev];
       const top = x.prev && x.next && x.prev.dia === x.dia - 1 && x.next.dia === x.dia - 1;
       const chord = [x.start - 2, x.start - 1, x.start, x.end - 0.25, x.end, x.end + 1].some((t) => t >= 0 && view.sounding(t).some((o) => tritone(o) || (o !== x && o.alter < signatureAlter(view.sig, o.pitch.step))));
       if (!near.some((o) => tritone(o) || (o && o.dia % 7 === x.dia % 7 && o.midi % 12 === x.midi % 12)) && !top && !chord) say('ficta', 'warning', 'Lowered note where no tritone has to be avoided', x.start, [v], [x]);

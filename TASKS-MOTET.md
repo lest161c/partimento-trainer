@@ -53,7 +53,7 @@ Coverage: Palestrina good (masses; one motet), Praetorius good, Monteverdi madri
 | Packet | Worktree, branch | Own files | State |
 |---|---|---|---|
 | 0 Contract: types, modes, settings, dispatch, fixture | `main` | shared/motet.js and small changes | done |
-| 1 Composer, manner Palestrina: plan, motifs, weaving, closes | `composer`, `motet-composer` | src/motet/, tests/motet/ | running |
+| 1 Composer, manner Palestrina: plan, motifs, weaving, closes | `composer`, `motet-composer` | src/motet/, tests/motet/ | merged; 144 of 144 without error, first attempt |
 | 2 Checker, tried on real scores | `checker`, `motet-checker` | src/check/motet.js, src/check/motet/, tests/check.motet.test.js | merged; no error on Sicut cervus, 1.7 per 100 bars on 26 masses it was tuned on |
 | 3 Choice, score, practice page, guide | `page`, `motet-page` | shared/{forms,genres,combinations,settings}.js, xml, ui, their tests and documents | merged; seen only with a sample piece |
 | 4 Manners: early Monteverdi, Schütz | `manners` | src/motet/ | after 1 |
@@ -66,11 +66,18 @@ Coverage: Palestrina good (masses; one motet), Praetorius good, Monteverdi madri
 - The checker stays independent of the engine. No passage of a real piece goes into the engine; no score is committed.
 - `main`, `german` and the other worktrees are not touched. Merging into them is the user's decision.
 
-## To do at the merge of packet 1
+## Settled at the merge of packet 1
 
-- Set `COMPOSER = true` in tests/forms/motet.test.js and tests/ui/motet.test.js (four tests that have never run).
-- Four tests fail only because the composer is a stub: combinations "everything ticked, in every form", two in tests/forms/renaissance.test.js, compare-motet 15. All must pass.
-- Look at real motets in the browser; `npm run guide` for the pictures; add one of a motet.
-- New Renaissance fingerprint; the other three stay.
-- German texts: `runs/motet/reports/german-texts.md`. `german` has uncommitted changes in controls.js, main.js, pieces.js, style.css and index.html: expect conflicts in the first four.
+- 6/2 over a held bass is written with both numbers (SPEC 3.4, rule 4), for motets only.
+- The ficta warning had a wrong sign in its tritone test: corrected.
+- Aeolian may close on 5. Automatic tempo: 54 half notes a minute.
+- The test that measured the old, repeating motet asks for form `period` now.
+- New Renaissance fingerprint, the other three unchanged.
+
+## Open
+
+- Warning `role` for suspensions that resolve after an eighth: rule or mark?
+- Composer: more bare sounds on strong beats (22 against 10 %), fewer 4-3 suspensions and fewer crossings than Palestrina; bass has most tenor clausulae; some motifs return (45 different in 60 seeds); awkward last bars; slow tail (p90 3.9 s, max 8.6 s for `generate` under load).
+- Pictures of the guide (`npm run guide`), one of a motet.
+- German texts: `runs/motet/reports/german-texts.md`. `german` has uncommitted changes in controls.js, main.js, pieces.js, style.css: expect conflicts.
 - Lift manners in `MANNERS_READY` (src/ui/controls.js) only when they are composed and checked.

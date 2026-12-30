@@ -4,8 +4,6 @@ import assert from 'node:assert/strict';
 import { openPage, wait } from './browser.mjs';
 import { DRAWN, openExample } from './motet-shelf.mjs';
 
-// NEEDS THE REAL COMPOSER: set to true at the merge.
-const COMPOSER = false;
 const FILE = new URL('../../dist/partimento-trainer.html', import.meta.url).href;
 const text = (p, id) => p.eval(`document.getElementById(${JSON.stringify(id)}).textContent`);
 const set = (p, id, value) => p.eval(`(() => { const s = document.getElementById(${JSON.stringify(id)}); s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('change')); })()`);
@@ -48,7 +46,7 @@ test('motet: choice, score, practice', { timeout: 200000 }, async (t) => {
       await p.click('tab-pieces'); await p.click('book-own'); await p.click(`piece-${kept.id}`); await p.until(DRAWN); assert.match(await text(p, 'exercise-title'), /A Dorian$/);
     });
     assert.deepEqual(p.problems, []);
-    await t.test('composed from the first page, and open again after loading', { skip: COMPOSER ? false : 'needs the composer: set COMPOSER in tests/ui/motet.test.js' }, async () => {
+    await t.test('composed from the first page, and open again after loading', async () => {
       await p.click('tab-home'); await p.click('home-language-renaissance'); await p.click('home-genre-motet'); await p.click('home-new'); await p.until(DRAWN); await wait(500);
       const title = await text(p, 'exercise-title'), notes = await p.eval('JSON.stringify(partimento.practice.exercise.notes)'); assert.match(title, /^Motet in [A-G] [A-Z][a-z]+$/); assert.doesNotMatch(title, /major|minor/);
       await p.eval('location.reload()'); await wait(600); await p.until(DRAWN); assert.equal(await p.eval('JSON.stringify(partimento.practice.exercise.notes)'), notes);

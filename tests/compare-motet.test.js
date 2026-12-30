@@ -88,6 +88,6 @@ test('a piece that begins with a short rest keeps its bars', () => near(measure(
 test('six voices, two voices, a continuo and our own exercises', () => {
   const v = 'C4:4 D4:4 E4:4 D4:4'; near(measure(score([v, v, v, v, v, v])).soundingShare, 100); near(measure(score([v, v])).soundingShare, 100);
   const bc = measure({ ...score(['r:8 E5:4 D5:4', 'r:8 G4:4 G4:4', 'C4:4 G3:4 C4:4 B3:4']), voices: ['a', 'b', 'BC'] }); near(bc.soundingShare, 100); near(bc.triadStrong, 50);
-  const { exercise } = generate(genreSettings('motet', { seed: 1 })), s = fromExercise(exercise), r = measure(s);
+  const { exercise } = generate({ ...genreSettings('motet', { seed: 1 }), form: { id: 'period', returns: 'same' } }), s = fromExercise(exercise), r = measure(s);
   assert.equal(s.voices.length, 4); near(Math.max(...s.notes.map((n) => n[1] + n[2])), exercise.length[0] / exercise.length[1]); assert.ok(s.notes.every((n) => n[3] >= 36 && n[3] <= 81)); assert.ok(r.repeatedBars > 30, 'its second half repeats the first');
 });
