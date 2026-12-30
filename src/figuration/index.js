@@ -1,6 +1,6 @@
 // Figurations and ornaments to drill: a layer over a finished exercise. The harmony, the bass line and the upper voices of the
 // exercise stay the source; only the way they are played changes. SPEC-PRACTICE.md.
-import { HAND_SPANS, METRES, RANGES } from '../shared/constants.js';
+import { HAND_SPANS, METRES, RANGES, rangesFor } from '../shared/constants.js';
 import { add, cmp, div, frac, mod, mul, sub, toNumber } from '../shared/fraction.js';
 import { degreePc, dia, midi, pcDegree, samePitch } from '../shared/pitch.js';
 import { rng as makeRng } from '../shared/random.js';
@@ -256,7 +256,7 @@ function ornament(ex, f, c, until) {
       const m = midi(x.pitch), to = pitches[k + 1], d = Math.abs(dia(to) - dia(x.pitch)), s = Math.abs(midi(to) - m);
       const odd = (d === 1 && s > 2) || (d === 3 && s === 6) || (d === 0 && s > 0) || d === 6 || d > 7; // augmented steps, tritones, false octaves
       const plainStep = k === line.length - 1 && x.step === 0; // the step of the exercise itself
-      if ((odd && !plainStep) || m > RANGES.S[1] + 2 || (x.step && Math.abs(x.step) > 1 && shape.tail && jump(line, k, dia(next.pitch) - dia(n.pitch)) && x.role !== 'chord')) return false;
+      if ((odd && !plainStep) || m > rangesFor(ex.settings.language).S[1] + 2 || (x.step && Math.abs(x.step) > 1 && shape.tail && jump(line, k, dia(next.pitch) - dia(n.pitch)) && x.role !== 'chord')) return false;
       return others.every((v) => { const p = pitchAt(v, x.start); return !p || (V === 'B' ? midi(p) > m : v === 'B' || midi(p) < m) || (x.step === 0 && midi(p) === m); });
     });
     if (!ok || !clear(line, n, next, stop)) return null;

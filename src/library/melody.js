@@ -72,7 +72,7 @@ function printed(id, h) {
 export const GRADES = ['Triads and sixth chords', 'With sevenths', 'With applied dominants'], PRINTED = 'From the hymn book';
 /** Romantic tunes only: minor subdominant, Neapolitan, German sixth, applied diminished sevenths. */
 export const CHROMATIC = 4;
-const labelOf = (h, grade) => (grade === CHROMATIC ? 'With borrowed and altered chords' : grade < 3 ? GRADES[grade] : h.own ? `${h.by}'s own harmony` : PRINTED);
+const labelOf = (h, grade) => (grade === CHROMATIC ? 'With borrowed and altered chords' : grade < 3 ? GRADES[grade] : h.own ? `${h.by}'s own` : PRINTED);
 /** Every version of a melody that can be shown, the middle grade first. A tune without a setting in its source has suggestions only. */
 export const versionsOf = (id) => { const h = MELODY_BY_ID[id]; return [1, 0, 2, ...(isRomantic(id) ? [CHROMATIC] : []), ...(h.B || h.own ? [3] : [])].map((grade) => ({ grade, label: labelOf(h, grade) })); };
 export function buildMelody(id, grade = 1) {
