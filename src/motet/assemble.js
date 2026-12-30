@@ -36,7 +36,7 @@ export function assemble({ settings, attempt, plan, lines, T, church, manner }) 
   const nameOf = (letter) => { const { step, alter } = T.pitch(3 * (28 + letter) + 1); return pitchName({ step, alter }); };
 
   // blocks: points and clausulae in order of time
-  const spans = [...points.map((p, i) => ({ from: p.start0, to: p.stop, label: p.kind === 'block' ? `Chords ${i + 1}` : `Point ${i + 1}` })), ...cadences.map((c) => ({ from: c.at - 6, to: c.last ? L : c.at + 4, label: `Cadence on ${nameOf(T.degreeAt(c.i))}` }))]
+  const spans = [...points.map((p, i) => ({ from: p.start0, to: p.stop, label: `Point ${i + 1}` })), ...cadences.map((c) => ({ from: c.at - 6, to: c.last ? L : c.at + 4, label: `Cadence on ${nameOf(T.degreeAt(c.i))}` }))]
     .sort((a, b) => a.from - b.from);
   const blocks = spans.map((b, i) => ({ index: i, id: '', variant: '', role: i === 0 ? 'opening' : i === spans.length - 1 ? 'closing' : 'link', label: b.label, start: time(b.from), end: time(b.to), key, relation, drilled: false, answerOf: null }));
 
@@ -44,7 +44,7 @@ export function assemble({ settings, attempt, plan, lines, T, church, manner }) 
   const harmonies = []; let was = null;
   for (let t = second; t < L; t += 2) {
     const sound = lines.map((l) => at(l, t)).filter((n) => n?.p).sort((a, b) => T.M[a.p] - T.M[b.p]); if (!sound.length) continue;
-    const [low, ...rest] = sound, tones = [...new Set((rest.length ? rest : [low]).map((n) => degree(n.p)))], id = `${low.p}|${[...tones].sort()}`;
+    const [low, ...rest] = sound, foot = degree(low.p), upper = [...new Set(rest.map((n) => degree(n.p)))].filter((d) => d !== foot), tones = upper.length ? upper : [foot], id = `${low.p}|${[...tones].sort()}`;
     if (was && was.id === id && low.s < t) continue;
     if (harmonies.length) harmonies.at(-1).end = t;
     harmonies.push({ from: t, end: L, bass: degree(low.p), tones, held: Boolean(was && low.s < t && was.low === low), block: Math.max(0, spans.findLastIndex((b) => b.from <= t)) }); was = { id, low };
@@ -59,7 +59,7 @@ export function assemble({ settings, attempt, plan, lines, T, church, manner }) 
   const under = [];
   for (let t = 0; t < L; t += 0.5) {
     const n = cut.map((l) => at(l, t)).filter((x) => x?.p).sort((a, b) => T.M[a.p] - T.M[b.p] || a.s - b.s)[0] ?? null, l = under.at(-1);
-    if (l && l.of === n) l.e = t + 0.5; else under.push({ of: n, s: t, e: t + 0.5, p: n?.p ?? 0, role: n?.role ?? 'rest', join: Boolean(n?.join && l && l.p === n.p) });
+    if (l && l.of === n) l.e = t + 0.5; else under.push({ of: n, s: t, e: t + 0.5, p: n?.p ?? 0, role: n?.role ?? 'rest', join: Boolean(n && l && l.p === n.p && (n.join || n.s < t)) });
   }
   const lowest = write('L', under);
 

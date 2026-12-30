@@ -7,7 +7,7 @@ export function adorn(lines, plan, T, rng, share = 0.4) {
   for (const c of plan.cadences) {
     if (rng.next() >= share) continue;
     const line = lines[c.x.v], i = line.findIndex((n) => n.p && n.s === c.at - 2), n = line[i]; if (!n || n.e !== c.at) continue;
-    const low = 3 * (dOf(n.p) - 1) + 1; if (T.M[n.p] - T.M[low] > 2) continue; // no augmented second
+    const low = 3 * (dOf(n.p) - 1) + 1; if (T.M[n.p] - T.M[low] > 2 || dOf(low) < plan.comp[c.x.v][0]) continue; // no augmented second
     const pitches = line.filter((x) => x.p).map((x) => T.M[x.p]); if (Math.max(...pitches) - T.M[low] > 16) continue;
     const others = lines.filter((l) => l !== line).map((l) => l.find((x) => x.s <= c.at - 1 && x.e > c.at - 1)).filter((x) => x?.p);
     if (others.some((x) => x.s === c.at - 1 || T.rel(x.p, low) === 5)) continue;

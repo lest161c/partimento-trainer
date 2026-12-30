@@ -13,12 +13,12 @@ const PALESTRINA = {
   rest: [1, 6], // rest before an entry
   breath: 22, // after so many eighths a voice may take breath at the end of a phrase (a quarter rest)
   // points by length of the piece: number of entries of each point, 'block' = a chordal passage
-  forms: { 12: [[[6, 7]]], 16: [[[7, 8]], [[4, 5], [4, 5]]], 24: [[[6, 7], [5, 6]], [[5, 6], 'block', [4, 5]]], 32: [[[6, 7], [5, 6], [5, 6]], [[6, 7], 'block', [6, 7]]] },
+  forms: { 12: [[[6, 7]]], 16: [[[8, 8]], [[4, 5], [4, 5]]], 24: [[[6, 7], [5, 6]], [[5, 6], 'block', [4, 5]]], 32: [[[6, 7], [5, 6], [5, 6]], [[6, 7], 'block', [6, 7]]] },
   blockBars: [4, 5],
   blockRhythms: [[2, 1, 1, 2, 2], [3, 1, 2, 2], [2, 1, 1, 1, 1, 2], [2, 2, 1, 1, 2], [3, 1, 1, 1, 2]],
   cadenceGap: [3.5, 9.5], firstCadence: 4, // bars
   cadenceAim: 5.5, // usual distance in bars
-  bassizans: 0.3, bassizansFinal: 0.7, // chance that the bass adds 5-1
+  bassizans: 0.4, bassizansFinal: 0.7, // chance that the bass adds 5-1
   suspension: 1.5, // how much the search likes a suspension
   repeat: 1.7, // what a repeated note costs in a free line
   together: 0.7, // what it costs when all voices strike together

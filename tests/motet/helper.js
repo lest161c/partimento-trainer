@@ -28,7 +28,7 @@ export function faults(x) {
       const who = names[i] + names[j], c = Math.abs(a.m - b.m) % 12, dd = Math.abs(a.d - b.d) % 7, clash = [1, 2, 10, 11].includes(c) || ((c === 5 || c === 6) && (a.m === low || b.m === low)) || ![[0], [], [3, 4], [5, 6], [6, 7], [8, 9], []][dd].includes(c);
       if (clash) {
         if (a.s === t && b.s === t) { bad('struck dissonance', t, who); continue; }
-        if (a.s < t && b.s < t) { const before = Math.min(...V.map((_, v) => V[v].find((n) => n.s < t && n.e >= t)?.m ?? 999)); if (before !== low && [5, 6].includes(c)) bad('fourth laid bare', t, who); continue; }
+        if (a.s < t && b.s < t) { /* a voice that strikes the low note itself is judged as a pair of its own */ const before = Math.min(...V.map((_, v) => V[v].find((n) => n.s < t && n.e >= t)?.m ?? 999)); if (before !== low && [5, 6].includes(c) && !V.some((_, v) => on(v, t)?.s === t && on(v, t).m === low)) bad('fourth laid bare', t, who); continue; }
         const [m, mv, h, hv] = a.s === t ? [a, i, b, j] : [b, j, a, i], p = prevOf(mv, m), q = nextOf(mv, m), r = nextOf(hv, h), r2 = r && nextOf(hv, r);
         const step = p && q && Math.abs(p.d - m.d) === 1 && (Math.abs(q.d - m.d) === 1 || (q.d === m.d - 2 && p.d === m.d + 1));
         const passing = step && m.e - m.s <= 0.5 && t % 1 !== 0, quarter = step && t % 2 === 1 && m.e - m.s === 1 && p.d - m.d === m.d - q.d;

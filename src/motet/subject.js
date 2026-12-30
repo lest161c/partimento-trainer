@@ -19,7 +19,7 @@ function tune(rhythm, manner, rng) {
   for (let i = 3; i < steps.length; i++) if (steps[i] === steps[i - 2] && steps[i - 1] === steps[i - 3]) return null; // to and fro
   if (new Set(steps).size < Math.min(4, steps.length - 1)) return null;
   // one clear summit or one clear low point, a close by step, some direction
-  let score = rng.next() * 2; const tops = steps.filter((x) => x === hi).length, lows = steps.filter((x) => x === lo).length;
+  let score = rng.next() * 2.5 + 0.4 * (steps.length - 5); const tops = steps.filter((x) => x === hi).length, lows = steps.filter((x) => x === lo).length;
   score += tops === 1 ? 1.5 : 0; score += lows === 1 ? 0.7 : 0; if (tops > 2) score -= 2;
   score += Math.abs(steps.at(-1) - steps.at(-2)) === 1 ? 0.8 : 0;
   const turns = steps.filter((x, i) => i && i < steps.length - 1 && (steps[i + 1] - x) * (x - steps[i - 1]) < 0).length; score -= turns > 3 ? 2 : turns > 2 ? 0.7 : 0;
@@ -32,15 +32,17 @@ export function entryNotes(at, d0, subject, T, bend = null) {
   subject.steps.forEach((s, i) => { out.push({ s: t, e: t + subject.rhythm[i], p: natural(d0 + s + (bend && i >= bend.k ? bend.by : 0)) }); t += subject.rhythm[i]; });
   const ok = (l) => l.every((n, i) => !i || singable(l[i - 1].p, n.p, T)) && tritoneFree(l.map((n) => n.p), T);
   if (ok(out)) return out;
-  const flat = out.map((n) => (dOf(n.p) % 7 === T.fa ? { ...n, p: n.p - 1 } : n)); // the flat that avoids the tritone
-  return ok(flat) ? flat : null;
+  const places = out.flatMap((n, i) => (dOf(n.p) % 7 === T.fa ? [i] : [])); // the flat that avoids the tritone, on as few notes as possible
+  let best = null; for (let k = 1; k < 1 << places.length; k++) { const l = out.map((n, i) => (places.includes(i) && k >> places.indexOf(i) & 1 ? { ...n, p: n.p - 1 } : n)), size = l.filter((n) => n.p % 3 === 0).length; if ((!best || size < best.size) && ok(l)) best = { l, size }; }
+  return best?.l ?? null;
 }
 /** entries: [{v, at, level}]; place(v, d class, low, high) -> diatonic number of the first note. others: fixed notes per voice already there.
  *  @returns {{rhythm:number[], steps:number[], entries:object[]} | null} */
-export function makeSubject({ entries, T, manner, rng, place, others, carried, tries = 200, keep = 3, used = [], count = 4 }) {
-  const found = [];
+export function makeSubject({ entries, T, manner, rng, place, others, carried, tries = 220, keep = 4, used = [], count = 4 }) {
+  // a few rhythms only, so that other seeds bring other motifs and not always the ones that fit most easily
+  const found = [], pool = []; while (pool.length < Math.min(5, manner.rhythms.length)) { const [r, weight] = rng.weighted(manner.rhythms.map((x) => ({ x, weight: pool.some((q) => q.x === x) ? 0 : x[1] }))).x; pool.push({ x: manner.rhythms.find((x) => x[0] === r), r, weight }); }
   for (let n = 0; n < tries && found.length < keep; n++) {
-    const rhythm = rng.weighted(manner.rhythms.map(([r, weight]) => ({ r, weight }))).r.map((x) => x * 2), line = tune(rhythm, manner, rng); if (!line) continue;
+    const rhythm = rng.weighted(pool).r.map((x) => x * 2), line = tune(rhythm, manner, rng); if (!line) continue;
     if (used.some((u) => u.steps.slice(0, 4).join() === line.steps.slice(0, 4).join() || u.rhythm.join() === rhythm.join())) continue;
     const subject = { rhythm, steps: line.steps }, low = Math.min(...line.steps), high = Math.max(...line.steps), done = [], size = rhythm.length; let bends = 0;
     for (const [index, e] of entries.entries()) {

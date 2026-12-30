@@ -9,7 +9,7 @@ import { weave } from './weave.js';
 import { adorn } from './ficta.js';
 import { assemble } from './assemble.js';
 
-const PLANS = 120, WEAVES = 10; // limits by number, never by time: the same settings give the same piece everywhere
+const PLANS = 360, WEAVES = 12; // limits by number, never by time: the same settings give the same piece everywhere
 const pitchClass = (name) => ({ step: name[0], alter: { '#': 1, b: -1 }[name[1]] ?? 0 });
 
 /** Pure and deterministic in (settings, attempt). @returns {import('../shared/types').Exercise} @throws code NO_SOLUTION */
@@ -21,8 +21,8 @@ export function composeMotet(settings, { attempt = 0, trace } = {}) {
     woven++;
     const { lines } = weave(plan, T, manner, rng); if (!lines) continue;
     trace?.({ plans: n + 1, woven });
-    plan.points.forEach((p, i) => { p.start0 = p.kind === 'block' ? p.start : p.times[0]; });
-    plan.points.forEach((p, i) => { const next = plan.points[i + 1]; p.stop = next ? Math.max(next.start0, plan.cadences.find((c) => c.at >= next.start0 - 8 && c.at <= next.start0 + 8)?.at ?? 0) : plan.L; });
+    plan.points.forEach((p) => { p.start0 = p.kind === 'block' ? p.start : p.times[0]; });
+    plan.points.forEach((p, i) => { const next = plan.points[i + 1]; p.stop = p.kind === 'block' ? p.close : next ? Math.max(next.start0, plan.cadences.find((c) => c.at >= next.start0 - 8 && c.at <= next.start0 + 8)?.at ?? 0) : plan.L; });
     adorn(lines, plan, T, rng);
     return assemble({ settings, attempt, plan, lines, T, church, manner: settings.motet?.manner ?? 'palestrina' });
   }

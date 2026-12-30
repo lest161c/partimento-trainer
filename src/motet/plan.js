@@ -2,11 +2,12 @@
 // Time in ticks of an eighth (written values), 8 ticks = one bar. Voices are numbered from the top.
 import { dOf, mod7, natural, singable, smooth, together } from './tuning.js';
 import { makeSubject } from './subject.js';
+import { RANGES } from '../shared/constants.js';
 
 const VOICES = { 3: ['S', 'A', 'B'], 4: ['S', 'A', 'T', 'B'] };
 /** Compass of a voice as diatonic numbers (28 = middle C). */
 const COMPASS = { S: [28, 39], A: [24, 35], T: [21, 32], B: [17, 29] }, WIDEST = 16; // semitones used by one voice
-const CANTIZANS = { S: 37, A: 29, T: 24, B: 10 }; // who sings the upper clausula, per cent
+const CANTIZANS = { S: 37, A: 29, T: 24, B: 10 }, TENORIZANS = { S: 23, A: 21, T: 33, B: 10 }; // who sings which clausula, per cent; the bass falls by step of itself often enough
 /** How often phrases close on a degree inside a piece, measured in Palestrina (reports/measure.md): the fifth as often as the final. */
 const INNER = { 1: 67, 5: 71, 4: 45, 3: 20, 7: 16, 6: 22 };
 const table = (o) => Object.entries(o).map(([k, weight]) => ({ k: Number(k), weight }));
@@ -46,7 +47,7 @@ function castPoint(p, opening, last, count, manner, rng) {
 }
 
 export function planMotet({ bars, count, T, manner, rng, why = () => null }) {
-  const L = bars * 8, names = VOICES[count], bass = count - 1, comp = names.map((n) => COMPASS[n]);
+  const L = bars * 8, names = VOICES[count], bass = count - 1, comp = names.map((n) => { let [a, b] = COMPASS[n]; while (T.M[natural(a)] < RANGES[n][0]) a++; while (T.M[natural(b)] > RANGES[n][1]) b--; return [a, b]; });
   const [Tf, four, last] = rng.pick([[L - 16, L - 12, L - 8], [L - 16, L - 12, L - 8], [L - 12, L - 8, L - 4], [L - 16, L - 8, L - 4]]);
   const points = layout(rng.pick(manner.forms[bars]), L, Tf, manner, rng, count);
   let F = names.map(() => []), last0 = Array(count).fill(-99); const first = names.map(() => Infinity), entryTimes = names.map(() => []);
@@ -74,7 +75,7 @@ export function planMotet({ bars, count, T, manner, rng, why = () => null }) {
       cast.voices.forEach((v, k) => { first[v] = Math.min(first[v], cast.times[k]); entryTimes[v].push(cast.times[k]); });
       const s = makeSubject({ entries: cast.times.map((at, k) => ({ v: cast.voices[k], at, level: levels[k] })), T, manner, rng, place, others: F, carried, used, count });
       const vacant = (at) => names.filter((_, v) => { const own = [...F[v], ...(s?.entries ?? []).filter((e) => e.v === v).flatMap((e) => e.notes)]; return own.some((n) => n.s < at - 6) && !own.some((n) => n.e > at - 6 && n.s < at + 6); }).length > 1;
-      if (!s || (p.closeAt.length && !p.closeAt.some(vacant)) || !p.dueAt.some(vacant) || cast.voices.some((v) => span(v, s.entries.filter((e) => e.v === v).flatMap((e) => e.notes)) > WIDEST - 1)) { before[0].forEach((x, v) => { first[v] = x; }); before[1].forEach((x, v) => { entryTimes[v] = x; }); continue; }
+      if (!s || (p.closeAt.length && !p.closeAt.some(vacant)) || !p.dueAt.some(vacant) || s.entries.some((e) => e.notes.some((n) => T.M[n.p] < RANGES[names[e.v]][0])) || cast.voices.some((v) => span(v, s.entries.filter((e) => e.v === v).flatMap((e) => e.notes)) > WIDEST - 1)) { before[0].forEach((x, v) => { first[v] = x; }); before[1].forEach((x, v) => { entryTimes[v] = x; }); continue; }
       Object.assign(p, { times: cast.times, voices: cast.voices, subject: s, entries: s.entries }); last0 = cast.latest; home = base; used.push(s);
       for (const e of s.entries) add(e.v, e.notes.map((n, i) => ({ ...n, kind: 'motif', ...(i ? {} : { first: true }) })));
     }
@@ -106,7 +107,8 @@ export function planMotet({ bars, count, T, manner, rng, why = () => null }) {
       if (final && c === bass) continue;
       const gap = x.d - y.d; if (![0, 7, 14, -7].includes(gap) || (gap <= 0 && c < t && gap < 0)) continue;
       if (!together(x.notes, y.notes, T, () => true)) continue;
-      found.push({ at, i, phrygian, x, y, weight: CANTIZANS[names[c]] * (gap === 7 || gap === 0 ? 1 : 0.5) * (gap < 0 ? 0.3 : 1) * (t === bass && phrygian ? 1.5 : 1) });
+      const under = Math.min(T.M[natural(x.d)], T.M[natural(y.d)]), evades = F.some((l) => l.some((n) => n.p && n.s <= at && n.e > at && T.M[n.p] < under && dOf(n.p) % 7 !== letter)); // an entry below turns the close aside
+      found.push({ at, i, phrygian, x, y, evades, weight: (evades ? 0.25 : 1) * CANTIZANS[names[c]] * TENORIZANS[names[t]] * (gap === 7 || gap === 0 ? 1 : 0.5) * (gap < 0 ? 0.3 : 1) });
     }
     return found;
   }
@@ -148,8 +150,8 @@ export function planMotet({ bars, count, T, manner, rng, why = () => null }) {
       if (points.some((p) => p.kind === 'block' && at > p.start - 4 && at < (p.close ?? p.end))) continue;
       for (const { i, weight } of degrees) {
         const near = cadences.filter((c) => Math.abs(c.at - at) < 80 && c.i === i).length, list = cadenceAt(at, i, false); if (!list.length) continue;
-        const best = rng.weighted(list), enters = entriesAt.some((t) => t >= at - 2 && t <= at + 12);
-        all.push({ ...best, weight: weight * (near ? 0.35 : 1) * (at % 8 ? 0.5 : 1) * (enters ? 2 : 1) });
+        const enters = entriesAt.some((t) => Math.abs(t - at) <= 4) ? 5 : entriesAt.some((t) => t > at && t <= at + 12) ? 2 : 1, w = weight * (near ? 0.35 : 1) * (i === 0 && cadences.every((c) => c.i === 0) ? 0.4 : 1) * (at % 8 ? 0.5 : 1) * enters;
+        for (const c of list) all.push({ ...c, weight: w * c.weight });
       }
     }
     if (!all.length) return false;
@@ -165,7 +167,9 @@ export function planMotet({ bars, count, T, manner, rng, why = () => null }) {
     }
     return true;
   };
-  let settled = false; for (let n = 0; n < 6 && !settled; n++) { const keep = [F.map((l) => l.slice()), cadences.slice()]; settled = joins() ? fill() || void why("fill") : void why("join"); if (!settled) [F, cadences] = keep; }
+  /** Closes on more than one degree, the first in time, no long way without one. */
+  const spread = () => { const marks = [0, ...cadences.filter((c) => !c.evades).map((c) => c.at)]; return new Set(cadences.map((c) => c.i)).size > 1 && marks.every((t, k) => !k || t - marks[k - 1] <= 80); };
+  let settled = false; for (let n = 0; n < 12 && !settled; n++) { const keep = [F.map((l) => l.slice()), cadences.slice()]; settled = joins() && fill() && spread(); if (!settled) [F, cadences] = keep; }
   if (!settled) return why('cadences');
   // chordal passages: one rhythm for all, the pitches are left to the search
   for (const p of points) if (p.kind === 'block') {
@@ -175,6 +179,5 @@ export function planMotet({ bars, count, T, manner, rng, why = () => null }) {
     p.wide = rhythm;
   }
   for (const p of points) if (p.wide) F.forEach((l, v) => { const until = l.find((n) => n.s >= p.start)?.s ?? L; add(v, p.wide.filter((n) => n.e <= until).map((n, i) => ({ ...n, ...(i ? {} : { first: true }) }))); });
-  // the notes a voice has around a rest: how long it may be silent before it enters
-  return { L, count, names, bass, comp, points, cadences, F, last, four, Tf, holder, first, chord };
+  return { L, count, names, bass, comp, limits: names.map((n) => RANGES[n]), points, cadences, F, last, four, Tf, holder, first, chord };
 }
