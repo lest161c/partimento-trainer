@@ -25,4 +25,6 @@ const PALESTRINA = {
   still: 1.6, // what a beat costs on which no voice strikes
   long: 1, short: 1, // factor on the cost of long and of short values
 };
-export const MANNER = { palestrina: PALESTRINA };
+/** Over a tune of its own (tune.js, chorale.js): plainer lines, more chords, repeated notes welcome. */
+const PRAETORIUS = { ...PALESTRINA, tune: true, repeat: 0.9, together: 0.15, suspension: 1.3, rest: [1, 6], breath: 26 };
+export const MANNER = { palestrina: PALESTRINA, praetorius: PRAETORIUS };

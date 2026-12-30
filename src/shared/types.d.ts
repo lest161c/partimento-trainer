@@ -118,6 +118,8 @@ export interface MotetFacts {
     subject: { step: number; dur: Frac }[]; // steps against the first note, in the scale of the mode; durations as written
     exact: number; // so many first notes are imitated by every entry (rhythm, and steps but for one tonal alteration)
     entries: { voice: VoiceId; start: Frac; notes: string[] }[]; // in order of time; notes = ids of the imitated notes
+    // only over a tune (manner praetorius): the line it comes from (from 0), what is done with it, and by how many steps a repeated motif moves
+    line?: number; treatment?: 'points' | 'before' | 'firmus' | 'rise' | 'chords'; rise?: 1 | -1;
   }[];
   cadences: {
     start: Frac; // the arrival
@@ -125,4 +127,8 @@ export interface MotetFacts {
     roles: Partial<Record<VoiceId, 'cantizans' | 'tenorizans' | 'bassizans' | 'altizans'>>;
     stops: VoiceId[]; // voices that rest after the arrival
   }[];
+  /** The tune: steps against the final in the scale of the mode, lengths in units (a quarter when sung in the values of the other voices). */
+  tune?: { lines: { steps: number[]; lengths: number[]; close: Degree }[] };
+  /** Whole lines of the tune in one voice, every length times `factor`; the last two or three notes may give way to the clausula. factor 2 and more = cantus firmus. */
+  cantus?: { voice: VoiceId; line: number; factor: number; start: Frac; notes: string[] }[];
 }

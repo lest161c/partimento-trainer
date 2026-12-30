@@ -7,12 +7,14 @@ const LENGTHS = [2, 1, 4, 3, 6, 8], NONE = 1e9;
 // 4 a step up (passing), 5 a step down or the lower turn (passing, neighbour, cambiata), 6 a step up after a cambiata, 7 a step down (passing quarter)
 const pays = (owed, iv) => { switch (owed) { case 0: return true; case 1: case 2: case 7: return iv === -1; case 3: return iv === 0; case 4: return iv === 1; case 5: return iv === -1 || iv === 1 || iv === -2; case 6: return iv === 1; default: return false; } };
 
-export function weave(plan, T, manner, rng, { width = 70 } = {}) {
+/** A plan may be woven piece by piece (chorale.js): `cut` = keep the open states of that moment, `until` = stop there and hand them back,
+ *  `resume` = go on from such states, with fixed notes that were added after the cut. */
+export function weave(plan, T, manner, rng, { width = 70, resume = null, cut = -1, until = -1 } = {}) {
   const { F, L, count, comp, bass, last } = plan, { M, REL } = T, N = count;
   const inBlock = (t) => plan.points.some((p) => p.kind === 'block' && t >= p.start && t < p.close), entryAt = new Set(plan.points.flatMap((p) => p.times));
   const goal = new Map(plan.cadences.map((c, i) => [c.at, { letter: dOf(c.x.notes[2].p) % 7, weight: c.last && !c.phrygian ? NONE : c.evades ? 0 : i ? 4 : 12 }])), closing = new Set(plan.cadences.flatMap((c) => [c.at, c.at - 2])), after = new Set(plan.cadences.filter((c) => !c.last).map((c) => c.at + 2));
   // compass actually used: around the fixed notes, at most a tenth wide
-  const wide = F.map((l, v) => { const ps = l.filter((n) => n.p).map((n) => dOf(n.p)); return [Math.max(comp[v][0], Math.max(...ps) - 9), Math.min(comp[v][1], Math.min(...ps) + 9)]; });
+  const wide = plan.wide ?? F.map((l, v) => { const ps = l.filter((n) => n.p).map((n) => dOf(n.p)); return [Math.max(comp[v][0], Math.max(...ps) - 9), Math.min(comp[v][1], Math.min(...ps) + 9)]; });
   // what the others will strike: fixed attacks by tick
   const struck = F.map((l) => { const a = new Int16Array(L + 1); for (const n of l) if (n.p) a[n.s] = n.p; return a; });
   let ticket = 0;
@@ -60,11 +62,15 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
   /** Does a free note survive what the fixed parts will strike against it? */
   const survives = (p, v, t, dur) => { for (let w = 0; w < N; w++) if (w !== v) for (let u = t + 1; u < t + dur; u++) { const q = struck[w][u]; if (!q) continue; const r = REL[p * SIZE + q]; if (r === 5) return false; if (r === 4 && !(u % 4 === 0 && u - t >= 2 && (t + dur - u === 2 || t + dur - u === 1)) && u % 2 === 0) return false; } return true; };
 
+  /** Would the fixed notes k and k + 1 make two leaps on with p before them? (Only over a tune; other plans keep what they are used to.) */
+  const blocked = (v, k, p) => { const a = F[v][k], b = F[v][k + 1]; return Boolean(b?.p) && b.s === a.e && !smooth(p, a.p, b.p, T); };
+
   /** All ways for voice v to go on at time t. */
   function moves(st, v, t) {
     const a = st.n[v], item = F[v][st.next[v]], owed = st.owed[v], out = [];
     const push = (p, dur, cost, it, step) => { const n = make(a, v, t, p, dur, it); if (n.hi - n.lo > 16 || M[p] < plan.limits[v][0] || M[p] > plan.limits[v][1]) return; out.push({ n, cost: cost + rng.next() * 0.7, step, owed: owed === 2 ? 3 : owed === 5 && p && a.p && dOf(p) - dOf(a.p) === -2 ? 6 : 0 }); };
     if (item && item.s === t) {
+      if (item.rest) { if (!owed) out.push({ n: { p: 0, s: t, e: item.e, b: 0, prev: a, r: 0, q: 0, k: 0, from: 0, lo: a.lo, hi: a.hi, fixed: true }, cost: 0, step: 1, owed: 0 }); return out; } // a planned silence
       const durs = item.arrival ? [4, 6, 8, 2].filter((d) => { const nx = F[v][st.next[v] + 1]; return !nx || t + d <= (nx.first ? nx.s - 2 : nx.s); }) : [item.e - item.s];
       const ps = item.p ? [item.p] : []; if (!item.p) for (let d = wide[v][0]; d <= wide[v][1]; d++) for (const q of item.set ? [natural(d) - 1, natural(d), natural(d) + 1] : [natural(d)]) if (!item.set || item.set.has(q % 21)) ps.push(q);
       for (const p of ps) {
@@ -100,7 +106,7 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
         if (a.p % 3 === 0 && iv > 0) continue; if (x) c += 3; if (a.p % 3 === 2 && iv !== 1) continue;
         c += cr + Math.max(0, Math.abs(d - mid) - 4) * 0.35;
         if (item?.p && !item.first) { // on the way to a fixed note
-          const dd = Math.abs(dOf(item.p) - d); if (left === 0) { if (!singable(p, item.p, T) || (dur === 1 && dd !== 1)) continue; if (dd === 0) c += 1.5; } else c += Math.max(0, dd - left / 2 - 1) * 1.2;
+          const dd = Math.abs(dOf(item.p) - d); if (left === 0) { if (!singable(p, item.p, T) || (dur === 1 && dd !== 1)) continue; if (plan.tune && blocked(v, st.next[v], p)) continue; if (dd === 0) c += 1.5; } else c += Math.max(0, dd - left / 2 - 1) * 1.2;
         } else if (item?.first && left === 2 && dur < 4) continue; // a phrase ends on a long note
         if (!survives(p, v, t, dur)) continue;
         push(p, dur, c, null, 0);
@@ -171,13 +177,18 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
     return c;
   }
 
-  put(start);
+  if (resume) for (const st of resume.states) { // what has been added must leave room for the notes that are still sounding
+    if (st.n.every((n, v) => { const item = F[v][st.next[v]]; return !item || n.e <= item.s - (item.first && n.p ? 2 : 0); })) { let t = L; for (const n of st.n) if (n.e < t) t = n.e; buckets[t].push({ ...st, ticket: ticket++ }); }
+  } else put(start);
+  let open = null;
   let nodes = 0, done = null, stuck = 0, turns = 0, room = width, wideUntil = 0;
-  for (let t = 0; t <= L; t++) {
+  for (let t = resume?.cut ?? 0; t <= L; t++) {
+    if (t === cut) open = { cut, states: buckets.slice(t).flat().sort((a, b) => a.cost - b.cost || a.ticket - b.ticket).slice(0, 1200) };
+    if (t === until) { const all = buckets.slice(t).flat(); return { lines: null, open: all.length ? open : null, cost: all.reduce((a, st) => Math.min(a, st.cost), NONE), stuck, nodes }; }
     const list = buckets[t];
     if (!list.length) { // a dead end: go back three bars and look around more widely
-      if (t < L || turns >= 3) continue;
-      const from = Math.max(0, stuck - 16 - 8 * turns); turns++; room = width * 2.5; wideUntil = stuck + 4;
+      if (t < L || turns >= (resume ? 1 : 3)) continue;
+      const from = Math.max(resume?.cut ?? 0, stuck - 16 - 8 * turns); turns++; room = width * 2.5; wideUntil = stuck + 4;
       for (let u = from; u <= L; u++) buckets[u] = buckets[u].filter((st) => st.born < from);
       t = from - 1; continue;
     }
