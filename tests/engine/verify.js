@@ -115,7 +115,7 @@ export function verify(x) {
     if (!/^(direct|mediant|phrygianclausula|augmented|mutation|planing|modal|eleventh|wholetone|mixture)/.test(far ? way : '') && !inLink.some((h) => [h.bass, ...h.tones].some((d) => pcKey(degreePc(h.key, d)) === ln)) && names.length > 2) bad('link_leading_note', i);
     const c = x.blocks[k.confirmedBy];
     if (!c || !same(c.key, k.key) || !(c.id.startsWith('cad_') || ['sch_cudworth', 'sch_prinner'].includes(c.id) || BLOCK_BY_ID[c.id].closes || BLOCK_BY_ID[c.id].confirms)) bad('confirmed', i);
-    else if (n(c.end) > n(k.end) + fb + 1e-9 || n(c.end) - fb - n(k.start) > 6 * fb + 1e-9) bad('confirmed_late', i);
+    else if (n(c.end) > n(k.end) + fb + 1e-9 || n(c.end) - fb - n(k.start) > (x.settings.language === 'romantic' && x.form && M.frame === 't' ? 8 : 6) * fb + 1e-9) bad('confirmed_late', i);
     if (n(k.end) - n(k.start) < 2 * fb) bad('key_span', i);
   });
   if (!same(x.keys[0].key, home) || !same(x.keys.at(-1).key, home)) bad('home', '');

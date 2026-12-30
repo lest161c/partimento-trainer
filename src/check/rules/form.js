@@ -166,7 +166,8 @@ export function modulation_pivot(cx) {
 }
 
 export function modulation_confirmed(cx) {
-  const limit = mul(cx.frameBar, [6, 1]);
+  // A quick romantic piece in three moves one chord a bar in phrases of eight: there the cadence at the end of the phrase is near enough.
+  const wide = cx.ex.settings.language === 'romantic' && cx.ex.form && cx.M.frame === 't', limit = mul(cx.frameBar, [wide ? 8 : 6, 1]);
   cx.ex.keys.forEach((k, i) => {
     if (i === 0 || isKey(k.key, cx.ex.key)) return;
     const link = cx.ex.blocks.find((b) => isMod(b) && cmp(b.start, k.start) === 0), from = link ? sub(link.end, cx.frameBar) : k.start;
@@ -174,7 +175,7 @@ export function modulation_confirmed(cx) {
       .filter((b) => isKey(b.key, k.key) && cmp(b.start, k.start) >= 0 && cmp(b.start, k.end) < 0);
     const goalOf = (b) => { const H = cx.harmoniesOf(b); return H[H.length - 1]?.start ?? b.end; };
     const near = good.find((b) => cmp(sub(goalOf(b), from), limit) <= 0);
-    if (!near) cx.report('modulation_confirmed', 'error', good.length ? `The cadence in ${keyText(k.key)} comes later than six bars after the link` : `${keyText(k.key)} is never confirmed by a cadence`, k.start, k.end);
+    if (!near) cx.report('modulation_confirmed', 'error', good.length ? `The cadence in ${keyText(k.key)} comes later than ${wide ? 'eight' : 'six'} bars after the link` : `${keyText(k.key)} is never confirmed by a cadence`, k.start, k.end);
     else if (k.confirmedBy !== null && !good.some((b) => b.index === k.confirmedBy)) cx.report('modulation_confirmed', 'error', `The cadence named for ${keyText(k.key)} is not one in that key`, k.start, k.end);
   });
 }
