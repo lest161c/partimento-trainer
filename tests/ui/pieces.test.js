@@ -56,7 +56,7 @@ test('the shelf is searched by words and tags', async () => {
     await type('A♭ major #figured nothing-of-the-kind'); assert.deepEqual(await ids(), []);
     assert.match(await p.eval('document.querySelector(".nothing").textContent'), /Nothing on the shelf/);
     await type(''); await p.click('tag-minor'); await p.click('tag-3-4');
-    assert.deepEqual(await ids(), ['piece-2-12']);
+    assert.deepEqual(await ids(), ['piece-2-12', 'piece-melody-op64-2']); // and the waltz in C sharp minor
     await p.click('library-clear'); await p.click('book-fenaroli-4'); assert.equal((await ids()).length, 40);
     assert.deepEqual(p.problems, []);
   } finally { await p.close(); }
