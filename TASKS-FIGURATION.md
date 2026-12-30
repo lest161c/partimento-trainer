@@ -28,11 +28,27 @@ Musical rules of the planner:
 
 | Track | Owns | State |
 |---|---|---|
-| A Vocabulary and manners, with sources | `patterns.js`, `manners.js`, `docs/FIGURATION-SOURCES.md`, `tests/manners.test.js` | open |
-| B Planner and painting | `index.js`, `choice.js`, `plan.js`, other new files in `src/figuration/`, `tests/figuration.test.js`, `tests/figuration-plan.test.js` | open |
-| C Choice in the interface, genres, saved pieces and links | `src/ui/**`, `src/shared/genres.js`, `src/shared/combinations.js`, tests that use the old `kind` | open |
+| A Vocabulary and manners, with sources | `patterns.js`, `manners.js`, `docs/FIGURATION-SOURCES.md`, `tests/manners.test.js` | done; approach places handed to B |
+| B Planner and painting | `index.js`, `choice.js`, `plan.js`, other new files in `src/figuration/`, `tests/figuration.test.js`, `tests/figuration-plan.test.js` | done |
+| C Choice in the interface, genres, saved pieces and links | `src/ui/**`, `src/shared/genres.js`, `src/shared/combinations.js`, tests that use the old `kind` | done |
+| D Closes: rhythm, melody and accompaniment around every cadence, by manner | `closes.js`, `close-data.js`, `tests/closes.test.js` | open |
 | Independent review, musical and technical | | open |
 | SPEC-PRACTICE.md, README, GUIDE, build, all tests | coordinator | open |
+
+## Closes (complaint after the first version)
+
+"Chopin cadences sound like baroque ones in terms of rhythm." Measured on labelled full cadences (DCML corpora, used for measuring only), `tools/research`:
+
+| | Chopin mazurkas | Grieg | Schumann op. 15 | Bach suites | Corelli | Ours: nocturne / song / minuet / sarabande |
+|---|---|---|---|---|---|---|
+| Cadences | 196 | 188 | 30 | 299 | 698 | 18 / 24 / 12 / 12 |
+| Last three chords equal, % | 28 | 37 | 33 | 40 | 50 | 100 / 100 / 100 / 50 |
+| Leap of a fourth or more in the last bar, % | 54 | 46 | 28 | 69 | 29 | 0 / 0 / 0 / 25 |
+| Step into the last note, % | 42 | 58 | 80 | 46 | 95 | 100 / 83 / 100 / 100 |
+| Last note anticipated, % | 4 | 19 | 0 | 36 | 2 | 0 / 0 / 0 / 0 |
+| Left-hand attacks in the bar after | 2.7 | 3.0 | 3.5 | 6.2 | 3.4 | 18 / 10 / 1.3 / 1 |
+
+The numbers are a compass, not a target. A close may move the chords in time (order, bass and figures stay) in composed exercises, never in library pieces.
 
 ## Merging later
 

@@ -8,11 +8,12 @@ import { openById, isPiece } from '../library/index.js';
 import { lineOf } from '../library/melody.js';
 import { DEFAULT_SETTINGS, STYLES, stylesOf } from '../shared/constants.js';
 import { LANGUAGES } from '../shared/languages.js';
-import { GENRE_BY_ID, genreSettings, genresFor } from '../shared/genres.js';
+import { GENRE_BY_ID, genreFiguration, genreSettings, genresFor } from '../shared/genres.js';
 import { COMBINATIONS, combinationsFor, drawCombination } from '../shared/combinations.js';
 import { MEANS_BY_ID, meansFor, relationLabel, relationsFor, writable } from '../shared/modulations.js';
 import { dia } from '../shared/pitch.js';
 import { el, radios, setRadio } from './dom.js';
+import { drillChoice } from './figure-menu.js';
 import { incipit, incipitOf } from './pieces.js';
 import { listSaved } from './saved.js';
 import { keyFromSettings, keyText } from './text.js';
@@ -32,7 +33,7 @@ export function modulationDrill(language, ids) {
     modulation: { enabled: true, targets: reach(keyFromSettings({ tonic, mode })), count: 'auto', means: ids.length ? ids : 'auto' } };
 }
 
-/** @param {{state: object, onCompose: (settings: object, figuration?: string) => void, onPage: (page: string) => void, onBook: (book: string) => void, onContinue: () => void}} o */
+/** @param {{state: object, onCompose: (settings: object, figuration?: object) => void, onPage: (page: string) => void, onBook: (book: string) => void, onContinue: () => void}} o */
 export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue }) {
   let language = 'baroque', genre = null, open = null, last = null; // last = the combination drawn before
   const notes = (list) => list.filter((n) => n.pitch).slice(0, 9).map((n) => [dia(n.pitch), n.dur / 8]);
@@ -46,7 +47,7 @@ export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue }
   const lead = el('section', { class: 'home-lead', 'aria-labelledby': 'home-compose' },
     el('h2', { id: 'home-compose', text: 'A new partimento' }),
     el('p', { text: 'The program writes a bass with figures. You play the rest, then compare.' }), pick, kinds, hint,
-    el('div', { class: 'row' }, el('button', { type: 'button', class: 'primary', id: 'home-new', text: 'Compose one for me', onclick: () => (genre ? onCompose(ofGenre(), GENRE_BY_ID[genre].figuration) : onTry(last = drawCombination({ language, seed: draw32(), not: last }))) }),
+    el('div', { class: 'row' }, el('button', { type: 'button', class: 'primary', id: 'home-new', text: 'Compose one for me', onclick: () => (genre ? onCompose(ofGenre(), genreFiguration(genre, state.view.figuration)) : onTry(last = drawCombination({ language, seed: draw32(), not: last }))) }),
       el('button', { type: 'button', id: 'home-settings', text: 'Choose what it drills', onclick: () => onPage('settings') })));
   function ofGenre() {
     const mode = GENRE_BY_ID[genre].mode ?? any(['major', 'major', 'minor']);
@@ -77,9 +78,9 @@ export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue }
       el('ul', { class: 'ways' }, ways.map((x) => el('li', {}, el('button', { type: 'button', id: `way-${x.id}`, onclick: () => onCompose(modulationDrill(language, [x.id])) },
         el('b', { text: x.label }), el('span', { text: x.hint }), el('small', { text: `Level ${x.difficulty}. From ${where(x)}` })))))];
   }
-  const figuresPanel = () => [el('header', {}, el('h2', { text: 'Figurations and ornaments' }), el('p', { text: 'An easy piece in plain harmony, played in the figure you choose. On the practice page you can change figure, speed and place.' })),
+  const figuresPanel = () => [el('header', {}, el('h2', { text: 'Figurations and ornaments' }), el('p', { text: 'An easy piece in plain harmony, with one figure wherever it fits: a drill. On the practice page you can mix several, or take the manner of a composer.' })),
     FIGURATION_GROUPS.filter(([id]) => id !== 'plain').map(([id, label]) => [el('h3', { text: label }), el('ul', { class: 'ways' }, FIGURATIONS.filter((f) => f.group === id).map((f) => el('li', {},
-      el('button', { type: 'button', id: `figure-${f.id}`, onclick: () => onCompose({ ...base('baroque'), key: { tonic: any(EASY.major), mode: 'major' }, difficulty: 1, blocks: blocks('ro_up', 'cad_compound'), modulation: { enabled: true, targets: ['V'], count: 'auto', means: ['pivot'] } }, f.id) },
+      el('button', { type: 'button', id: `figure-${f.id}`, onclick: () => onCompose({ ...base('baroque'), key: { tonic: any(EASY.major), mode: 'major' }, difficulty: 1, blocks: blocks('ro_up', 'cad_compound'), modulation: { enabled: true, targets: ['V'], count: 'auto', means: ['pivot'] } }, drillChoice(f.id, state.view.figuration)) },
         el('b', { text: f.label }), el('span', { text: f.hint })))))])];
   function draw() {
     setRadio(pick, language); setRadio(second, language);

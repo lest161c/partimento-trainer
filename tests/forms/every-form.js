@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generate, generateWithVoicings } from '../../src/generate.js';
 import { formsFor, lengthsOf, planOf } from '../../src/shared/forms.js';
-import { genresFor, genreSettings } from '../../src/shared/genres.js';
+import { genreFiguration, genresFor, genreSettings } from '../../src/shared/genres.js';
 import { LANGUAGES } from '../../src/shared/languages.js';
 import { normaliseSettings } from '../../src/shared/settings.js';
 import { figurate } from '../../src/figuration/index.js';
@@ -48,9 +48,11 @@ export function everyForm(language) {
       sound(ex, report, g.id);
       assert.deepEqual(ex.plan.dropped.filter((d) => !d.startsWith('relaxed')), [], g.id);
       assert.ok(ex.title.startsWith(`${g.label} in `));
-      const played = figurate(ex, { kind: g.figuration ?? 'none' });
+      const played = figurate(ex, genreFiguration(g.id));
       assert.ok(parseMusicXml(toMusicXml(played)), g.id);
-      if (g.figuration) assert.notEqual(JSON.stringify(played.notes), JSON.stringify(ex.notes), g.id);
+      if (!g.manner && !g.patterns) { assert.equal(played, ex, g.id); continue; }
+      assert.notEqual(JSON.stringify(played.notes), JSON.stringify(ex.notes), g.id);
+      for (const f of g.patterns ?? []) assert.ok(played.figuration.patterns.includes(f), `${g.id}: ${f} is heard`);
     }
   });
   test(`${language}: other upper voices bring the returns back as well`, () => {

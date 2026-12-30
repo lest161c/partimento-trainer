@@ -87,5 +87,5 @@ test('melody and bass of a setting make no parallel octaves or fifths from chord
 test('a setting can be transposed and keeps its thick chords; a figuration is drilled on its plain chords', () => {
   const x = buildSetting('octave-beethoven-minor-both').exercise, y = transposeExercise(x, { step: 'C', alter: 0 });
   const gaps = (e) => e.notes.S.map((n) => (n.with ?? []).map((q) => midi(q) - midi(n.pitch)));
-  assert.deepEqual(gaps(y), gaps(x)); assert.equal(y.plain.key.tonic.step, 'C'); assert.equal(figurate(y, { kind: 'arp_up' }).figuration.kind, 'arp_up'); assert.equal(figurate(x, { kind: 'none' }), x);
+  assert.deepEqual(gaps(y), gaps(x)); assert.equal(y.plain.key.tonic.step, 'C'); assert.equal(figurate(y, { kind: 'arp_up' }).figuration.patterns.join(), 'arp_up'); assert.equal(figurate(x, { kind: 'none' }), x);
 });

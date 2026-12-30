@@ -20,8 +20,8 @@ import { transposeExercise, readableTonics } from './transpose.js';
 import { toMidi } from './midi.js';
 import { viewControls } from './view-controls.js';
 import { PICTURES, picturePanel } from './pictures.js';
-import { figureMenu, nextFiguration } from './figure-menu.js';
-import { figurate, FIGURATION_BY_ID } from '../figuration/index.js';
+import { figurationName, figureMenu, nextFiguration, paintedLine } from './figure-menu.js';
+import { figurate } from '../figuration/index.js';
 import { FORM_BY_ID } from '../shared/forms.js';
 import { GENRE_BY_ID } from '../shared/genres.js';
 import { chordPcs } from '../shared/chord.js';
@@ -69,7 +69,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   const changed = el('p', { class: 'changed', id: 'changed', role: 'status', hidden: true }, 'The settings have changed since this exercise was made. ', button('renew', 'Compose with them', onRenew, { class: 'quiet' }));
   const newButton = button('new-variant', 'New variant', onNew, { title: 'Same settings, new music (N)' });
   const drill = button('drill-patterns', 'Drill patterns', () => onDrill(loop?.block === null || !loop ? null : index.blocks[loop.block].id || null), { hidden: true, title: 'Compose an exercise from the patterns of this piece, or from the looped one' });
-  const figures = figureMenu({ view, onChange: () => onView() }), figureButton = button('figuration', 'Figuration', undefined, { popovertarget: 'figure-menu', title: 'Drill ornaments and broken chords (F: the next one)' });
+  const figures = figureMenu({ view, exercise: () => exercise, barAt: (q) => index.barAt(q), onChange: () => onView() }), figureButton = button('figuration', 'Figuration', undefined, { popovertarget: 'figure-menu', title: 'Broken chords, dance rhythms and ornaments, one or several (F: drills the next one alone)' });
   // Saving
   const saveName = el('input', { type: 'text', id: 'save-name', maxlength: 80, autocomplete: 'off' }), saveTags = el('input', { type: 'text', id: 'save-tags', maxlength: 200, autocomplete: 'off', placeholder: 'for example: warm-up, minor' });
   const keep = (fresh) => { saveMenu.hidePopover(); onSave({ name: saveName.value, tags: saveTags.value, fresh }); };
@@ -120,7 +120,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   const size = el('input', { type: 'range', id: 'score-size', min: 0.6, max: 1.6, step: 0.1, onchange: (e) => { view().size = +e.target.value; onView(); } });
   const viewMenu = el('div', { id: 'view-menu', popover: 'auto', class: 'pop wide' }, el('div', { class: 'pop-columns' },
     el('div', {}, el('h2', { text: 'Shown' }), controls.display, el('div', { class: 'field' }, el('label', { for: 'score-size', text: 'Size of the score' }), size)), el('div', {}, el('h2', { text: 'Sound' }), controls.playback)),
-    el('p', { class: 'help', text: 'Keys: Space play, arrows step by chord, Home start, L loop, R uncover, N new variant, K next key, F next figuration, P next picture, S save. After a click with the mouse Space plays as well.' }));
+    el('p', { class: 'help', text: 'Keys: Space play, arrows step by chord, Home start, L loop, R uncover, N new variant, K next key, F drill the next figuration, P next picture, S save. After a click with the mouse Space plays as well.' }));
   const dock = el('div', { class: 'dock' }, map.root, el('div', { class: 'dock-now' }, now, keys.root),
     el('div', { class: 'transport' }, el('div', { class: 'buttons' }, stopButton, back, playButton, next), loopButton, el('label', { class: 'tempo' }, speed, bpm),
       el('div', { class: 'realisation' }, el('span', { class: 'field-label', text: 'Realisation' }), controls.realisation(), reveal), pictureButton, button('view-options', 'View, sound', undefined, { popovertarget: 'view-menu' })));
@@ -214,7 +214,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   }
   function uncover(on = !uncovered) {
     uncovered = on; reveal.setAttribute('aria-pressed', on); reveal.textContent = on ? 'Cover' : 'Uncover';
-    if (view().figuration.model && view().figuration.kind !== 'none') use(plain, true); else draw(); // the rest of the figuration is written out as well
+    if (view().figuration.model && view().figuration.patterns.length) use(plain, true); else draw(); // the rest of the figuration is written out as well
   }
 
   /** Ranges were chosen for the first key. After transposition a few notes may lie outside: said once, and not called a mistake. */
@@ -229,7 +229,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   function use(ex, keep = false) {
     const q = keep ? player.position() : 0, state0 = player.state;
     if (!keep) uncovered = false;
-    plain = ex; exercise = figurate(ex, { ...view().figuration, ...(ex.piece?.kind === 'melody' ? { kind: 'none' } : {}), model: view().figuration.model && !uncovered }); figured = figuredBy();
+    plain = ex; exercise = figurate(ex, { ...view().figuration, ...(ex.piece?.kind === 'melody' ? { patterns: [] } : {}), model: view().figuration.model && !uncovered }); figured = figuredBy();
     index = indexExercise(exercise); report = ex === original.exercise ? original.report : ex.piece ? versions[+voicing.value].report ?? original.report : ex === base ? judge(ex) : afterMoving(judge(ex)); keys.fit(index.notes);
     player.load(exercise); map.load(index); pictures.load(index);
     if (!keep) { loop = null; uncovered = false; played = new Set(); reveal.setAttribute('aria-pressed', 'false'); reveal.textContent = 'Uncover'; current = null; }
@@ -244,7 +244,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
     byId('download-musicxml-none').textContent = own === 'melody' ? 'MusicXML, melody only' : 'MusicXML, bass only'; byId('download-musicxml-guide').textContent = own === 'melody' ? 'MusicXML, melody and bass' : 'MusicXML, bass and top voice';
     const drills = [...new Set(ex.blocks.filter((b) => b.drilled && BLOCK_BY_ID[b.id]).map((b) => blockName(BLOCK_BY_ID[b.id])))];
     sub.textContent = own === 'octave' ? ex.piece.setting ? `${ex.piece.setting}, ${ex.tempo.words}. ${OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'The chords follow the source, the setting is ours' : 'Our reading of the style, not a rule by the composer'}` : OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'Chords: from the source. Upper voices: suggestion' : 'Our reading of the style, not a rule by the composer' : own === 'melody' ? `${ex.bars} bars of ${ex.metre}. Harmonise the melody. This is not partimento` : ex.piece ? `${ex.bars} bars of ${ex.metre}. ${ex.piece.figured ? 'Upper voices: suggestion' : 'Figures, upper voices: suggestion'}` : `${ex.bars} bars of ${ex.metre}${ex.form ? `, ${ex.form.id === 'custom' ? `form ${ex.form.sections.map((s) => s.letter).join('')}` : `${FORM_BY_ID[ex.form.id].label.toLowerCase()} ${ex.form.sections.length < 7 ? ex.form.sections.map((s) => s.letter).join(' ') : ''}`.trim()}` : ''}. Drills ${listText(drills)}${advice()}`;
-    if (exercise.figuration) { const same = JSON.stringify(exercise.notes) === JSON.stringify((ex.plain ?? ex).notes); sub.textContent = `${same ? `${exercise.figuration.label}: no place for it here` : exercise.figuration.label}. ${sub.textContent}`; }
+    if (own !== 'melody' && view().figuration.patterns.length) sub.textContent = `${paintedLine(view().figuration, exercise.figuration)}. ${sub.textContent}`;
     sub.title = sub.textContent;
     from.max = to.max = ex.bars;
     findings(); apply(); draw();
@@ -283,7 +283,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   function apply() {
     const v = view();
     controls.sync(); figures.sync(); pictures.choose(v.picture); pictureButton.setAttribute('aria-pressed', v.picture !== 'none');
-    figureButton.textContent = v.figuration.kind === 'none' ? 'Figuration' : FIGURATION_BY_ID[v.figuration.kind].label; figureButton.setAttribute('aria-pressed', v.figuration.kind !== 'none');
+    figureButton.textContent = figurationName(v.figuration); figureButton.setAttribute('aria-pressed', v.figuration.patterns.length > 0);
     speed.value = v.play.speed; bpm.textContent = exercise ? `${Math.round(exercise.tempo.bpm * v.play.speed)} per minute` : ''; speed.setAttribute('aria-valuetext', bpm.textContent);
     size.value = v.size; loopOn.checked = v.play.loop; loopButton.setAttribute('aria-pressed', v.play.loop);
     loopButton.textContent = v.play.loop ? (loop ? (loop.a === loop.b ? `Loop ${loop.a}` : `Loop ${loop.a} to ${loop.b}`) : 'Loop all') : 'Loop';
@@ -342,7 +342,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
     key(e) {
       if (!exercise) return;
       const act = { ' ': () => player.toggle(), ArrowRight: () => step(1), ArrowLeft: () => step(-1), Home: () => { player.stop(); paint(true); }, l: () => { view().play.loop = !view().play.loop; onView(); }, r: () => uncover(), n: onNew,
-        f: () => { view().figuration.kind = nextFiguration(view().figuration.kind, e.shiftKey ? -1 : 1); onView(); }, s: () => saveMenu.showPopover(),
+        f: () => { view().figuration = nextFiguration(view().figuration, e.shiftKey ? -1 : 1); onView(); }, s: () => saveMenu.showPopover(),
         p: () => { const ids = PICTURES.map((x) => x.id); view().picture = ids[ids.indexOf(view().picture) + 1] ?? 'none'; onView(); },
         k: () => transposeTo(nextReadable()) }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
       if (act) { e.preventDefault(); act(); }

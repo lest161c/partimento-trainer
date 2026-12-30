@@ -93,9 +93,20 @@ Each scale opens as a small piece in the manner of the composer, with a metre, a
 
 ## Figurations and ornaments
 
-Press **Figuration**, or F for the next one. The harmony and the bass line stay the same. Only the way of playing changes.
+Press **Figuration**. The harmony stays the same; only the way of playing changes.
 
 ![The menu with all figurations and ornaments](images/figure-menu.png)
+
+You can use several figures at once. They are painted into places that suit them: a trill on the dominant before a close, a passing note into a leap of a third, one figure on every step of a sequence, a rocking left hand for a whole phrase. Everything between stays as composed.
+
+- **In the manner of** takes the figures of a composer or a treatise as a ready palette, for example Couperin's suites or Chopin's nocturnes. Dances and other kinds of pieces on the Compose page bring their own.
+- **Tick single figures** to change the palette, or to make your own mixture.
+- **How much is painted** goes from "At cadences only" to "Wherever it fits".
+- **Other places** distributes the same figures anew.
+- **Where they stand** lists the bars.
+- **Plain chords** takes everything away.
+
+To drill one figure through a whole piece, press F: it plays the next one alone, wherever it fits.
 
 The same four bars by Fenaroli (Book 1, No. 1), first plain:
 
@@ -117,7 +128,7 @@ The same four bars by Fenaroli (Book 1, No. 1), first plain:
 
 ![Waltz: the bass alone on the first beat](images/figure-waltz.png)
 
-**Trill.** Every note begins with its upper neighbour. For real music choose "At cadences".
+**Trill.** Every note begins with its upper neighbour. That is a drill. For real music choose "At cadences only".
 
 ![Trills in the top voice](images/figure-trill.png)
 
@@ -219,10 +230,10 @@ The same page in one column. The player stays at the bottom.
 | R | Uncover or cover |
 | N | New variant or next piece |
 | K | Next key |
-| F | Next figuration, with Shift the one before |
+| F | Drill the next figuration, with Shift the one before |
 | P | Next picture |
 | S | Save |
 
 ## What it cannot do
 
-The upper voices, the names of patterns and the keys of historical pieces are suggestions of a program, not of the composer. Figurations and ornaments follow simple formulas and do not claim a historical style. If your teacher disagrees with the program, trust your teacher.
+The upper voices, the names of patterns and the keys of historical pieces are suggestions of a program, not of the composer. The manners follow what composers and treatises say or show about their figures, as far as we could read it; how often a figure appears, and many of the places, are our own choice. `FIGURATION-SOURCES.md` says which is which. If your teacher disagrees with the program, trust your teacher.

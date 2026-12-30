@@ -4,6 +4,7 @@ import { settingsPage } from './controls.js';
 import { homePage } from './home.js';
 import { practicePage } from './practice.js';
 import { viewControls } from './view-controls.js';
+import { plainChoice } from './figure-menu.js';
 import { completeSettings, completeView, load, makeHash, readHash, save } from './storage.js';
 import { normaliseSettings } from '../shared/settings.js';
 import { incipitOf, piecesPage } from './pieces.js';
@@ -14,6 +15,7 @@ import { BLOCK_BY_ID } from '../shared/catalogue.js';
 import { drillSettings } from '../library/build.js';
 import { kindOf, nextById, openById } from '../library/index.js';
 import { COMBINATION_BY_ID, combinationSettings, drawCombination, figurationOf } from '../shared/combinations.js';
+import { cleanChoice } from '../figuration/index.js';
 import { cancelComposing, composeExercise } from './compose.js';
 
 const draw32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
@@ -29,9 +31,14 @@ function initial() {
 const state = initial();
 let composed = false; // state.shown is on the practice page
 
-const setupView = viewControls({ view: () => state.view, onChange: viewChanged });
+const setupView = viewControls({ view: () => state.view, onChange: viewChanged, language: () => state.settings.language });
+/** Takes over a choice of figurations. @returns {boolean} whether it is another one */
+function figures(choice) {
+  if (JSON.stringify(state.view.figuration) === JSON.stringify(choice)) return false;
+  state.view.figuration = choice; return true;
+}
 const settings = settingsPage({ state, onChange: settingsChanged, onCompose: composeHere,
-  onFigure: (kind) => { if (state.view.figuration.kind !== kind) { state.view.figuration = { ...state.view.figuration, kind }; viewChanged(); } },
+  onFigure: (choice) => { if (figures(choice)) viewChanged(); },
   onBook: (book) => { show('pieces'); pieces.open(book); },
   viewControls: [el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Realisation' }), setupView.realisation()), setupView.figuration(), ...setupView.display, ...setupView.playback] });
 const practice = practicePage({ state, onView: viewChanged, onShown: (tonic, voicing) => { Object.assign(state.shown, { tonic, voicing }); store(); }, onNew: variant, onShare: share, onRenew: () => compose({ settings: state.settings }), onDrill: drillPiece, onSave: savePiece, onOpen: openPiece });
@@ -39,10 +46,10 @@ const pieces = piecesPage({ state, onOpen: (id) => openPiece(id), onOpenSaved: (
 const home = homePage({ state, onPage: (page) => show(page), onBook: (book) => { show('pieces'); pieces.open(book); },
   onContinue: () => { if (composed) return show('practice'); const s = state.shown, saved = s.saved && listSaved().find((x) => x.id === s.saved); return saved ? openSaved({ ...saved, tonic: s.tonic, voicing: s.voicing }) : s.piece ? openPiece(s.piece, s) : compose(s); },
   onTry: (id) => tryCombination(id, true),
-  onCompose: (wish, figuration = null) => {
+  onCompose: (wish, figuration = plainChoice(state.view.figuration)) => {
     if (composing) return;
     state.settings = { ...completeSettings(wish), seed: draw32() }; settings.resetTouched(); settings.sync();
-    if (figuration || state.view.figuration.kind !== 'none') { state.view.figuration = { ...state.view.figuration, kind: figuration ?? 'none' }; setupView.sync(); }
+    if (figures(figuration)) setupView.sync();
     compose({ settings: state.settings });
   } });
 byId('app').append(home.root, settings.root, settings.bar, pieces.root, practice.root);
@@ -54,7 +61,7 @@ function store() {
   save(state);
   try { history.replaceState(null, '', makeHash(state)); } catch { /* some browsers forbid this for local files */ }
 }
-function settingsChanged() { settings.sync(); store(); }
+function settingsChanged() { settings.sync(); setupView.sync(); store(); }
 function viewChanged() { setupView.sync(); practice.changed(); store(); }
 function say(text) { const t = byId('toast'); t.textContent = text; t.classList.add('shown'); clearTimeout(say.timer); say.timer = setTimeout(() => t.classList.remove('shown'), 4000); }
 /** The link describes the exercise on the page, also when the settings have changed since. */
@@ -109,10 +116,10 @@ function openPiece(id, { tonic = null, voicing = 0, kept = false } = {}) {
 /** One version of a combination, drawn anew each time: composed at once, or laid out on the Compose page. */
 function tryCombination(id, now) {
   if (composing) return;
-  const x = COMBINATION_BY_ID[id], kind = figurationOf(x);
+  const x = COMBINATION_BY_ID[id];
   state.settings = { ...completeSettings(combinationSettings(id, { seed: draw32() })), surplus: 'draw' };
   settings.resetTouched(); settings.from(id); settings.sync();
-  if (state.view.figuration.kind !== kind) { state.view.figuration = { ...state.view.figuration, kind }; setupView.sync(); }
+  if (figures(figurationOf(x, state.view.figuration))) setupView.sync();
   if (!now) return show('settings');
   say(`${x.label}. ${x.about}`);
   return compose({ settings: state.settings });
@@ -120,7 +127,7 @@ function tryCombination(id, now) {
 /** Keeps what is on the practice page on the reader's own shelf. */
 async function savePiece({ name, tags, fresh }) {
   const { saved, ...shown } = state.shown, old = !fresh && saved ? listSaved().find((x) => x.id === saved) : null, ex = practice.plain, { plan, ...music } = ex;
-  const entry = { id: old?.id ?? newId(), name: name.trim() || keyText(ex.key), tags: cleanTags(tags), saved: Date.now(), ...shown, piece: shown.piece ?? null, voicing: shown.piece ? shown.voicing : 0, figuration: { ...state.view.figuration },
+  const entry = { id: old?.id ?? newId(), name: name.trim() || keyText(ex.key), tags: cleanTags(tags), saved: Date.now(), ...shown, piece: shown.piece ?? null, voicing: shown.piece ? shown.voicing : 0, figuration: cleanChoice(state.view.figuration),
     data: shown.piece ? null : await pack(music), about: { key: keyText(practice.exercise.key), metre: ex.metre, bars: ex.bars, tags: pieces.tagsFor(ex), incipit: incipitOf(practice.exercise) } };
   if (!pieces.save(entry)) return say('The browser did not keep it: its storage is full or switched off. Use Export instead.');
   state.shown.saved = entry.id; practice.named(entry); store();
@@ -133,7 +140,7 @@ async function openSaved(entry) {
     if (entry.piece) result = openById(entry.piece);
     else { const exercise = { ...await unpackData(entry.data), plan: { frameBars: 0, items: [], dropped: [] } }; result = { exercise, report: check(exercise), voicings: [] }; }
     if (entry.piece !== undefined && kindOf(entry.piece) !== 'melody') viewFor(entry.piece);
-    state.view.figuration = { ...entry.figuration };
+    state.view.figuration = cleanChoice(entry.figuration);
     composed = true; state.shown = { ...(entry.piece ? { piece: entry.piece } : {}), saved: entry.id, settings: structuredClone(entry.settings), tonic: entry.tonic, voicing: entry.voicing };
     show('practice'); practice.load(result, { ...state.shown, saved: entry }); setupView.sync(); store();
   } catch (e) { console.error(e); composed = false; show('pieces'); say('This saved piece is damaged and cannot be opened.'); }

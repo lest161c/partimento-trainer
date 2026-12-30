@@ -5,7 +5,7 @@
 // tools/check-combinations.mjs composes every one of them in every version.
 import { DEFAULT_SETTINGS, STYLES, stylesOf } from './constants.js';
 import { BLOCK_BY_ID } from './catalogue.js';
-import { GENRE_BY_ID, genreSettings } from './genres.js';
+import { GENRE_BY_ID, genreFiguration, genreSettings } from './genres.js';
 import { LANGUAGES } from './languages.js';
 import { MEANS_BY_ID, relationsFor, writable } from './modulations.js';
 import { rng } from './random.js';
@@ -82,7 +82,7 @@ export const COMBINATIONS = [
   c(M, 'rom_first', 'first chromatic', 'One chromatic neighbour', 'rom_ctdim cad_compound|cad_simple', 'period:8 period:12 sentence:16', 'rom_song', 'The tonic is coloured by a diminished seventh that keeps its root. Then a plain cadence.', 'Add the Neapolitan sixth before the cadence.', { difficulty: 1, still: true, metre: '4/4' }),
   c(M, 'rom_cadences', 'cadence chromatic', 'Three coloured cadences', 'rom_aug6 rom_neapolitan rom_thirteenth', 'ternary:24', 'rom_song', 'Lowered 6, lowered 2, or a third held over the dominant: three ways to deepen one cadence.', 'Set "Last cadence" to the one you find hardest.', { metre: '4/4' }),
   c(M, 'rom_chromatic', 'chromatic', 'Omnibus and mediants', 'rom_omnibus rom_mediant rom_ctdim rom_dominants', 'ternary:16 sentence:16', 'rom_nocturne', 'Four turns in which single voices creep by semitone and the chords follow.', 'Practise the outer voices alone first. In the omnibus they move apart.', { mode: 'major', metre: '12/8', difficulty: 4 }),
-  c(M, 'rom_song_plan', 'character', 'Song without words', 'rom_ctdim|rom_mediant rom_dominants|rom_neapolitan cad_compound|rom_thirteenth', 'ternary:24', 'rom_song', 'A tune over a rocking left hand, with one shadow in the middle.', 'Turn the figuration off and find the plain chords first.', { genre: 'song', mode: 'major' }),
+  c(M, 'rom_song_plan', 'character', 'Song without words', 'rom_ctdim|rom_mediant rom_dominants|rom_neapolitan cad_compound|rom_thirteenth', 'ternary:24', 'rom_song', 'A tune over a rocking left hand, with one shadow in the middle.', 'Choose "Plain chords" under the figurations and find the harmony first.', { genre: 'song', mode: 'major' }),
   c(M, 'rom_nocturne_plan', 'character pedal', 'Nocturne', 'ped_tonic|rom_ctdim rom_mediant|rom_dominants rom_aug6|rom_neapolitan', 'ternary:12', 'rom_nocturne', 'Night music: a still bass, a far chord, a dark cadence.', 'Let the return come with ornaments of your own.', { genre: 'nocturne', mode: 'major' }),
   c(M, 'rom_waltz_plan', 'dance character', 'Waltz', 'rom_ctdim cad_compound|cad_simple rom_thirteenth', 'song:32', 'rom_song', 'A tune twice, a bridge, the tune again. The left hand only dances.', 'Count in whole bars, not in beats.', { genre: 'waltz' }),
   c(M, 'rom_mazurka_plan', 'dance', 'Mazurka', 'rom_ctdim rom_dominants|rom_neapolitan cad_compound|cad_simple', 'rondo:24', 'rom_song', 'A refrain with a pull towards the later beats.', 'Lean on beat two the first time and on beat three the second.', { genre: 'mazurka' }),
@@ -114,7 +114,8 @@ export const combinationsFor = (language = null, category = null) => COMBINATION
 export const blocksOf = (x) => [...new Set(x.slots.flat())];
 export const modesOf = (x) => { const own = x.mode ?? (x.genre && GENRE_BY_ID[x.genre].mode); return ['major', 'minor'].filter((m) => (!own || own === m) && x.slots.every((slot) => slot.some((id) => BLOCK_BY_ID[id].modes.includes(m)))); };
 export const metresOf = (x) => (x.genre ? [GENRE_BY_ID[x.genre].metre] : x.metre ? x.metre.split('|') : [STYLES[x.style].metres[0]]);
-export const figurationOf = (x) => (x.genre && GENRE_BY_ID[x.genre].figuration) || 'none';
+/** How it is played: the figurations of its genre, else plain chords. `now` is the reader's present choice. */
+export const figurationOf = (x, now) => genreFiguration(x.genre, now);
 
 const EASY = { major: ['C', 'G', 'F', 'D', 'Bb', 'A', 'Eb'], minor: ['A', 'D', 'E', 'G', 'C', 'B'] };
 const pc = (name) => ({ step: name[0], alter: name.endsWith('#') ? 1 : name.length > 1 ? -1 : 0 });

@@ -61,8 +61,8 @@ async function figures() {
   try {
     await open(p, 'fenaroli-1', '1-1'); await p.click('practice-view-realisation-full'); await wait(400);
     const line = async (name) => { await wait(500); const r = JSON.parse(await p.eval('(() => { const b = document.querySelector(".score-frame").getBoundingClientRect(); return JSON.stringify({ x: b.x, y: b.y, width: b.width, height: 330 }); })()')); const s = await p.send('Page.captureScreenshot', { format: 'png', clip: { ...r, scale: 0.8 } }); writeFileSync(`${out}figure-${name}.png`, Buffer.from(s.data, 'base64')); };
-    await line('plain'); for (const k of ['arp_wave', 'alberti', 'lh_wide', 'trill', 'mixed']) { await p.click(`figure-${k}`); await line(k); }
-    await p.click('figure-alberti'); await p.eval('document.getElementById("figure-menu").showPopover()'); await wait(300); await take(p, 'figure-menu', '#figure-menu', 10);
+    await line('plain'); for (const k of ['arp_wave', 'alberti', 'lh_wide', 'trill', 'mixed']) { await p.click('figure-none'); await p.click(`figure-${k}`); await p.click('figure-amount-all'); await line(k); }
+    await set(p, 'figure-manner', 'galant'); await line('manner'); await p.eval('document.getElementById("figure-menu").showPopover()'); await wait(300); await take(p, 'figure-menu', '#figure-menu', 10);
   } finally { await p.close(); }
 }
 async function pictures() {

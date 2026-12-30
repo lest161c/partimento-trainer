@@ -3,8 +3,8 @@ import { METRES, LENGTHS, TONICS, STYLES, HAND_SPANS, formFor, stylesOf } from '
 import { GROUPS, BLOCKS, BLOCK_BY_ID, inLanguage } from '../shared/catalogue.js';
 import { FORMS, FORM_BY_ID, RETURNS, lengthsOf, planOf, schemeOf } from '../shared/forms.js';
 import { CATEGORIES, COMBINATION_BY_ID, combinationSettings, combinationsFor, drawCombination, figurationOf, modesOf, rolesOf } from '../shared/combinations.js';
-import { GENRES, GENRE_BY_ID, genreSettings } from '../shared/genres.js';
-import { FIGURATION_BY_ID } from '../figuration/index.js';
+import { GENRES, GENRE_BY_ID, genreFiguration, genreSettings } from '../shared/genres.js';
+import { figurationLine, plainChoice } from './figure-menu.js';
 import { formPicture } from './form-picture.js';
 import { LANGUAGES } from '../shared/languages.js';
 import { MEANS, MEANS_BY_ID, relationLabel, relationsFor, writable } from '../shared/modulations.js';
@@ -37,7 +37,7 @@ export const rolesList = (x) => el('dl', { class: 'roles' }, rolesOf(x).map(([ro
 const WEIGHTS = [[1, 'little'], [2, 'normal'], [3, 'much']];
 const draw32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
-/** @param {{state: {settings: object, view: object}, onChange: () => void, onCompose: (fresh: boolean) => void, onFigure: (kind: string) => void, viewControls: HTMLElement[]}} o */
+/** @param {{state: {settings: object, view: object}, onChange: () => void, onCompose: (fresh: boolean) => void, onFigure: (choice: object) => void, viewControls: HTMLElement[]}} o */
 export function settingsPage({ state, onChange, onCompose, onFigure, onBook, viewControls }) {
   const syncs = [];            // functions run after every change with (normalised, issues, raw)
   const touched = new Set();   // metre and voices follow the style until the user sets them
@@ -54,7 +54,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
     const next = combinationSettings(id, { seed, keep });
     for (const k of ['genre', 'form']) delete s[k];
     Object.assign(s, next, { seed }); Object.assign(s.texture, { position, handSpan });
-    idea = id; filled = true; touched.clear(); onFigure(figurationOf(x));
+    idea = id; filled = true; touched.clear(); onFigure(figurationOf(x, state.view.figuration));
   }
   const preset = el('select', { id: 'preset', onchange: (e) => {
     const x = COMBINATION_BY_ID[e.target.value]; if (!x) return;
@@ -93,7 +93,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
   const genre = el('div', { class: 'chips', id: 'genre', role: 'radiogroup', 'aria-label': 'Dance or kind of piece' }, [{ id: 'none', label: 'No particular one' }, ...GENRES].map((x) => el('label', { class: 'chip', title: x.hint },
     el('input', { type: 'radio', name: 'genre', value: x.id, id: `genre-${x.id}`, onchange: () => {
       idea = null;
-      if (x.id === 'none') { change((s) => { delete s.genre; }); return onFigure('none'); }
+      if (x.id === 'none') { change((s) => { delete s.genre; }); return onFigure(plainChoice(state.view.figuration)); }
       change((s) => {
         const was = s.key.mode;
         if (x.mode) setMode(s, x.mode);
@@ -101,14 +101,14 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
         note = `${x.label}: metre, tempo, form, style and building blocks are set${s.key.mode !== was ? `, and the key is now ${keyText(keyFromSettings(s.key))}` : ''}. You can change all of them.`;
       });
       forced = null; touched.clear();
-      return onFigure(x.figuration ?? 'none');
+      return onFigure(genreFiguration(x.id, state.view.figuration));
     } }), el('span', { text: x.label }))));
   const genreHint = el('p', { class: 'help', id: 'genre-hint' });
   syncs.push((n) => {
     for (const l of genre.children) { const id = l.firstElementChild.value; l.hidden = id !== 'none' && GENRE_BY_ID[id].language !== n.language; }
     setRadio(genre, n.genre ?? 'none');
     const x = GENRE_BY_ID[n.genre];
-    genreHint.textContent = x ? `${x.hint}.${x.figuration ? ` Played as: ${FIGURATION_BY_ID[x.figuration].label.toLowerCase()}.` : ''}` : 'A choice here sets metre, tempo, form, style, building blocks and the way of playing. Refine them below.';
+    genreHint.textContent = x ? `${x.hint}.${genreFiguration(x.id).patterns.length ? ` Played as: ${figurationLine(genreFiguration(x.id))}` : ''}` : 'A choice here sets metre, tempo, form, style, building blocks and the way of playing. Refine them below.';
   });
 
   // Form

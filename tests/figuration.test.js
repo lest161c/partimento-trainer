@@ -1,7 +1,7 @@
 // Figurations and ornaments: whatever is chosen, the bars stay full, the harmony stays the same and the hands stay in place.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FIGURATIONS, figurate } from '../src/figuration/index.js';
+import { FIGURATIONS, FIGURATION_BY_ID, MANNERS, figurate, mannerChoice } from '../src/figuration/index.js';
 import { generate } from '../src/generate.js';
 import { buildPiece } from '../src/library/build.js';
 import { check } from '../src/check/index.js';
@@ -15,6 +15,10 @@ const settings = (x) => generate({ bars: 8, seed: 5, ...x }).exercise;
 const sources = [settings({}), settings({ metre: '3/4', key: { tonic: 'A', mode: 'minor' } }), settings({ metre: '6/8', style: 'siciliana' }), settings({ texture: { voices: 2 } }), settings({ language: 'romantic' }), settings({ language: 'impressionist' }), settings({ language: 'renaissance' }),
   ...['1-1', '1-16', '2-5', '4-20', 'handel-4', 'handel-17'].map((id) => buildPiece(id).exercise)];
 const kinds = FIGURATIONS.filter((f) => f.id !== 'none');
+const mixes = [{ patterns: ['alberti', 'trill', 'appoggiatura', 'mordent'], amount: 'some' }, { patterns: ['r_sarabande', 'arp_wave', 'turn', 'passing', 'passing_bass'], amount: 'all' }, { patterns: ['prelude', 'octaves', 'trill', 'mixed'], amount: 'all' },
+  { patterns: ['broken', 'division', 'slide'], amount: 'few' }, { patterns: ['lh_wide', 'r_beats', 'trill'], amount: 'cadence' }, { patterns: kinds.map((f) => f.id), amount: 'all' }];
+const mixesFor = (ex) => [...mixes, ...MANNERS.filter((m) => m.language === ex.settings.language).map((m) => mannerChoice(m.id))];
+const nameOf = (c) => `${c.manner ?? 'own'} ${c.patterns.join()} ${c.amount}`, ornamental = (id) => FIGURATION_BY_ID[id].group === 'ornament';
 
 function whole(ex, name) {
   for (const { id } of ex.voices) {
@@ -42,9 +46,35 @@ test('every figuration keeps full bars, writes MusicXML and leaves the source al
     assert.equal(JSON.stringify(ex), before);
   }
 });
+test('several patterns at once: full bars, MusicXML, the same harmony, the source untouched', () => {
+  for (const ex of sources) {
+    const before = JSON.stringify(ex);
+    for (const c of mixesFor(ex)) for (const model of [false, true]) {
+      const out = figurate(ex, { ...c, model }), name = `${ex.title} ${nameOf(c)}`;
+      whole(out, name); assert.equal(out.harmonies, ex.harmonies);
+      for (const v of out.voices) out.notes[v.id].forEach((n, i, l) => { // ties join equal notes
+        const next = l[i + 1];
+        assert.equal(n.tieStart, Boolean(next?.tieStop), name); if (n.tieStart) assert.equal(midi(n.pitch), midi(next.pitch), name);
+      });
+      if (!model) assert.ok(parseMusicXml(toMusicXml(out)), name);
+    }
+    assert.equal(JSON.stringify(ex), before);
+  }
+});
+test('several patterns at once: the main notes stay, the bass stands at every change of harmony, ornaments bring no parallels', () => {
+  const count = (e) => check(e).findings.filter((f) => /parallel/.test(f.rule)).length;
+  for (const ex of sources) for (const c of mixesFor(ex)) {
+    const out = figurate(ex, c), name = `${ex.title} ${nameOf(c)}`, hands = c.patterns.filter((id) => !ornamental(id)), right = out.figuration.spans.filter((s) => s.voices.includes('S') && !ornamental(s.pattern));
+    for (const n of ex.notes.S) if (n.pitch && !right.some((s) => cmp(s.from, add(n.start, n.dur)) < 0 && cmp(n.start, s.to) < 0)) assert.ok(out.notes.S.some((x) => x.pitch && midi(x.pitch) === midi(n.pitch) && cmp(add(x.start, x.dur), n.start) > 0 && cmp(x.start, add(n.start, n.dur)) < 0), name);
+    for (const h of ex.harmonies) { const a = ex.notes.B.find((n) => cmp(n.start, h.start) <= 0 && cmp(add(n.start, n.dur), h.start) > 0), b = out.notes.B.find((n) => cmp(n.start, h.start) <= 0 && cmp(add(n.start, n.dur), h.start) > 0); if (eq(a.start, h.start)) assert.deepEqual(b.pitch, a.pitch, `${name} ${h.id}`); }
+    if (!hands.length) assert.ok(count(out) <= count(ex), name);
+  }
+});
 test('each figuration does something in a plain exercise', () => {
   const ex = buildPiece('1-1').exercise; // its top voice leaps as well
-  for (const f of kinds) { const out = figurate(ex, { kind: f.id }); assert.notEqual(JSON.stringify(out.notes), JSON.stringify(ex.notes), f.id); }
+  const changes = (e, f) => JSON.stringify(figurate(e, { kind: f.id }).notes) !== JSON.stringify(e.notes);
+  // A figure that is bound to one interval (a run into a wide leap) needs a piece that has it.
+  for (const f of kinds) assert.ok(changes(ex, f) || (f.shapes?.every((s) => s.next) && sources.some((e) => changes(e, f))), f.id);
 });
 test('broken chords hold only notes of the chord and stay under the melody', () => {
   for (const ex of sources) for (const f of kinds.filter((k) => k.group !== 'ornament')) {

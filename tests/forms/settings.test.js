@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normaliseSettings } from '../../src/shared/settings.js';
 import { FORMS, planOf, parsePhrase, lengthsOf, schemePlan } from '../../src/shared/forms.js';
-import { GENRES, genreSettings } from '../../src/shared/genres.js';
+import { GENRES, genreFiguration, genreSettings } from '../../src/shared/genres.js';
 import { BLOCK_BY_ID, inLanguage } from '../../src/shared/catalogue.js';
-import { FIGURATION_BY_ID } from '../../src/figuration/index.js';
+import { FIGURATION_BY_ID, MANNER_BY_ID } from '../../src/figuration/index.js';
 import { generate } from '../../src/generate.js';
 import { transposeExercise } from '../../src/ui/transpose.js';
 import { sameTop } from './every-form.js';
@@ -44,7 +44,17 @@ test('a scheme of one\'s own', () => {
 });
 test('genres are made of things that exist', () => {
   assert.equal(new Set(GENRES.map((g) => g.id)).size, GENRES.length);
-  for (const g of GENRES) { for (const b of g.blocks) assert.ok(BLOCK_BY_ID[b] && inLanguage(b, g.language), `${g.id} ${b}`); if (g.figuration) assert.ok(FIGURATION_BY_ID[g.figuration], g.id); }
+  for (const g of GENRES) { for (const b of g.blocks) assert.ok(BLOCK_BY_ID[b] && inLanguage(b, g.language), `${g.id} ${b}`); if (g.manner) assert.equal(MANNER_BY_ID[g.manner]?.language, g.language, g.id); for (const f of g.patterns ?? []) assert.ok(FIGURATION_BY_ID[f] && f !== 'none', `${g.id} ${f}`); }
+});
+test('a genre is played with the palette of its manner; a dance has its own rhythm in it', () => {
+  const now = { manner: 'own', patterns: ['trill'], amount: 'all', pace: 'slow', model: true, turn: 4 };
+  for (const g of GENRES) {
+    const c = genreFiguration(g.id, now), dance = (g.patterns ?? []).some((f) => FIGURATION_BY_ID[f].group === 'rhythm'), palette = (MANNER_BY_ID[g.manner]?.patterns.map((p) => p.id) ?? []).filter((f) => !dance || FIGURATION_BY_ID[f].group === 'ornament');
+    assert.deepEqual([...c.patterns].sort(), [...new Set([...palette, ...(g.patterns ?? [])])].sort(), g.id);
+    assert.deepEqual([c.manner, c.amount, c.pace, c.model, c.turn], [g.manner ?? 'own', dance ? 'some' : MANNER_BY_ID[g.manner]?.amount ?? 'some', 'slow', true, 0], g.id);
+  }
+  for (const [id, rhythm] of [['waltz', 'r_waltz'], ['mazurka', 'r_mazurka'], ['sarabande', 'r_sarabande'], ['sarabande_imp', 'r_sarabande'], ['gigue', 'r_gigue'], ['polonaise', 'r_polonaise'], ['siciliana', 'r_siciliana'], ['pavane', 'r_pavane'], ['galliard', 'r_galliard']]) assert.ok(genreFiguration(id).patterns.includes(rhythm), id);
+  for (const none of [undefined, 'none', 'chorale']) assert.deepEqual(genreFiguration(none, now).patterns, []);
 });
 test('a genre is a name as long as language and metre fit', () => {
   const waltz = genreSettings('waltz'); assert.equal(to(waltz).genre, 'waltz');

@@ -67,8 +67,8 @@ test('a composed exercise is kept note by note, with name, tags and figuration, 
   const field = (id, text) => p.eval(`document.getElementById('${id}').value = ${JSON.stringify(text)}`), notes = () => p.eval('JSON.stringify(window.partimento.practice.exercise.notes)');
   try {
     await p.click('tab-practice'); await drawn(p);
-    await p.click('figure-alberti'); await wait(300); await p.click('next-key'); await wait(500); await drawn(p);
-    const before = await notes();
+    await p.click('figure-alberti'); await p.click('figure-trill'); await p.click('figure-passing'); await wait(300); await p.click('next-key'); await wait(500); await drawn(p);
+    const before = await notes(), choice = await p.eval('partimento.state.view.figuration'); assert.deepEqual(choice.patterns, ['alberti', 'trill', 'passing']);
     await p.click('save-piece'); await field('save-name', 'Morning <b>study</b>'); await field('save-tags', 'Warm-up, #left hand'); await p.click('save-new'); await wait(500);
     assert.match(await title(p), /^Morning <b>study<\/b>, /);
     await p.click('figure-none'); await wait(200); await p.click('new-variant'); await wait(400); await drawn(p);
@@ -81,7 +81,7 @@ test('a composed exercise is kept note by note, with name, tags and figuration, 
     await p.eval(`${card}.click()`); await wait(500); await drawn(p);
     assert.equal(await notes(), before);
     await p.eval('location.reload()'); await wait(900); await drawn(p);
-    assert.equal(await notes(), before); assert.match(await title(p), /^Morning/);
+    assert.equal(await notes(), before); assert.deepEqual(await p.eval('partimento.state.view.figuration'), choice); assert.match(await title(p), /^Morning/);
     assert.ok(!/"saved"/.test(await p.eval('atob(location.hash.slice(3).replaceAll("-", "+").replaceAll("_", "/"))')), 'links do not point to a private shelf');
     // the same piece saved again stays one piece
     await p.click('save-piece'); await field('save-name', 'Evening'); await p.click('save-again'); await wait(400);
