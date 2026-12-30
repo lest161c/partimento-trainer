@@ -170,6 +170,11 @@ const CASES = [
   ['cadence_place', 'warning', 'unusual', () => claim((f) => { f.cadences[0].degree = '2'; })],
   ['final_close', 'error', 'before the end', () => claim((f) => { f.cadences.pop(); })],
   ['final_close', 'error', 'not on the final', () => claim((f) => { f.cadences.pop(); })],
+  ['entries_count', 'warning', 'Few points', () => build({ manner: 'monteverdi' })],
+  ['liberty', 'error', 'not marked', () => build({ lines: put(['A', 30, 'F4:1 F#4:1']), manner: 'schuetz' })],
+  ['liberty', 'error', 'notes do not show it', () => edit((e) => { e.motet.liberties = [{ note: 'A5', kind: 'diminished_fourth' }]; }, { manner: 'schuetz' })],
+  ['liberty', 'error', 'Schütz only', () => edit((e) => { e.motet.liberties = [{ note: 'A5', kind: 'chromatic_step' }]; }, { manner: 'monteverdi' })],
+  ['structure', 'error', 'liberties is incomplete', () => edit((e) => { e.motet.liberties = [{ note: 'A5', kind: 'tritone' }]; }, { manner: 'schuetz' })],
   // what the piece does not say
   ['copied_bar', 'error', 'repeats bar 7', () => damage(['S', 28, 'C5:3 B4:1'], ['A', 28, 'C4:2 r:2'], ['B', 28, 'C3:2 E3:1 G3:1'])],
   ['no_imitation', 'error', 'No voice imitates', () => damage(['B', 4, 'A2:3 C3:1'], ['S', 12, 'A4:4'], ['A', 28, 'D4:1 F4:3'], ['B', 32, 'A2:2 D3:2'])],
@@ -205,6 +210,17 @@ test('Schütz may take three liberties, not four; Palestrina none', () => {
   assert.deepEqual(made(3, 'schuetz').map((f) => f.severity), ['info', 'info', 'info']);
   assert.equal(made(4, 'schuetz').filter((f) => f.severity === 'error').length, 1);
   assert.ok(made(3, 'palestrina').every((f) => f.severity === 'warning'));
+});
+test('a liberty that is marked is no fault', () => {
+  const marked = (change, v, at, kind, manner = 'schuetz') => { const e = build({ lines: put(change), manner }); e.motet.liberties = [{ note: firstNote(e, v, at).id, kind }]; return checkMotet(e).findings.filter((f) => ['liberty', 'melodic_leap', 'chromatic_step', 'dissonance', 'role'].includes(f.rule) && (f.severity === 'info' || f.rule === 'liberty')).map((f) => `${f.severity} ${f.rule}`); };
+  assert.deepEqual(marked(['A', 30, 'F4:1 F#4:1'], 'A', 31, 'chromatic_step'), ['info chromatic_step']);
+  assert.deepEqual(marked(['A', 11, 'E4:1 E4:1'], 'A', 12, 'restruck_suspension'), ['info dissonance']);
+  assert.deepEqual(marked(['S', 38, 'F5:3 C#5:1'], 'S', 41, 'diminished_fourth'), ['info melodic_leap']);
+  assert.deepEqual(marked(['A', 11, 'E4:1 E4:1'], 'A', 12, 'chromatic_step'), ['error liberty', 'error liberty', 'info dissonance']);
+});
+test('two voices may sing the motif together in thirds, but only in the manner of Schütz', () => {
+  const of = (manner) => checkMotet(build({ lines: put(['B', 0, 'B2:2 D3:2 C3:1 D3:1 E3:1 F3:1']), manner, facts: (f) => { f.points[0].entries[1] = ['B', 0]; return f; } })).findings.filter((f) => ['entry_distance', 'entry_pitch'].includes(f.rule)).map((f) => f.rule);
+  assert.deepEqual(of('schuetz'), []); assert.deepEqual(of('monteverdi'), ['entry_pitch', 'entry_distance']);
 });
 test('consonant fourth, cambiata, anticipation and passing notes are allowed', () => {
   const clean = (...c) => checkMotet(damage(...c)).findings.filter((f) => f.rule === 'dissonance').map((f) => f.message);

@@ -7,6 +7,8 @@ import { legalPlace, structure } from '../rules/structure.js';
 import { expectedFigures } from '../rules/harmony.js';
 import { nameOf, num } from './lines.js';
 
+/** Liberties of Schütz and the rule that finds each. */
+export const LIBERTIES = { diminished_fourth: 'melodic_leap', chromatic_step: 'chromatic_step', restruck_suspension: 'dissonance' };
 const VALUES = ['4/1', '3/1', '2/1', '3/2', '1/1', '3/4', '1/2', '1/4'];
 const sharp = (n) => ({ tonic: { step: 'FCGDAEB'[(((n + 1) % 7) + 7) % 7], alter: Math.floor((n + 1) / 7) }, mode: 'major' }); // the major key with this signature
 /** Shape of the data; the usual rule judges all but the signature. */
@@ -26,6 +28,7 @@ export function shape(ex) {
     try { degreePc(ex.key, c.degree); } catch { ok = false; }
     if (!ok) bad(`The description of cadence ${i + 1} is incomplete`);
   });
+  if (m.liberties !== undefined && (!Array.isArray(m.liberties) || m.liberties.some((l) => typeof l?.note !== 'string' || !(l.kind in LIBERTIES)))) bad('The list of liberties is incomplete');
   if (!ex.form || !Array.isArray(ex.form.sections) || ex.form.sections.some((s) => !time(s.start) || !time(s.end))) bad('The sections of the form are missing');
   if (!Array.isArray(ex.lowest) || !ex.lowest.length || ex.lowest.some((n) => !time(n?.start) || !time(n?.dur) || n.dur[0] <= 0)) bad('The line of the lowest voice is missing');
   return list;

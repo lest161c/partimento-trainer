@@ -19,7 +19,7 @@ export function linesOf(ex) {
   }
   return out;
 }
-/** view = {voices, lines, length, bar, manner, sig}: all that the rules of counterpoint need. Real scores are read into the same shape. */
+/** view = {voices, lines, length, bar, manner, old, sig}; old = counterpoint of the older manner, without the liberties of Schütz: all that the rules of counterpoint need. Real scores are read into the same shape. */
 export function makeView({ voices, lines, length, bar = 4, manner = 'palestrina', sig = 0 }) {
   const starts = new Set();
   for (const v of voices) lines[v].forEach((n, i, l) => {
@@ -34,7 +34,7 @@ export function makeView({ voices, lines, length, bar = 4, manner = 'palestrina'
   };
   const sounding = (t) => voices.map((v) => at(v, t)).filter(Boolean);
   const lowest = (t) => sounding(t).reduce((a, n) => (!a || n.midi < a.midi ? n : a), null);
-  return { voices, lines, length, bar, manner, sig, at, sounding, lowest, attacks: [...starts].sort((a, b) => a - b), pairs: voices.flatMap((a, i) => voices.slice(i + 1).map((b) => [a, b])) };
+  return { voices, lines, length, bar, manner, old: manner !== 'schuetz', sig, at, sounding, lowest, attacks: [...starts].sort((a, b) => a - b), pairs: voices.flatMap((a, i) => voices.slice(i + 1).map((b) => [a, b])) };
 }
 /** A phrase: attacks without a rest between them. */
 export function phrasesOf(view) {
