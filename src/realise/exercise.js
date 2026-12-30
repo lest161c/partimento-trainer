@@ -122,20 +122,22 @@ function labelOf(text, exercise) {
 
 /** All realisations worth showing: the given one first (if it has upper voices), then others by starting position.
  *  Same bass, same figures. @returns {{label: string, exercise: object}[]} */
-export function realisations(exercise, options = {}) {
+export function realisations(exercise, options = {}) { return [...eachRealisation(exercise, options)]; }
+/** The same one after the other, for those who stop at the first good one. */
+export function* eachRealisation(exercise, options = {}) {
   const { events, bass } = eventsOf(exercise);
   const given = Boolean(exercise.notes.S?.length), shifts = new Set(events.filter((e) => e.parallel).map((e) => e.at.join('/')));
   const text = (x) => JSON.stringify(['S', 'A', 'T'].map((v) => (x.notes[v] ?? []).map((n) => [n.start, n.pitch])));
   const out = given ? [{ label: 'as composed', exercise }] : [];
+  yield* out;
   for (const count of [4, 12]) { // look further only if too few pass the last test
     if (out.length > 3) break;
     for (const a of alternatives(events, bass, exercise.settings, { free: true, count, returns: exercise.returns?.map((k, i) => (k !== null && JSON.stringify(exercise.harmonies[k].key) === JSON.stringify(exercise.harmonies[i].key) ? k : null)), given: given ? events.map((e) => (e.split ? null : e.harmony.tones)) : null })) {
       let e = rebuild(exercise, events, bass, a.voices, options);
       if (!tidy(e, shifts)) e = rebuild(exercise, events, bass, a.voices, { ...options, diminution: false });
-      if (tidy(e, shifts) && !out.some((o) => text(o.exercise) === text(e))) out.push({ label: labelOf(a.label, exercise), exercise: e });
+      if (tidy(e, shifts) && !out.some((o) => text(o.exercise) === text(e))) { out.push({ label: labelOf(a.label, exercise), exercise: e }); yield out.at(-1); }
     }
   }
-  return out;
 }
 
 /** One new realisation. Works on a bare bass with harmonies (notes only for B) as well. */

@@ -1,7 +1,7 @@
 // Compose, judge, repair, retry. The only place where engine and checker meet.
 import { compose } from './engine/index.js';
 import { check } from './check/index.js';
-import { realisations } from './realise/index.js';
+import { eachRealisation } from './realise/index.js';
 import { normaliseSettings } from './shared/settings.js';
 
 import { withExpression } from './shared/expression.js';
@@ -28,9 +28,14 @@ const roughness = (report, exercise) => 0.4 * linePenalty(lineShape(topLine(exer
 const errorRules = (report) => [...new Set(report.findings.filter((f) => f.severity === 'error').map((f) => f.rule))];
 
 /** Other upper voices over the same bass that pass the checker: [{label, exercise, report}] */
-export function otherVoicings(exercise) {
-  if (!exercise.harmonies?.length) return [];
-  return realisations(exercise).filter((r) => r.exercise !== exercise).map((r) => ({ ...r, exercise: withExpression(r.exercise) })).map((r) => ({ ...r, report: check(r.exercise) })).filter((r) => r.report.ok);
+export const otherVoicings = (exercise) => [...goodVoicings(exercise)];
+function* goodVoicings(exercise) {
+  if (!exercise.harmonies?.length) return;
+  for (const r of eachRealisation(exercise)) {
+    if (r.exercise === exercise) continue;
+    const other = withExpression(r.exercise), report = check(other);
+    if (report.ok) yield { ...r, exercise: other, report };
+  }
 }
 
 /** The smoothest of the first accepted attempts. Never returns an exercise in which the checker finds an error: such an attempt is repaired or thrown away.
@@ -69,7 +74,7 @@ function search({ settings, issues }) {
     let found = { exercise, report: check(exercise), repaired: false };
     if (!found.report.ok) {
       rejected.push({ attempt, rules: errorRules(found.report) });
-      const [better] = otherVoicings(exercise);
+      const { value: better } = goodVoicings(exercise).next();
       if (!better) continue;
       found = { exercise: better.exercise, report: better.report, repaired: true };
     }

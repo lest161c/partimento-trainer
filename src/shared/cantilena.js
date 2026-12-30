@@ -97,7 +97,7 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
   // one or two wide leaps in every phrase, where a chord stands long enough for the fall after them
   for (const p of phrases) {
     const room = frames.filter((f) => f.tick >= p.from * bar && f.tick < (p.from + p.bars - 1) * bar && f !== frames.at(-1) && !f.sung && !f.like && f.ticks >= 2 * SLOT && !frames[frames.indexOf(f) + 1]?.prepared);
-    for (const chance of [0.95, 0.6]) {
+    for (const chance of rich > 1 ? [0.95, 0.7, 0.5] : [0.95, 0.7]) {
       if (!room.length || random.next() > chance) continue;
       const f = room.splice(random.int(room.length), 1)[0], inner = [...on.values()].filter((o) => o.tick > f.tick && o.tick < f.tick + f.ticks && !o.rest).sort((a, b) => a.tick - b.tick);
       let o = inner.find((x, i) => inner[i + 1] && x.tick >= f.tick + 2 * unit) ?? inner.find((x) => x.tick <= f.tick + (f.ticks * 2) / 3);
@@ -160,9 +160,9 @@ function candidatesFor(o, end, f, before, lower, limits) {
     if (o.lean && chromatic && leans && end - o.tick <= SLOT) { const below = spelled({ ...num(f.pitch).p, step: 'CDEFGAB'[(F.d - 1) % 7], alter: 0 }, F.d - 1); below.alter = F.m - 1 - midi(below); if (!steps.has(below.step)) add(below, 'A', 0.4); }
     return out;
   }
-  for (const c of chord) for (let k = 4; k <= 6; k++) add({ ...c.pc, octave: k }, 'C', c.tense && c.doubled ? 5 : c.tense ? 0.7 : 0, { tense: c.tense });
+  for (const c of chord) for (let k = 4; k <= 6; k++) add({ ...c.pc, octave: k }, 'C', c.tense && c.doubled ? 5 : c.tense ? 0.7 : 0, { tense: c.tense, sounds: c.doubled || pcKey(c.pc) === pcKey(f.pitch) });
   for (const { d, pc } of scale) if (!steps.has(pc.step)) for (let k = 4; k <= 6; k++) add({ ...pc, octave: k }, 'N', 0, { up: d[0] === '#', down: f.key.mode === 'minor' && /^[67]$/.test(d) });
-  if (chromatic) for (const c of out.filter((x) => 'FC'.includes(x.type))) for (const k of [-1, 1]) { // a semitone beside a chord note
+  if (chromatic) for (const c of out.filter((x) => x.type === 'F' || x.sounds)) for (const k of [-1, 1]) { // a semitone beside a chord note
     const p = spelled({ step: 'CDEFGAB'[((c.d + k) % 7 + 7) % 7], alter: 0 }, c.d + k); p.alter = c.m + k - midi(p);
     if (!steps.has(p.step) && !scale.some(({ pc }) => pcKey(pc) === pcKey(p))) add(p, 'X', k < 0 ? 0.6 : 1);
   }
@@ -207,7 +207,7 @@ function shapeCost(a, b, c, o, next) {
     if (b.type === 'N' && !y && c.m === b.m) return next.frame && !next.soft && x === 1 && o.ticks <= 6 ? 0.3 : NO; // anticipation
     if (y !== 1 || Math.abs(c.m - b.m) > 2) return NO;
     if (b.up && out < 0 || b.down && out > 0) return NO;
-    if (b.type === 'X' && (Math.abs(c.m - b.m) !== 1 || !'FC'.includes(c.type))) return NO;
+    if (b.type === 'X' && (Math.abs(c.m - b.m) !== 1 || !(c.type === 'F' || c.sounds) || o.tick % SLOT + o.ticks > SLOT)) return NO; // it leads to a note that the chord really has, and is not tied over a beat
     if (x > 1) { if (!'FC'.includes(c.type) || Math.sign(into) === Math.sign(out) || o.ticks > next.ticks * 2) return NO; cost += o.lean ? -0.5 : 0.9; }
     if (!'FC'.includes(c.type)) { if (Math.sign(into) !== Math.sign(out)) return NO; cost += 0.3; }
     if (o.ticks > SLOT) cost += 1.2;
@@ -226,13 +226,20 @@ function shapeCost(a, b, c, o, next) {
   return cost;
 }
 
-/** The best line for the attacks: one candidate for each. */
+/** Can c never follow b, whatever came before? Only the quick tests of shapeCost, which rule out most pairs at once. */
+function barred(b, c, next) {
+  if (!b || 'FC'.includes(b.type)) return false;
+  if (b.type === 'A') return c?.type !== 'F' || next.frame;
+  return !c || Math.abs(c.d - b.d) > 1 || Math.abs(c.m - b.m) > 2;
+}
+/** The best line for the attacks: one candidate for each. The prices of the steps do not change between the rounds of `sing` and are kept in o.steps. */
 function path(on) {
   let best = null; const back = [];
   for (let i = 0; i < on.length; i++) {
     const o = on[i], C = o.cands, P = i ? on[i - 1].cands : [null], Q = i > 1 ? on[i - 2].cands : [null], now = new Float64Array(P.length * C.length).fill(NO), from = new Int16Array(P.length * C.length);
+    o.steps ??= Float64Array.from({ length: now.length }, (_, x) => { const p = P[Math.floor(x / C.length)], c = C[x % C.length]; return i ? (barred(p, c, o) ? NO : stepCost(p, c, o)) : 0; });
     for (let j = 0; j < P.length; j++) for (let k = 0; k < C.length; k++) {
-      const step = i ? stepCost(P[j], C[k], o) : 0;
+      const step = o.steps[j * C.length + k];
       if (step === NO) continue;
       let low = NO, q = 0;
       if (i < 2) { low = i ? best[j] : 0; if (i) low += shapeCost(null, P[j], C[k], on[i - 1], o); } else for (let h = 0; h < Q.length; h++) {
@@ -256,19 +263,23 @@ function path(on) {
   return out;
 }
 
-/** The place of the one high point: a chord note above all frames, near 70 per cent of the piece, in music that is heard only once. */
+const CLIMBS = 5; // places that are tried
+/** Places for the one high point, best first: a chord note above all frames, near 70 per cent of the piece. Not in music that comes back later, since its return would
+ *  reach as high; but a return may leave its model there and rise above it, after the first note of a harmony. */
 function summit(on, frames, total, ending) {
-  const high = Math.max(...frames.map((f) => midi(f.pitch))), twice = new Set(frames.flatMap((f) => (f.like ? [f, f.like] : [])));
-  let top = null;
+  const high = Math.max(...frames.map((f) => midi(f.pitch))), models = new Set(frames.flatMap((f) => (f.like ? [f.like] : [])));
+  const out = [];
   for (const o of on) {
     const t = o.tick / total;
-    if (t < 0.35 || t > 0.85 || o.rest || o.ticks < 5 || ending(o.tick)) continue;
-    for (const c of o.cands) if (c && 'FC'.includes(c.type) && !(c.tense && c.type === 'C') && c.m >= high && c.m <= high + 9) {
-      const score = (c.m > high ? 2 + 0.6 * (c.m - high) : 0) - 9 * Math.abs(t - 0.7) - (twice.has(o.of) ? 4 : 0) - 0.3 * Math.max(0, c.m - midi(o.of.pitch) - 9) + (o.strong ? 1.5 : 0) + Math.min(1.5, (1.5 * o.ticks) / SLOT);
+    if (t < 0.5 || t > 0.85 || o.rest || o.ticks < 5 || ending(o.tick)) continue;
+    let top = null;
+    for (const c of o.cands) if (c && 'FC'.includes(c.type) && !(c.tense && c.type === 'C') && c.m > high && c.m <= high + 9) {
+      const score = 0.6 * Math.min(6, c.m - high) - 12 * Math.abs(t - 0.7) - (models.has(o.of) ? 5 : o.of.like ? 1 : 0) - 0.3 * Math.max(0, c.m - midi(o.of.pitch) - 9) + (o.strong ? 1.5 : 0) + Math.min(1.5, (1.5 * o.ticks) / SLOT);
       if (!top || score > top.score) top = { o, m: c.m, score };
     }
+    if (top) out.push(top);
   }
-  return top;
+  return out.sort((a, b) => b.score - a.score).slice(0, CLIMBS);
 }
 
 /** The arch the hand follows: from the middle of the voice up to the high point and back, with a smaller arch in every phrase. */
@@ -296,20 +307,27 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
     o.cands = o.rest ? [null] : candidatesFor(o, end, f, frames[k - 1]?.event === f.event ? null : frames[k - 1], lower, limits);
     if (f.heavy) for (const c of o.cands) if (c?.type === 'F') c.heavy = true;
   });
-  const top = summit(on, frames, total, (t) => phrases.some((p) => t >= (p.from + p.bars - 1) * spb * SLOT && t < (p.from + p.bars) * spb * SLOT)), arch = archOf(phrases, total / (spb * SLOT), { next: () => 0.5 }), place = new Map(on.map((o, i) => [o.tick, i])), banned = new Set();
+  let top = null;
+  const places = summit(on, frames, total, (t) => phrases.some((p) => t >= (p.from + p.bars - 1) * spb * SLOT && t < (p.from + p.bars) * spb * SLOT)), arch = archOf(phrases, total / (spb * SLOT), { next: () => 0.5 }), place = new Map(on.map((o, i) => [o.tick, i])), banned = new Set();
   const price = (wishes) => on.forEach((o, i) => o.cands.forEach((c) => {
     if (!c) return;
     c.price = c.cost + 0.05 * Math.max(0, Math.abs(c.m - arch(o.tick / (spb * SLOT))) - 4) + (c.type === 'A' && banned.has(o.of) ? NO : 0);
-    if (top) { if (o === top.o && c.m === top.m) c.price -= 9; else if (c.type !== 'F' && c.m >= top.m) c.price += 4; else if (c.type !== 'F' && c.m === top.m - 1) c.price += 0.6; }
+    if (top) { if (o === top.o && c.m === top.m) c.price -= 12; else if (c.type !== 'F' && c.m >= top.m) c.price += 12; else if (c.type !== 'F' && c.m === top.m - 1) c.price += 0.6; }
     if (wishes?.[i] !== undefined) c.price += c.d === wishes[i] ? -4 : 0;
   }));
   let line = null;
+  for (const x of [...places, null]) { // the first place that the line can reach
+    top = x; price(null); line = path(on);
+    if (!line) return null;
+    if (top && line[on.indexOf(top.o)].m === top.m) break;
+  }
   for (let round = 0; round < 8; round++) {
-    price(null); line = path(on);
+    if (round) { price(null); line = path(on); }
     if (!line) return null;
     if (frames.some((f) => f.like)) { // second hearing: what returns sings the notes of the first time, moved into its key
       const wishes = on.map((o) => { const g = o.of.like, i = place.get(o.tick - o.of.tick + (g?.tick ?? 0)); return g && !o.extra && i !== undefined && line[i] && on[i].of === g ? line[i].d + dia(o.of.pitch) - dia(g.pitch) : undefined; });
       wishes.forEach((w, i) => { const g = on[i].of.like; if (g && w !== undefined) wishes[place.get(on[i].tick - on[i].of.tick + g.tick)] ??= line[place.get(on[i].tick - on[i].of.tick + g.tick)].d; });
+      if (top?.o.of.like) on.forEach((o, i) => { if (o.of === top.o.of && !o.frame) wishes[i] = undefined; }); // there the return goes its own way
       price(wishes); line = path(on);
       if (!line) return null;
     }
@@ -321,6 +339,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
     if (!bad.length) break;
     for (const f of bad) { banned.add(f); banned.add(frames[frames.indexOf(f) - 1]); }
   }
+  if (globalThis.DBG) DBG(on, frames, total, top, line);
   const out = [];
   on.forEach((o, i) => {
     const c = line[i], f = o.of, last = out.at(-1), was = line[i - 1];

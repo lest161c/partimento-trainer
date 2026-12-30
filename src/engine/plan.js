@@ -179,7 +179,13 @@ function waysFor(ctx, from, to, role) {
   }
   return common.length ? { free: true, list: weigh(simple.length ? simple : common) } : { free: false, list: weigh(all) };
 }
+/** The ways from key to key; the same question comes up in every attempt at a plan, so the answers are kept with the context. */
 export function linksFor(ctx, from, to, role) {
+  const id = [from.tonic.step, from.tonic.alter, from.mode, to.tonic.step, to.tonic.alter, to.mode, role].join(), known = (ctx.ways ??= new Map());
+  if (!known.has(id)) known.set(id, findLinks(ctx, from, to, role));
+  return known.get(id);
+}
+function findLinks(ctx, from, to, role) {
   if (ctx.settings.modulation.means) return waysFor(ctx, from, to, role).list;
   const table = linkTable(from, to);
   if (!table) return []; // a remote key without a chosen way: nothing leads there

@@ -102,7 +102,7 @@ function realise(candidate, settings, attempt, number, why, { bind = true, turn 
   for (let round = 0; round < 60; round++) {
     const voices = buildVoices({ ...base, dims });
     const bad = attackBreaches(voices, events);
-    if (!bad.length) return { ...base, slots, voices: sings(settings) ? singTop(base, voices, candidate.plan.form, rng(settings.seed, 'cantilena', attempt)) : voices, cost: v.cost };
+    if (!bad.length) return { ...base, slots, voices, cost: v.cost };
     const keys = new Set(bad.flatMap((b) => b.keys));
     if (!keys.size) { why.push(`${bad[0].what} at slot ${bad[0].tick / TICKS} ${events.find((e) => e.tick + e.ticks > bad[0].tick)?.source}`); return null; }
     for (const k of keys) dims.delete(k);
@@ -152,7 +152,7 @@ function formsToTry(settings) {
   const r = rng(settings.seed, 'which form'), usual = formsFor(settings.language ?? 'baroque').filter((f) => !f.still && planOf(f, F) && (!f.keys || settings.modulation.enabled));
   return usual.map((f) => ({ f, at: r.next() })).sort((a, b) => a.at - b.at).slice(0, 3).map(({ f }) => ({ ...form, id: f.id }));
 }
-const KEEP = 6; // complete realisations that are compared
+const KEEP = 6, SUNG = 2; // complete realisations that are compared, and how many of them are given a romantic melody first
 /** Composes one exercise. Pure and deterministic in (settings, attempt). Contract: SPEC section 11.
  *  @param {Settings} settings already normalised @param {{attempt?: number}} [options] @returns {Exercise} */
 export function compose(settings, { attempt = 0 } = {}) { return composeWithSkeleton(settings, { attempt }).exercise; }
@@ -164,17 +164,25 @@ export function composeWithSkeleton(settings, { attempt = 0 } = {}) {
   for (const [relax, loosen, form] of [...forms.flatMap((f) => [[0, 0, f], [0, 2, f]]), ...STEPS_DOWN]) {
     const list = form ? formCandidates(settings, form, rng(settings.seed, 'form', form.id, attempt, loosen), { loosen }) : planCandidates(settings, rng(settings.seed, 'plan', attempt, relax, loosen), relax, loosen);
     if (!form && settings.form && !['free', 'auto'].includes(settings.form.id)) for (const c of list) c.plan.dropped.push(`form:${settings.form.id}`);
-    let best = null, n = 0;
+    let n = 0;
+    const kept = [];
     for (const bind of [true, false]) { // sequences with their exact model first
       for (const [number, c] of list.entries()) {
         const r = realise(c, settings, attempt, number, why, { bind }) ?? (bind ? realise(c, settings, attempt, number, why, { bind, turn: 'b' }) : null);
         if (!r) continue;
-        const total = c.score - 1.2 * (r.cost / r.events.length) - 3 * plainRepeats(r) - dullness(r);
-        if (!best || total > best.total) best = { ...r, total, c };
+        const worth = c.score - 1.2 * (r.cost / r.events.length) - 3 * plainRepeats(r);
+        kept.push({ ...r, c, worth, score: worth - dullness(r) });
         if (++n >= KEEP) break;
       }
-      if (best) break;
+      if (kept.length) break;
     }
+    const byScore = (a, b) => b.score - a.score;
+    kept.sort(byScore);
+    if (sings(settings)) { // singing costs the most, so only the best frames get a melody; the best of these wins
+      const sung = kept.splice(0).slice(0, SUNG).map((r) => ({ ...r, voices: singTop(r, r.voices, r.c.plan.form, rng(settings.seed, 'cantilena', attempt)) }));
+      kept.push(...sung.map((r) => ({ ...r, score: r.worth - dullness(r) })).sort(byScore));
+    }
+    const [best] = kept;
     if (globalThis.TRACE) globalThis.TRACE([relax, loosen], list.length, n, why.splice(0));
     if (!best) continue;
     const exercise = assemble({ ...best, settings, attempt, home: best.c.home, plan: best.c.plan, moves: best.c.moves });

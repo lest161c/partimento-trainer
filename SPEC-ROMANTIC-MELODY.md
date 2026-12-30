@@ -11,7 +11,7 @@ The hand position (`voicing.js`) or the fixed guide of a block gives the top voi
 | File | Task |
 |---|---|
 | `src/shared/cantilena.js` | rhythm from motifs, pitches as the cheapest path, arch of the piece. Knows neither engine nor realiser |
-| `src/engine/top-line.js` | hands it the harmonies of a plan; keeps the plain voice if the result breaks a rule |
+| `src/engine/top-line.js` | hands it the harmonies of a plan; keeps the plain voice if the result breaks a rule. `engine/index.js` compares six realisations by their frames and lets only the best two sing |
 | `src/realise/top-line.js` | the same line over the other voicings of an exercise |
 
 `planDiminutions` still divides the bass, but no longer the top voice of this language.
@@ -23,7 +23,7 @@ The hand position (`voicing.js`) or the fixed guide of a block gives the top voi
 - **Tempo** decides: a motif is likelier the nearer it is to 2 notes a second (3.4 when rich); nothing shorter than 0.17 seconds (0.12). So a waltz at 152 has quarters and eighths, a nocturne at 52 has groups of six sixteenths.
 - Harmonies that begin between two attacks add one, or are bridged by a tie if the note stays.
 - What returns has the rhythm and notes of the first time. With `returns: 'varied'` its longer notes are divided. Over a ground each variation has its own motif, up to the fourth ever livelier.
-- One or two **wide leaps** per phrase are asked for in a harmony that stands long enough.
+- One or two **wide leaps** per phrase, up to three when rich, are asked for in a harmony that stands long enough.
 
 Triplets against eighths are not written: the notation of an exercise has no tuplets **[D]**. Groups of three and six occur in 6/8 and 12/8.
 
@@ -37,7 +37,7 @@ For each attack all possible notes are listed: frame, chord notes, scale, semito
 - a held note that has become foreign to the new chord is a suspension of the line; its role is `appoggiatura`, tied. `suspension` stays the word for suspensions of the pattern;
 - no parallel fifths or octaves with any voice at any attack, no leading note doubled, as far as there is another note;
 - the last step from a dominant into 1 stays a step, and the goal of the closing cadence has no appoggiatura;
-- **one high point** between 35 and 85 per cent, best near 70, in music that is heard only once if possible; other notes that are not frame stay below it. If the first part itself returns, its own top note returns too.
+- **one high point** between 50 and 85 per cent, best near 70: a chord note above every frame, struck once; all other notes stay below it. The five best places are tried until the line reaches one. Music that comes back later is avoided, since its return would reach as high. A return may carry the high point itself: in that one harmony it leaves its model and rises above it, after its first note, so that it is still recognised.
 
 The hand position follows an arch as well (`archOf`): it rises to about two thirds of the piece, with a small arch per phrase, and keeps the melody apart from the alto.
 

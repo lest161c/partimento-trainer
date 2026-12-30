@@ -110,11 +110,11 @@ const TABLES = {
     link('dim7_twice', '3(b5* 7 3) 2(4* 6 b1) 3(b5* 7 3) -#7(4* 2 6) 1(3* 1 5)', FIVE_BROAD, { fixed: true })], // iii to i
   // ---- a semitone and a tritone apart
   'major:7:major': [link('aug6', '7(#2* 7 #4) -5(2* 7 4) 1(1* 3 5)', THREE), link('planing', '7(#4* #2 7) +1(5* 3 1)', TWO),
-    link('aug6_twice', '7(#2* 7 #4) -5(2* 7 #3) #4(#2* 7 #4) 5(2* 7 4) 1(1* 3 5)', FIVE_BROAD),
+    link('aug6_twice', '7(#2* 7 #4) -5(2* 7 #3) #4(#2* 7) 5(2* 7 4) 1(1* 3 5)', FIVE_BROAD),
     link('thirds', '7(7* #2 #4) -5(7* 2 5) -3(7* 3 5) -1(1* 3 5)', FOUR),
     link('thirds_broad', '7(7* #2 #4) -5(7* 2 5) -3(7* 3 5) -1(1* 3 5)', FOUR_BROAD)], // I to flat II
   'major:7:minor': [link('aug6', '7(2* 7 #4) -5(2* 7 4) 1(1* 3 5)', THREE),
-    link('aug6_twice', '7(2* 7 #4) -5(2* 7 #3) #4(2* 7 #4) 5(2* 7 4) 1(1* 3 5)', FIVE_BROAD),
+    link('aug6_twice', '7(2* 7 #4) -5(2* 7 #3) #4(2* 7) 5(2* 7 4) 1(1* 3 5)', FIVE_BROAD),
     link('thirds', '7(7* 2 #4) -5(7* 2 5) -3(7* 3 5) -1(1* 3 5)', FOUR)], // i to flat II
   'major:b2:major': [link('neapolitan', 'b2(b2* 4 b6) 5(1* 3 5) ~(7* 2 5) 1(1* 3 5)', FOUR), link('planing', 'b2(b6* 4 b2) -1(5* 3 1)', TWO),
     link('neapolitan_broad', 'b2(b2* 4 b6) 5(1* 3 5) ~(7* 2 5) 1(1* 3 5)', FOUR_BROAD),

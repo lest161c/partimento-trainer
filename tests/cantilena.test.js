@@ -22,6 +22,12 @@ test('the line is a melody: range, wide leaps, few repeats, several note lengths
   assert.ok(mean((x) => new Set(sung(x).map((o) => o.dur)).size) >= 5.5, 'note lengths');
   for (const { g, x } of pieces) assert.ok(x.notes.S.some((o) => !o.pitch), `${g.id} never breathes`);
 });
+test('one note is the highest, once, in the second half, also where the beginning returns', () => {
+  const tops = pieces.map(({ x }) => { const line = sung(x).filter((o) => o.pitch), hi = Math.max(...line.map((o) => midi(o.pitch))); return line.filter((o) => midi(o.pitch) === hi).map((o) => o.at / n(x.length)); });
+  const mid = tops.reduce((a, t) => a + t[0], 0) / tops.length;
+  assert.ok(mid >= 0.6 && mid <= 0.8, `on average at ${mid}`);
+  assert.ok(tops.filter((t) => t.length === 1 && t[0] >= 0.5 && t[0] <= 0.85).length >= 0.9 * tops.length, JSON.stringify(tops.filter((t) => t.length > 1)));
+});
 test('a phrase that returns unvaried has its rhythm and its notes again', () => {
   let all = 0, same = 0;
   for (const { x } of pieces.filter((p) => p.x.settings.form.returns === 'same')) for (const p of (x.form?.phrases ?? []).filter((q) => q.like !== null && x.form.id !== 'ground')) {

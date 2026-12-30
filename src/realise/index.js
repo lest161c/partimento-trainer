@@ -3,7 +3,7 @@ import { solve } from './search.js';
 import { analyse } from './chord.js';
 import { midi, pitchName } from '../shared/pitch.js';
 
-export { realise, realisations, layVoices } from './exercise.js';
+export { realise, realisations, eachRealisation, layVoices } from './exercise.js';
 export { diminishTop } from './diminish.js';
 
 const noSolution = (msg) => Object.assign(new Error(msg), { code: 'NO_SOLUTION' });
