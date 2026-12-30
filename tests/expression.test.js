@@ -19,7 +19,7 @@ import { attacks, sounding } from '../src/ui/timeline.js';
 import { Player } from '../src/ui/player.js';
 
 const key = (i, g) => { const mode = g.mode ?? (i % 2 ? 'major' : 'minor'); return { tonic: (mode === 'major' ? ['G', 'E', 'Bb'] : ['E', 'C', 'F'])[i % 3], mode }; };
-const pieces = GENRES.filter((g) => g.language === 'romantic').map((g, i) => ({ id: g.id, ...generate(genreSettings(g.id, { key: key(i, g), seed: 30 + i })) }));
+const pieces = GENRES.filter((g) => g.language === 'romantic').map((g, i) => ({ id: g.id, ...generate(genreSettings(g.id, { key: key(i, g), seed: 2 + i })) }));
 const song = generate(genreSettings('song', { key: { tonic: 'G', mode: 'major' }, seed: 1 })).exercise;
 
 test('the keys a romantic way claims to reach are those its patterns reach', () => {

@@ -226,7 +226,7 @@ function roll(x, c, tones) {
 
 /** The melody with an octave above it, or below it if it lies high already; or with thirds and sixths below. Tied notes keep their partner. */
 function doubled(ex, kind, from, to) {
-  const S = ex.notes.S, sung = S.filter((n) => n.pitch), up = Math.max(...sung.map((n) => midi(n.pitch))) <= 81 ? 1 : -1, inside = (n) => n.pitch && n.role !== 'solo' && cmp(n.start, from) >= 0 && cmp(n.start, to) < 0;
+  const S = ex.notes.S, sung = S.filter((n) => n.pitch), up = Math.max(...sung.map((n) => midi(n.pitch))) <= 86 ? 1 : -1, inside = (n) => n.pitch && n.role !== 'solo' && cmp(n.start, from) >= 0 && cmp(n.start, to) < 0;
   if (kind === 'octave') return S.map((n) => (inside(n) ? { ...n, with: [raise(clone(n.pitch), up)] } : n));
   const chord = (n) => ex.harmonies.findLast((h) => cmp(h.start, n.start) <= 0), out = [];
   let way = -5, mate = null;

@@ -24,8 +24,8 @@ const STYLE_NOTE = {
   chorale: 'Slow chords, many suspensions, no division',
   ren_motet: 'Broad, four voices, clausulae and suspensions',
   ren_dance: 'Folia or passamezzo as a frame, an ornamented top line',
-  rom_song: 'Common-tone chords, falling thirds in the cadence',
-  rom_nocturne: 'Slow compound metre, omnibus, mediants, German sixth',
+  rom_song: 'Songful openings, seventh on 2, dominant thirteenth',
+  rom_nocturne: 'Slow compound metre, sighs, ninths, mediants, omnibus',
   imp_prelude: 'Whole chords gliding, whole-tone colour',
   imp_barcarolle: 'Compound metre, held bass, added sixths',
 };

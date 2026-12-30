@@ -22,9 +22,9 @@ The [guide](docs/GUIDE.md) explains every page with pictures.
 - **Dances and other kinds of pieces**, from the pavane and the minuet to the nocturne and the fantasia, each in a real musical form.
 - **Changes of key**, each period with its own ways.
 - **The rule of the octave** as 13 composers and teachers might play it.
-- **Melodies to harmonise.**
+- **Melodies to harmonise**, from hymns to famous tunes by Chopin, Mendelssohn and Schumann.
 - **91 historical basses** by Fenaroli and Handel.
-- **Figurations and ornaments**, from the Alberti bass to the trill.
+- **Figurations and ornaments**, from the Alberti bass to the nocturne arpeggio and the trill.
 
 ## Four harmonic languages
 
@@ -32,10 +32,10 @@ Each language has its own clichés to train, its own styles and presets, and its
 
 - **Baroque and galant:** rule of the octave, cadences, sequences, galant schemata.
 - **Renaissance:** clausulae, under-third cadence, fauxbourdon, passamezzo and folia. Every dissonance is a prepared suspension.
-- **Romantic:** omnibus, German and Neapolitan sixth, dominant thirteenth, chromatic mediants, common-tone diminished chords, chains of dominants.
+- **Romantic:** several ways to begin, creeping basses and chains of dominants or diminished sevenths, the half-diminished supertonic, dominant ninth and thirteenth, French, German and Neapolitan sixth, closes that are put off, plagal afterthoughts. The melody has a rhythm that returns, wide leaps, leaning notes and a high point; the score has dynamics and a few words, and playback follows them.
 - **Impressionist:** parallel triads and ninths, chords over a pedal, whole-tone dominant, added sixth, cadences without a leading note. Parallel fifths are wanted there.
 
-`SPEC-LANGUAGES.md` describes the blocks, rules and sources. For playing in these styles, see also the YouTube channel [En blanc et noir](https://www.youtube.com/@en-blanc-et-noir); this project has no connection to it.
+`SPEC-LANGUAGES.md` describes the blocks, rules and sources, `SPEC-ROMANTIC-MELODY.md` how the romantic melody is made and what the checker allows it. For playing in these styles, see also the YouTube channel [En blanc et noir](https://www.youtube.com/@en-blanc-et-noir); this project has no connection to it.
 
 ## Dances, pieces and forms
 
@@ -52,7 +52,7 @@ A form may ask for a certain length or a second key. The page says what it chang
 
 ## Changes of key
 
-There are 25 ways of modulating, and each stays in the languages where it is usual: clausulae in the Renaissance; Fonte, Monte, the modulating Prinner and the raised 4 in the baroque; common tones, the reinterpreted German sixth and the Neapolitan pivot in the romantic language; gliding chords and the whole-tone dominant in the impressionist one. Drill one by itself from the first page, or tick several under "Compose". The romantic and impressionist languages also reach remote keys. `SPEC-MODULATIONS.md` lists them all.
+There are 29 ways of modulating, and each stays in the languages where it is usual: clausulae in the Renaissance; Fonte, Monte, the modulating Prinner and the raised 4 in the baroque; common tones, the reinterpreted German sixth, sliding dominants, chains of thirds and the Neapolitan pivot in the romantic language, which also comes home over a long dominant pedal; gliding chords and the whole-tone dominant in the impressionist one. Drill one by itself from the first page, or tick several under "Compose". The romantic and impressionist languages also reach remote keys. `SPEC-MODULATIONS.md` lists them all.
 
 ## Rules of the octave and melodies
 
@@ -61,6 +61,8 @@ The library has a book with the scale in the bass as harmonised by Palestrina, R
 Each rule opens as a small finished piece in the manner of its composer: Beethoven's minor scale is a storm of sighs and his major scale a hymn, Bach's is a chorale prelude, Mozart's a slow movement over an Alberti bass, Chopin's a nocturne or a prelude, Debussy's a sarabande in gliding chords. "Played as" switches to the plain chords. The settings are this program's own. The idea for Beethoven comes from [Vasili Byros](https://www.youtube.com/watch?v=EYiCC9pZMjY).
 
 Another book has 17 hymns and songs to harmonise. The melody is given and you find the bass and the chords. Then you can compare: three suggestions, from plain triads to applied dominants, and the setting from the hymn book. This is not partimento, but a usual exercise of harmony classes.
+
+A second one has 21 famous tunes by Chopin, Mendelssohn and Schumann, among them Träumerei, the Nocturne op. 9 no. 2 and the Spring Song. There are up to four suggestions for each and, for most, the composer's own bass and chords. `SPEC-LIBRARY.md` names the source of every tune.
 
 ## Library
 
@@ -74,7 +76,7 @@ The bass and the printed figures are the composers'. The upper voices, keys and 
 
 ## Figurations and ornaments
 
-Any exercise or piece can be drilled in another figuration: arpeggios and broken chords in the right hand; Alberti bass, rocking and wide arpeggios, broken octaves and drum bass in the left; dance rhythms in the inner voices; or ornaments: appoggiatura, mordent, turn, trill, slide, passing and neighbour notes, divisions. "Write out two bars only" gives you the model, and you go on.
+Any exercise or piece can be drilled in another figuration: arpeggios and broken chords in the right hand; Alberti bass, rocking and wide arpeggios, broken octaves and drum bass in the left; romantic piano textures such as the nocturne arpeggio, the song without words, soft repeated chords, a low waltz bass or a melody in octaves; dance rhythms in the inner voices; or ornaments: appoggiatura, mordent, turn, trill, slide, passing and neighbour notes, divisions. "Write out two bars only" gives you the model, and you go on.
 
 ![Alberti bass under a melody](docs/images/figure-alberti.png)
 
@@ -96,7 +98,7 @@ Keys: Space play, arrows step, Home start, L loop, R uncover, N new variant, K n
 ## How a piece is made
 
 - `src/engine` plans keys and blocks, joins them, and writes the bass and upper voices. It follows rules, not a trained model.
-- `src/check` judges the finished notes against 43 rules: parallels, dissonances, leading notes, modulations, cadences, form, ranges and more. It does not use the engine's code.
+- `src/check` judges the finished notes against 44 rules: parallels, dissonances, leading notes, modulations, cadences, form, ranges and more. It does not use the engine's code.
 - `src/generate.js` connects the two. A piece with an error is repaired with other upper voices or thrown away. It is never shown. Of up to three good ones the best is kept: few warnings, and a top line that goes somewhere.
 - `src/realise` finds other upper voices for a finished bass.
 - `src/figuration` turns finished chords into arpeggios, Alberti basses, dance rhythms and ornaments.
@@ -105,7 +107,7 @@ Keys: Space play, arrows step, Home start, L loop, R uncover, N new variant, K n
 
 The checker also gives warnings. These are rough spots that the style allows but a careful writer would avoid. They are listed below the score.
 
-The rules come from the teaching of Furno and Fenaroli and from modern descriptions of galant schemata. All composed exercises are new music; the only historical pieces are the basses by Fenaroli and Handel and the melodies with their hymn-book settings. `SPEC.md` names the sources and marks our own decisions; `EXAMPLES.md` shows every pattern. `SPEC-FORMS.md` describes forms and dances, `SPEC-PRACTICE.md` figurations, pictures and the library.
+The rules come from the teaching of Furno and Fenaroli and from modern descriptions of galant schemata. All composed exercises are new music; the only historical pieces are the basses by Fenaroli and Handel and the melodies with their hymn-book settings or the bass and chords of their composers. `SPEC.md` names the sources and marks our own decisions; `EXAMPLES.md` shows every pattern. `SPEC-FORMS.md` describes forms and dances, `SPEC-PRACTICE.md` figurations, pictures and the library.
 
 ## Work on the code
 
@@ -130,7 +132,9 @@ Each push to `main` builds the page and the guide and puts them online (`.github
 
 The score is drawn by [Verovio](https://www.verovio.org) (LGPL-3.0), which is part of the built page.
 
-The recorded sounds come from [VCSL](https://github.com/sgossner/VCSL) and [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), both CC0. The melodies and hymn settings come from the public-domain part of [Mutopia](https://www.mutopiaproject.org).
+The recorded sounds come from [VCSL](https://github.com/sgossner/VCSL) and [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), both CC0. The hymns come from the public-domain part of [Mutopia](https://www.mutopiaproject.org).
+
+Sources of the romantic melodies: the first editions of Chopin encoded by the [Fryderyk Chopin Institute](https://nifc.pl) (CC BY 4.0; phrases selected, ornaments simplified), [OpenScore Lieder](https://github.com/OpenScore/Lieder) (CC0), Mutopia (public domain; Wedding March CC BY-SA 4.0 and Schumann's op. 68 CC BY-SA 2.5) and old prints. `src/library/romantic-melodies.js` names the source with each tune.
 
 ## Musical limits
 

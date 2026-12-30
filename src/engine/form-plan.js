@@ -29,6 +29,8 @@ function chooseKeys(ctx, rng) {
   return out;
 }
 
+/** Cadences of the ending that the general stock of a mode does not hold. */
+const spare = (ctx, mode) => ((ctx.spare ??= {})[mode] ??= (() => { const known = new Set(ctx.pools[mode].map((o) => o.m.no)); return ctx.closing.filter(({ m }) => m.mode === mode && !known.has(m.no)); })());
 /** All moves of one phrase, or null. `head`: moves that must come first. */
 function fill(ctx, rng, spec) {
   const { x: before, bars, from, to, lead, turn, close, last, first, head, like, used, closers, sectionStart } = spec;
@@ -44,7 +46,7 @@ function fill(ctx, rng, spec) {
     if (s.pos === bars) return ends(s) ? s.items : null;
     if (++nodes > NODES) return null;
     const opts = [], n = s.items.length;
-    const put = (m, elided, w, kind = 'block') => { const pos = s.pos + m.bars - (elided ? 1 : 0); if (pos <= bars && w > 0) opts.push({ m, elided, pos, kind, rank: -Math.log(rng.next() + 1e-9) / w }); };
+    const put = (m, elided, w, kind = 'block') => { const pos = s.pos + m.bars - (elided ? 1 : 0); if (pos > bars || !(w > 0)) return; const rank = -Math.log(rng.next() + 1e-9) / w; if (pos < bars || ends({ pos, x: m, key: kind === 'link' ? to : s.key })) opts.push({ m, elided, pos, kind, rank }); };
     if (lead && !n) {
       for (const { m, w } of links) if (!(s.x.fixed && m.fixed && s.x.lastGuide !== m.firstGuide && m.firstSlots < 2)) put(m, true, w, 'link');
     } else if (head && s.copied < head.length) {
@@ -55,6 +57,8 @@ function fill(ctx, rng, spec) {
       if (turn && s.key === from && from !== to && s.x?.end === 'T' && s.x.endOnZero && n) for (const { m, w } of links) if (!(s.x.fixed && m.fixed && s.x.lastGuide !== m.firstGuide && m.firstSlots < 2) && (!romantic || m.end === 'T' || s.pos + m.bars - 1 === bars)) put(m, true, 14 * w, 'link');
       const pool = close === 'c' ? ctx.afterthoughts : !s.x ? ctx.opening.filter((o) => !o.m.solo) : ctx.pools[s.key.key.mode];
       for (const { m, w, sel } of pool) {
+        const over = s.pos + m.bars - bars; // too long even if it shares a bar; a cadence must also reach the end
+        if (over > 1 || (m.cadence && over < 0)) continue;
         if (m.id === s.x?.id || (m.cadence && !(close === 'f' || last))) continue;
         if (!singable(m, s.key.key, ctx.settings.texture.voices)) continue;
         const short = head && s.copied === head.length && n === head.length + (lead ? 1 : 0) && s.pos - 1 < Math.min(2, bars / 2); // the return would be cut off
@@ -69,8 +73,8 @@ function fill(ctx, rng, spec) {
           put(m, elided, weight * (pos % 2 ? 0.6 : 1.4) * (pos === bars && like && m.id === like ? 40 : 1));
         }
       }
-      if (last || (closers && close === 'f')) for (const { m, w } of ctx.closing) { // cadences of the ending that the general stock does not hold
-        if (m.id === s.x?.id || !s.x || ctx.pools[s.key.key.mode].some((o) => o.m.no === m.no) || m.mode !== s.key.key.mode) continue;
+      if (last || (closers && close === 'f')) for (const { m, w } of spare(ctx, s.key.key.mode)) {
+        if (m.id === s.x?.id || !s.x) continue;
         const short = head && s.copied === head.length && n === head.length + (lead ? 1 : 0) && s.pos - 1 < Math.min(2, bars / 2);
         const j = n && !short ? join(s.x, m) : follows(s.x, m) ? { elided: false } : null;
         if (j && s.pos + m.bars - (j.elided ? 1 : 0) === bars) put(m, j.elided, w * (like === m.id ? 40 : 1));

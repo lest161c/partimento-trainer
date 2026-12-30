@@ -18,7 +18,7 @@ export function transition(a, b, ba, bb, ev) { // ev.from = {m, d}: last note of
   }
   if (ev.split) for (let i = 1; i < n; i++) if (a.m[i] !== b.m[i]) cost += 3;
   for (let i = 0; i < b.n; i++) if (b.t[i].prep) {
-    if (i < a.n && a.m[i] === b.m[i] && a.d[i] === b.d[i]) continue;
+    if (i < a.n && a.d[i] === b.d[i] && (a.m[i] === b.m[i] || (b.t[i].slides && a.m[i] - b.m[i] === 1))) continue;
     if (b.t[i].prep === 2) return Infinity;
     cost += 1.5;
   }
@@ -27,11 +27,11 @@ export function transition(a, b, ba, bb, ev) { // ev.from = {m, d}: last note of
     if (i === 0 && ev.from) continue; // a given melody goes where it goes
     if (mv === 0 && dd === 0) { if (i === 0) cost += 0.4; continue; }
     if (t.down) {
-      const good = dd === -1;
+      const good = dd === -1 || (t.slides && dd === 0 && mv === -1);
       if (!good && t.down === 2) return Infinity;
       if (!good) cost += i === 0 && ev.fixed ? 0 : 1.5;
     }
-    if (t.up === 2 && dd !== 1 && !(ev.slides && dd === 0 && mv === -1)) { // chromatic dominants: the leading note becomes the next seventh
+    if (t.up === 2 && dd !== 1 && !((ev.slides || t.slips) && dd === 0 && mv === -1)) { // chromatic lines: the leading note becomes the next seventh
       if (i === 0 && (!ev.start || (a.m[0] + 1 - bb.m) % 12 === 0)) return Infinity;
       cost += dd === -2 ? 2 : 5;
     }

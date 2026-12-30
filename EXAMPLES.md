@@ -689,6 +689,118 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - minor: bass 1 5 1 7 3 7 1 5 1; top 1 #7 1 2 3 2 1 #7 1
   C Eb.G.C · G [n] D.G.B · C Eb.G.C · Bb F.Bb.D · Eb G.Bb.Eb · Bb F.Bb.D · C Eb.G.C · G [n] D.G.B · C Eb.G.C
 
+## rom_round: Round through 6
+
+**third_on_top**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 1 6 4 5 1; top 3 3 4 2 1
+  C G.C.E · A A.C.E · F [6] A.D.F · G [7] F.B.D · C E.G.C
+- minor: bass 1 6 4 5 1; top 3 3 4 2 1
+  C G.C.Eb · Ab Ab.C.Eb · F [6] Ab.D.F · G [7/n] F.B.D · C Eb.G.C
+
+**zigzag**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 1 6 4 5 1; top 1 3 2 4 3
+  C E.G.C · A E.C.E · F [6/5] A.C.D · G [7] G.B.F · C G.C.E
+- minor: bass 1 6 4 5 1; top 1 3 2 4 3
+  C Eb.G.C · Ab Eb.C.Eb · F [6/5] Ab.C.D · G [7/n] G.B.F · C G.C.Eb
+
+**rising_fourth**  d: 2 2 | 2 2 | 4  ·  t: 3 | 3 | 2 1 | 3
+
+- major: bass 1 6 4 5 1; top 5 1 2 7 1
+  C C.E.G · A E.A.C · F [6/5] D.A.D · G [7] D.F.B · C C.E.C
+- minor: bass 1 6 4 5 1; top 5 1 2 #7 1
+  C C.Eb.G · Ab Eb.Ab.C · F [6/5] D.Ab.D · G [7/n] D.F.B · C C.Eb.C
+
+**half**  d: 1 1 2 | 4  ·  t: 2 1 | 3 | 3
+
+- major: bass 1 6 4 5; top 5 1 1 7
+  C C.E.G · A E.A.C · F F.A.C · G D.G.B
+- minor: bass 1 6 4 5; top 5 1 1 #7
+  C C.Eb.G · Ab Eb.Ab.C · F F.Ab.C · G [n] D.G.B
+
+## rom_climb: Bass climbs from 1
+
+**tenths**  d: 1 1 1 1 | 4 | 4  ·  t: 1 1 1 | 2 1 | 3
+
+- major: bass 1 2 3 4 5 1; top 3 4 5 6 4 3
+  C G.C.E · D [4/3] G.B.F · E [6] C.E.G · F [6/5] C.D.A · G [7] B.D.F · C G.C.E
+- minor: bass 1 2 3 4 5 1; top 3 4 5 6 4 3
+  C G.C.Eb · D [n6/4/3] G.B.F · Eb [6] G.C.G · F [6/5] C.D.Ab · G [7/n] B.D.F · C G.C.Eb
+
+**high**  d: 2 1 1 | 2 2 | 4  ·  t: 1 1 1 | 2 1 | 3
+
+- major: bass 1 2 3 4 5 1; top 5 5 1 2 7 1
+  C C.E.G · D [4/3] B.F.G · E [6] C.G.C · F [6/5] F.A.D · G [7] F.G.B · C E.G.C
+- minor: bass 1 2 3 4 5 1; top 5 5 1 2 #7 1
+  C C.Eb.G · D [n6/4/3] B.F.G · Eb [6] C.G.C · F [6/5] F.Ab.D · G [7/n] F.G.B · C Eb.G.C
+
+## rom_inner: Moving inner line
+
+**pedal**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 1 ~ ~ ~ ~; top 3 3 4 4 3
+  C [5] G.C.E · ~ [#5] G#.C.E · ~ [6/4] A.C.F · ~ [7/4/2] B.D.F · ~ [5/3] G.C.E
+
+**rising**  d: 1 1 1 1 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+
+- major: bass 1 ~ ~ ~ 4 5 1; top 1 1 1 1 1 7 1
+  C [5] E.G.C · ~ [#5] E.G#.C · ~ [6] E.A.C · ~ [b7] E.Bb.C · F [6/5] D.A.C · G [7] D.F.B · C C.E.C
+
+**falling**  d: 1 1 1 1 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+
+- minor: bass 1 ~ ~ ~ 4 5 1; top 5 5 5 5 4 2 1
+  C [5] C.Eb.G · ~ [n7] B.Eb.G · ~ [7] Bb.Eb.G · ~ [n6/5] A.Eb.G · F Ab.C.F · G [7/n] F.B.D · C Eb.G.C
+
+**falling_top**  d: 1 1 1 1 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+
+- minor: bass 1 ~ ~ ~ 4 5 1; top 1 #7 7 #6 6 5 5
+  C [5] Eb.G.C · ~ [n7] Eb.G.B · ~ [7] Eb.G.Bb · ~ [n6/5] Eb.G.A · F C.F.Ab · G [n] B.D.G · C C.Eb.G
+
+## rom_sigh6: Sighing sixth
+
+**neighbour**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 1 ~ ~; top 5 b6 5
+  C [5] C.E.G · ~ [b6/4] C.F.Ab · ~ [5/3] C.E.G
+- minor: bass 1 ~ ~; top 5 6 5
+  C [5] C.Eb.G · ~ [6/4] C.F.Ab · ~ [5/3] C.Eb.G
+
+**two_shades**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- major: bass 1 ~ ~ ~; top 5 6 b6 5
+  C [5] C.E.G · ~ [6/4] C.F.A · ~ [b6/4] C.F.Ab · ~ [5/3] C.E.G
+
+**over_leading_note**  d: 1 1 2 | 4  ·  t: 1 1 1 | 3
+
+- major: bass 1 ~ 7 1; top 1 2 2 3
+  C [5] E.G.C · ~ [b6/4/2] F.Ab.D · B [6/5] F.G.D · C E.G.E
+- minor: bass 1 ~ #7 1; top 1 2 2 3
+  C [5] Eb.G.C · ~ [6/4/2] F.Ab.D · B [6/5] F.G.D · C Eb.G.Eb
+
+## rom_away: Beginning away from home
+
+**applied**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 2 5 1; top #4 4 3
+  D [7/#] A.C.F# · G [7] G.B.F · C G.C.E
+- minor: bass 2 5 1; top #4 4 3
+  D [7/n5/#] A.C.F# · G [7/n] G.B.F · C G.C.Eb
+
+**supertonic**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 4 5 1; top 6 4 3
+  F [6/5] C.D.A · G [7] B.D.F · C G.C.E
+- minor: bass 4 5 1; top 6 4 3
+  F [6/5] C.D.Ab · G [7/n] B.D.F · C G.C.Eb
+
+**ninth**  d: 3 1 | 4  ·  t: 2 1 | 3
+
+- major: bass 5 ~ 1; top 6 5 5
+  G [9/7] B.F.A · ~ [8/7] B.F.G · C C.E.G
+- minor: bass 5 ~ 1; top 6 5 5
+  G [9/7/n] B.F.Ab · ~ [8/7] B.F.G · C C.Eb.G
+
 ## rom_omnibus: Omnibus
 
 **rising_bass**  d: 2 2 | 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
@@ -698,46 +810,63 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - minor: bass 1 5 6 #6 7 #7 1; top 1 #7 7 #6 6 5 5
   C Eb.G.C · G [7/n] D.F.B · Ab [4/2] D.F.Bb · A [6/4] D.F.A · Bb [7] D.F.Ab · B [6/5] D.F.G · C C.Eb.G
 
-## rom_aug6: German sixth
+## rom_creep: Creeping bass
 
-**german**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+**slipping_fifth**  d: 1 1 1 1 | 2 2 | 4  ·  t: 1 1 1 | 1 1 1 | 3
 
-- major: bass 1 b6 5 ~ 1; top 3 b3 3 2 1
-  C G.C.E · Ab [#6/b5] F#.C.Eb · G [6/4] G.C.E · ~ [5/3] G.B.D · C E.G.C
-- minor: bass 1 6 5 ~ 1; top 3 3 3 2 1
-  C G.C.Eb · Ab [#6/5] F#.C.Eb · G [6/4] G.C.Eb · ~ [5/n] G.B.D · C Eb.G.C
+- major: bass 1 7 b7 6 b6 5 1; top 5 5 5 5 #4 4 3
+  C C.E.G · B [4/2] C.E.G · Bb [4/2] C.E.G · A [7] C.E.G · Ab [#6/4/3] C.D.F# · G [7] B.D.F · C G.C.E
+- minor: bass 1 #7 7 #6 6 5 1; top 5 5 5 5 #4 4 3
+  C C.Eb.G · B [4/2] C.Eb.G · Bb [4/2] C.Eb.G · A [7] C.Eb.G · Ab [#6/4/3] C.D.F# · G [7/n] B.D.F · C G.C.Eb
 
-**broad**  d: 2 2 | 2 2 | 4  ·  t: 3 | 3 | 2 1 | 3
+**third_on_top**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
 
-- major: bass 1 b6 5 ~ 1; top 3 b3 3 2 1
-  C G.C.E · Ab [#6/b5] F#.C.Eb · G [6/4] G.C.E · ~ [5/3] G.B.D · C E.G.C
-- minor: bass 1 6 5 ~ 1; top 3 3 3 2 1
-  C G.C.Eb · Ab [#6/5] F#.C.Eb · G [6/4] G.C.Eb · ~ [5/n] G.B.D · C Eb.G.C
+- major: bass 1 7 b7 6 b6 5 1; top 3 3 3 3 2 2 1
+  C G.C.E · B [4/2] G.C.E · Bb [4/2] G.C.E · A [7] G.C.E · Ab [#6/4/3] F#.C.D · G [7] F.B.D · C E.G.C
+- minor: bass 1 #7 7 #6 6 5 1; top 3 3 3 3 2 2 1
+  C G.C.Eb · B [4/2] G.C.Eb · Bb [4/2] G.C.Eb · A [7] G.C.Eb · Ab [#6/4/3] F#.C.D · G [7/n] F.B.D · C Eb.G.C
 
-## rom_neapolitan: Neapolitan sixth
+**half**  d: 2 2 | 2 2 | 4 | 4  ·  t: 2 1 | 2 1 | 3 | 3
 
-**sixth**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+- major: bass 1 7 b7 6 b6 5; top 5 5 5 5 #4 5
+  C C.E.G · B [4/2] C.E.G · Bb [4/2] C.E.G · A [7] C.E.G · Ab [#6/4/3] C.D.F# · G B.D.G
+- minor: bass 1 #7 7 #6 6 5; top 5 5 5 5 #4 5
+  C C.Eb.G · B [4/2] C.Eb.G · Bb [4/2] C.Eb.G · A [7] C.Eb.G · Ab [#6/4/3] C.D.F# · G [n] B.D.G
 
-- major: bass 1 4 5 ~ 1; top 1 b2 1 7 1
-  C E.G.C · F [b6/b] F.Ab.Db · G [6/4] E.G.C · ~ [5/3] D.G.B · C E.G.C
-- minor: bass 1 4 5 ~ 1; top 1 b2 1 #7 1
-  C Eb.G.C · F [b6] F.Ab.Db · G [6/4] Eb.G.C · ~ [5/n] D.G.B · C Eb.G.C
+**lament**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
 
-**broad**  d: 2 2 | 2 2 | 4  ·  t: 3 | 3 | 2 1 | 3
+- major: bass 1 b7 6 b6 5; top 5 5 4 4 5
+  C C.E.G · Bb [4/2] C.E.G · A [4/3] C.D.F · Ab [4/3] C.D.F · G B.D.G
+- minor: bass 1 7 #6 6 5; top 5 5 4 4 5
+  C C.Eb.G · Bb [4/2] C.Eb.G · A [6/5] C.Eb.F · Ab [4/3] C.D.F · G [n] B.D.G
 
-- major: bass 1 4 5 ~ 1; top 1 b2 1 7 1
-  C E.G.C · F [b6/b] F.Ab.Db · G [6/4] E.G.C · ~ [5/3] D.G.B · C E.G.C
-- minor: bass 1 4 5 ~ 1; top 1 b2 1 #7 1
-  C Eb.G.C · F [b6] F.Ab.Db · G [6/4] Eb.G.C · ~ [5/n] D.G.B · C Eb.G.C
+## rom_dim_chain: Chain of diminished sevenths
 
-## rom_thirteenth: Dominant thirteenth
+**falling**  d: 2 2 | 1 1 1 1 | 4 | 4  ·  t: 2 1 | 1 1 1 | 2 1 | 3
 
-**falling_third**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+- major: bass 1 5 #4 4 3 4 5 1; top 3 3 b3 2 b2 1 7 1
+  C G.C.E · G [6/4] G.C.E · F# [b7] A.C.Eb · F [4/b] Ab.B.D · E [b7/b5] G.Bb.Db · F F.A.C · G [7] F.G.B · C E.G.C
+- minor: bass 1 5 #4 4 #3 4 5 1; top 3 3 3 2 b2 1 #7 1
+  C G.C.Eb · G [6/4] G.C.Eb · F# [7/n] A.C.Eb · F [n4/3] Ab.B.D · E [b7] G.Bb.Db · F F.Ab.C · G [7/n] F.G.B · C Eb.G.C
 
-- major: bass 1 4 5 1; top 5 4 3 1
-  C G.E.G · F [6] A.D.F · G [7/6/3] F.B.E · C E.G.C
-- minor: bass 1 4 5 1; top 5 4 3 1
-  C G.Eb.G · F [6] Ab.D.F · G [7/6/n] F.B.Eb · C Eb.G.C
+**compact**  d: 1 1 1 1 | 1 1 2 | 4  ·  t: 1 1 1 | 1 1 1 | 3 | 3
+
+- major: bass 1 5 #4 4 3 4 5 1; top 3 3 b3 2 b2 1 7 1
+  C G.C.E · G [6/4] G.C.E · F# [b7] A.C.Eb · F [4/b] Ab.B.D · E [b7/b5] G.Bb.Db · F F.A.C · G [7] F.G.B · C E.G.C
+- minor: bass 1 5 #4 4 #3 4 5 1; top 3 3 3 2 b2 1 #7 1
+  C G.C.Eb · G [6/4] G.C.Eb · F# [7/n] A.C.Eb · F [n4/3] Ab.B.D · E [b7] G.Bb.Db · F F.Ab.C · G [7/n] F.G.B · C Eb.G.C
+
+## rom_aug_dominant: Augmented dominant
+
+**through_four**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 1 4 5 ~ 1; top 1 2 2 #2 3
+  C E.G.C · F [6/5] F.A.D · G [7] F.B.D · ~ [7/#5] F.B.D# · C E.C.E
+
+**plain**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- major: bass 1 5 ~ 1; top 1 2 #2 3
+  C E.G.C · G [5] G.B.D · ~ [#5] G.B.D# · C G.C.E
 
 ## rom_ctdim: Common-tone diminished
 
@@ -748,12 +877,10 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - minor: bass 1 ~ ~; top 5 #4 5
   C [5] G.Eb.G · ~ [n6/#4/3] A.Eb.F# · ~ [5] G.Eb.G
 
-## rom_minor_plagal: Minor subdominant
+**third_on_top**  d: 2 2 | 4  ·  t: 2 1 | 3
 
-**sixth_falls**  d: 2 1 1 | 4  ·  t: 3 | 2 1 | 3
-
-- major: bass 1 4 ~ 1; top 5 6 b6 5
-  C C.E.G · F [5] C.F.A · ~ [b] C.F.Ab · C C.E.G
+- major: bass 1 ~ ~; top 3 #2 3
+  C [5] G.C.E · ~ [6/#4/#2] F#.A.D# · ~ [5/3] G.C.E
 
 ## rom_mediant: Chromatic mediant
 
@@ -780,6 +907,274 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
   C C.E.G · D [7/#] C.D.F# · G [7] B.D.F · C G.C.E
 - minor: bass 1 2 5 1; top 5 #4 4 3
   C C.Eb.G · D [7/n5/#] C.D.F# · G [7/n] B.D.F · C G.C.Eb
+
+## rom_supertonic: Half-diminished supertonic
+
+**second_on_top**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 1 4 5 ~ 1; top 3 2 1 7 1
+  C G.C.E · F [6/5/b] F.Ab.D · G [6/4] E.G.C · ~ [7/5/3] F.G.B · C E.G.C
+- minor: bass 1 4 5 ~ 1; top 3 2 1 #7 1
+  C G.C.Eb · F [6/5] F.Ab.D · G [6/4] Eb.G.C · ~ [7/5/n] F.G.B · C Eb.G.C
+
+**sixth_on_top**  d: 2 2 | 2 2 | 4  ·  t: 3 | 3 | 2 1 | 3
+
+- major: bass 1 4 5 ~ 1; top 5 b6 5 7 1
+  C C.E.G · F [6/5/b] C.D.Ab · G [6/4] C.E.G · ~ [7/5/3] D.F.B · C C.E.C
+- minor: bass 1 4 5 ~ 1; top 5 6 5 #7 1
+  C C.Eb.G · F [6/5] C.D.Ab · G [6/4] C.Eb.G · ~ [7/5/n] D.F.B · C C.Eb.C
+
+**over_the_tonic**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 1 ~ 5 ~ 1; top 1 2 3 2 1
+  C [5] E.G.C · ~ [b6/4/2] F.Ab.D · G [6/4] G.C.E · ~ [7/5/3] F.B.D · C E.G.C
+- minor: bass 1 ~ 5 ~ 1; top 1 2 3 2 1
+  C [5] Eb.G.C · ~ [6/4/2] F.Ab.D · G [6/4] G.C.Eb · ~ [7/5/n] F.B.D · C Eb.G.C
+
+**straight**  d: 1 1 2 | 4  ·  t: 1 1 1 | 3
+
+- major: bass 1 4 5 1; top 3 2 2 1
+  C G.C.E · F [6/5/b] Ab.C.D · G [7] F.B.D · C E.G.C
+- minor: bass 1 4 5 1; top 3 2 2 1
+  C G.C.Eb · F [6/5] Ab.C.D · G [7/n] F.B.D · C Eb.G.C
+
+## rom_thirteenth: Dominant thirteenth
+
+**falling_third**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
+
+- major: bass 1 4 5 1; top 5 4 3 1
+  C G.E.G · F [6] A.D.F · G [7/6/3] F.B.E · C E.G.C
+- minor: bass 1 4 5 1; top 5 4 3 1
+  C G.Eb.G · F [6] Ab.D.F · G [7/6/n] F.B.Eb · C Eb.G.C
+
+**from_below**  d: 1 1 2 | 4  ·  t: 1 1 1 | 3
+
+- major: bass 1 4 5 1; top 3 2 3 1
+  C G.C.E · F [6/5] A.C.D · G [7/6/3] F.B.E · C E.G.C
+- minor: bass 1 4 5 1; top 3 2 3 1
+  C G.C.Eb · F [6/5] Ab.C.D · G [7/6/n] F.B.Eb · C Eb.G.C
+
+**by_step**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 1 4 5 ~ 1; top 3 2 3 2 1
+  C G.C.E · F [6/5/b] Ab.C.D · G [7/6/3] F.B.E · ~ [7] F.B.D · C E.G.C
+- minor: bass 1 4 5 ~ 1; top 3 2 3 2 1
+  C G.C.Eb · F [6/5] Ab.C.D · G [7/6/n] F.B.Eb · ~ [7] F.B.D · C Eb.G.C
+
+## rom_ninth: Dominant ninth
+
+**sinking_top**  d: 1 1 1 1 | 4 | 4  ·  t: 2 1 | 2 1 | 3 | 3
+
+- major: bass 1 4 5 ~ 1 ~; top 5 6 6 5 5 1
+  C C.E.G · F [6/5] C.D.A · G [9/7] B.F.A · ~ [8/7] B.F.G · C [5] C.E.G · ~ C.E.C
+- minor: bass 1 4 5 ~ 1 ~; top 5 6 6 5 5 1
+  C C.Eb.G · F [6/5] C.D.Ab · G [9/7/n] B.F.Ab · ~ [8/7] B.F.G · C [5] C.Eb.G · ~ C.Eb.C
+
+**inner**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 1 4 5 ~ 1; top 1 1 7 7 1
+  C E.G.C · F [6/5] D.A.C · G [9/7] F.A.B · ~ [8/7] F.G.B · C E.G.C
+- minor: bass 1 4 5 ~ 1; top 1 1 #7 #7 1
+  C Eb.G.C · F [6/5] D.Ab.C · G [9/7/n] F.Ab.B · ~ [8/7] F.G.B · C Eb.G.C
+
+**lowered**  d: 2 2 | 2 2 | 4  ·  t: 3 | 3 | 2 1 | 3
+
+- major: bass 1 4 5 ~ 1; top 1 1 7 7 1
+  C E.G.C · F [6/5/b] D.Ab.C · G [b9/7] F.Ab.B · ~ [8/7] F.G.B · C E.G.C
+
+**straight**  d: 1 1 2 | 4  ·  t: 1 1 1 | 3
+
+- major: bass 1 4 5 1; top 1 1 7 1
+  C E.G.C · F [6/5] D.A.C · G [9/7] F.A.B · C E.G.C
+- minor: bass 1 4 5 1; top 1 1 #7 1
+  C Eb.G.C · F [6/5] D.Ab.C · G [9/7/n] F.Ab.B · C Eb.G.C
+
+## rom_dim_dominant: Raised 4 in the bass
+
+**sharp_two**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 1 #4 5 ~ 1; top 3 #2 3 2 1
+  C G.C.E · F# [#6/5] A.C.D# · G [6/4] G.C.E · ~ [7/5/3] F.B.D · C E.G.C
+- minor: bass 1 #4 5 ~ 1; top 3 3 3 2 1
+  C G.C.Eb · F# [7/n] A.C.Eb · G [6/4] G.C.Eb · ~ [7/5/n] F.B.D · C Eb.G.C
+
+**chromatic_bass**  d: 2 1 1 | 2 2 | 4  ·  t: 1 1 1 | 2 1 | 3
+
+- major: bass 1 4 #4 5 ~ 1; top 1 1 1 1 7 1
+  C E.G.C · F [6/5] D.A.C · F# [#6/5] D#.A.C · G [6/4] E.G.C · ~ [7/5/3] F.G.B · C E.G.C
+- minor: bass 1 4 #4 5 ~ 1; top 1 1 1 1 #7 1
+  C Eb.G.C · F [6/5] D.Ab.C · F# [7/n] Eb.A.C · G [6/4] Eb.G.C · ~ [7/5/n] F.G.B · C Eb.G.C
+
+**sixth_on_top**  d: 2 1 1 | 2 2 | 4  ·  t: 1 1 1 | 2 1 | 3
+
+- major: bass 1 4 #4 5 ~ 1; top 5 6 6 5 7 1
+  C C.E.G · F [6/5] C.D.A · F# [#6/5] C.D#.A · G [6/4] C.E.G · ~ [7/5/3] D.F.B · C C.E.C
+- minor: bass 1 4 #4 5 ~ 1; top 5 6 #6 5 #7 1
+  C C.Eb.G · F [6/5] C.D.Ab · F# [7/n] C.Eb.A · G [6/4] C.Eb.G · ~ [7/5/n] D.F.B · C C.Eb.C
+
+**straight**  d: 1 1 2 | 4  ·  t: 1 1 1 | 3
+
+- major: bass 1 #4 5 1; top 1 1 7 1
+  C E.G.C · F# [#6/5] D#.A.C · G D.G.B · C E.G.C
+- minor: bass 1 #4 5 1; top 1 1 #7 1
+  C Eb.G.C · F# [7/n] Eb.A.C · G [n] D.G.B · C Eb.G.C
+
+## rom_aug6: German sixth
+
+**german**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 1 b6 5 ~ 1; top 3 b3 3 2 1
+  C G.C.E · Ab [#6/b5] F#.C.Eb · G [6/4] G.C.E · ~ [5/3] G.B.D · C E.G.C
+- minor: bass 1 6 5 ~ 1; top 3 3 3 2 1
+  C G.C.Eb · Ab [#6/5] F#.C.Eb · G [6/4] G.C.Eb · ~ [5/n] G.B.D · C Eb.G.C
+
+**broad**  d: 2 2 | 2 2 | 4  ·  t: 3 | 3 | 2 1 | 3
+
+- major: bass 1 b6 5 ~ 1; top 3 b3 3 2 1
+  C G.C.E · Ab [#6/b5] F#.C.Eb · G [6/4] G.C.E · ~ [5/3] G.B.D · C E.G.C
+- minor: bass 1 6 5 ~ 1; top 3 3 3 2 1
+  C G.C.Eb · Ab [#6/5] F#.C.Eb · G [6/4] G.C.Eb · ~ [5/n] G.B.D · C Eb.G.C
+
+## rom_french: French and Italian sixth
+
+**french**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 1 b6 5 ~ 1; top 3 2 3 2 1
+  C G.C.E · Ab [#6/4/3] F#.C.D · G [6/4] G.C.E · ~ [7/5/3] F.B.D · C E.G.C
+- minor: bass 1 6 5 ~ 1; top 3 2 3 2 1
+  C G.C.Eb · Ab [#6/4/3] F#.C.D · G [6/4] G.C.Eb · ~ [7/5/n] F.B.D · C Eb.G.C
+
+**french_direct**  d: 1 1 2 | 4  ·  t: 1 1 1 | 3
+
+- major: bass 1 b6 5 1; top 3 2 2 1
+  C G.C.E · Ab [#6/4/3] F#.C.D · G G.B.D · C E.G.C
+- minor: bass 1 6 5 1; top 3 2 2 1
+  C G.C.Eb · Ab [#6/4/3] F#.C.D · G [n] G.B.D · C Eb.G.C
+
+**italian**  d: 2 2 | 2 2 | 4  ·  t: 3 | 3 | 2 1 | 3
+
+- major: bass 1 b6 5 ~ 1; top 1 1 1 7 1
+  C C.E.C · Ab [#6] C.F#.C · G [6/4] C.E.C · ~ [7/5/3] D.F.B · C C.E.C
+- minor: bass 1 6 5 ~ 1; top 1 1 1 #7 1
+  C Eb.G.C · Ab [#6] C.F#.C · G [6/4] Eb.G.C · ~ [7/5/n] F.G.B · C Eb.G.C
+
+## rom_neapolitan: Neapolitan sixth
+
+**sixth**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 1 4 5 ~ 1; top 1 b2 1 7 1
+  C E.G.C · F [b6/b] F.Ab.Db · G [6/4] E.G.C · ~ [5/3] D.G.B · C E.G.C
+- minor: bass 1 4 5 ~ 1; top 1 b2 1 #7 1
+  C Eb.G.C · F [b6] F.Ab.Db · G [6/4] Eb.G.C · ~ [5/n] D.G.B · C Eb.G.C
+
+**broad**  d: 2 2 | 2 2 | 4  ·  t: 3 | 3 | 2 1 | 3
+
+- major: bass 1 4 5 ~ 1; top 1 b2 1 7 1
+  C E.G.C · F [b6/b] F.Ab.Db · G [6/4] E.G.C · ~ [5/3] D.G.B · C E.G.C
+- minor: bass 1 4 5 ~ 1; top 1 b2 1 #7 1
+  C Eb.G.C · F [b6] F.Ab.Db · G [6/4] Eb.G.C · ~ [5/n] D.G.B · C Eb.G.C
+
+**straight**  d: 1 1 2 | 4  ·  t: 1 1 1 | 3
+
+- major: bass 1 4 5 1; top 1 b2 7 1
+  C E.G.C · F [b6/b] F.Ab.Db · G [7] F.G.B · C E.G.C
+- minor: bass 1 4 5 1; top 1 b2 #7 1
+  C Eb.G.C · F [b6] F.Ab.Db · G [7/n] F.G.B · C Eb.G.C
+
+**fourth_on_top**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 1 4 5 ~ 1; top 3 4 3 2 1
+  C G.C.E · F [b6/b] Ab.Db.F · G [6/4] G.C.E · ~ [7/5/3] F.B.D · C E.G.C
+- minor: bass 1 4 5 ~ 1; top 3 4 3 2 1
+  C G.C.Eb · F [b6] Ab.Db.F · G [6/4] G.C.Eb · ~ [7/5/n] F.B.D · C Eb.G.C
+
+## rom_deceptive: Denied close
+
+**through_supertonic**  d: 1 1 2 | 1 1 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+
+- major: bass 1 5 b6 4 5 ~ 1; top 3 2 1 1 1 7 1
+  C G.C.E · G [7] F.B.D · Ab [b5] Eb.C.C · F [6/5/b] D.Ab.C · G [6/4] E.G.C · ~ [7/5/3] F.G.B · C E.G.C
+- minor: bass 1 5 6 4 5 ~ 1; top 3 2 1 1 1 #7 1
+  C G.C.Eb · G [7/n] F.B.D · Ab Eb.C.C · F [6/5] D.Ab.C · G [6/4] Eb.G.C · ~ [7/5/n] F.G.B · C Eb.G.C
+
+**through_flat2**  d: 2 2 | 2 2 | 4 | 4  ·  t: 2 1 | 2 1 | 3 | 3
+
+- major: bass 1 5 b6 4 5 1; top 3 2 1 b2 7 1
+  C G.C.E · G [7] F.B.D · Ab [b5] Eb.C.C · F [b6/b] F.Ab.Db · G [7] F.G.B · C E.G.C
+- minor: bass 1 5 6 4 5 1; top 3 2 1 b2 #7 1
+  C G.C.Eb · G [7/n] F.B.D · Ab Eb.C.C · F [b6] F.Ab.Db · G [7/n] F.G.B · C Eb.G.C
+
+## rom_evaded: Close that moves on
+
+**compact**  d: 1 1 2 | 1 1 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+
+- major: bass 1 5 1 4 5 ~ 1; top 3 2 1 1 1 7 1
+  C G.C.E · G [7] F.B.D · C [b7] E.Bb.C · F F.A.C · G [6/4] E.G.C · ~ [7/5/3] F.G.B · C E.G.C
+- minor: bass 1 5 1 4 5 ~ 1; top 3 2 1 1 1 #7 1
+  C G.C.Eb · G [7/n] F.B.D · C [7/n] E.Bb.C · F F.Ab.C · G [6/4] Eb.G.C · ~ [7/5/n] F.G.B · C Eb.G.C
+
+**broad**  d: 2 2 | 4 | 2 2 | 2 2 | 4  ·  t: 2 1 | 3 | 2 1 | 2 1 | 3
+
+- major: bass 1 5 1 4 ~ 5 ~ 1; top 3 2 1 1 1 1 7 1
+  C G.C.E · G [7] F.B.D · C [b7] E.Bb.C · F [5] F.A.C · ~ [6/5/b] D.Ab.C · G [6/4] E.G.C · ~ [7/5/3] F.G.B · C E.G.C
+
+## rom_sigh: Dominant over the last 1
+
+**leading_note**  d: 1 1 2 | 4 | 4  ·  t: 1 1 1 | 3 | 3
+
+- major: bass 1 4 5 1 ~; top 1 1 7 7 1
+  C E.G.C · F [6/5] D.A.C · G [7] D.F.B · C [7/4/2] D.F.B · ~ [5/3] E.G.C
+- minor: bass 1 4 5 1 ~; top 1 1 #7 #7 1
+  C Eb.G.C · F [6/5] D.Ab.C · G [7/n] D.F.B · C [n7/4/2] D.F.B · ~ [5/3] Eb.G.C
+
+**ninth**  d: 2 2 | 4 | 4 | 4  ·  t: 2 1 | 3 | 3 | 3
+
+- major: bass 1 4 5 1 ~; top 3 2 2 2 1
+  C G.C.E · F [6/5/b] Ab.C.D · G [7] F.B.D · C [7/4/2] F.B.D · ~ [5/3] E.G.C
+- minor: bass 1 4 5 1 ~; top 3 2 2 2 1
+  C G.C.Eb · F [6/5] Ab.C.D · G [7/n] F.B.D · C [n7/4/2] F.B.D · ~ [5/3] Eb.G.C
+
+## rom_farewell: Close with a farewell
+
+**inner_line**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+
+- major: bass 1 5 1 ~ ~ ~ ~; top 3 2 1 1 1 1 1
+  C G.C.E · G [7] F.B.D · C [5] E.G.C · ~ [b7] E.Bb.C · ~ [6/4] F.A.C · ~ [b6/4] F.Ab.C · ~ [5/3] E.G.C
+
+**plagal**  d: 2 2 | 2 2 | 4 | 4  ·  t: 2 1 | 2 1 | 3 | 3
+
+- minor: bass 1 5 1 ~ ~ ~; top 3 2 1 1 1 1
+  C G.C.Eb · G [7/n] F.B.D · C [5] Eb.G.C · ~ [7/n] E.Bb.C · ~ [6/4] F.Ab.C · ~ [5/3] Eb.G.C
+
+## rom_minor_plagal: Minor subdominant
+
+**sixth_falls**  d: 2 1 1 | 4  ·  t: 3 | 2 1 | 3
+
+- major: bass 1 4 ~ 1; top 5 6 b6 5
+  C C.E.G · F [5] C.F.A · ~ [b] C.F.Ab · C C.E.G
+
+## rom_afterthought: Afterthought
+
+**falling_top**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 1 ~ ~ ~ ~; top 1 b7 6 b6 5
+  C [5] E.G.C · ~ [b7] E.G.Bb · ~ [6/4] C.F.A · ~ [b6/4] C.F.Ab · ~ [5/3] C.E.G
+- minor: bass 1 ~ ~ ~ ~; top 1 7 6 6 5
+  C [5] Eb.G.C · ~ [7/n] E.G.Bb · ~ [6/4] C.F.Ab · ~ [2] D.F.Ab · ~ [5/3] C.Eb.G
+
+**added_sixth**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 1 4 1; top 1 1 1
+  C E.G.C · F [6/5/b] D.Ab.C · C E.G.C
+- minor: bass 1 4 1; top 1 1 1
+  C Eb.G.C · F [6/5] D.Ab.C · C Eb.G.C
+
+**diminished**  d: 2 2 | 4  ·  t: 2 1 | 3
+
+- major: bass 1 ~ ~; top 1 6 5
+  C [5] E.G.C · ~ [6/#4/#2] D#.F#.A · ~ [5/3] G.E.G
+- minor: bass 1 ~ ~; top 1 #6 5
+  C [5] Eb.G.C · ~ [n6/#4/3] Eb.F#.A · ~ [5] Eb.G.G
 
 ## imp_triads: Parallel triads
 

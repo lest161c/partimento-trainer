@@ -107,7 +107,7 @@ export function step(a, b, ba, bb, free = false) {
       cost += Math.abs(dd) + (Math.abs(dd) > 2 ? 2 : 0);
       if (Math.abs(dd) === 1 && Math.abs(mv) === 3) return null; // augmented second, any voice
       if (i > 0 && (Math.abs(dd) > 4 || (Math.abs(dd) === 3 && Math.abs(mv) === 6))) return null;
-      if (dis.has(simple(ba, A[i])) && !(mv === 0 || dd === -1)) { if (i > 0) return null; cost += 5; }
+      if (dis.has(simple(ba, A[i])) && !(mv === 0 || dd === -1 || (dd === 0 && mv === -1))) { if (i > 0) return null; cost += 5; }
     }
     for (let j = i + 1; j < A.length; j++) {
       const p = PERF(A[j], A[i]), q = PERF(B[j], B[i]);

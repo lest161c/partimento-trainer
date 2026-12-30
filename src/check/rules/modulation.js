@@ -1,4 +1,5 @@
 // Is the change of key what it is called? Every way of modulating (SPEC-MODULATIONS.md) has something that must be heard. Judges sounding notes.
+import { BLOCK_BY_ID } from '../../shared/catalogue.js';
 import { relationOf, MEANS_BY_ID, isLink, meansOf, relationsFor } from '../../shared/modulations.js';
 import { cmp } from '../../shared/fraction.js';
 import { degreePc, dia, midi, pcDegree } from '../../shared/pitch.js';
@@ -39,7 +40,7 @@ export const EVIDENCE = {
   prinner: [(x) => x.bass.join('') === '4321' && x.top.join('') === '6543', 'bass and top are not those of a Prinner'],
   fonte: [(x) => x.ends('7', '1') && x.top.slice(-2).join('') === '43', 'no 7-1 in the bass under 4-3'],
   monte: [(x) => midi(x.low[1]) - midi(x.low[0]) === 1 && midi(x.low[2]) - midi(x.low[1]) === 1 && x.top.slice(-2).join('') === '43', 'the bass does not climb by two semitones under 4-3'],
-  risingfour: [(x) => x.ends('#4', '5', '1'), 'the bass does not go through the raised 4'],
+  risingfour: [(x) => x.ends('#4', '5', '1') && x.pcs.at(-3).has(x.pc('1')), 'the bass does not go through the raised 4 under a dominant of the dominant'],
   fifths: [(x) => x.low.slice(1).filter((p, i) => [3, 4].includes(Math.abs(dia(p) - dia(x.low[i]))) && [5, 6, 7].includes(Math.abs(midi(p) - midi(x.low[i])))).length >= 3, 'the bass has no chain of fifths'],
   phrygianhalf: [(x) => x.ends('6', '5', '1') && x.chords.at(-3).N.has(6), 'no lowered 6 with a sixth falling to 5'],
   leadingseventh: [(x) => x.pcs.slice(1, -1).some((s) => all(s, x.lead, x.pc('6')) && !s.has(x.pc('5'))), 'no diminished seventh between the new leading note and 6'],
@@ -77,7 +78,7 @@ export function modulation_means(cx) {
     if (M.when && M.when !== b.id) say(`it belongs to the way ${M.when === 'mod_back' ? 'back to' : 'out of'} the home key`);
     if (M.after === 'cadence' && !cx.ex.plan.dropped.includes('relaxed:form2')) {
       const before = ex.blocks[b.index - 1];
-      if (before && !/^cad_(simple|compound|double)|cudworth|_basis|_tenor|_landini|rom_(aug6|neapolitan|thirteenth)|imp_(eleventh|modal)|prinner/.test(before.id)) cx.report('modulation_means', 'warning', `${M.label}: no cadence closes the phrase before it`, b.start, b.end, [], [], b.index);
+      if (before && !/^cad_(simple|compound|double)|cudworth|_basis|_tenor|_landini|imp_(eleventh|modal)|prinner/.test(before.id) && !BLOCK_BY_ID[before.id]?.closes) cx.report('modulation_means', 'warning', `${M.label}: no cadence closes the phrase before it`, b.start, b.end, [], [], b.index);
     }
   });
   if (Array.isArray(asked) && ex.settings.modulation.enabled) for (const id of asked) if (!used.has(id)) {

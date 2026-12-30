@@ -1,7 +1,6 @@
 // Chords one by one and their dissonances: SPEC 2, 3.4, 7.
 import { cmp, add } from '../../shared/fraction.js';
 import { degreePc, dia, midi, pcDegree, signatureAlter, fifths } from '../../shared/pitch.js';
-import { isLink } from '../../shared/modulations.js';
 import { endOf, idiomOf, isPc, isPitch, isSequence, isPedal, isCadence, leadingOf, numberOver, semisOver } from '../context.js';
 
 const name = (p) => p.step + (p.alter > 0 ? '#'.repeat(p.alter) : 'b'.repeat(-p.alter));
@@ -58,6 +57,7 @@ export function expectedFigures(h, prev, next, homeKey) {
     list = numbers.filter((n) => !before.has(n) || before.get(n).alter !== now.get(n).alter);
     if (now.has(4) && now.has(5) && !now.has(6) && numbers.length <= 3 && !list.includes(4)) list.push(4);
     octave = before.has(2) && before.has(3) && !now.has(2);
+    if (octave && now.has(7) && !list.includes(7)) list.push(7);
     if (list.length && !nine && !covers(list, numbers)) { list = shortForm(numbers); for (const n of numbers) if (altered(n) && !list.includes(n) && !(before.has(n) && before.get(n).alter === now.get(n).alter)) list.push(n); }
   } else {
     list = ['3 5', '3', '5', ''].includes(set) ? (next?.held ? [now.has(5) ? 5 : 3] : []) : shortForm(numbers);
@@ -117,10 +117,10 @@ export function dissonancesOf(cx, c) {
     if (u.n === 7 && !(degree === L && h.bass === '1') && !(N.has(2) && N.has(4) && !N.has(3))) {
       kind = 'seventh';
       const dominant = (third && third.s === 4 && u.s === 10) || (h.bass === '5' && (tones.has(L) || !third)) || [...tones, h.bass].some((d) => /^#[1345]$/.test(d));
-      const slides = isLink(c.block.id) && idiomOf(c.block) === 'chromatic' && third?.s === 3 && u.s === 9; // the diminished seventh of a modulation enters by itself
+      const slides = idiomOf(c.block) === 'chromatic' && third?.s === 3 && u.s === 9; // a diminished seventh enters by itself
       prepare = (!dominant && !slides) || cx.language.preparedOnly;
     } else if (u.n === 4 && N.has(5) && !N.has(6) && !(N.has(2) && !N.has(3)) && u.s === 5) { kind = 'fourth'; prepare = true; }
-    else if (u.n === 2 && N.has(3)) { kind = 'ninth'; prepare = true; }
+    else if (u.n === 2 && N.has(3)) { kind = 'ninth'; prepare = !(idiomOf(c.block) === 'chromatic' && h.bass === '5' && tones.has(L)); } // the ninth of a romantic dominant enters by itself
     else if (u.n === 5 && N.has(6) && !augmented) kind = u.s === 6 ? 'diminished fifth' : 'fifth beside the sixth';
     else if (u.n === 5 && u.s === 6 && (h.bass === L || h.bass[0] === '#') && !isSequence(c.block)) kind = 'diminished fifth';
     if (kind) out.push({ ...u, kind, prepare: prepare && !pedal, pedal });
@@ -132,6 +132,7 @@ export function dissonance_preparation(cx) {
   for (const c of cx.chords) for (const d of dissonancesOf(cx, c)) {
     if (!d.prepare) continue;
     const before = c.i || cmp(c.h.start, [0, 1]) > 0 ? cx.before(d.v, c.h.start) : null;
+    if (before?.pitch && idiomOf(c.block) === 'chromatic' && d.kind === 'seventh' && dia(before.pitch) === dia(d.p) && midi(before.pitch) - midi(d.p) === 1) continue; // a line that sinks by semitones brings its own seventh
     if (!before?.pitch || !isPitch(before.pitch, d.p)) cx.report('dissonance_preparation', 'error', `The ${d.kind} ${name(d.p)} is not prepared`, c.h.start, endOf(c.h), [d.v], [before, d.note]);
   }
 }
