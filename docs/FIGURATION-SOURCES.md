@@ -102,3 +102,33 @@ The places are named in `PLACES`. `step_up`, `step_down`, `third` and `leap` say
 
 ## Patterns outside the manners
 Without a source of their own, [D]: `arp_up`, `arp_down`, `broken`, `pedal_top`, `neighbour`, `mixed`, and the dance rhythms `r_sarabande`, `r_polonaise`, `r_siciliana`, `r_gigue` and `r_waltz`, which follow the usual descriptions of these dances.
+
+## Closes
+
+Data: `src/figuration/close-data.js`; how it is applied: `close-time.js` (lengths of the chords), `closes.js` (melody, inner voices, left hand). [D] = our own decision, not read anywhere.
+
+**Read note by note** (types only, no passage is copied): Chopin nocturnes op. 9, 15, 27, 32, 37, 48, 55, 62, waltzes op. 18, 34, 64 and mazurkas; Grieg, Lyric Pieces; Schumann, Kinderszenen; Bach, English and French Suites; Corelli; C. P. E. and W. F. Bach; Couperin; Debussy, Suite bergamasque.
+
+**Counted.** Full closes labelled PAC in the annotated corpora; share of closes in percent.
+
+| | metre | closes | arrival on the first beat | in mid-bar | dominant at least a bar | tonic before the beat | leap into the tonic |
+|---|---|---|---|---|---|---|---|
+| Chopin, mazurkas | 3 | 138 | 80 | 0 | 51 | 4 | 47 |
+| Grieg | 4 | 69 | 29 | 51 | 39 | 14 | 24 |
+| Bach, suites | 3 | 118 | 92 | 2 | 3 | 44 | 18 |
+| Bach, suites | 4 | 90 | 72 | 24 | 1 | 46 | 11 |
+| Corelli | 4 | 390 | 49 | 51 | 1 | 1 | 2 |
+| Corelli | 6/8, 12/8 | 90 | 47 | 40 | 3 | 0 | 15 |
+| C. P. E. Bach | 3 | 87 | 98 | 0 | 3 | 5 | 8 |
+| C. P. E. Bach | 4 | 145 | 65 | 24 | 6 | 1 | 4 |
+
+The nocturnes have no cadence labels. A simple search (bass falls a fifth, tonic in both outer voices, on the first beat or in mid-bar) finds 197 places in 36 files, several of them editions of the same piece: 28 in mid-bar, 18 with the tonic before the beat, 31 with a leap, 91 with a left hand that goes on. These numbers are rougher than the table.
+
+**Taken from it**
+- Nocturne: long dominant; a run that falls after a leap up, arrival often in mid-bar; or a long second degree with a short tonic before the beat; a breath, then an upbeat; the left hand never stops; a richer run when the phrase returns.
+- Waltz: a whole bar of dominant in running eighths or one long fifth degree, a short tonic, a rest, the upbeat on the third beat. Mazurka: dotted beat, stress or late arrival on the second beat.
+- Song: broad six-four and dominant, 9-8 and 4-3 on the arrival.
+- Suites: 3-2-1 with the tonic before the beat in somewhat less than half of the closes, the bass walks or breaks the chord in the last bar, half closes with a sigh.
+- Italians: the prepared fourth and its late third, straight to the tonic, in slow four often in mid-bar. Galant: scale from the high tonic, trill on the second degree, sighs at half closes, falling octave in the bass.
+
+**Our own decisions [D]**: the weights inside a set (set so that the shares above are roughly met); the formulas for Ortiz, Diruta, Renaissance dances, Debussy, Satie and Ravel, for which no closes were counted; the sets for figures without a manner; two formulas taking turns within a piece; the earlier chords make room for at most two and a half bars; a phrase that returns with another kind of close keeps its first quarter; no octaves between melody and bass from note to note, which also rules out the leap 5-1 over the bass 5-1 that Chopin writes often.

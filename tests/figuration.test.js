@@ -50,7 +50,7 @@ test('several patterns at once: full bars, MusicXML, the same harmony, the sourc
   for (const ex of sources) {
     const before = JSON.stringify(ex);
     for (const c of mixesFor(ex)) for (const model of [false, true]) {
-      const out = figurate(ex, { ...c, model }), name = `${ex.title} ${nameOf(c)}`;
+      const out = figurate(ex, { ...c, model }, []), name = `${ex.title} ${nameOf(c)}`; // [] = the painter alone; closes: closes.test.js
       whole(out, name); assert.equal(out.harmonies, ex.harmonies);
       for (const v of out.voices) out.notes[v.id].forEach((n, i, l) => { // ties join equal notes
         const next = l[i + 1];
@@ -64,7 +64,7 @@ test('several patterns at once: full bars, MusicXML, the same harmony, the sourc
 test('several patterns at once: the main notes stay, the bass stands at every change of harmony, ornaments bring no parallels', () => {
   const count = (e) => check(e).findings.filter((f) => /parallel/.test(f.rule)).length;
   for (const ex of sources) for (const c of mixesFor(ex)) {
-    const out = figurate(ex, c), name = `${ex.title} ${nameOf(c)}`, hands = c.patterns.filter((id) => !ornamental(id)), right = out.figuration.spans.filter((s) => s.voices.includes('S') && !ornamental(s.pattern));
+    const out = figurate(ex, c, []), name = `${ex.title} ${nameOf(c)}`, hands = c.patterns.filter((id) => !ornamental(id)), right = out.figuration.spans.filter((s) => s.voices.includes('S') && !ornamental(s.pattern));
     for (const n of ex.notes.S) if (n.pitch && !right.some((s) => cmp(s.from, add(n.start, n.dur)) < 0 && cmp(n.start, s.to) < 0)) assert.ok(out.notes.S.some((x) => x.pitch && midi(x.pitch) === midi(n.pitch) && cmp(add(x.start, x.dur), n.start) > 0 && cmp(x.start, add(n.start, n.dur)) < 0), name);
     for (const h of ex.harmonies) { const a = ex.notes.B.find((n) => cmp(n.start, h.start) <= 0 && cmp(add(n.start, n.dur), h.start) > 0), b = out.notes.B.find((n) => cmp(n.start, h.start) <= 0 && cmp(add(n.start, n.dur), h.start) > 0); if (eq(a.start, h.start)) assert.deepEqual(b.pitch, a.pitch, `${name} ${h.id}`); }
     if (!hands.length) assert.ok(count(out) <= count(ex), name);

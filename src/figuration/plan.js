@@ -35,12 +35,12 @@ export function draft(ex, choice, reserved = []) {
   const list = palette(c), map = placesOf(ex), r = makeRng(ex.settings.seed ?? 0, 'figures', c.manner, c.patterns.join(), c.turn), played = new Map();
   const render = (p) => { if (!played.has(p.id)) played.set(p.id, accompany(ex, p.f, c, until)); return played.get(p.id); };
   const hands = list.filter((p) => p.hand), graces = list.filter((p) => !p.hand);
-  const items = hands.length ? carry(ex, { hands, graces, map, r, amount, until, render }).flatMap((x) => without(x, reserved)) : [];
+  const items = hands.length ? carry(ex, { hands, graces, map, r, amount, until, render, through: reserved.through }).flatMap((x) => (reserved.through && !x.voices.includes('S') ? [x] : without(x, reserved))) : [];
   for (const V of ['B', 'S']) items.push(...adorn(ex, { graces: graces.filter((p) => p.voice === V), V, map, r, amount, until, taken: [...items, ...reserved.map((x) => ({ ...x, voices: [V] }))], quick: quickOf(ex, c.pace), choice: c }));
   items.sort((a, b) => cmp(a.from, b.from) || (a.layer < b.layer ? -1 : a.layer > b.layer ? 1 : 0));
   return { items, played, until };
 }
-/** @param {import('../shared/types').Exercise} exercise @param {object} choice @param {{from: number[], to: number[]}[]} [reserved] regions left alone: no ornament is planned there, accompaniments stop at their edge (closesOf in places.js)
+/** @param {import('../shared/types').Exercise} exercise @param {object} choice @param {{from: number[], to: number[]}[]} [reserved] regions left alone: no ornament is planned there, accompaniments stop at their edge (closesOf in places.js); with `through` only those that would take the melody stop
  *  @returns {{from: number[], to: number[], pattern: string, layer: 'accompaniment'|'ornament', voices: string[], place: string, play?: object, others?: object[], group?: string, variant?: number}[]} `others`: what may stand there instead if the first does not sound clean */
 export const planFigures = (exercise, choice, reserved) => draft(exercise, choice, reserved).items;
 /** An accompaniment without the regions that something else will paint. */
@@ -71,7 +71,7 @@ function heard(ex, p, spans, x) {
 const length = (x) => toNumber(sub(x.to, x.from)), sum = (list) => list.reduce((a, x) => a + length(x), 0);
 
 /** Accompaniments: one for a phrase or half phrase, resting on the last chord. Patterns that belong only to a sequence, a pedal or a close go there. */
-function carry(ex, { hands, graces, map, r, amount, until, render }) {
+function carry(ex, { hands, graces, map, r, amount, until, render, through }) {
   const { phrases, sequences, pedals } = map, items = [], used = {}, bar = METRES[ex.metre].bar, whole = { from: [0, 1], to: until };
   const steady = hands.some((p) => p.steady), full = amount === 'all' || steady;
   const sings = graces.some((p) => p.voice === 'S'), crown = graces.some((p) => p.voice === 'S' && p.at.includes('cadence')), covers = (p) => p.f.group === 'right' || (p.f.group === 'rhythm' && ex.voices.length < 3);
@@ -116,7 +116,7 @@ function carry(ex, { hands, graces, map, r, amount, until, render }) {
   const last = phrases.at(-1);
   const halves = (q) => {
     const p = { ...q, from: q.enter ?? q.from, to: q.turn ?? q.to };
-    const rest = p.end && (!full || (steady && amount !== 'all' && q === last)) ? p.end.close.from : p.to, middle = add(p.from, mul(sub(p.to, p.from), [1, 2]));
+    const rest = p.end && (!full || (steady && amount !== 'all' && q === last && !through)) ? p.end.close.from : p.to, middle = add(p.from, mul(sub(p.to, p.from), [1, 2]));
     const half = ex.harmonies.filter((h) => mod(h.start, bar)[0] === 0 && cmp(h.start, p.from) > 0 && cmp(h.start, rest) < 0).map((h) => h.start).sort((a, b) => Math.abs(toNumber(sub(a, middle))) - Math.abs(toNumber(sub(b, middle))))[0];
     return half && length(p) > 5 * toNumber(bar) ? [{ from: p.from, to: half }, { from: half, to: rest }] : [{ from: p.from, to: rest }];
   };

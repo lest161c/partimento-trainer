@@ -8,18 +8,27 @@ import { cleanChoice } from './choice.js';
 import { alike, earlier, end, joined, later, splice } from './parts.js';
 import { decorate, quickOf } from './ornaments.js';
 import { draft, MIXED } from './plan.js';
+import { finishCloses, writeCloses } from './closes.js';
 
 export * from './patterns.js';
 export * from './choice.js';
 export * from './manners.js';
 export { planFigures } from './plan.js';
 export { closesOf } from './places.js';
+export { writeCloses } from './closes.js';
 
-/** @param {object} exercise @param {object} [choice] choice.js; the old {kind, where} is understood as well @param {{from: number[], to: number[]}[]} [reserved] regions that another painter takes over @returns {object} the same object for plain chords */
-export function figurate(exercise, choice = {}, reserved = []) {
+/** @param {object} exercise @param {object} [choice] choice.js; the old {kind, where} is understood as well @param {{from: number[], to: number[]}[]} [reserved] regions that another painter takes over; without it every close is written in the manner of the choice (closes.js) @returns {object} the same object for plain chords */
+export function figurate(exercise, choice = {}, reserved = null) {
   const c = cleanChoice(choice);
   if (!c.patterns.length) return exercise;
   if (exercise.plain) return figurate(exercise.plain, c, reserved); // a figuration replaces the texture of a setting
+  if (!reserved) {
+    const { ex, regions } = writeCloses(exercise, c);
+    if (!regions.length) return figurate(exercise, c, []);
+    const { under, ...painted } = figurate(ex, c, Object.assign(regions.map(({ from, to }) => ({ from, to })), { through: true })), { notes, closes } = finishCloses(painted, ex, regions);
+    const voices = ex.voices.filter((v) => v.id === 'B' || notes[v.id]?.some((n) => n.pitch));
+    return { ...painted, voices, notes: Object.fromEntries(voices.map((v) => [v.id, notes[v.id]])), figuration: { ...painted.figuration, closes } };
+  }
   const { items, played } = draft(exercise, c, reserved), hands = items.filter((x) => x.layer === 'accompaniment'), order = exercise.voices.map((v) => v.id);
   const notes = { ...exercise.notes }, spans = [];
   for (const v of order) { const parts = hands.filter((x) => x.voices.includes(v)).map((x) => ({ ...x, notes: played.get(x.pattern)[v] })); if (parts.length) notes[v] = splice(v, exercise.notes[v], parts, exercise.metre); }

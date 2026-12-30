@@ -2,19 +2,23 @@
 
 Our own decisions are marked **[D]**. Everything here is a layer over a finished exercise. The composer and the checker do not know it, and composed music stays as it was.
 
-## 1. Figurations (`src/figuration/index.js`) **[D]**
+## 1. Figurations (`src/figuration/`) **[D]**
 
-`figurate(exercise, {kind, pace, where, model})` returns a new exercise with other notes. `kind: 'none'` returns the same object. Harmonies, blocks and keys are not touched.
+`figurate(exercise, choice)` returns a new exercise in which several patterns are painted into chosen places. Everything between stays as composed. An empty choice returns the same object.
 
-- **Right hand:** the upper voices become one line. The pattern starts again with each harmony. The last chord is broken once and stays on its top note.
-- **Left hand:** the bass becomes a pattern of the bass and chord notes above it, always below the melody. The right hand keeps the top voice only; with broken octaves and the drum bass it keeps all voices. A harmony over a moving bass stays plain.
-- **Ornaments** change the top voice (one kind changes the bass), on notes of at least a quarter that are not part of a suspension. The main note always remains. Notes outside the chord follow the scale of the current key.
-- An ornament is left out if it would cause parallel fifths or octaves with another voice, cross the alto, or make an augmented step or a tritone leap.
-- **Speed:** "fitting" means about four notes to a chord, eighths if sixteenths would be faster than eight in a second. Ornaments use thirty-second notes, or sixteenths at a fast tempo.
-- **Two bars only** (`model`): figured up to the end of bar 2, then plain.
+- **Choice** (`choice.js`): `{manner, patterns, amount, pace, model, turn}`. `manner` is a palette from `manners.js` or `own`. `amount`: `cadence`, `few`, `some`, `all`. `turn` gives another distribution. Choices from before (`{kind, where}`) are understood and mean one pattern as a drill.
+- **Vocabulary** (`patterns.js`): each pattern has its natural places (`at`). Ornaments are data (`shapes`) or built in (`ornaments.js`).
+- **Manners** (`manners.js`): which patterns a composer, a school or a treatise uses, how often, and where. Sources and our own decisions: `docs/FIGURATION-SOURCES.md`.
+- **Places** (`places.js`): found in the form, the closes, sequences, pedals and the melody.
+- **Plan** (`plan.js`): accompaniments by phrase, ornaments note by note with a minimum distance. No voice is claimed twice at the same time. Legs of a sequence and phrases that return get the same figures. Seeded.
+- **Right hand:** the upper voices become one line. **Left hand:** the bass becomes a pattern of the bass and chord notes above it, below the melody; with broken octaves and the drum bass the right hand keeps all voices. A harmony over a moving bass stays plain. **Dance rhythms:** the inner voices strike again.
+- **Ornaments** change the top voice, a few the bass, on notes of at least a quarter that are not part of a suspension. The main note remains. An ornament that would cause parallel fifths or octaves, cross the alto, or make an augmented step or a tritone leap is replaced by another or left out.
+- **Speed:** "fitting" means about four notes to a chord, eighths if sixteenths would be faster than eight in a second.
+- **Two bars only** (`model`): painted up to the end of bar 2, then plain.
+- The result tells what was painted: `figuration.patterns` and `figuration.spans`.
 - The report below the score is about the exercise before the figuration.
 
-The choice belongs to the view (`view.figuration`), so it travels in links.
+The choice belongs to the view (`view.figuration`), so it travels in links and with saved pieces.
 
 ## 2. Pictures (`src/ui/pictures.js`, `src/shared/chord.js`)
 

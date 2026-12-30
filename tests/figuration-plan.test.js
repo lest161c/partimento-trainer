@@ -13,8 +13,8 @@ const genre = (id, seed = 1) => generate(genreSettings(id, { seed })).exercise, 
 const pieces = { sarabande: genre('sarabande'), minuet: genre('minuet'), song: genre('song'), nocturne: genre('nocturne'), pavane: genre('pavane'), prelude: genre('prelude'), fenaroli: buildPiece('1-1').exercise, melody: buildPiece('handel-17').exercise };
 const sets = [{ patterns: ['trill', 'mordent', 'appoggiatura', 'r_sarabande'] }, { patterns: ['alberti', 'broken', 'turn', 'passing', 'passing_bass'] }, { patterns: ['lh_wave', 'appoggiatura', 'slide'] }, ...MANNERS.map((m) => mannerChoice(m.id))];
 const amounts = ['cadence', 'few', 'some', 'all'], isOrnament = (id) => FIGURATION_BY_ID[id].group === 'ornament', over = (a, b) => cmp(a.from, b.to) < 0 && cmp(b.from, a.to) < 0;
-/** Every piece with our own sets and with the manners of its language, in each amount: plan and result are made once. */
-const cases = Object.entries(pieces).flatMap(([name, ex]) => sets.filter((s, i) => i < 3 || MANNERS[i - 3].language === ex.settings.language).flatMap((set) => amounts.map((amount) => { const c = { ...set, amount }, before = JSON.stringify(ex), plan = planFigures(ex, c), out = figurate(ex, c); return { ex, c, name: `${name}, ${set.manner ?? 'own'} ${set.patterns.join()}, ${amount}`, plan, out, kept: before === JSON.stringify(ex) }; })));
+/** The planner and painter alone: an empty list of regions leaves the closes as composed (closes.test.js). Every piece with our own sets and with the manners of its language, in each amount: plan and result are made once. */
+const cases = Object.entries(pieces).flatMap(([name, ex]) => sets.filter((s, i) => i < 3 || MANNERS[i - 3].language === ex.settings.language).flatMap((set) => amounts.map((amount) => { const c = { ...set, amount }, before = JSON.stringify(ex), plan = planFigures(ex, c), out = figurate(ex, c, []); return { ex, c, name: `${name}, ${set.manner ?? 'own'} ${set.patterns.join()}, ${amount}`, plan, out, kept: before === JSON.stringify(ex) }; })));
 const each = (fn) => cases.forEach((x) => fn(x.ex, x.c, x.name, x)), result = (ex, c) => cases.find((x) => x.ex === ex && x.c.patterns === c.patterns && x.c.amount === c.amount).out;
 
 test('old choices are understood, and nothing chosen returns the same object', () => {
@@ -85,7 +85,7 @@ test('the legs of a sequence have the same figure', () => {
   let seen = 0;
   const list = [...['motet', 'bourree'].flatMap((id) => [1, 2, 3, 4, 5, 6].map((seed) => [`${id} ${seed}`, genre(id, seed)])), ...['2-5', 'handel-17'].map((id) => [id, buildPiece(id).exercise])];
   for (const [id, ex] of list) for (const set of [{ patterns: ['mordent', 'division', 'passing', 'neighbour'] }, mannerChoice('naples')]) {
-    const { spans } = figurate(ex, { ...set, amount: 'some' }).figuration;
+    const { spans } = figurate(ex, { ...set, amount: 'some' }, []).figuration;
     for (const { legs: q } of placesOf(ex).sequences) if (q) {
       const at = new Map();
       for (const s of spans.filter((x) => isOrnament(x.pattern) && x.voices[0] === 'S' && cmp(x.from, q.from) >= 0 && cmp(x.to, q.to) <= 0)) {
@@ -97,7 +97,7 @@ test('the legs of a sequence have the same figure', () => {
   assert.ok(seen > 5, `${seen}`);
 });
 test('refused everywhere: a figuration with an empty list', () => {
-  const ex = { ...pieces.minuet, notes: { ...pieces.minuet.notes, S: pieces.minuet.notes.S.map((n) => ({ ...n, role: 'solo' })) } }, out = figurate(ex, { patterns: ['trill'], amount: 'some' });
+  const ex = { ...pieces.minuet, notes: { ...pieces.minuet.notes, S: pieces.minuet.notes.S.map((n) => ({ ...n, role: 'solo' })) } }, out = figurate(ex, { patterns: ['trill'], amount: 'some' }, []);
   assert.deepEqual(out.figuration.patterns, []); assert.deepEqual(out.figuration.spans, []); assert.equal(plain(out.notes), plain(ex.notes));
 });
 test('each dance rhythm, chosen alone with "some", is really heard in its own genre, in more than one bar and not everywhere', () => {

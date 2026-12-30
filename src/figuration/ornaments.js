@@ -122,4 +122,4 @@ export function decorate(ex, all, V, wants, quick, strict = false) {
   }
 }
 const perfect = (a, b) => { const s = (midi(a) - midi(b) + 1200) % 12, d = (dia(a) - dia(b) + 700) % 7; return (s === 0 && d === 0) || (s === 7 && d === 4) ? s + 1 : s === 6 && d === 4 ? 7 : 0; };
-const parallel = (a, b, c, d) => Boolean(a && b && c && d && !samePitch(a, c) && !samePitch(b, d) && [1, 8].includes(perfect(c, d)) && (perfect(a, b) === perfect(c, d) || (perfect(a, b) === 7 && perfect(c, d) === 8))); // a diminished fifth must not open into a perfect one either
+export const parallel = (a, b, c, d) => Boolean(a && b && c && d && !samePitch(a, c) && !samePitch(b, d) && [1, 8].includes(perfect(c, d)) && (perfect(a, b) === perfect(c, d) || (perfect(a, b) === 7 && perfect(c, d) === 8))); // a diminished fifth must not open into a perfect one either

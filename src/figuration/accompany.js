@@ -53,7 +53,7 @@ function broken(ex, f, c, until) {
       if (last) count = Math.min(n - 1, tones.length - 1); // the last chord is broken once and stays on its top note
     } else {
       if (moving) return plain(h.start, stop); // the bass is busy already
-      const room = midi(top) - (f.chords ? 0 : 1); // stay below the melody
+      const room = midi(ex.under?.[h.id] ?? top) - (f.chords ? 0 : 1); // stay below the melody
       if (f.chords) tones = f.id === 'drum' ? [bass.pitch] : midi(bass.pitch) + 12 < room ? [bass.pitch, { ...bass.pitch, octave: bass.pitch.octave + 1 }] : midi(bass.pitch) - 12 >= 28 ? [bass.pitch, { ...bass.pitch, octave: bass.pitch.octave - 1 }] : [bass.pitch];
       else tones = above(h, bass.pitch, room, f.wide);
       if (tones.length < 2 && f.id !== 'drum') return plain(h.start, stop);
