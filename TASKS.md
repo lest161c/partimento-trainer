@@ -33,7 +33,7 @@ What the numbers mean:
 |---|---|---|
 | A Harmony, cadences, openings | `harmony` | in work |
 | B Accompaniment, arpeggios | `texture` | merged: 11 textures; genre defaults and pedal still to come |
-| C Melody | `melody` | in work |
+| C Melody | `melody` | merged: motif per phrase, leaps, appoggiaturas, breath; high point still too early |
 | D Changes of key, form, expression | `drama` | in work |
 | E Melodies by Mendelssohn, Chopin, Schumann | `library` | in work |
 | Review of each track, then of the whole | | open |

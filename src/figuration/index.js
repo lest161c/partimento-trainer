@@ -110,21 +110,23 @@ function broken(ex, f, c, until) {
   const out = Object.fromEntries(ex.voices.map((v) => [v.id, []]));
   let t = [0, 1];
   const plain = (a, b) => { if (cmp(b, a) > 0) for (const v of Object.keys(out)) out[v].push(...copy(notes[v], a, b)); };
+  // A romantic melody moves within a harmony and may begin with an appoggiatura: its note of the chord is marked (SPEC-ROMANTIC-MELODY.md).
+  const song = ex.settings?.language === 'romantic', framed = (v, h, stop) => (song && v === 'S' && notes.S.find((x) => x.frame && cmp(x.start, h.start) >= 0 && cmp(x.start, stop) < 0)) || at(notes[v], h.start);
   harmonies.forEach((h, i) => {
     const stop = end(h), last = i === harmonies.length - 1;
     plain(t, h.start); t = stop;
-    const n = toNumber(div(h.dur, unit)), top = at(notes.S, h.start)?.pitch, bass = at(notes.B, h.start);
+    const n = toNumber(div(h.dur, unit)), top = framed('S', h, stop)?.pitch, bass = at(notes.B, h.start);
     if (cmp(h.start, until) >= 0 || !Number.isInteger(n) || n < 2 || !top || !bass?.pitch) return plain(h.start, stop);
     const moving = notes.B.some((x) => cmp(x.start, h.start) > 0 && cmp(x.start, stop) < 0 && !x.tieStop);
     let tones, count = n;
     if (right) {
-      tones = [...new Map(uppers.map((v) => at(notes[v], h.start)?.pitch).filter(Boolean).map((p) => [midi(p), p])).values()].sort((a, b) => midi(a) - midi(b));
+      tones = [...new Map(uppers.map((v) => framed(v, h, stop)?.pitch).filter(Boolean).map((p) => [midi(p), p])).values()].sort((a, b) => midi(a) - midi(b));
       tones = fill(tones, h, bass.pitch);
       if (tones.length < 2) return plain(h.start, stop);
       if (last) count = Math.min(n - 1, tones.length - 1); // the last chord is broken once and stays on its top note
     } else {
       if (moving) return plain(h.start, stop); // the bass is busy already
-      const room = midi(top) - (f.chords ? 0 : 1); // stay below the melody
+      const room = Math.min(midi(top), ...(song ? notes.S.filter((x) => x.pitch && cmp(x.start, stop) < 0 && cmp(end(x), h.start) > 0).map((x) => midi(x.pitch)) : [])) - (f.chords ? 0 : 1); // stay below the melody
       if (f.chords) tones = f.id === 'drum' ? [bass.pitch] : midi(bass.pitch) + 12 < room ? [bass.pitch, { ...bass.pitch, octave: bass.pitch.octave + 1 }] : midi(bass.pitch) - 12 >= 28 ? [bass.pitch, { ...bass.pitch, octave: bass.pitch.octave - 1 }] : [bass.pitch];
       else tones = above(h, bass.pitch, room, f.wide);
       if (tones.length < 2 && f.id !== 'drum') return plain(h.start, stop);
