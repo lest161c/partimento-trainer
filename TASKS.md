@@ -36,8 +36,9 @@ What the numbers mean:
 | C Melody | `melody` | merged: motif per phrase, leaps, appoggiaturas, breath; high point still too early |
 | D Changes of key, form, expression | `drama` | merged: 4 new ways home or away, dominant pedal, coda, dynamics that are played, pedal |
 | E Melodies by Mendelssohn, Chopin, Schumann | `library` | merged: 21 tunes from fetched scores; credits in SPEC-LIBRARY.md section 4 |
-| Review of each track, then of the whole | | open |
-| Merge, genre recipes, documents, build, all tests | `main` | open |
+| Review: code, and music | `review` | in work |
+| Speed of the melody search, later high point | `melody` | in work |
+| Merge, genre recipes, documents, build, all tests | `main` | in work |
 
 ## Conditions
 

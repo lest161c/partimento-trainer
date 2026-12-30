@@ -67,7 +67,7 @@ Each scale opens as a small piece in the manner of the composer, with a metre, a
 
 ![A melody with the harmony still hidden](images/melody.png)
 
-1. Open a melody. Only the tune is shown.
+1. Open a melody, a hymn or one of the famous tunes by Chopin, Mendelssohn and Schumann. Only the tune is shown.
 2. Find a bass and chords at the keyboard.
 3. "With bass" adds a bass, "Shown" adds everything. Under **Harmony** you choose between three suggestions and the setting from the hymn book.
 
@@ -112,6 +112,8 @@ The same four bars by Fenaroli (Book 1, No. 1), first plain:
 **Wide arpeggio.** Bass, fifth or sixth, tenth.
 
 ![Wide arpeggio in the left hand](images/figure-lh_wide.png)
+
+**Romantic piano.** Wide arpeggios of a nocturne, a broken chord between bass and melody, soft repeated chords, a low bass with chords for waltz and mazurka, a melody in octaves or in thirds and sixths. The notes that you see together are meant with the pedal.
 
 **Dance rhythms.** The inner voices strike the chord again in the rhythm of a waltz, a sarabande, a polonaise and so on. The melody and the bass stay.
 
