@@ -18,7 +18,7 @@ const OPEN = {
   4: ['6* 2+1 4+4 4-1', '8* 4+5 4-1', '6* 2-1 8+5', '4* 2+2 2+2 6+3 2-1', '6*a 2-1 4+4 4-1', '4* 8+5 4-1', '3* 1+1 4+3 3-1 1-1 4-1', '12* 4+2', '2* 2+2 2+2 2+2 6+2 2-1', '4* 4+2 6+4 2-1', '10* 2+1 2+2 2-1', '4*a 4-1 8+5', '6* 2-4 8+6', '4* 4-3 4+5 4-1',
     '6* 1+1 1-1 8+5', '5* 1+1 1-1 1-1 6+5 2-1', '4* 1+1 1+1 1+1 1+1 8+3', '7* 1+1 6+4 2-1', '2* 2+4 1-1 1-1 1-1 1-1 8+4'],
   3: ['8* 4+4', '6* 2+1 4+3', '4* 8+5', '4*a 4-1 4+4', '6*a 2-1 4+3', '3* 1+1 4+3 4-1', '2* 2+2 2+2 2+2 4-1', '12*', '4* 6+5 2-1', '6* 6+5', '4* 4-3 4+5', '2* 2-3 6+5 2-1', '6* 1+1 1-1 4+4', '4* 1+1 1+1 1+1 1+1 4+2'],
-  6: ['6* 4+3 2-1', '10* 2+1', '4* 2+1 6+4', '4*a 2-1 6+3', '6* 6+5', '4* 2-3 6+6', '5* 1+1 4+4 2-1', '2* 2+2 2+2 6+2', '4* 6+5 2-1', '6* 1+1 1-1 4+4', '4* 1+1 1-1 6+5', '6* 1+2 1+1 1+1 1+1 1-1 1-1'],
+  6: ['6* 4+3 2-1', '10* 2+1', '4* 2+1 6+4', '4*a 2-1 6+3', '6* 6+5', '4* 2-3 6+6', '4* 1+1 1-1 4+4 2-1', '2* 2+2 2+2 6+2', '4* 6+5 2-1', '6* 1+1 1-1 4+4', '4* 1+1 1-1 6+5', '6* 1+2 1+1 1+1 1+1 1-1 1-1'],
 };
 const ANSWER = {
   4: ['4*a 4-1 4-1 4-1', '6*a 2-1 6-1 2-1', '8*a 8-1', '6* 2-1 4-1 4-1', '4* 2-1 2-1 4+2 4-1', '12*a 4-1', '16*', '6*a 6-1 4+2', '8*a 2-1 1+1 1-1 4-1', '4* 1+1 1-1 1-1 1+1 4+2 4-1', '2* 2-1 2-1 2-1 4+3 4-1', '3*a 1-1 2-1 2-1 8-1'],
@@ -60,7 +60,7 @@ export function richness(settings, level) {
 /** Attacks of the line: a sorted list of {tick, want, lean, rest, soft}. */
 function rhythm({ frames, phrases, settings, second, rich, random, total }) {
   const spb = METRES[settings.metre].frame === 'd' ? 4 : 3, compound = METRES[settings.metre].slot[1] === 2, bar = spb * SLOT, unit = compound ? 2 : 3, kind = compound ? 6 : spb;
-  const tempo = (more) => ({ second, target: (rich > 1 ? 2.8 : 2) + more, shortest: rich > 1 ? 0.12 : 0.17 }), motifs = new Map(), on = new Map();
+  const tempo = (more) => ({ second, target: (rich > 1 ? 3.4 : 2) + more, shortest: rich > 1 ? 0.12 : 0.17 }), motifs = new Map(), on = new Map();
   const cells = (list, more, not) => { const n = compound ? 2 : 1, out = []; for (let i = 0; i < n; i++) out.push(choose(list[kind], tempo(more), random, [...not, ...out.map((x) => x.text)])); return out; };
   const motifOf = (id, more) => {
     if (!motifs.has(id)) {
@@ -86,6 +86,14 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
     on.get(f.tick).frame = f;
     for (const [t, x] of on) if (t > f.tick && t < f.tick + f.ticks && (final || f.sung || (frames[i + 1]?.prepared && (x.rest || t >= f.tick + f.ticks / 2)))) on.delete(t);
   });
+  // a phrase whose last bar has several harmonies breathes after its goal
+  for (const p of phrases.slice(0, -1)) {
+    const from = (p.from + p.bars - 1) * bar, goal = frames.find((f) => f.tick === from), next = goal && frames[frames.indexOf(goal) + 1];
+    if (!next || next.prepared || goal.sung || goal.ticks < (compound ? 1 : 2) * SLOT || [...on.values()].some((o) => o.rest && o.tick > from && o.tick < from + bar)) continue;
+    const t = from + goal.ticks - 2 * unit;
+    for (const x of on.keys()) if (x > t && x < from + goal.ticks) on.delete(x);
+    on.set(t, { tick: t, want: null, rest: true, lean: false, soft: false });
+  }
   // one or two wide leaps in every phrase, where a chord stands long enough for the fall after them
   for (const p of phrases) {
     const room = frames.filter((f) => f.tick >= p.from * bar && f.tick < (p.from + p.bars - 1) * bar && f !== frames.at(-1) && !f.sung && !f.like && f.ticks >= 2 * SLOT && !frames[frames.indexOf(f) + 1]?.prepared);
@@ -184,7 +192,7 @@ function stepCost(a, b, o) {
       if (v.id === 'B' && similar && n >= 2) { if (n > 2 && !frames) return NO; cost += 1.5; }
     }
   }
-  if (o.leap) cost += dd >= 5 && b.type !== 'N' && b.type !== 'X' ? -4 : dd === 4 ? -1.5 : 0; else if (o.want !== null) cost += dd === o.want ? (n >= 4 ? -2.4 : -1.5) : Math.sign(dd) === Math.sign(o.want) ? (Math.abs(dd - o.want) === 1 ? (n >= 4 ? -1.7 : -0.8) : -0.2) : 0.5;
+  if (o.leap) cost += dd >= 5 && b.type !== 'N' && b.type !== 'X' ? -5.5 : dd === 4 ? -2 : 0; else if (o.want !== null) cost += dd === o.want ? (n >= 4 ? -2.4 : -1.5) : Math.sign(dd) === Math.sign(o.want) ? (Math.abs(dd - o.want) === 1 ? (n >= 4 ? -1.7 : -0.8) : -0.2) : 0.5;
   return cost;
 }
 
@@ -212,6 +220,7 @@ function shapeCost(a, b, c, o, next) {
   if (x >= 4) cost += turned && y === 1 ? -0.5 : turned || !y ? 0.2 : 2.2;
   if (x >= 2 && y >= 2 && !turned) cost += [6, 8].includes(x + y) ? 2.5 : x + y > 7 ? 2 : 0.2;
   if (x >= 2 && y >= 2 && turned) cost += x >= 3 && y >= 3 ? 1.2 : 0.5;
+  if (into >= 5 && out <= -4) cost += 1.6;
   if (into >= 5 && o.strong && out === -1 && 'FC'.includes(b.type)) cost -= 0.7; // the expressive leap
   if (a.m === c.m && x) cost += 0.6;
   return cost;
@@ -254,7 +263,7 @@ function summit(on, frames, total, ending) {
   for (const o of on) {
     const t = o.tick / total;
     if (t < 0.35 || t > 0.85 || o.rest || o.ticks < 5 || ending(o.tick)) continue;
-    for (const c of o.cands) if (c && 'FC'.includes(c.type) && !(c.tense && c.type === 'C') && c.m >= high && c.m <= high + 7) {
+    for (const c of o.cands) if (c && 'FC'.includes(c.type) && !(c.tense && c.type === 'C') && c.m >= high && c.m <= high + 9) {
       const score = (c.m > high ? 2 + 0.6 * (c.m - high) : 0) - 9 * Math.abs(t - 0.7) - (twice.has(o.of) ? 4 : 0) - 0.3 * Math.max(0, c.m - midi(o.of.pitch) - 9) + (o.strong ? 1.5 : 0) + Math.min(1.5, (1.5 * o.ticks) / SLOT);
       if (!top || score > top.score) top = { o, m: c.m, score };
     }
@@ -290,7 +299,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
   const price = (wishes) => on.forEach((o, i) => o.cands.forEach((c) => {
     if (!c) return;
     c.price = c.cost + 0.05 * Math.max(0, Math.abs(c.m - arch(o.tick / (spb * SLOT))) - 4) + (c.type === 'A' && banned.has(o.of) ? NO : 0);
-    if (top) { if (o === top.o && c.m === top.m) c.price -= 6; else if (c.type !== 'F' && c.m >= top.m) c.price += 4; else if (c.type !== 'F' && c.m === top.m - 1) c.price += 0.6; }
+    if (top) { if (o === top.o && c.m === top.m) c.price -= 9; else if (c.type !== 'F' && c.m >= top.m) c.price += 4; else if (c.type !== 'F' && c.m === top.m - 1) c.price += 0.6; }
     if (wishes?.[i] !== undefined) c.price += c.d === wishes[i] ? -4 : 0;
   }));
   let line = null;

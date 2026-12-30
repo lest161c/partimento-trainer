@@ -190,7 +190,7 @@ export function voiceEvents(events, { pitches: bass, ends }, settings, rng, bind
   events.forEach((e, i) => {
     const n = Math.min(voices, e.voicesMax - 1), info = analyse(e, events[i + 1]), pc = (d) => pcKey(degreePc(e.key, d));
     const base = { event: i, info, n, like: like?.[i] ?? null, bass: bass[i], bassEnd: ends[i], bassTop: Math.max(midi(bass[i]), midi(ends[i])), bassLow: Math.min(midi(bass[i]), midi(ends[i])),
-      aim: aimAt(e.tick), pull: aim ? 0.35 : 0.16, apart: Boolean(aim), bassDegree: e.bass, openGoal: (e.source === 'sch_cudworth' && i === events.length - 1), fixed: e.topFixed, dir: e.guideDir, dirHard: e.guideHard,
+      aim: aimAt(e.tick), pull: aim ? 0.5 : 0.16, apart: Boolean(aim), bassDegree: e.bass, openGoal: (e.source === 'sch_cudworth' && i === events.length - 1), fixed: e.topFixed, dir: e.guideDir, dirHard: e.guideHard,
       melody: e.melody ? (p) => e.melody.map(([d]) => midi(fromDia(degreePc(e.key, d), dia(p) + parseDegree(d).degree - parseDegree(e.top).degree))) : null };
     // in two parts the top voice has to bring the leading note of a new key
     const ln = e.key.mode === 'major' ? '7' : '#7', needsLn = voices === 1 && e.source.startsWith('mod_') && e.bass !== ln && info.tones.some((t) => t.degree === ln && t.leading);
