@@ -25,6 +25,19 @@ export function attacks(exercise) {
   return out.sort((a, b) => a.start - b.start);
 }
 
+/** The same as they sound: under the pedal the accompaniment rings to the end of its harmony, or until the same key is struck again.
+ *  The melody keeps its own length, so that a line does not blur. */
+export function sounding(exercise) {
+  const all = attacks(exercise);
+  if (!exercise.figuration?.pedal) return all;
+  const ends = exercise.harmonies.map((h) => [toNumber(h.start), toNumber(h.start) + toNumber(h.dur)]);
+  return all.map((a) => {
+    const until = a.voice === 'S' ? a.end : ends.find(([from, to]) => from <= a.end - 1e-6 && to >= a.end - 1e-6)?.[1] ?? a.end;
+    const again = all.find((b) => b.midi === a.midi && b.start > a.start + 1e-6)?.start ?? Infinity;
+    return until > a.end ? { ...a, end: Math.max(a.end, Math.min(until, again)) } : a;
+  });
+}
+
 /** @param {import('../shared/types').Exercise} exercise
  *  @param {{speed?: number, countIn?: boolean, metronome?: boolean}} [options]
  *  @returns {import('../shared/types').TimelineEvent[]} */

@@ -1,6 +1,6 @@
 # Ways of changing the key: supplement to SPEC.md
 
-SPEC.md 6 knows one way into another key: the common chord. This file adds 24 more, each bound to the languages in which it is usual. The assignment to periods is general textbook knowledge and our own decision, not taken from one source. **[D]** The 18th-century names (Prinner, Fonte, Monte) are those of SPEC.md 4.4.
+SPEC.md 6 knows one way into another key: the common chord. This file adds 28 more, each bound to the languages in which it is usual. The assignment to periods is general textbook knowledge and our own decision, not taken from one source. **[D]** The 18th-century names (Prinner, Fonte, Monte) are those of SPEC.md 4.4.
 
 ## 1. The setting
 
@@ -53,10 +53,21 @@ Capital numbers are major keys, small ones minor keys, counted from the home key
 | Minore, maggiore | `parallel` | 2 | i | I | The tonic stays, major and minor change places; the common dominant stands between |
 | Common tone, third apart | `mediant` | 2 | ♭VI III ♭III VI | – | One note stays and is heard anew: the next tonic lies a third away |
 | German sixth reinterpreted | `aug6` | 3 | ♭II III ♭VI iii | ♭II VI | A dominant seventh and a German sixth sound alike: each may resolve as the other |
-| Diminished seventh reinterpreted | `dim7` | 4 | ♭III VI | iii | A diminished seventh has four possible leading notes: it leaves by another one than it seemed to have |
+| Diminished seventh reinterpreted | `dim7` | 4 | ♭III VI ♯IV III ♭VI iii | iii VI | A diminished seventh has four possible leading notes: it leaves by another one than it seemed to have |
 | Neapolitan pivot | `neapolitan` | 3 | ♭II iii vi | ♭II III iv v VI | A major chord on the lowered 2 of the new key, then six-four and dominant |
 | Through the minor | `mixture` | 3 | ♭VI III ♭III VI | – | A chord borrowed from the minor of the old or the new key belongs to both |
 | Augmented triad | `augmented` | 4 | III ♭VI | – | One note of the tonic slides a semitone; the augmented chord opens on another side |
+| Deceptive entry | `deceptive` | 2 | ♭VI III iii | VI | Six-four and dominant promise the old tonic; the bass steps up a semitone instead, and that is the new one |
+| Sliding dominants | `slide` | 3 | ♭III VI vi III ♭VI ♭II | III ♭II | One dominant seventh slides into another: bass or middle voices move by semitone, the rest stays |
+| Chain of thirds | `thirds` | 3 | III ♭VI ♭II | ♭II | Triads a third apart follow each other until one of them is the new tonic |
+| Dominant pedal home | `retransition` | 2 | all | all | Only the way back: it stands on 5 with growing tension until the beginning returns |
+
+**With weight [D].** A short link enters and leaves a key without anybody noticing. Romantic pieces therefore also have longer variants of the same ways, up to three bars:
+
+- `_broad`: the same chords in twice the time, so that the pivot is heard as what it was before it becomes something else.
+- `_twice`: the ambiguous chord comes twice. The first time it resolves as expected, back to the old tonic; the second time it opens the other door (`aug6`, `dim7`).
+- `mediant_held`: between the two tonics their common note sounds alone.
+- `retransition_turn`, `_rise`, `_long`: an approach chord leans on 5 (raised 4 or lowered 6 in the bass, or the minor subdominant), then five or three harmonies over the held 5. It ends open, on the seventh chord; the returning theme brings the tonic.
 
 ### Impressionist
 
@@ -73,11 +84,13 @@ Further conditions: the Prinner only leads out of the home key. "Minore, maggior
 
 ## 3. Remote keys
 
-The Renaissance keeps to the five related keys. The other languages may also change between major and minor on the same tonic. Romantic and impressionist pieces reach keys a third or a semitone away, the impressionist ones also keys a whole tone or a tritone away (`FAR_BY_LANGUAGE` in `src/shared/modulations.js`). Keys with more than seven signs are not offered. After a change of key by "Next key" the same limit holds.
+The Renaissance keeps to the five related keys. The other languages may also change between major and minor on the same tonic. Romantic and impressionist pieces reach keys a third or a semitone away, the impressionist ones also keys a whole tone away; both may reach the tritone, the romantic ones by the fourth side of the diminished seventh (`FAR_BY_LANGUAGE` in `src/shared/modulations.js`). Keys with more than seven signs are not offered. After a change of key by "Next key" the same limit holds.
 
 ## 4. Patterns (`src/engine/pattern-links.js`)
 
 A variant is named `"<new mode>:<degree of the old tonic in the new key>:<old mode>/<id>"`, for example `major:3:major/mediant` from C to A flat. The first chord is always the old tonic, spelled in the new key, and it stays plain. `EXAMPLES.md` shows all patterns.
+
+A link may end on the tonic of the new key or, like the dominant pedal, on its 5. In forms a romantic link has two or three frame bars, in all other languages two. A pattern may be bound to some of the languages of its way (`languages`).
 
 ## 5. Check (`src/check/rules/modulation.js`)
 

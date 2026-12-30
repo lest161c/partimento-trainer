@@ -94,7 +94,7 @@ export const linkMoves = (table, frame, language = 'baroque') => MODULATIONS[tab
 export function linksBetween(from, to, frame, language) {
   const common = linkTable(from, to), p = pcDegree(to, from.tonic), table = `${to.mode}:${p}:${from.mode}`, known = new Set(meansFor(language).map((x) => x.id));
   return [...(common ? linkMoves(common, frame, language) : []),
-    ...(p && LINKS[table] ? LINKS[table].filter((v) => known.has(meansOf(v.id))).map((v) => makeMove('mod_out', v, to.mode, frame, null, `${table}/${v.id}`)) : [])];
+    ...(p && LINKS[table] ? LINKS[table].filter((v) => known.has(meansOf(v.id)) && (!v.languages || v.languages.includes(language))).map((v) => makeMove('mod_out', v, to.mode, frame, null, `${table}/${v.id}`)) : [])];
 }
 
 /** How y may follow x in the same key: null, or {elided}. */

@@ -21,6 +21,11 @@ const over = (c, ...semis) => semis.every((s) => c.upper.some((u) => u.s === s))
 const all = (set, ...pcs) => pcs.every((p) => set.has(p));
 const shared = (a, b) => [...a].filter((p) => b.has(p)).length;
 const evenly = (set, step, size) => set.size === size && [...set].every((p) => (12 / step === size ? set.has((p + step) % 12) : (p - [...set][0] + 12) % step === 0));
+/** Root of a complete dominant seventh or of a major or minor triad, as a sounding pitch class, else null. */
+const dominantRoot = (set) => [...set].find((r) => set.size === 4 && all(set, (r + 4) % 12, (r + 7) % 12, (r + 10) % 12)) ?? null;
+const triadRoot = (set) => [...set].find((r) => set.size === 3 && set.has((r + 7) % 12) && (set.has((r + 3) % 12) || set.has((r + 4) % 12))) ?? null;
+/** Every note of the first chord stays or has a neighbour a whole tone away at most, and one moves by semitone. */
+const slides = (a, b) => [...a].every((p) => [0, 1, 2, 10, 11].some((d) => b.has((p + d) % 12))) && [...a].some((p) => !b.has(p) && [1, 11].some((d) => b.has((p + d) % 12)));
 const noLead = (x) => x.pcs.slice(1).every((s) => !s.has(x.lead));
 
 /** means -> [test, what is missing when it fails] */
@@ -39,12 +44,16 @@ export const EVIDENCE = {
   phrygianhalf: [(x) => x.ends('6', '5', '1') && x.chords.at(-3).N.has(6), 'no lowered 6 with a sixth falling to 5'],
   leadingseventh: [(x) => x.pcs.slice(1, -1).some((s) => all(s, x.lead, x.pc('6')) && !s.has(x.pc('5'))), 'no diminished seventh between the new leading note and 6'],
   parallel: [(x) => isPc(x.old.tonic, x.key.tonic) && x.old.mode !== x.key.mode && x.pcs[1].has(x.lead), 'the tonic does not change its mode over a common dominant'],
-  mediant: [(x) => x.chords.length === 2 && [1, 2].includes(shared(...x.pcs)) && [2, 5].includes(Math.abs(dia({ ...x.old.tonic, octave: 4 }) - dia({ ...x.key.tonic, octave: 4 }))), 'no common note between two chords a third apart'],
-  aug6: [(x) => x.chords.slice(1).some((c) => over(c, 4, 10)), 'no chord that sounds like a dominant seventh and a German sixth'],
-  dim7: [(x) => x.pcs.some((s) => evenly(s, 3, 4)), 'no complete diminished seventh'],
-  neapolitan: [(x) => x.pcs.slice(0, -1).some((s) => s.size === 3 && all(s, x.pc('b2'), x.pc('4'), (x.pc('b2') + 7) % 12)), 'no major chord on the lowered 2'],
+  mediant: [(x) => (x.chords.length === 2 || (x.chords.length === 3 && x.pcs[1].size === 1 && all(x.pcs[0], ...x.pcs[1]) && all(x.pcs[2], ...x.pcs[1]))) && [1, 2].includes(shared(x.pcs[0], x.pcs.at(-1))) && [2, 5].includes(Math.abs(dia({ ...x.old.tonic, octave: 4 }) - dia({ ...x.key.tonic, octave: 4 }))), 'no common note between two chords a third apart'],
+  aug6: [(x) => x.ends('1') && x.chords.slice(1).some((c) => over(c, 4, 10) && (c.upper.some((u) => u.n === 6 && u.s === 10) || pc12(c.bass) === (x.pc('1', x.old) + 8) % 12)), 'no chord that sounds like a dominant seventh and a German sixth'],
+  dim7: [(x) => x.ends('1') && x.pcs.some((s) => evenly(s, 3, 4)), 'no complete diminished seventh'],
+  neapolitan: [(x) => x.ends('5', '1') && x.pcs.slice(0, -1).some((s, i) => pcDegree(x.key, x.low[i + 1]) === '5' && s.size === 3 && all(s, x.pc('b2'), x.pc('4'), (x.pc('b2') + 7) % 12)), 'no major chord on the lowered 2'],
   mixture: [(x) => x.pcs.slice(1, -1).some((s) => (s.has(x.pc('b3', x.old)) || s.has(x.pc('b6', x.old)) || all(s, x.pc('b6'), x.pc('4'))) && !s.has(x.lead)), 'no chord borrowed from the minor'],
   augmented: [(x) => x.pcs.some((s) => evenly(s, 4, 3)), 'no augmented triad'],
+  deceptive: [(x) => midi(x.low.at(-1)) - midi(x.low.at(-2)) === 1 && x.pcs.at(-2).has(x.pc('5', x.old)) && x.pcs.at(-2).has(x.pc(leadingOf(x.old), x.old)) && over(x.chords.at(-2), 4), 'the dominant of the old key does not step up a semitone into the new tonic'],
+  slide: [(x) => x.pcs.some((s, i) => i && dominantRoot(s) !== null && dominantRoot(x.pcs[i - 1]) !== null && dominantRoot(s) !== dominantRoot(x.pcs[i - 1]) && ![5, 7].includes((dominantRoot(s) - dominantRoot(x.pcs[i - 1]) + 12) % 12) && slides(x.pcs[i - 1], s)), 'no dominant seventh slides into another'],
+  thirds: [(x) => { const r = x.pcs.map(triadRoot).filter((p) => p !== null); return r.length >= 3 && r.every((p, i) => !i || [3, 4, 8, 9].includes((p - r[i - 1] + 12) % 12)); }, 'no three triads a third apart'],
+  retransition: [(x) => x.bass.at(-1) === '5' && x.chords.slice(-3).every((c, i) => pcDegree(x.key, c.bass) === '5' && (!i || c.h.held)) && all(x.pcs.at(-1), x.lead, x.pc('4')), 'the bass does not stand on 5 until the dominant seventh'],
   planing: [(x) => x.chords.slice(1).every((c) => x.cx.isShift(c.h.start)) && noLeadExcept(x), 'the chords do not glide as one shape'],
   modal: [(x) => ['b7', '7'].includes(x.bass.at(-2)) && x.bass.at(-1) === '1' && midi(x.low.at(-1)) - midi(x.low.at(-2)) === 2 && noLead(x), 'the bass does not rise a whole tone to 1, or a leading note is heard'],
   eleventh: [(x) => x.ends('5', '1') && x.chords.at(-2).N.has(4) && !x.chords.at(-2).N.has(3), 'no subdominant chord over 5'],
@@ -53,7 +62,7 @@ export const EVIDENCE = {
 function noLeadExcept(x) { return x.chords.length < 3 || !x.pcs.at(-2).has(x.lead); }
 
 /** Which of the strict conditions of a common chord hold for a link? Only `pivot` and the ways that work with one must meet all of them. */
-export const needsLeading = (means) => !MEANS_BY_ID[means].noLeading && !['direct', 'mediant', 'phrygianclausula', 'augmented'].includes(means);
+export const needsLeading = (means) => !MEANS_BY_ID[means].noLeading && !['direct', 'mediant', 'phrygianclausula', 'augmented', 'thirds'].includes(means);
 
 export function modulation_means(cx) {
   const { ex } = cx, name = ex.settings.language ?? 'baroque', asked = ex.settings.modulation.means, used = new Set();
@@ -65,7 +74,7 @@ export function modulation_means(cx) {
     if (k < 1) return;
     const old = ex.keys[k - 1].key, x = hear(cx, b, old), test = EVIDENCE[means];
     if (test && !(x.chords.length > 1 && test[0](x))) say(test[1]);
-    if (M.when && M.when !== b.id) say('it belongs to the way out of the home key');
+    if (M.when && M.when !== b.id) say(`it belongs to the way ${M.when === 'mod_back' ? 'back to' : 'out of'} the home key`);
     if (M.after === 'cadence' && !cx.ex.plan.dropped.includes('relaxed:form2')) {
       const before = ex.blocks[b.index - 1];
       if (before && !/^cad_(simple|compound|double)|cudworth|_basis|_tenor|_landini|rom_(aug6|neapolitan|thirteenth)|imp_(eleventh|modal)|prinner/.test(before.id)) cx.report('modulation_means', 'warning', `${M.label}: no cadence closes the phrase before it`, b.start, b.end, [], [], b.index);

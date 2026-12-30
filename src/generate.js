@@ -4,6 +4,7 @@ import { check } from './check/index.js';
 import { realisations } from './realise/index.js';
 import { normaliseSettings } from './shared/settings.js';
 
+import { withExpression } from './shared/expression.js';
 import { lineShape, linePenalty } from './shared/line.js';
 import { midi } from './shared/pitch.js';
 
@@ -29,7 +30,7 @@ const errorRules = (report) => [...new Set(report.findings.filter((f) => f.sever
 /** Other upper voices over the same bass that pass the checker: [{label, exercise, report}] */
 export function otherVoicings(exercise) {
   if (!exercise.harmonies?.length) return [];
-  return realisations(exercise).filter((r) => r.exercise !== exercise).map((r) => ({ ...r, report: check(r.exercise) })).filter((r) => r.report.ok);
+  return realisations(exercise).filter((r) => r.exercise !== exercise).map((r) => ({ ...r, exercise: withExpression(r.exercise) })).map((r) => ({ ...r, report: check(r.exercise) })).filter((r) => r.report.ok);
 }
 
 /** The smoothest of the first accepted attempts. Never returns an exercise in which the checker finds an error: such an attempt is repaired or thrown away.
@@ -59,7 +60,7 @@ function search({ settings, issues }) {
   let best = null, accepted = 0;
   for (let attempt = 0; attempt < MAX_ATTEMPTS && accepted < CANDIDATES; attempt++) {
     let exercise;
-    try { exercise = compose(settings, { attempt }); } catch (e) {
+    try { exercise = withExpression(compose(settings, { attempt })); } catch (e) {
       if (e.code !== 'NO_SOLUTION') throw e;
       rejected.push({ attempt, rules: ['no_solution'] });
       if (rejected.length === HOPELESS && rejected.every((r) => r.rules[0] === 'no_solution') && !best) break;

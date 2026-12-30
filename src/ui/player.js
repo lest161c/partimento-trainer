@@ -1,7 +1,10 @@
 // Plays a timeline against the audio clock. Positions are in quarter notes; the screen reads `position()` in each frame.
-import { attacks, buildTimeline, secondsPerQuarter } from './timeline.js';
+import { buildTimeline, secondsPerQuarter, sounding } from './timeline.js';
 import { METRES } from '../shared/constants.js';
 import { toNumber } from '../shared/fraction.js';
+import { loudness, pacing } from '../shared/expression.js';
+
+const STEADY = pacing(null);
 
 const AHEAD = 0.2, TICK = 40;
 
@@ -12,11 +15,11 @@ export class Player {
   }
   load(exercise) {
     this.stop();
-    this.spq = secondsPerQuarter(exercise); this.balance = exercise.balance ?? {};
+    this.spq = secondsPerQuarter(exercise); this.balance = exercise.balance ?? {}; this.loud = loudness(exercise.expression); this.bend = pacing(exercise.expression); this.pace = STEADY;
     this.length = toNumber(exercise.length);
     const m = METRES[exercise.metre];
     this.beat = toNumber(m.beat); this.bar = toNumber(m.bar);
-    const span = new Map(attacks(exercise).map((a) => [a.id, a]));
+    const span = new Map(sounding(exercise).map((a) => [a.id, a]));
     // Only sounding events are scheduled; everything visible is derived from the position.
     this.events = buildTimeline(exercise, { metronome: true }).filter((e) => e.type === 'noteOn' || e.type === 'beat')
       .map((e) => ({ ...e, q: e.t / this.spq, end: e.type === 'noteOn' ? span.get(e.note).end : 0 }));
@@ -49,16 +52,18 @@ export class Player {
   }
   /** From quarter q at clock time t onwards. */
   begin(q, t) {
+    // Whoever practises a passage or plays to the click wants an even beat.
+    this.pace = this.loop || this.metronome ? STEADY : this.bend;
     this.anchor = { q, t };
-    this.segments.push({ q, t, speed: this.speed });
+    this.segments.push({ q, t, speed: this.speed, pace: this.pace });
     this.next = this.events.findIndex((e) => e.q >= q - 1e-6);
     if (this.next < 0) this.next = this.events.length;
     for (const a of this.held(q)) this.sound(a, q, t);
   }
-  time(q) { return this.anchor.t + ((q - this.anchor.q) * this.spq) / this.speed; }
+  time(q) { return this.anchor.t + ((this.pace.to(q) - this.pace.to(this.anchor.q)) * this.spq) / this.speed; }
   sound(a, q, t) {
     const until = Math.min(a.end, this.range()[1]);
-    if (this.audible(a.voice, q)) this.audio.note(a.midi, t, ((until - q) * this.spq) / this.speed, a.voice, this.balance[a.voice]);
+    if (this.audible(a.voice, q)) this.audio.note(a.midi, t, ((this.pace.to(until) - this.pace.to(q)) * this.spq) / this.speed, a.voice, (this.balance[a.voice] ?? 1) * this.loud(a.start ?? q));
   }
   schedule() {
     if (!this.running) return;
@@ -81,7 +86,7 @@ export class Player {
     const now = this.audio.now() - this.audio.latency();
     while (this.segments.length > 1 && this.segments[1].t <= now) this.segments.shift();
     const s = this.segments[0];
-    return Math.min(this.range()[1] - 1e-4, Math.max(s.q, s.q + ((now - s.t) * s.speed) / this.spq));
+    return Math.min(this.range()[1] - 1e-4, Math.max(s.q, s.pace.back(s.pace.to(s.q) + ((now - s.t) * s.speed) / this.spq)));
   }
   /** Number to show during the count-in, or 0. */
   countNumber() {

@@ -34,7 +34,7 @@ What the numbers mean:
 | A Harmony, cadences, openings | `harmony` | in work |
 | B Accompaniment, arpeggios | `texture` | merged: 11 textures; genre defaults and pedal still to come |
 | C Melody | `melody` | merged: motif per phrase, leaps, appoggiaturas, breath; high point still too early |
-| D Changes of key, form, expression | `drama` | in work |
+| D Changes of key, form, expression | `drama` | merged: 4 new ways home or away, dominant pedal, coda, dynamics that are played, pedal |
 | E Melodies by Mendelssohn, Chopin, Schumann | `library` | merged: 21 tunes from fetched scores; credits in SPEC-LIBRARY.md section 4 |
 | Review of each track, then of the whole | | open |
 | Merge, genre recipes, documents, build, all tests | `main` | open |

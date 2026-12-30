@@ -82,12 +82,19 @@ export interface Exercise {
   harmonies: Harmony[]; blocks: BlockSpan[]; keys: KeySpan[]; plan: Plan;
   balance?: Partial<Record<VoiceId, number>>; // loudness of a voice in playback, 1 = usual
   plain?: Exercise; // the same music as plain chords, for an exercise in a texture: figurations are drilled on this
+  figuration?: { kind: string; label: string; pedal?: boolean }; // set by src/figuration; pedal = the accompaniment is to ring through each harmony
   form?: FormSpans; // only when the settings ask for a form (SPEC-FORMS.md)
+  expression?: Expression; // romantic only: how to play it
   returns?: (number | null)[]; // per harmony: index of the harmony it repeats
+}
+export interface Expression { // times in quarters from the beginning, each list in order
+  dynamics: { at: Frac; mark: 'pp' | 'p' | 'mp' | 'mf' | 'f' | 'ff' }[]; hairpins: { from: Frac; to: Frac; kind: 'cresc' | 'dim' }[]; // never two at once
+  words: { at: Frac; text: string }[]; accents: { at: Frac; kind: 'accent' | 'tenuto' }[]; // on the top note that starts there
+  slowing: { from: Frac; to: Frac }[]; // where the player holds back a little
 }
 export interface FormSpans {
   id: string; sections: { letter: string; start: Frac; end: Frac }[];
-  phrases: { section: number; motif: string; start: Frac; end: Frac; close: 'full' | 'half' | 'open'; relation: string; like: number | null; whole: boolean }[]; // like = index of the phrase that returns
+  phrases: { section: number; motif: string; start: Frac; end: Frac; close: 'full' | 'half' | 'open' | 'coda'; relation: string; like: number | null; whole: boolean }[]; // like = index of the phrase that returns
 }
 export interface Finding {
   rule: string; severity: 'error' | 'warning' | 'info'; message: string; // plain English
