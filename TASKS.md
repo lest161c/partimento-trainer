@@ -1,0 +1,50 @@
+# Romantic style: tasks
+
+Branch `romantic`, cut from a snapshot of the unfinished `combinations` work. One worktree per track below `runs/romantic/`.
+
+## Findings
+
+44 pieces (11 genres, 4 seeds each) against eight pieces from Mutopia: Chopin op. 9/1, 9/2, 6/1; Mendelssohn op. 19/6, 30/6; Schumann op. 15/1, 15/7, Widmung. `node tools/compare-romantic.mjs 4`. Real values are the spread over upper (melody) and lower (bass) staves; the upper staff of op. 15/1 holds the accompaniment too and is left out of the melodic spread.
+
+| Melody | Ours before | Real |
+|---|---|---|
+| Range in semitones | 12.7 | 19 to 38 (one written-out mazurka 55) |
+| Repeated notes, % | 16.5 | 2 to 12 (song: 34) |
+| Semitone steps, % | 37.5 | 10 to 31 |
+| Thirds to fifths, % | 13.6 | 21 to 48 |
+| Sixths and wider, % | **0.0** | 5 to 14 (song: 2) |
+| Notes per bar | 2.8 | 2.4 to 11.5 |
+| Different note lengths | 4.7 | 7 to 18 |
+| Left-hand attacks per bar | 5.7, mazurka, waltz and march under 2 | 3.4 to 11.8 |
+
+What the numbers mean:
+
+1. **Openings.** 40 of 44 pieces begin with the same block `rom_ctdim`, so with the same tune 5 #4 5. It is also the most frequent block inside the pieces (161 times).
+2. **Cadences.** All stop in the same way. Missing: supertonic half-diminished seventh, appoggiaturas over the dominant, the 3 of the thirteenth approached by leap, diminished seventh of the dominant before the six-four, evaded and deceptive closes that delay the end, plagal afterthoughts over a tonic pedal.
+3. **Melody.** Block notes with neighbour notes. No leap with a stepwise fall after it, no upbeat, no dotted or long-short rhythm that returns, no high point (it falls anywhere).
+4. **Accompaniment.** Three chord notes within a tenth. No wide arpeggio over two octaves, no inner arpeggio between melody and bass (Mendelssohn), no repeated chords (Chopin op. 28/4), no real waltz bass.
+5. **Changes of key.** The ways exist, but the new key is entered in one link and left again. No dominant pedal before a return, no enharmonic surprise that is dwelt on, no sequence by thirds.
+6. **Drama.** No dynamics, no growth, no coda. The score holds no expression marks at all.
+7. **Library.** 16 hymns, no romantic melody.
+
+## Tracks
+
+| Track | Worktree | State |
+|---|---|---|
+| A Harmony, cadences, openings | `harmony` | open |
+| B Accompaniment, arpeggios | `texture` | open |
+| C Melody | `melody` | open |
+| D Changes of key, form, expression | `drama` | open |
+| E Melodies by Mendelssohn, Chopin, Schumann | `library` | open |
+| Review of each track, then of the whole | | open |
+| Merge, genre recipes, documents, build, all tests | `main` | open |
+
+## Conditions
+
+- Baroque, Renaissance and impressionist pieces stay note for note the same: `node tools/fingerprint.mjs` gives baroque `90fdbaccf05a1636`, renaissance `2eacf9c72367934c`, impressionist `660b41ad23cd9418`.
+- The checker stays independent of the engine. A rule may only be relaxed for `romantic`, and SPEC-LANGUAGES.md says where and why.
+- Composed exercises are newly made; no passage of a real piece goes into the engine.
+
+## Known before we began
+
+- `tests/engine/engine.test.js`, "combinations work in all keys of their modes": `three_cadences G major` fails in the snapshot. Baroque, not touched here.

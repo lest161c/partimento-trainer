@@ -360,7 +360,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
     root, bar, sync,
     resetTouched() { touched.clear(); preset.value = 'custom'; idea = null; },
     /** The settings came from this combination: say so, with its hint for the next step. */
-    from(id) { idea = id; filled = true; },
+    from(id) { idea = id; filled = true; if (!offered().some((c) => c.id === id)) period = category = ''; },
     busy(on, text) { compose.disabled = fresh.disabled = on; compose.textContent = on ? 'Composing' : 'Compose'; if (text !== undefined) notes.textContent = text; },
   };
 }

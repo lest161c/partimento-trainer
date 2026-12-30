@@ -431,5 +431,5 @@ body[data-page=practice] #toast { top: auto; bottom: 34%; }
 #combi-categories { margin: 12px 0; }
 @media (max-width: 700px) { .recipes { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { #random-composition { font-size: 0; padding: 0 9px; } #random-composition::before { font-size: 21px; margin: 0; } }
-@media (max-width: 760px) { .brand > span:last-child { display: none; } }
+@media (max-width: 880px) { .brand > span:last-child { display: none; } }
 @media (max-width: 480px) { .brand { display: none; } .top nav button { padding: 0 7px; font-size: 15px; } .top { gap: 2px; padding: 0 6px; } }

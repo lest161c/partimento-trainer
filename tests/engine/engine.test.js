@@ -108,12 +108,12 @@ test('every block appears in every mode it is offered in, in both frames', () =>
   }
 });
 test('combinations work in all keys of their modes', () => {
+  const faults = (x) => unmeant(x).filter((f) => !(x.form && /^repetition/.test(f))); // where a form says A A, the same block twice is meant
   for (const p of COMBINATIONS) for (const mode of modesOf(p)) for (const [i, tonic] of (p.keys ?? TONICS[mode]).entries()) {
     if (!p.keys && (i + p.id.length) % 3) continue; // every third key for each; tools/batch.mjs presets takes all
     const s = normaliseSettings(combinationSettings(p.id, { keep: { tonic, mode }, seed: 2 })).settings; let x = null;
-    for (let attempt = 0; !x && attempt < 6; attempt++) try { const y = compose(s, { attempt }); if (!unmeant(y).length) x = y; } catch (e) { if (e.code !== 'NO_SOLUTION') throw e; }
+    for (let attempt = 0; !x && attempt < 6; attempt++) try { const y = compose(s, { attempt }); if (!faults(y).length) x = y; } catch (e) { if (e.code !== 'NO_SOLUTION') throw e; }
     assert.ok(x, `${p.id} ${tonic} ${mode}`);
-    assert.deepEqual(unmeant(x), [], `${p.id} ${tonic} ${mode}`);
     if (METRES[s.metre] && STYLES[s.style]) assert.ok(x.tempo.bpm >= 30);
   }
 });

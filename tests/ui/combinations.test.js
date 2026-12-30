@@ -18,7 +18,7 @@ test('combinations: draw, recipes, random piece, everything ticked', { timeout: 
     await wait(300); await p.click('random-composition'); await wait(300); await drawn(p); assert.notEqual(await p.eval(`JSON.stringify(${S})`), one);
     // filtered draw on the Compose page
     await p.click('tab-settings'); await p.click('draw-language-romantic'); await p.click('draw-category-keys'); await p.click('draw-combination');
-    assert.equal(await p.eval(`${S}.language`), 'romantic'); assert.ok(await p.eval(`Array.isArray(${S}.modulation.means)`));
+    assert.equal(await p.eval(`${S}.language`), 'romantic'); assert.ok(await p.eval(`${S}.modulation.enabled`));
     assert.match(await p.eval('document.getElementById("idea").textContent'), /Opens.*Closes.*Then try/); assert.notEqual(await p.eval('document.getElementById("preset").value'), 'custom');
     await p.click('draw-language-impressionist'); assert.ok(await p.eval('document.getElementById("draw-category-schema").closest("label").hidden'));
     // the hand stays the same hand
