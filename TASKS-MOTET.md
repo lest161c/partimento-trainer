@@ -56,9 +56,12 @@ Coverage: Palestrina good (masses; one motet), Praetorius good, Monteverdi madri
 | 1 Composer, manner Palestrina: plan, motifs, weaving, closes | `composer`, `motet-composer` | src/motet/, tests/motet/ | merged; 144 of 144 without error, first attempt |
 | 2 Checker, tried on real scores | `checker`, `motet-checker` | src/check/motet.js, src/check/motet/, tests/check.motet.test.js | merged; no error on Sicut cervus, 1.7 per 100 bars on 26 masses it was tuned on |
 | 3 Choice, score, practice page, guide | `page`, `motet-page` | shared/{forms,genres,combinations,settings}.js, xml, ui, their tests and documents | merged; seen only with a sample piece |
-| 4 Manners: early Monteverdi, Schütz | `manners` | src/motet/ | after 1 |
-| 5 Praetorius: chorale motet over a tune | `chorale` | src/motet/, library tunes | after 1 |
-| 6 Review by an independent reader, corrections, merge | `main` | | open |
+| 4 Manners: early Monteverdi, Schütz | `manners`, `motet-manners` | src/motet/ | running |
+| 5 Praetorius: chorale motet over a tune of its own | `chorale`, `motet-chorale` | src/motet/ | running |
+| 6 Review by an independent reader | | | done, see below |
+| 7 Corrections of the composer after the review | `composer` | src/motet/ | running |
+| 8 Missing rules as warnings | `checker` | src/check/motet/finish.js | running |
+| 9 Merge of all, second review, all tests, documents | `main` | | open |
 
 ## Conditions
 
@@ -73,6 +76,19 @@ Coverage: Palestrina good (masses; one motet), Praetorius good, Monteverdi madri
 - Aeolian may close on 5. Automatic tempo: 54 half notes a minute.
 - The test that measured the old, repeating motet asks for form `period` now.
 - New Renaissance fingerprint, the other three unchanged.
+
+## First review (15 pieces read against Palestrina, 120 counted)
+
+Verdict: right in kind, not yet in finish. No parallels, no unexplained dissonance, no forbidden leap in 120 pieces. Four of 15 would pass as good student work. Faults, most audible first (Palestrina in brackets):
+
+1. The stop before a chordal passage is a voice left over, not a close.
+2. Chordal passages: bass steps 84 % (51), sixth chords 37 % (21), diminished chords.
+3. Two rhythms carry 66 % of the motifs; none begins with a whole note (about 30 to 45 %).
+4. Tritone sounds on strong beats 6.8 % (1.7).
+5. Phrases end on their top note 23 % (11).
+6. Lydian without B flat; Palestrina's pieces on F have one flat. Decision: signature stays, B flat becomes common.
+7. The bass takes half of the tenor clausulae (24 %), hardly any evaded close.
+8. Leaps into the last chord. 9. Single holes: three or four voices on one note.
 
 ## Open
 
