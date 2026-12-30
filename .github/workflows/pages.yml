@@ -24,7 +24,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node --test tests/shared.test.js tests/xml.test.js tests/library.test.js tests/figuration.test.js tests/saved.test.js
+      - run: node --test tests/shared.test.js tests/xml.test.js tests/library.test.js tests/figuration.test.js tests/saved.test.js tests/combinations.test.js
       - run: npm run build
       - run: node tools/build-site.mjs
       - uses: actions/configure-pages@v5

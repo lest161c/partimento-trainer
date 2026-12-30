@@ -1,6 +1,6 @@
 // Exercise -> sorted list of events in seconds. Pure; SPEC section 14.3.
 import { METRES } from '../shared/constants.js';
-import { midi } from '../shared/pitch.js';
+import { members, midi } from '../shared/pitch.js';
 import { toNumber } from '../shared/fraction.js';
 
 const ORDER = ['noteOff', 'bar', 'beat', 'key', 'block', 'harmony', 'noteOn', 'end'];
@@ -10,12 +10,16 @@ export const secondsPerQuarter = (exercise, speed = 1) => 60 / (exercise.tempo.b
 export function attacks(exercise) {
   const out = [];
   for (const { id: voice } of exercise.voices) {
-    let open = null;
+    let open = [];
     for (const n of exercise.notes[voice]) {
       const start = toNumber(n.start), end = start + toNumber(n.dur);
-      if (!n.pitch) { open = null; continue; }
-      if (n.tieStop && open) { open.end = end; open.ids.push(n.id); } else out.push(open = { id: n.id, voice, midi: midi(n.pitch), start, end, ids: [n.id] });
-      if (!n.tieStart) open = null;
+      if (!n.pitch) { open = []; continue; }
+      const now = members(n).map((x) => {
+        const m = midi(x.pitch), tied = n.tieStop && open.find((o) => o.midi === m);
+        if (tied) { tied.end = end; tied.ids.push(x.id); return tied; }
+        const a = { id: x.id, voice, midi: m, start, end, ids: [x.id] }; out.push(a); return a;
+      });
+      open = n.tieStart ? now : [];
     }
   }
   return out.sort((a, b) => a.start - b.start);

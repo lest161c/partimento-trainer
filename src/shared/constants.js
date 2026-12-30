@@ -116,22 +116,3 @@ export const DEFAULT_VIEW = {
   realisation: 'guide', figures: 'full', degrees: true, blockLabels: true, keyLabels: true,
   play: { bass: true, realisation: true, metronome: false, countIn: true, loop: false, speed: 1, reveal: 'off' },
 };
-
-const b = (...ids) => ids.map((id) => ({ id, weight: 2 }));
-// Each preset is merged over DEFAULT_SETTINGS (key, seed and tempo of the user stay as they are; mode only if given).
-export const PRESETS = [
-  { id: 'octave_cadences', label: 'Rule of the octave and cadences', set: { style: 'strict', metre: '4/4', bars: 16, difficulty: 1, blocks: b('ro_up', 'ro_down', 'cad_simple', 'cad_compound') } },
-  { id: 'three_cadences', label: 'The three cadences', set: { style: 'strict', metre: '4/4', bars: 12, difficulty: 1, blocks: b('cad_simple', 'cad_compound', 'cad_double') } },
-  { id: 'sequences', label: 'Bass motions', set: { style: 'strict', metre: '4/4', bars: 24, difficulty: 3, blocks: b('seq_fifths', 'seq_down3_up2', 'seq_step56', 'seq_step76') } },
-  { id: 'suspensions', label: 'Suspensions', set: { style: 'chorale', metre: '4/4', bars: 16, difficulty: 2, blocks: b('sus_43', 'sus_76', 'sus_98', 'sus_23') } },
-  { id: 'galant_schemata', label: 'Galant schemata', set: { style: 'galant', metre: '4/4', bars: 24, difficulty: 3, blocks: b('sch_romanesca', 'sch_prinner', 'sch_fonte', 'sch_monte', 'sch_converging') } },
-  { id: 'siciliana_minor', label: 'Siciliana in minor', mode: 'minor', set: { style: 'siciliana', metre: '12/8', bars: 12, difficulty: 3, blocks: b('cad_phrygian', 'seq_step76', 'cad_compound') } },
-  { id: 'pedals', label: 'Pedal points', set: { style: 'toccata', metre: '4/4', bars: 16, difficulty: 3, blocks: b('ped_tonic', 'ped_dominant', 'sch_quiescenza') } },
-  { id: 'imitation', label: 'Imitative opening and chains', set: { style: 'learned', metre: '4/4', bars: 16, difficulty: 4, blocks: b('imitation', 'sus_chain', 'seq_fifths') } },
-  { id: 'ren_clausulae', label: 'Renaissance: clausulae and fauxbourdon', set: { language: 'renaissance', style: 'ren_motet', metre: '2/2', bars: 16, difficulty: 2, blocks: b('ren_tenor', 'ren_basis', 'ren_fauxbourdon', 'ren_plagal') } },
-  { id: 'ren_grounds', label: 'Renaissance: folia and passamezzo', mode: 'minor', set: { language: 'renaissance', style: 'ren_dance', metre: '3/4', bars: 24, difficulty: 2, blocks: b('ren_folia', 'ren_antico', 'ren_basis') } },
-  { id: 'rom_cadences', label: 'Romantic: three coloured cadences', set: { language: 'romantic', style: 'rom_song', metre: '4/4', bars: 16, difficulty: 2, blocks: b('rom_aug6', 'rom_neapolitan', 'rom_thirteenth') } },
-  { id: 'rom_chromatic', label: 'Romantic: omnibus and mediants', mode: 'major', set: { language: 'romantic', style: 'rom_nocturne', metre: '12/8', bars: 16, difficulty: 4, blocks: b('rom_omnibus', 'rom_mediant', 'rom_ctdim', 'rom_dominants') } },
-  { id: 'imp_parallels', label: 'Impressionist: parallel chords', set: { language: 'impressionist', style: 'imp_prelude', metre: '4/4', bars: 16, difficulty: 3, blocks: b('imp_triads', 'imp_ninths', 'imp_pedal') } },
-  { id: 'imp_colours', label: 'Impressionist: colours and cadences', set: { language: 'impressionist', style: 'imp_barcarolle', metre: '6/8', bars: 24, difficulty: 3, blocks: b('imp_whole_tone', 'imp_sixth', 'imp_modal') } },
-].map((p) => ({ ...p, set: { ...p.set, texture: { voices: STYLES[p.set.style].voices } } })); // as many voices as the style asks for

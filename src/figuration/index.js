@@ -71,6 +71,7 @@ function unitOf(ex, pace) {
 export function figurate(exercise, choice = {}) {
   const c = { ...FIGURATION_DEFAULT, ...choice }, f = FIGURATION_BY_ID[c.kind];
   if (!f || f.id === 'none') return exercise;
+  if (exercise.plain) return figurate(exercise.plain, choice); // a figuration replaces the texture of a setting
   const until = c.model ? mul(METRES[exercise.metre].bar, frac(MODEL_BARS)) : exercise.length;
   const notes = f.group === 'ornament' ? ornament(exercise, f, c, until) : f.group === 'rhythm' ? rhythm(exercise, f, until) : broken(exercise, f, c, until);
   const voices = exercise.voices.filter((v) => v.id === 'B' || notes[v.id].some((n) => n.pitch));

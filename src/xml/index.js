@@ -1,7 +1,7 @@
 // Exercise -> MusicXML 4.0 partwise. Contract: SPEC section 13; additional options in SPEC-NOTES-realiser.md.
 import { METRES } from '../shared/constants.js';
 import { add, sub, cmp, mul, div, frac, toNumber } from '../shared/fraction.js';
-import { degreePc, fifths, signatureAlter, STEPS, dia } from '../shared/pitch.js';
+import { degreePc, fifths, members, signatureAlter, STEPS, dia } from '../shared/pitch.js';
 export { parseMusicXml } from './read.js';
 
 export const DEFAULT_OPTIONS = { realisation: 'full', figures: 'full', degrees: true, blockLabels: true, keyLabels: true,
@@ -68,7 +68,7 @@ export function toMusicXml(exercise, options = {}) {
   const o = { ...DEFAULT_OPTIONS, ...options }, ex = exercise, M = METRES[ex.metre], homeSig = ex.fifths;
   DIVISIONS = Object.values(ex.notes).some((l) => l.some((n) => n.dur[1] > 4)) ? 8 : 4;
   const upper = o.realisation === 'none' ? [] : ex.voices.map((v) => v.id).filter((v) => v !== 'B' && (o.realisation === 'full' || v === 'S'));
-  const two = upper.length > 0, out = [];
+  const two = upper.length > 0, out = [], low = new Set(['B', ...ex.voices.filter((v) => v.staff === 2 && upper.includes(v.id)).map((v) => v.id)]), staffOf = (v) => (low.has(v) ? 2 : 1);
   const line = (depth, text) => out.push('  '.repeat(depth) + text);
   const barStart = (b) => mul(M.bar, frac(b));
 
@@ -82,11 +82,11 @@ export function toMusicXml(exercise, options = {}) {
 
   // accidentals, bar by bar over all voices of a staff in order of time
   const accidental = new Map();
-  for (const staff of [upper, ['B']]) {
+  for (const staff of [upper.filter((v) => !low.has(v)), [...upper.filter((v) => low.has(v)), 'B']]) {
     let before = new Map();
     for (let b = 0; b < ex.bars; b++) {
       const state = new Map(), from = barStart(b), to = barStart(b + 1);
-      const list = staff.flatMap((v, k) => ex.notes[v].filter((n) => n.pitch && cmp(n.start, from) >= 0 && cmp(n.start, to) < 0).map((n) => ({ n, k })));
+      const list = staff.flatMap((v, k) => ex.notes[v].filter((n) => n.pitch && cmp(n.start, from) >= 0 && cmp(n.start, to) < 0).flatMap(members).map((n) => ({ n, k })));
       list.sort((x, y) => cmp(x.n.start, y.n.start) || x.k - y.k);
       const last = new Map();
       for (const { n } of list) {
@@ -165,11 +165,11 @@ export function toMusicXml(exercise, options = {}) {
 
   // On request the tenor shares the stem of the alto wherever both move together through a whole bar.
   const sharing = (b) => {
-    if (!o.sharedStems || !upper.includes('T')) return false;
+    if (!o.sharedStems || !upper.includes('T') || low.has('T')) return false;
     const [a, t] = ['A', 'T'].map((v) => ex.notes[v].filter((n) => barOf(n.start) === b));
     return a.length === t.length && a.every((n, i) => n.pitch && t[i].pitch && cmp(n.start, t[i].start) === 0 && cmp(n.dur, t[i].dur) === 0);
   };
-  const writeNote = (n, v, chord = false) => {
+  const writeNote = (n, v, chord = false, more = false) => {
     const d = units(n.dur), [type, dots] = TYPES[(d * 4) / DIVISIONS], full = !n.pitch && cmp(n.dur, M.bar) === 0;
     const hidden = !n.pitch && v !== 'S' && v !== 'B' ? ' print-object="no"' : ''; // a resting inner voice needs no sign
     line(3, `<note id="${escapeXml(n.id)}"${hidden}>`);
@@ -179,17 +179,19 @@ export function toMusicXml(exercise, options = {}) {
     line(4, `<duration>${d}</duration>`);
     if (n.tieStop) line(4, '<tie type="stop"/>');
     if (n.tieStart) line(4, '<tie type="start"/>');
-    line(4, `<voice>${two ? VOICE_NUMBER[chord ? 'A' : v] : 1}</voice>`);
+    line(4, `<voice>${two ? VOICE_NUMBER[chord && !more ? 'A' : v] : 1}</voice>`);
     if (!full) { line(4, `<type>${type}</type>`); if (dots) line(4, '<dot/>'); }
     const acc = accidental.get(n.id);
     if (acc) line(4, `<accidental${acc.cautionary ? ' cautionary="yes"' : ''}>${acc.kind}</accidental>`);
-    if (n.pitch && v !== 'B' && upper.length > 1) line(4, `<stem>${v === 'S' ? 'up' : 'down'}</stem>`);
-    if (two) line(4, `<staff>${v === 'B' ? 2 : 1}</staff>`);
+    if (n.pitch && low.size > 1 && two && low.has(v)) line(4, `<stem>${v === 'B' ? 'down' : 'up'}</stem>`);
+    else if (n.pitch && v !== 'B' && upper.length > 1) line(4, `<stem>${v === 'S' ? 'up' : 'down'}</stem>`);
+    if (two) line(4, `<staff>${staffOf(v)}</staff>`);
     if (!chord) (beams.get(n.id) ?? []).forEach((m, i) => line(4, `<beam number="${i + 1}">${m}</beam>`));
     if (n.tieStop || n.tieStart) line(4, `<notations>${n.tieStop ? '<tied type="stop"/>' : ''}${n.tieStart ? '<tied type="start"/>' : ''}</notations>`);
-    const degree = v === 'B' && n.pitch ? degreeOf(n) : null;
+    const degree = v === 'B' && n.pitch && !more ? degreeOf(n) : null;
     if (degree) line(4, `<lyric number="1"><syllabic>single</syllabic><text>${escapeXml(degree)}</text></lyric>`);
     line(3, '</note>');
+    if (n.with && !more) for (const x of members(n).slice(1)) writeNote(x, v, true, true);
   };
 
   line(0, '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
@@ -217,6 +219,7 @@ export function toMusicXml(exercise, options = {}) {
     if (first) {
       const [unit, dot] = TYPES[(units(ex.tempo.beat) * 4) / DIVISIONS];
       line(3, '<direction placement="above">');
+      if (ex.tempo.words) line(4, `<direction-type><words font-weight="bold">${escapeXml(ex.tempo.words)} </words></direction-type>`);
       line(4, `<direction-type><metronome><beat-unit>${unit}</beat-unit>${dot ? '<beat-unit-dot/>' : ''}<per-minute>${ex.tempo.bpm}</per-minute></metronome></direction-type>`);
       if (two) line(4, '<staff>1</staff>');
       line(4, `<sound tempo="${toNumber(mul(ex.tempo.beat, frac(ex.tempo.bpm)))}"/>`);

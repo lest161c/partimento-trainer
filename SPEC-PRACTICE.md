@@ -44,6 +44,10 @@ Labels over the score could stick out to the right and call up a scroll bar, whi
 - `kind: 'written'` means that a source of the author gives the chords; the entry names it. `kind: 'style'` is our reading of how the composer treated the steps. **[D]** The page says which is which.
 - Fenaroli's rule was not checked again against the print. No rule in Beethoven's own hand was found.
 - The voices are laid out by `src/realise`, and every rule is checked in the language it belongs to.
+- **Settings** (`play` in `octaves.js`, `textures.js`): each rule also opens as a small piece in the manner of the composer. **[D]** It has a metre, tempo, step length, texture and close of its own. For the written rules, `play` may add suspensions and a cadence; the rule itself stays as the source has it and is what the comparison table and "Plain chords" show.
+- A texture works on the solved four voices. The voice B always keeps the scale, so "bass only" stays a partimento. A busy left hand is the voice T on the lower staff. A note may carry more pitches (`with`). `exercise.plain` keeps the plain chords of the same piece; figurations replace the texture and use those. `exercise.balance` makes an accompaniment softer in playback.
+- Checked by rule: the plain chords below each setting (no forced step, no parallels except where chords glide), complete chords, no gaps, range of the keyboard. Doublings and broken chords in the textures are piano writing and are not checked for parallels.
+- Model: Vasili Byros, [How to do the Rule of the Octave like Beethoven](https://www.youtube.com/watch?v=EYiCC9pZMjY). He plays Heinichen's scales with added suspensions, minor as a storm of sighs, major as a hymn. We took the idea, not the notes. Other textures follow well-known types of piece: Bach's Orgelbüchlein, Chopin's Prelude in E minor, the opening of Tristan, Debussy's Sarabande.
 
 ## 7. Harmonising a melody (`src/library/hymns.js`, `melody.js`, `harmonise.js`)
 
@@ -60,3 +64,15 @@ Labels over the score could stick out to the right and call up a scroll bar, whi
 
 - The page opens here, unless a link or an open exercise says otherwise. Loading again keeps the page that was open.
 - Each choice leads to music at once or to the place in the library. A drill of one way of modulating has 16 bars, two blocks and an easy key. **[D]**
+
+## 11. Combinations (`src/shared/combinations.js`) **[D]**
+
+- A combination has places in order (opening, middle, close). Each place lists blocks that may replace each other. It also has form and length pairs, metres, a style or genre, an explanation and a hint. `versionsOf` lists all versions. `node tools/check-combinations.mjs` composes each of them; a version must give no warning, no mistake and no block without a place.
+- `combinationSettings(id, { seed, keep })` draws one version. `keep` is a key that stays if the mode allows it.
+- **Pool.** With `surplus: 'draw'`, more blocks than `FORM.maxBlocks` are a pool. `drawBlocks` takes a version of a combination that lies wholly in the pool, else an opening, a middle and a close. Focus "much" counts 10, "little" 0.2. Ways of changing the key are drawn likewise. `generate` draws again (up to 8 times) if something found no place, and at last leaves out what cannot be placed. The same seed gives the same piece.
+- Settings without `surplus` (old links) keep the heaviest blocks, as before.
+- The old list of 14 presets is part of the combinations, with the same ids.
+
+## 12. Name and initial
+
+"Practica Partimenti" is the title, "partimento trainer" stays in the page title and description for search engines. Storage keys, file names and addresses did not change. The initial P and the icon are drawn by `tools/make-initial.mjs`, without a font or a picture as a model.

@@ -5,8 +5,9 @@ import { frac, add, mod, cmp } from '../src/shared/fraction.js';
 import { degreePc, pcDegree, fifths, signatureAlter, interval, midi, pitchName } from '../src/shared/pitch.js';
 import { rng } from '../src/shared/random.js';
 import { normaliseSettings, parseTonic } from '../src/shared/settings.js';
-import { BLOCKS } from '../src/shared/catalogue.js';
-import { TONICS, PRESETS, STYLES, METRES } from '../src/shared/constants.js';
+import { BLOCKS, inLanguage } from '../src/shared/catalogue.js';
+import { TONICS, STYLES, METRES } from '../src/shared/constants.js';
+import { CATEGORIES, COMBINATIONS, blocksOf, combinationSettings, combinationsFor, modesOf, versionsOf } from '../src/shared/combinations.js';
 import { PATTERNS, MODULATIONS } from '../src/engine/pattern-data.js';
 import { eventsText, parseSlots, parseEvents } from '../src/engine/pattern-parse.js';
 import { figuresFor, figureText } from '../src/engine/figures.js';
@@ -60,9 +61,20 @@ test('every variant fills whole bars in both frames', () => {
 test('a modulation link exists for every pair of keys whose old tonic is a triad of the new key', () => {
   assert.deepEqual(Object.keys(MODULATIONS).sort(), ['major:2', 'major:3', 'major:4', 'major:5', 'major:6', 'minor:3', 'minor:4', 'minor:5', 'minor:6', 'minor:7']);
 });
+test('every combination is known, varied and explained; every block is in one of them', () => {
+  assert.equal(new Set(COMBINATIONS.map((x) => x.id)).size, COMBINATIONS.length);
+  for (const x of COMBINATIONS) {
+    assert.ok(x.about && x.tip && modesOf(x).length && versionsOf(x).length, x.id);
+    for (const id of blocksOf(x)) assert.ok(inLanguage(id, x.language), `${x.id} ${id}`);
+    for (const c of x.categories) assert.ok(CATEGORIES.some((q) => q.id === c), `${x.id} ${c}`);
+  }
+  for (const l of ['baroque', 'renaissance', 'romantic', 'impressionist']) assert.ok(combinationsFor(l).length >= 10, l);
+  const used = new Set(COMBINATIONS.flatMap(blocksOf));
+  assert.deepEqual(BLOCKS.filter((b) => b.kind === 'pattern' && !used.has(b.id)).map((b) => b.id), []);
+});
 test('settings are completed, repaired and idempotent', () => {
-  for (const p of PRESETS) {
-    const { settings, issues } = normaliseSettings({ ...p.set, key: { tonic: p.mode === 'minor' ? 'A' : 'C', mode: p.mode ?? 'major' } });
+  for (const p of COMBINATIONS) {
+    const { settings, issues } = normaliseSettings(combinationSettings(p.id, { seed: 3 }));
     assert.ok(!issues.some((i) => i.severity !== 'info'), `${p.id}: ${JSON.stringify(issues)}`);
     assert.deepEqual(normaliseSettings(settings).settings, settings, p.id);
   }

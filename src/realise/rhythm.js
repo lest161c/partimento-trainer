@@ -42,7 +42,7 @@ export function writeVoice(id, segments, metre) {
   for (const s of segments) {
     const prev = out[out.length - 1];
     let first = Boolean(s.join && prev?.pitch && s.pitch && samePitch(prev.pitch, s.pitch));
-    if (first && s.role !== 'suspension' && prev.role !== 'suspension') {
+    if (first && !s.with && !prev.with && s.role !== 'suspension' && prev.role !== 'suspension') {
       const total = add(prev.dur, s.dur), at = mod(prev.start, METRES[metre].bar);
       if (PRINTABLE.some((x) => cmp(x, total) === 0) && fits(metre, at, total)) { prev.dur = total; continue; }
     }
@@ -51,7 +51,7 @@ export function writeVoice(id, segments, metre) {
       const tied = first && s.pitch;
       if (tied) last.tieStart = true;
       out.push({ id: '', start, dur, pitch: s.pitch && { step: s.pitch.step, alter: s.pitch.alter, octave: s.pitch.octave },
-        tieStart: false, tieStop: Boolean(tied), harmony: s.harmony, role: s.pitch ? s.role : 'rest' });
+        tieStart: false, tieStop: Boolean(tied), harmony: s.harmony, role: s.pitch ? s.role : 'rest', ...(s.with?.length ? { with: s.with } : {}) });
       first = Boolean(s.pitch);
     }
   }

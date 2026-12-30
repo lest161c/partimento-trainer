@@ -2,7 +2,7 @@
 import { METRES } from '../shared/constants.js';
 import { hintOf } from '../shared/catalogue.js';
 import { MEANS_BY_ID, meansOf } from '../shared/modulations.js';
-import { degreePc, midi } from '../shared/pitch.js';
+import { degreePc, members, midi } from '../shared/pitch.js';
 import { toNumber } from '../shared/fraction.js';
 import { keyText, degreeText, pcText } from './text.js';
 
@@ -22,7 +22,7 @@ export function blockHint(exercise, block) {
 export function indexExercise(exercise) {
   const num = (x) => ({ ...x, q0: toNumber(x.start), q1: x.end ? toNumber(x.end) : toNumber(x.start) + toNumber(x.dur) });
   const harmonies = exercise.harmonies.map(num), blocks = exercise.blocks.map(num), keys = exercise.keys.map(num), sections = (exercise.form?.sections ?? []).map(num);
-  const notes = exercise.voices.flatMap(({ id }) => exercise.notes[id].filter((n) => n.pitch)
+  const notes = exercise.voices.flatMap(({ id }) => exercise.notes[id].filter((n) => n.pitch).flatMap(members)
     .map((n) => ({ ...num(n), voice: id, midi: midi(n.pitch) })));
   const barLength = toNumber(METRES[exercise.metre].bar), length = toNumber(exercise.length);
   const steps = [...new Set([...harmonies.map((h) => h.q0), ...notes.filter((n) => n.role === 'solo').map((n) => n.q0)])].sort((a, b) => a - b);

@@ -12,7 +12,7 @@ export class Player {
   }
   load(exercise) {
     this.stop();
-    this.spq = secondsPerQuarter(exercise);
+    this.spq = secondsPerQuarter(exercise); this.balance = exercise.balance ?? {};
     this.length = toNumber(exercise.length);
     const m = METRES[exercise.metre];
     this.beat = toNumber(m.beat); this.bar = toNumber(m.bar);
@@ -58,7 +58,7 @@ export class Player {
   time(q) { return this.anchor.t + ((q - this.anchor.q) * this.spq) / this.speed; }
   sound(a, q, t) {
     const until = Math.min(a.end, this.range()[1]);
-    if (this.audible(a.voice, q)) this.audio.note(a.midi, t, ((until - q) * this.spq) / this.speed, a.voice);
+    if (this.audible(a.voice, q)) this.audio.note(a.midi, t, ((until - q) * this.spq) / this.speed, a.voice, this.balance[a.voice]);
   }
   schedule() {
     if (!this.running) return;

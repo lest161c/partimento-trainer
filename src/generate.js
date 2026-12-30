@@ -19,6 +19,7 @@ function topLine(exercise) {
 
 export const MAX_ATTEMPTS = 24;
 const HOPELESS = 5; // so many attempts without any plan or voicing: the settings contradict each other
+const DRAWS = 8;
 const CANDIDATES = 3; // accepted attempts that are compared
 /** Warnings are allowed, but fewer are better. A wish that was not met counts more than a rough spot. */
 const WEIGHT = { form_sections: 10, coverage: 4, drill_count: 2, voice_crossing: 0.5 };
@@ -35,7 +36,25 @@ export function otherVoicings(exercise) {
  *  @returns {{exercise: object, report: object, issues: object[], attempts: number, repaired: boolean, rejected: {attempt: number, rules: string[]}[]}}
  *  @throws {Error} code NO_SOLUTION when no attempt passes; `rejected` tells why */
 export function generate(input) {
-  const { settings, issues } = normaliseSettings(input);
+  const first = normaliseSettings(input);
+  if (!first.issues.some((i) => i.id === 'blocks_drawn' || i.id === 'means_drawn')) return search(first);
+  // From a pool: a draw that finds no place is put back, and another one is taken.
+  let best = null, why = null;
+  for (let draw = 0; draw < DRAWS; draw++) {
+    let r; try { r = search(draw ? normaliseSettings(input, { draw }) : first); } catch (e) { if (e.code !== 'NO_SOLUTION') throw e; why ??= e; continue; }
+    const lost = r.exercise.plan.dropped.filter((d) => !d.startsWith('relaxed')).length;
+    if (!best || lost < best.lost) best = { r, lost };
+    if (!lost) break;
+  }
+  if (!best) throw why;
+  if (best.lost) { // nothing fits whole, for example a way into another key in a form that stays at home: without what is too much
+    const gone = new Set(best.r.exercise.plan.dropped), s = structuredClone(best.r.exercise.settings), blocks = s.blocks.filter((b) => !gone.has(b.id));
+    const means = Array.isArray(s.modulation.means) ? s.modulation.means.filter((id) => !gone.has(`means:${id}`)) : s.modulation.means;
+    if (blocks.length) try { const r = search(normaliseSettings({ ...s, blocks, modulation: { ...s.modulation, means: means.length ? means : 'auto' } })); return { ...r, issues: best.r.issues }; } catch (e) { if (e.code !== 'NO_SOLUTION') throw e; }
+  }
+  return best.r;
+}
+function search({ settings, issues }) {
   const rejected = [];
   let best = null, accepted = 0;
   for (let attempt = 0; attempt < MAX_ATTEMPTS && accepted < CANDIDATES; attempt++) {

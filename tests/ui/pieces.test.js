@@ -101,9 +101,13 @@ test('a rule of the octave: compared, opened, changed to another composer, kept 
     assert.equal(await p.eval('document.querySelectorAll("#octave-table tbody tr").length'), 13); assert.equal(await p.eval('document.querySelectorAll("#pieces-page .piece").length'), 13);
     await p.click('octave-scale-minor'); await p.click('octave-direction-down'); assert.match(await p.eval('document.querySelector("#octave-table caption").textContent'), /falling scale in minor/);
     await p.click('compare-beethoven'); await drawn(p);
-    assert.equal(await title(p), 'Rule of the octave: Beethoven, A minor'); assert.match(await p.eval('document.querySelector(".exercise-sub").textContent'), /not a rule by the composer/);
+    assert.equal(await title(p), 'Rule of the octave: Beethoven, A minor'); assert.match(await p.eval('document.querySelector(".exercise-sub").textContent'), /^Storm, Allegro con brio\. .*not a rule by the composer/);
+    assert.equal(await p.eval('document.querySelector("#practice-view-realisation input:checked").value'), 'full', 'a setting opens with its left hand');
     await p.click('next-key'); await wait(400); await set('octave-composer', 'heinichen'); await wait(400); await drawn(p);
-    assert.equal(await title(p), 'Rule of the octave: Heinichen, E minor'); assert.match(await p.eval('document.querySelector(".exercise-sub").textContent'), /from the source/);
+    assert.equal(await title(p), 'Rule of the octave: Heinichen, E minor'); assert.match(await p.eval('document.querySelector(".exercise-sub").textContent'), /follow the source, the setting is ours/);
+    assert.equal(await p.eval('document.querySelector("#voicing option:checked").textContent'), 'Full-voiced accompaniment'); const thick = await p.eval('document.querySelectorAll(".sheet g.note").length');
+    await set('voicing', '1'); await wait(500); await drawn(p); assert.ok(await p.eval('document.querySelectorAll(".sheet g.note").length') < thick); assert.match(await p.eval('document.querySelector(".exercise-sub").textContent'), /from the source/);
+    await set('voicing', '0'); await wait(500); await drawn(p);
     await set('octave-way', 'both'); await wait(300); await p.click('new-variant'); await wait(400); await drawn(p);
     assert.equal(await title(p), 'Rule of the octave: J. S. Bach, E minor'); assert.equal(await p.eval('document.getElementById("drill-patterns").hidden'), true);
     await wait(400); await p.eval('location.reload()'); await wait(800); await drawn(p);

@@ -39,7 +39,7 @@ test('home: start, drills, books, going on', { timeout: 240000 }, async (t) => {
       await p.click('tab-home'); await p.click('home-figures'); await p.click('figure-alberti'); await drawn(p);
       assert.equal(await p.eval('partimento.state.view.figuration.kind'), 'alberti');
       await p.click('tab-home'); await p.click('home-new'); await drawn(p);
-      assert.equal(await p.eval('partimento.state.view.figuration.kind'), 'none');
+      assert.notEqual(await p.eval('partimento.state.view.figuration.kind'), 'alberti');
     });
     await t.test('a dance as one choice; its parts can be looped; blocks refine it', async () => {
       await p.click('tab-home'); await p.click('home-language-romantic'); await p.click('home-genre-waltz'); await p.click('home-new'); await drawn(p);
@@ -57,7 +57,7 @@ test('home: start, drills, books, going on', { timeout: 240000 }, async (t) => {
       await p.click('tab-home'); await p.click('home-language-baroque'); await p.click('home-genre-any');
     });
     await t.test('the books open at the right place', async () => {
-      for (const [id, book] of [['octave', 'octave'], ['melody', 'melody'], ['pieces', 'fenaroli-1'], ['shelf', 'own']]) {
+      for (const [id, book] of [['octave', 'octave'], ['melody', 'melody'], ['pieces', 'fenaroli-1'], ['combi', 'combi'], ['shelf', 'own']]) {
         await p.click('tab-home'); await p.click(`home-${id}`);
         assert.equal(await p.eval(`document.body.dataset.page + document.getElementById("book-${book}").getAttribute("aria-pressed")`), 'piecestrue', id);
       }

@@ -1,7 +1,8 @@
 // The settings page. Keeps the user's raw choices; `normaliseSettings` says what the engine will really use and why.
-import { METRES, LENGTHS, TONICS, STYLES, HAND_SPANS, PRESETS, DEFAULT_SETTINGS, formFor, stylesOf } from '../shared/constants.js';
+import { METRES, LENGTHS, TONICS, STYLES, HAND_SPANS, formFor, stylesOf } from '../shared/constants.js';
 import { GROUPS, BLOCKS, BLOCK_BY_ID, inLanguage } from '../shared/catalogue.js';
 import { FORMS, FORM_BY_ID, RETURNS, lengthsOf, planOf, schemeOf } from '../shared/forms.js';
+import { CATEGORIES, COMBINATION_BY_ID, combinationSettings, combinationsFor, drawCombination, figurationOf, modesOf, rolesOf } from '../shared/combinations.js';
 import { GENRES, GENRE_BY_ID, genreSettings } from '../shared/genres.js';
 import { FIGURATION_BY_ID } from '../figuration/index.js';
 import { formPicture } from './form-picture.js';
@@ -31,40 +32,67 @@ const STYLE_NOTE = {
 const closingLabel = (id) => (id.startsWith('cad_') ? `${BLOCK_BY_ID[id].label} cadence` : id === 'sch_cudworth' ? 'Cudworth cadence' : BLOCK_BY_ID[id].label);
 const closingOptions = (language) => [['auto', 'Automatic'], ...LANGUAGES[language].closings.map((id) => [id, closingLabel(id)])];
 const LEVEL = ['', 'First steps', 'Easy', 'Moderate', 'Demanding', 'Hard'];
+/** "Opens: Do-Re-Mi or Meyer" and so on, for this page and for the library. */
+export const rolesList = (x) => el('dl', { class: 'roles' }, rolesOf(x).map(([role, ids]) => el('div', {}, el('dt', { text: role }), el('dd', { text: role === 'Drills' ? listText(ids.map((id) => blockName(BLOCK_BY_ID[id]))) : ids.map((id) => blockName(BLOCK_BY_ID[id])).join(' or ') }))));
 const WEIGHTS = [[1, 'little'], [2, 'normal'], [3, 'much']];
 const draw32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
 /** @param {{state: {settings: object, view: object}, onChange: () => void, onCompose: (fresh: boolean) => void, onFigure: (kind: string) => void, viewControls: HTMLElement[]}} o */
-export function settingsPage({ state, onChange, onCompose, onFigure, viewControls }) {
+export function settingsPage({ state, onChange, onCompose, onFigure, onBook, viewControls }) {
   const syncs = [];            // functions run after every change with (normalised, issues, raw)
   const touched = new Set();   // metre and voices follow the style until the user sets them
   let forced = null;           // mode before a preset changed it
   let note = '';               // explains a change that followed from another choice
   const raw = () => state.settings;
-  const change = (fn, { keepPreset = false } = {}) => { note = ''; fn(raw()); if (!keepPreset) preset.value = 'custom'; onChange(); };
+  const change = (fn, { keepPreset = false } = {}) => { note = ''; fn(raw()); raw().surplus = 'draw'; if (!keepPreset) preset.value = 'custom'; onChange(); };
   const norm = () => normaliseSettings(raw()).settings;
 
-  // Presets
-  const preset = select('preset', [['custom', `Your own choice (or one of ${PRESETS.length} presets)`], ...PRESETS.map((p) => [p.id, p.label])], (id) => {
-    const p = PRESETS.find((x) => x.id === id);
-    if (!p) return;
+  // Combinations: blocks that work well together, with all the finer choices that suit them. Drawn by chance, or picked from the list.
+  let period = '', category = '', idea = null, filled = false; // idea = the combination this page was last filled from
+  function fill(id, { seed, keep }) {
+    const s = raw(), x = COMBINATION_BY_ID[id], { position, handSpan } = s.texture; // the hand stays the same hand
+    const next = combinationSettings(id, { seed, keep });
+    for (const k of ['genre', 'form']) delete s[k];
+    Object.assign(s, next, { seed }); Object.assign(s.texture, { position, handSpan });
+    idea = id; filled = true; touched.clear(); onFigure(figurationOf(x));
+  }
+  const preset = el('select', { id: 'preset', onchange: (e) => {
+    const x = COMBINATION_BY_ID[e.target.value]; if (!x) return;
     change((s) => {
-      const { key, seed, tempo } = s;
-      Object.assign(s, structuredClone(DEFAULT_SETTINGS), structuredClone(p.set), { key: { ...key }, seed, tempo, form: { id: 'auto', returns: 'same' } });
-      delete s.genre;
-      s.texture = { ...DEFAULT_SETTINGS.texture, ...p.set.texture };
-      const was = s.key.mode, back = forced?.preset === s.key.mode ? forced.own : null;
+      const was = s.key.mode, back = forced?.preset === was ? forced.own : null, modes = modesOf(x);
       forced = null;
-      s.modulation.means = p.set.modulation?.means ?? 'auto';
-      if (p.mode && p.mode !== was) { setMode(s, p.mode); forced = { preset: p.mode, own: was }; note = `"${p.label}" needs a ${p.mode} key: the key is now ${keyText(keyFromSettings(s.key))}.`; }
-      else if (!p.mode && back) { setMode(s, back); note = `The key is ${keyText(keyFromSettings(s.key))} again.`; }
+      if (back && modes.includes(back)) { setMode(s, back); note = `The key is ${keyText(keyFromSettings(s.key))} again.`; }
+      if (!modes.includes(s.key.mode)) { const from = back ?? s.key.mode; setMode(s, modes[0]); forced = { preset: modes[0], own: from }; note = `"${x.label}" needs a ${modes[0]} key: the key is now ${keyText(keyFromSettings(s.key))}.`; }
+      fill(x.id, { seed: s.seed, keep: { ...s.key } });
     }, { keepPreset: true });
-    touched.clear();
+  } });
+  const offered = () => combinationsFor(period || null, category || null);
+  const draw = el('button', { type: 'button', id: 'draw-combination', class: 'primary', text: 'Draw a combination', onclick: () => {
+    const seed = draw32(), id = drawCombination({ language: period || null, category: category || null, seed, not: idea });
+    forced = null; change(() => fill(id, { seed, keep: null }), { keepPreset: true });
+  } });
+  const periods = radios('draw-language', [['', 'Any period'], ...Object.entries(LANGUAGES).map(([id, x]) => [id, x.label])], (v) => { period = v; if (!offered().length) category = ''; sync(); }, { label: 'Period' });
+  const kinds = el('div', { class: 'chips', id: 'draw-category', role: 'radiogroup', 'aria-label': 'Kind of exercise' }, [{ id: '', label: 'Anything', hint: 'All kinds' }, ...CATEGORIES].map((x) => el('label', { class: 'chip', title: x.hint },
+    el('input', { type: 'radio', name: 'draw-category', value: x.id, id: `draw-category-${x.id || 'any'}`, onchange: () => { category = x.id; sync(); } }), el('span', { text: x.label }))));
+  const about = el('div', { class: 'idea', id: 'idea', 'aria-live': 'polite', hidden: true });
+  let listed = '';
+  syncs.push(() => {
+    setRadio(periods, period); setRadio(kinds, category);
+    for (const l of kinds.children) { const id = l.firstElementChild.value; l.hidden = Boolean(id) && !combinationsFor(period || null, id).length; }
+    if (listed !== `${period}/${category}`) {
+      listed = `${period}/${category}`; const was = preset.value, list = offered();
+      preset.replaceChildren(el('option', { value: 'custom', text: `Pick one of ${list.length}` }), ...Object.entries(LANGUAGES).map(([id, x]) => [x, list.filter((c) => c.language === id)]).filter(([, c]) => c.length).map(([x, c]) => el('optgroup', { label: x.label }, c.map((q) => el('option', { value: q.id, text: q.label })))));
+      preset.value = list.some((c) => c.id === was) ? was : 'custom';
+    }
+    if (filled) { filled = false; preset.value = offered().some((c) => c.id === idea) ? idea : 'custom'; }
+    const x = COMBINATION_BY_ID[idea]; about.hidden = !x;
+    if (x && about.dataset.id !== idea) { about.dataset.id = idea; about.replaceChildren(el('h3', { text: x.label }), el('p', { text: x.about }), rolesList(x), el('p', {}, el('b', { text: 'Then try: ' }), x.tip)); }
   });
 
   // Dance or kind of piece: one coarse choice that fills in all the finer ones below
   const genre = el('div', { class: 'chips', id: 'genre', role: 'radiogroup', 'aria-label': 'Dance or kind of piece' }, [{ id: 'none', label: 'No particular one' }, ...GENRES].map((x) => el('label', { class: 'chip', title: x.hint },
     el('input', { type: 'radio', name: 'genre', value: x.id, id: `genre-${x.id}`, onchange: () => {
+      idea = null;
       if (x.id === 'none') { change((s) => { delete s.genre; }); return onFigure('none'); }
       change((s) => {
         const was = s.key.mode;
@@ -161,7 +189,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, viewControl
   const language = el('div', { class: 'styles', role: 'radiogroup', 'aria-label': 'Harmonic language', id: 'language' }, Object.entries(LANGUAGES).map(([id, x]) => el('label', { class: 'style' },
     el('input', { type: 'radio', name: 'language', value: id, id: `language-${id}`, onchange: () => change((s) => {
       const from = s.language ?? 'baroque';
-      own[from] = structuredClone({ genre: s.genre, form: s.form, tempo: s.tempo, bars: s.bars, modulation: s.modulation, mode: s.key.mode, blocks: s.blocks, style: s.style, closing: s.closing, metre: s.metre, voices: s.texture.voices });
+      idea = null; own[from] = structuredClone({ genre: s.genre, form: s.form, tempo: s.tempo, bars: s.bars, modulation: s.modulation, mode: s.key.mode, blocks: s.blocks, style: s.style, closing: s.closing, metre: s.metre, voices: s.texture.voices });
       const st = STYLES[stylesOf(id)[0]], back = own[id] ?? { blocks: x.defaultBlocks.map((b) => ({ id: b, weight: 2 })), style: stylesOf(id)[0], closing: 'auto', metre: st.metres[0], voices: st.voices };
       s.modulation = back.modulation && back.mode === s.key.mode ? structuredClone(back.modulation) : { ...s.modulation, targets: [...x.targets[s.key.mode]], means: 'auto' };
       for (const k of ['genre', 'form', 'tempo', 'bars']) if (back[k] !== undefined) s[k] = structuredClone(back[k]); else if (k === 'genre') delete s.genre; else if (k === 'form' && s.form && FORM_BY_ID[s.form.id] && !FORM_BY_ID[s.form.id].languages.includes(id)) s.form = { ...s.form, id: 'auto' }; else if (k === 'tempo') s.tempo = 'auto';
@@ -209,19 +237,19 @@ export function settingsPage({ state, onChange, onCompose, onFigure, viewControl
   });
   const reachable = (b, n) => b.modes.includes(n.key.mode) || n.modulation.enabled;
   syncs.push((n, issues, s) => {
+    const pool = issues.some((i) => i.id === 'blocks_drawn');
     for (const c of cards.values()) {
       const mine = s.blocks.find((x) => x.id === c.b.id), used = n.blocks.some((x) => x.id === c.b.id), ok = reachable(c.b, n);
       if (c.mode !== n.key.mode) { c.mode = n.key.mode; c.picture.replaceChildren(blockPicture(c.b, n.key.mode)); }
       c.box.checked = !!mine; c.box.disabled = !ok && !mine;
-      c.root.classList.toggle('on', !!mine); c.root.classList.toggle('out', !!mine && !used); c.root.classList.toggle('off', !ok);
+      c.root.classList.toggle('on', !!mine); c.root.classList.toggle('out', !!mine && !used && !pool); c.root.classList.toggle('off', !ok);
       if (c.weight) setRadio(c.weight, mine?.weight ?? 2);
       c.state.textContent = !ok ? `Exists only in ${c.b.modes[0]}. Choose a ${c.b.modes[0]} key or allow related keys.`
-        : mine && !used ? 'Left out: the exercise is too short.'
+        : pool ? '' : mine && !used ? 'Left out: the exercise is too short.'
           : mine && !c.b.modes.includes(n.key.mode) ? `Will appear in a related ${c.b.modes[0]} key.` : '';
     }
     const max = formFor(frameBarsOf(n)).maxBlocks, chosen = s.blocks.filter((x) => BLOCK_BY_ID[x.id]?.kind === 'pattern').length;
-    tally.textContent = `${chosen} of at most ${max} for ${n.bars} bars of ${n.metre}`;
-    tally.classList.toggle('over', chosen > max);
+    tally.textContent = pool ? `${chosen} to draw from` : `${chosen} of at most ${max} for ${n.bars} bars of ${n.metre}`;
   });
 
   // Style
@@ -280,8 +308,10 @@ export function settingsPage({ state, onChange, onCompose, onFigure, viewControl
   const compose = el('button', { type: 'button', id: 'generate', class: 'primary', text: 'Compose', title: 'Ctrl+Enter', 'aria-keyshortcuts': 'Control+Enter', onclick: () => onCompose(false) });
   const fresh = el('button', { type: 'button', id: 'new-exercise', text: 'Compose with a new seed', onclick: () => onCompose(true) });
   const root = el('main', { class: 'settings', id: 'settings-page' },
+    part('ideas', 'Let the program choose', 'Combinations of blocks that work well together. One draw fills in everything below, from the period to the last cadence.', periods, kinds,
+      el('div', { class: 'row end' }, draw, field('Or choose one yourself', preset, ['preset']), el('button', { type: 'button', class: 'quiet', id: 'ideas-book', text: 'See all of them in the Library', onclick: () => onBook('combi') })), about),
     part('language', 'Harmonic language', 'Each language has its own clichés to train, its own styles and its own rules for the check.', language, slot('language')),
-    part('genre', 'Dance or kind of piece', 'The quick way: one choice fills in everything below, in the usual manner of that piece.', genre, genreHint, slot('genre'), field('Or start from a preset for one kind of pattern', preset, ['preset'])),
+    part('genre', 'Dance or kind of piece', 'The quick way: one choice fills in everything below, in the usual manner of that piece.', genre, genreHint, slot('genre')),
     part('form', 'Form', 'Which parts there are, where they close and what comes back. Equal letters are the same music.', form, slot('form'),
       el('div', { class: 'row' }, field('Your own form', scheme, ['form-scheme']), field('What comes back', returns, ['form-returns']))),
     part('key', 'Key and modulation', 'Major keys outside, their relative minors inside. A dot marks the keys the exercise may visit.',
@@ -289,8 +319,8 @@ export function settingsPage({ state, onChange, onCompose, onFigure, viewControl
         el('div', { class: 'row' }, field('Tonic', tonic, ['tonic']), field('Mode', mode, ['mode'])), randomKey, el('hr'),
         modOn, targets, slot('mod-targets', 'mod-enabled', 'mod-means'), el('div', { class: 'row end' }, field('How many of them', count, ['mod-count']), near))),
       el('div', { class: 'stack' }, el('h3', { text: 'Ways of changing the key' }), el('p', { class: 'help', text: 'Tick what you want to drill. With nothing ticked, the exercise takes what is usual in this language, up to your difficulty. Keys that only harder ways reach then wait for a higher one.' }), ways)),
-    part('blocks', 'Building blocks', 'What this exercise drills. The pictures show the bass with its degrees, and above it the figures; for a schema, the top voice in discs.',
-      el('div', { class: 'row between' }, tally, el('button', { type: 'button', class: 'quiet', id: 'blocks-none', text: 'Clear all', onclick: () => change((s) => { s.blocks = []; }) })), slot('blocks'), groups.map((g) => g.root)),
+    part('blocks', 'Building blocks', 'What this exercise drills. The pictures show the bass with its degrees, and above it the figures; for a schema, the top voice in discs. Choose more than fit, and every exercise draws a few that go well together.',
+      el('div', { class: 'row between' }, tally, el('span', { class: 'row' }, el('button', { type: 'button', class: 'quiet', id: 'blocks-all', text: 'Select all', onclick: () => change((s) => { const n = norm(); s.blocks = BLOCKS.filter((b) => inLanguage(b.id, n.language) && reachable(b, n)).map((b) => s.blocks.find((x) => x.id === b.id) ?? { id: b.id, weight: 2 }); }) }), el('button', { type: 'button', class: 'quiet', id: 'blocks-none', text: 'Clear all', onclick: () => change((s) => { s.blocks = []; }) }))), slot('blocks'), groups.map((g) => g.root)),
     part('style', 'Style and difficulty', 'Styles are bundles of musical features, not claims about a period.', style, slot('style'),
       field('Difficulty', el('div', { class: 'slider' }, difficulty, level), ['difficulty'], 'Governs the joins between your blocks, the number of keys and how rich the dissonances are.')),
     part('time', 'Length and metre', null, field('Bars', bars, ['bars']),
@@ -305,12 +335,12 @@ export function settingsPage({ state, onChange, onCompose, onFigure, viewControl
         el('button', { type: 'button', id: 'settings-import', text: 'Open a settings file', onclick: () => file.click() }), file)));
   const bar = el('div', { class: 'compose-bar', role: 'region', 'aria-label': 'Your exercise' }, el('div', { class: 'compose-text' }, summary, notes), el('div', { class: 'compose-buttons' }, fresh, compose));
 
-  /** A remedy the user can take with one press, where there is an obvious one. */
+  /** Rather have all of the chosen blocks in one piece? Where a length has room for them, one press sets it. */
   function remedy(issue, s) {
-    if (issue.id !== 'too_many_blocks') return null;
+    if (issue.id !== 'blocks_drawn') return null;
     const n = s.blocks.filter((x) => BLOCK_BY_ID[x.id]?.kind === 'pattern').length;
     const enough = LENGTHS.find((b) => b / METRES[norm().metre].barsPerFrame <= 32 && formFor(b / METRES[norm().metre].barsPerFrame).maxBlocks >= n);
-    return enough && el('button', { type: 'button', class: 'quiet', text: `Use ${enough} bars`, onclick: () => change((x) => { x.bars = enough; }) });
+    return enough && el('button', { type: 'button', class: 'quiet', text: `Use ${enough} bars for all of them`, onclick: () => change((x) => { x.bars = enough; }) });
   }
   function sync() {
     const s = raw(), { settings: n, issues } = normaliseSettings(s);
@@ -320,14 +350,17 @@ export function settingsPage({ state, onChange, onCompose, onFigure, viewControl
     for (const [p, list] of bySlot) p.replaceChildren(...list.flatMap((i) => [`${i.message}. `, remedy(i, s)]).filter(Boolean));
     const home = keyFromSettings(n.key), names = n.blocks.map((b) => blockName(BLOCK_BY_ID[b.id]));
     summary.replaceChildren(el('b', { text: `${n.bars} bars of ${n.metre} in ${keyText(home)}` }), `, ${n.genre ? `${GENRE_BY_ID[n.genre].label.toLowerCase()}, ` : ''}${n.form && !['auto', 'free'].includes(n.form.id) ? `${(FORM_BY_ID[n.form.id]?.label ?? schemeOf(n.form)).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}, ` : ''}${n.language === 'baroque' ? '' : `${LANGUAGES[n.language].label}, `}${STYLES[n.style].label.toLowerCase()}, `,
-      n.modulation.enabled ? `may visit ${n.modulation.targets.map((t) => keyText(relatedKey(home, t))).join(', ')}` : 'without modulation', n.modulation.enabled && Array.isArray(n.modulation.means) ? ` by ${listText(n.modulation.means.map((id) => MEANS_BY_ID[id].label.toLowerCase()))}` : '', `. Drills ${listText(names)}.`);
+      n.modulation.enabled ? `may visit ${n.modulation.targets.map((t) => keyText(relatedKey(home, t))).join(', ')}` : 'without modulation', n.modulation.enabled && Array.isArray(n.modulation.means) ? ` by ${issues.some((i) => i.id === 'means_drawn') ? 'ways drawn from your choice' : listText(n.modulation.means.map((id) => MEANS_BY_ID[id].label.toLowerCase()))}` : '',
+      issues.some((i) => i.id === 'blocks_drawn') ? `. Draws a few of your ${s.blocks.filter((x) => BLOCK_BY_ID[x.id]?.kind === 'pattern').length} blocks that go well together.` : `. Drills ${listText(names)}.`);
     const important = issues.filter((i) => i.severity !== 'info').map((i) => `${i.message}.`);
     const text = [note, ...important].filter(Boolean).join(' ');
     if (notes.textContent !== text) notes.textContent = text;
   }
   return {
     root, bar, sync,
-    resetTouched() { touched.clear(); preset.value = 'custom'; },
+    resetTouched() { touched.clear(); preset.value = 'custom'; idea = null; },
+    /** The settings came from this combination: say so, with its hint for the next step. */
+    from(id) { idea = id; filled = true; if (!offered().some((c) => c.id === id)) period = category = ''; },
     busy(on, text) { compose.disabled = fresh.disabled = on; compose.textContent = on ? 'Composing' : 'Compose'; if (text !== undefined) notes.textContent = text; },
   };
 }

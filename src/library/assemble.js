@@ -55,5 +55,5 @@ export function assemble({ id, title, metre, key, fifths, bpm, chords, blocks, l
     blocks: blocks.map((b, i) => ({ index: i, id: b.id, variant: '', role: b.id ? 'drill' : 'filler', label: b.label, start: i ? time(chords[b.from].start) : [0, 1], end: blocks[i + 1] ? time(chords[blocks[i + 1].from].start) : all, key, relation, drilled: Boolean(b.id), answerOf: null })),
     keys: [{ key, relation, start: [0, 1], end: all, pivot: null, confirmedBy: null }], plan: { frameBars: 0, items: [], dropped: [] } };
   const findings = r.forced.flatMap((f, i) => (f ? [finding(harmonies[i], notes, Math.floor(chords[i].start / unitsPerBar) + 1)] : []));
-  return { exercise, report: { ok: true, errors: 0, warnings: findings.length, findings }, forced: findings.length, forcedAt: r.forced.flatMap((f, i) => (f ? [i] : [])) };
+  return { exercise, report: { ok: true, errors: 0, warnings: findings.length, findings }, forced: findings.length, laid: r.voices, forcedAt: r.forced.flatMap((f, i) => (f ? [i] : [])) };
 }
