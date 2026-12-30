@@ -9,7 +9,7 @@ import { GENRES, genreSettings } from '../src/shared/genres.js';
 import { METRES } from '../src/shared/constants.js';
 import { MEANS, meansOf, relationOf, relationsFor } from '../src/shared/modulations.js';
 import { linksBetween } from '../src/engine/library.js';
-import { degreePc } from '../src/shared/pitch.js';
+import { degreePc, midi } from '../src/shared/pitch.js';
 import { cmp, toNumber } from '../src/shared/fraction.js';
 import { expressionFor, loudness, pacing } from '../src/shared/expression.js';
 import { parseMusicXml, toMusicXml } from '../src/xml/index.js';
@@ -154,4 +154,10 @@ test('pedal: only where the texture asks for it, one per harmony; the accompanim
   });
   const ups = (bytes) => bytes.filter((x, i) => (x & 0xf0) === 0xb0 && bytes[i + 1] === 64 && bytes[i + 2] === 127).length;
   assert.equal(ups([...toMidi(plain)]), 0); assert.ok(ups([...toMidi(ex)]) >= ex.harmonies.length);
+});
+test('a high romantic melody is moved up, not down a seventh, and stays within its range', () => {
+  const ex = generate(genreSettings('nocturne', { key: { tonic: 'F', mode: 'major' }, seed: 51 })).exercise, up = transposeExercise(ex, { step: 'G', alter: 0 });
+  const at = (x) => x.notes.S.filter((n) => n.pitch).map((n) => midi(n.pitch));
+  assert.ok(Math.max(...at(ex)) + 2 > 81, 'the example no longer rises above the old limit'); assert.equal(at(up)[0] - at(ex)[0], 2);
+  assert.deepEqual(check(up).findings.filter((f) => f.severity === 'error'), []);
 });
