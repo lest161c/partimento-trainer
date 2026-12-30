@@ -1,5 +1,6 @@
 // Entry point: holds the state, switches between the two pages, stores and shares.
 import { byId, el } from './dom.js';
+import { languageSwitch } from './language.js';
 import { settingsPage } from './controls.js';
 import { homePage } from './home.js';
 import { practicePage } from './practice.js';
@@ -198,6 +199,7 @@ document.addEventListener('keyup', (e) => { if (e.key === ' ' && swallow) { swal
 // A link pasted into this window replaces what is here.
 window.addEventListener('hashchange', () => { if (location.hash !== makeHash(state)) location.reload(); });
 settings.sync(); setupView.sync(); practice.changed();
+languageSwitch(() => { settings.sync(); pieces.redraw(); window.dispatchEvent(new Event('resize')); }); // labels beside the score change their width
 function lastPage() { try { const p = sessionStorage.getItem(PAGE); return ['settings', 'pieces'].includes(p) ? p : 'home'; } catch { return 'home'; } }
 if (notice) say(notice);
 const kept = state.open && state.shown?.saved && listSaved().find((x) => x.id === state.shown.saved);

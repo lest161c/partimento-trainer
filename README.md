@@ -82,6 +82,12 @@ It holds 91 historical basses. Handel wrote 21 short figured basses for his less
 
 The bass and the printed figures are the composers'. The upper voices, keys and pattern names are suggestions of this program, and so are the figures in Book 4. The source, the corrections and what is left out are in `SPEC-LIBRARY.md`.
 
+## Language
+
+The switch at the top right shows the interface in English or German. Without a choice of your own, the language of your browser counts. German uses German note names (H, B, fis-Moll) and the library search understands both languages. Printed scores, exported files and the guide are in English.
+
+A further language is one more file like `src/ui/lang/de.js` and one line in `src/ui/language.js`. For languages without a file, the translation built into most browsers works on the page as well, but it does not know the musical terms.
+
 ## Figurations and ornaments
 
 Any exercise or piece can be drilled in another figuration: arpeggios and broken chords in the right hand; Alberti bass, rocking and wide arpeggios, broken octaves and drum bass in the left; dance rhythms in the inner voices; or ornaments: appoggiatura, mordent, turn, trill, slide, passing and neighbour notes, divisions. "Write out two bars only" gives you the model, and you go on.

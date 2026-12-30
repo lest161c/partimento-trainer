@@ -73,6 +73,7 @@ hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 22px; height: 52px; background: var(--ground); border-bottom: 1px solid var(--line); }
 .brand { font-family: var(--book); font-size: 21px; display: flex; align-items: center; gap: 9px; white-space: nowrap; } .brand-sign { width: 32px; height: 32px; flex: none; background: url("PICTURE-ICON") center / contain; }
 body.titled .brand { visibility: hidden; }
+#ui-language { order: 3; min-height: 34px; width: 62px; padding: 2px 4px 2px 8px; font-size: 14px; font-weight: 600; }
 .top nav { display: flex; align-self: stretch; } #random-composition { margin-left: auto; min-height: 36px; padding: 3px 14px; border-color: var(--upper); color: var(--upper); font-weight: 600; white-space: nowrap; } #random-composition::before { content: '⚄'; margin-right: 7px; }
 .top nav button { border: 0; background: none; border-radius: 0; padding: 0 16px; min-height: 100%; border-bottom: 3px solid transparent; }
 .top nav button[aria-current] { border-bottom-color: var(--bass); font-weight: 600; }
@@ -348,7 +349,7 @@ body[data-page=practice] #toast { top: auto; bottom: 34%; }
 .cover:hover:not(:disabled) { color: #fff; transform: translateY(-4px); } .cover:active:not(:disabled) { background: linear-gradient(90deg, rgb(0 0 0 / .32) 0 9px, transparent 9px), var(--cloth); }
 .shelf .cover[aria-pressed=true] { color: #fff; background: linear-gradient(90deg, rgb(0 0 0 / .32) 0 9px, rgb(255 255 255 / .14) 9px 11px, transparent 11px), var(--cloth); transform: translateY(-14px); box-shadow: 0 16px 14px -4px rgb(0 0 0 / .4); } .cover[aria-pressed=true]::after { border: 2px solid #e8c97a; } .cover.empty { opacity: .45; }
 .cover:focus-visible { outline-offset: -5px; outline-color: #fff; }
-.cover-author { font-size: 13.5px; } .cover-title { font-size: 18px; font-weight: 700; line-height: 1.15; margin-top: 12px; } .cover-volume { font-size: 16px; font-style: italic; } .cover-count { margin-top: auto; font: 13px var(--sans); }
+:lang(de) .cover .cover-title { font-size: 15.5px; } .cover-author { font-size: 13.5px; } .cover-title { font-size: 18px; font-weight: 700; line-height: 1.15; margin-top: 12px; } .cover-volume { font-size: 16px; font-style: italic; } .cover-count { margin-top: auto; font: 13px var(--sans); }
 .cover-fenaroli-1 { --cloth: #7a2f33; } .cover-fenaroli-2 { --cloth: #6a4520; } .cover-fenaroli-4 { --cloth: #3f5a34; } .cover-handel { --cloth: #274a72; height: 200px; } .cover-octave { --cloth: #5b3a6b; height: 194px; } .cover-melody { --cloth: #8a5a1f; height: 182px; } .cover-own { --cloth: #0b5862; height: 176px; margin-left: 20px; }
 .open-book { margin-bottom: 34px; } .open-book h2 { font-size: 24px; margin-bottom: 4px; } .open-book h3 { font-size: 18px; margin: 20px 0 0; } .open-book > p { max-width: 75ch; } .open-book .row { margin-top: 10px; }
 .compare { overflow-x: auto; margin: 14px 0 18px; border: 1px solid var(--line); border-radius: var(--r); background: var(--sheet); } .compare table { border-collapse: collapse; width: 100%; min-width: 720px; } .compare caption { caption-side: bottom; text-align: left; padding: 8px 12px; font-size: 14px; color: var(--muted); }
@@ -431,5 +432,5 @@ body[data-page=practice] #toast { top: auto; bottom: 34%; }
 #combi-categories { margin: 12px 0; }
 @media (max-width: 700px) { .recipes { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { #random-composition { font-size: 0; padding: 0 9px; } #random-composition::before { font-size: 21px; margin: 0; } }
-@media (max-width: 880px) { .brand > span:last-child { display: none; } }
-@media (max-width: 480px) { .brand { display: none; } .top nav button { padding: 0 7px; font-size: 15px; } .top { gap: 2px; padding: 0 6px; } }
+@media (max-width: 1000px) { .brand > span:last-child { display: none; } }
+@media (max-width: 520px) { .brand { display: none; } #ui-language { width: 40px; padding: 2px; font-size: 13px; appearance: none; text-align: center; text-align-last: center; } #random-composition { padding: 0 6px; } .top nav button { padding: 0 6px; font-size: 14.5px; } .top { gap: 2px; padding: 0 6px; } }

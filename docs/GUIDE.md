@@ -202,6 +202,10 @@ Further down you choose what the exercise drills:
 
 Each card shows the bass with its degrees in circles and the figures above. Two or three blocks are enough for one exercise.
 
+## English or German
+
+The switch at the top right changes the language at once, also in the middle of a piece. The browser remembers it. Names you give to your own pieces are left as they are.
+
 ## On the phone
 
 ![The practice page on a phone](images/phone.png)

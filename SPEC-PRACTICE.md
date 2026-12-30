@@ -76,3 +76,11 @@ Labels over the score could stick out to the right and call up a scroll bar, whi
 ## 12. Name and initial
 
 "Practica Partimenti" is the title, "partimento trainer" stays in the page title and description for search engines. Storage keys, file names and addresses did not change. The initial P and the icon are drawn by `tools/make-initial.mjs`, without a font or a picture as a model.
+
+## 13. Language of the interface (`src/ui/language.js`, `src/ui/lang/`)
+
+- The program writes English only. `language.js` watches the page (MutationObserver) and shows each text and label in the chosen language; it remembers the English, so the way back needs no reload. No other part knows about it, except the library search (`shownText`).
+- `lang/de.js` holds phrases, rules and note names. `#` stands for a number, `{k}` for a key. `lang/translate.js` looks a text up whole, then by rule, then by sentence, then as a list of names. What is unknown stays English.
+- `translate="no"` and the engraved score are left alone. Single note names change only in pictures and on the keyboard, because "B" is also a part of a form.
+- `tests/language.test.js` fails when a block, combination, form, dance or way of modulating has no German, or when a German text loses a number or a key.
+- Internal messages of the checker about damaged exercises are not translated; a user never sees them.

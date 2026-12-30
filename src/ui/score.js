@@ -1,5 +1,6 @@
 // Draws MusicXML with Verovio and lays the moving parts (cursor, key areas, block spans) over it.
 import { el } from './dom.js';
+import { shownText } from './language.js';
 import { keyText } from './text.js';
 import { blockTitle } from './form-map.js';
 import { relationLabel } from '../shared/modulations.js';
@@ -31,7 +32,7 @@ export class Score {
     if (!tk.loadData(xml)) throw new Error('The score could not be read.');
     this.sheet.innerHTML = tk.renderToSVG(1);
     const drawing = this.sheet.querySelector('svg');
-    drawing.setAttribute('role', 'img'); drawing.setAttribute('aria-label', `Score, ${index.exercise.title}, ${index.bars} bars`);
+    drawing.setAttribute('role', 'img'); drawing.setAttribute('aria-label', shownText(`Score, ${index.exercise.title}, ${index.bars} bars`));
     this.index = index;
     this.measure();
     this.lay();
