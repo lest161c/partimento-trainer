@@ -2,7 +2,7 @@
 import { dOf, natural, singable, tritoneFree, together } from './tuning.js';
 
 /** A tune of steps against its first note over a rhythm in ticks, or null. */
-function tune(rhythm, manner, rng) {
+export function tune(rhythm, manner, rng) {
   const steps = [0], want = rng.pick(manner.motifLeaps); let leaps = 0, last = 0, big = 0;
   for (let i = 1; i < rhythm.length; i++) {
     const quick = rhythm[i] < 2 || rhythm[i - 1] < 2;
