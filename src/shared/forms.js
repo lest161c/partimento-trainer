@@ -32,7 +32,7 @@ export const FORMS = [
   { id: 'ground', label: 'Variations on a ground', scheme: '1 2 3 …', languages: ['renaissance', 'baroque', 'romantic'], still: true, hint: 'The same bass again and again, the upper voices more lively each time',
     plans: { 8: REP(2, 'g4f'), 12: REP(3, 'g4f'), 16: REP(4, 'g4f'), 24: REP(6, 'g4f'), 32: REP(4, 'g8f') } },
   // Not made of phrases: composed by src/motet, judged by src/check/motet.js. `auto` never takes it, because it has no plan.
-  { id: 'points', label: 'Points of imitation', scheme: '1 2 3 …', languages: ['renaissance'], own: true, lengths: [12, 16, 24, 32], hint: 'Each phrase has a motif of its own that passes through all voices; the next one begins before the last has ended', plans: {} },
+  { id: 'points', label: 'Points of imitation', scheme: '1 2 3 …', languages: ['renaissance'], own: true, lengths: [12, 16, 24, 32], hint: 'A motet: each phrase has a motif of its own that passes through all voices, and the next phrase begins before the last has ended', plans: {} },
 ];
 export const FORM_BY_ID = Object.fromEntries(FORMS.map((f) => [f.id, f]));
 export const RETURNS = [['same', 'As before'], ['varied', 'With ornaments']];

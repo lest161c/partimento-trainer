@@ -5,7 +5,7 @@ import { LANGUAGES } from './languages.js';
 import { degreePc } from './pitch.js';
 import { FORM_BY_ID, RETURNS, SCHEME, lengthsOf, planOf } from './forms.js';
 import { GENRE_BY_ID, isGenre } from './genres.js';
-import { normaliseMotet } from './motet.js';
+import { CHURCH_MODES, isMotet, normaliseMotet } from './motet.js';
 import { drawBlocks, drawMeans } from './combinations.js';
 import { MEANS_BY_ID, relationLabel, relationOf, relationsFor, writable } from './modulations.js';
 
@@ -45,6 +45,14 @@ function normaliseForm(s, language, say) {
   if (s.blocks.some((x) => x.id === 'imitation')) { s.blocks = s.blocks.filter((x) => x.id !== 'imitation'); if (!s.blocks.length) s.blocks = [{ id: 'cad_compound', weight: 2 }]; say('form_imitation', 'warning', 'block-imitation', 'An imitation opens with one voice alone and does not return; removed for this form'); }
 }
 
+/** A motet has no building blocks, no related keys and no style to choose: what stands there is left aside without a word, because the page says
+ *  so once for all (controls.js). The church mode decides the third over the final, before the final is spelled. */
+function clearForMotet(src, key, say) {
+  const mode = src.motet?.churchMode, third = Object.hasOwn(CHURCH_MODES, mode ?? '') ? CHURCH_MODES[mode].key : null;
+  Object.assign(src, { blocks: [], closing: 'auto', style: 'ren_motet', modulation: { enabled: false, targets: [], count: 'auto', means: 'auto' } });
+  if (third && { ...key, ...src.key }.mode !== third) { src.key = { ...key, ...src.key, mode: third }; say('motet_mode', 'info', 'mode', `${CHURCH_MODES[mode].label} has a ${third} third over its final`); }
+}
+
 /** @returns {{settings: object, issues: {id:string, severity:'error'|'warning'|'info', control:string, message:string}[]}}
  *  `settings` is always valid; every change made to the input is reported as an issue.
  *  With `surplus: 'draw'` more blocks (or ways of changing the key) than the exercise can hold are no mistake but a pool: the seed
@@ -58,6 +66,8 @@ export function normaliseSettings(input = {}, { draw = 0 } = {}) {
   const known = src.language === undefined || src.language in LANGUAGES, language = known && src.language ? src.language : STYLES[src.style]?.language ?? 'baroque', L = LANGUAGES[language];
   if (!known) say('invalid_value', 'warning', 'language', `Unknown value, set to ${language}`);
   src.language = language;
+  const motet = isMotet({ language, form: typeof src.form === 'string' ? { id: src.form } : src.form });
+  if (motet) clearForMotet(src, d.key, say);
   d.style = stylesOf(language)[0];
   if (language !== 'baroque') { d.metre = STYLES[d.style].metres[0]; d.blocks = L.defaultBlocks.map((id) => ({ id, weight: 2 })); }
   const s = { ...d, ...src, key: { ...d.key, ...src.key }, modulation: { ...d.modulation, ...src.modulation }, texture: { ...d.texture, ...src.texture } };
@@ -131,7 +141,7 @@ export function normaliseSettings(input = {}, { draw = 0 } = {}) {
     say('block_needs_length', 'warning', `block-${x.id}`, `"${b.label}" needs a related ${b.modes[0]} key and at least ${bars} bars; removed`);
     return false;
   });
-  if (!s.blocks.some((x) => BLOCK_BY_ID[x.id].kind === 'pattern')) {
+  if (!motet && !s.blocks.some((x) => BLOCK_BY_ID[x.id].kind === 'pattern')) {
     const id = language === 'baroque' ? 'cad_compound' : L.closings[0];
     s.blocks.push({ id, weight: 2 });
     say('no_blocks', 'warning', 'blocks', `No building block selected; ${id === 'cad_compound' ? 'the compound cadence' : `"${BLOCK_BY_ID[id].label}"`} was added`);
@@ -225,6 +235,7 @@ export function normaliseSettings(input = {}, { draw = 0 } = {}) {
   }
   // Form. Settings without the field have none, as all settings once did.
   if (s.form !== undefined) normaliseForm(s, language, say);
+  if (!isMotet(s)) delete s.motet;
   if (s.genre !== undefined && !isGenre(s.genre, s)) { // it stays what it is, but under no name
     if (GENRE_BY_ID[s.genre]) say('genre_left', 'info', 'genre', `In this language or metre the piece is no ${GENRE_BY_ID[s.genre].label.toLowerCase()} any more`);
     delete s.genre;

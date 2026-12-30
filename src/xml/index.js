@@ -1,11 +1,14 @@
 // Exercise -> MusicXML 4.0 partwise. Contract: SPEC section 13; additional options in SPEC-NOTES-realiser.md.
 import { METRES } from '../shared/constants.js';
 import { add, sub, cmp, mul, div, frac, toNumber } from '../shared/fraction.js';
-import { degreePc, fifths, members, signatureAlter, STEPS, dia } from '../shared/pitch.js';
+import { degreePc, fifths, members, samePitch, signatureAlter, STEPS, dia } from '../shared/pitch.js';
+import { CHURCH_MODES } from '../shared/motet.js';
+import { modeDegree } from './degrees.js';
 export { parseMusicXml } from './read.js';
 
 export const DEFAULT_OPTIONS = { realisation: 'full', figures: 'full', degrees: true, blockLabels: true, keyLabels: true,
-  degreeStyle: 'number', keySignatures: 'home', raised: 'sign', extensions: false, sharedStems: false };
+  degreeStyle: 'number', keySignatures: 'home', raised: 'sign', extensions: false, sharedStems: false,
+  movingClef: false }; // the lowest line of a motet may lie high: bars above middle C then stand in the treble clef, as in old organ basses
 const TYPES = { 24: ['whole', 1], 16: ['whole', 0], 12: ['half', 1], 8: ['half', 0], 6: ['quarter', 1], 4: ['quarter', 0], 3: ['eighth', 1], 2: ['eighth', 0], 1: ['16th', 0], 0.5: ['32nd', 0] };
 const ACCIDENTAL = { '-2': 'flat-flat', '-1': 'flat', 0: 'natural', 1: 'sharp', 2: 'double-sharp' };
 const PREFIX = { '-2': 'flat-flat', '-1': 'flat', 0: 'natural', 1: 'sharp', 2: 'sharp-sharp' };
@@ -14,7 +17,7 @@ export const escapeXml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '
 let DIVISIONS = 4; // 8 for a piece with thirty-second notes; set at the start of toMusicXml
 const units = (f) => { const n = f[0] * DIVISIONS / f[1]; if (!Number.isInteger(n)) throw new Error(`duration ${f} does not fit the divisions`); return n; };
 const sign = (alter) => (alter > 0 ? '♯'.repeat(alter) : '♭'.repeat(-alter));
-const keyText = (k) => `${k.tonic.step}${sign(k.tonic.alter)} ${k.mode}`;
+const keyText = (k, church) => `${k.tonic.step}${sign(k.tonic.alter)} ${CHURCH_MODES[church]?.label ?? k.mode}`;
 const degreeText = (d) => d.replace('#', '♯').replace('b', '♭');
 /** Scale degrees in circles cannot be taken for figures: "#7" -> "♯⑦". */
 export const circled = (d) => degreeText(d).replace(/[1-7]/, (n) => String.fromCodePoint(0x245f + Number(n)));
@@ -65,7 +68,7 @@ function shownFigures(h, next, sig, homeSig, options) {
 
 /** @param {import('../shared/types').Exercise} exercise @param {Partial<import('../shared/types').XmlOptions>} [options] @returns {string} */
 export function toMusicXml(exercise, options = {}) {
-  const o = { ...DEFAULT_OPTIONS, ...options }, ex = exercise, M = METRES[ex.metre], homeSig = ex.fifths;
+  const o = { ...DEFAULT_OPTIONS, ...options }, ex = exercise, M = METRES[ex.metre], homeSig = ex.fifths, church = ex.churchMode?.name; // in a church mode the key is only the third over the final
   DIVISIONS = Object.values(ex.notes).some((l) => l.some((n) => n.dur[1] > 4)) ? 8 : 4;
   const upper = o.realisation === 'none' ? [] : ex.voices.map((v) => v.id).filter((v) => v !== 'B' && (o.realisation === 'full' || v === 'S'));
   const two = upper.length > 0, out = [], low = new Set(['B', ...ex.voices.filter((v) => v.staff === 2 && upper.includes(v.id)).map((v) => v.id)]), staffOf = (v) => (low.has(v) ? 2 : 1);
@@ -74,7 +77,7 @@ export function toMusicXml(exercise, options = {}) {
 
   // signature of every bar
   const signature = Array.from({ length: ex.bars }, (_, b) => {
-    if (o.keySignatures !== 'local') return homeSig;
+    if (o.keySignatures !== 'local' || church) return homeSig;
     const span = ex.keys.find((k) => cmp(k.start, barStart(b)) <= 0 && cmp(k.end, barStart(b + 1)) >= 0) ?? ex.keys.find((k) => cmp(k.start, barStart(b)) <= 0 && cmp(k.end, barStart(b)) > 0);
     return fifths(span.key);
   });
@@ -132,8 +135,8 @@ export function toMusicXml(exercise, options = {}) {
     if (two) line(4, `<staff>${staff}</staff>`);
     line(3, '</direction>');
   };
-  const labels = o.blockLabels ? ex.blocks.filter((b) => b.drilled || b.label === 'Subject in the bass').map((b) => ({ at: b.start, text: b.label })) : [];
-  const keyMarks = o.keyLabels ? ex.keys.map((k) => ({ at: k.start, text: keyText(k.key) })) : [];
+  const labels = o.blockLabels ? ex.blocks.filter((b) => b.drilled || b.label === 'Subject in the bass' || ex.motet).map((b) => ({ at: b.start, text: b.label })) : [];
+  const keyMarks = o.keyLabels ? ex.keys.map((k) => ({ at: k.start, text: keyText(k.key, church) })) : [];
   const within = (list, n) => list.filter((x) => cmp(x.at, n.start) >= 0 && cmp(x.at, endOf(n)) < 0);
 
   const writeFigures = (n, sig) => {
@@ -158,20 +161,28 @@ export function toMusicXml(exercise, options = {}) {
   const degreeOf = (n) => {
     const i = ex.harmonies.findIndex((h) => cmp(h.start, n.start) === 0), h = ex.harmonies[i];
     if (!o.degrees || !h || h.held) return null;
+    if (ex.motet && !ex.lowest?.some((l) => l.pitch && samePitch(l.pitch, n.pitch) && cmp(l.start, n.start) <= 0 && cmp(endOf(l), n.start) > 0)) return null; // another voice is the lowest here
     if (o.degreeStyle === 'roman') return romanOf(h);
     const span = ex.keys.find((k) => k.pivot?.harmony === h.id), show = o.degreeStyle === 'circled' ? circled : degreeText;
-    return span ? `${show(span.pivot.oldDegree)}=${show(span.pivot.newDegree)}` : show(h.bass);
+    return span ? `${show(span.pivot.oldDegree)}=${show(span.pivot.newDegree)}` : show(modeDegree(church, h.bass));
   };
 
   // On request the tenor shares the stem of the alto wherever both move together through a whole bar.
   const sharing = (b) => {
-    if (!o.sharedStems || !upper.includes('T') || low.has('T')) return false;
+    if (!o.sharedStems || ex.motet || !upper.includes('T') || low.has('T')) return false;
     const [a, t] = ['A', 'T'].map((v) => ex.notes[v].filter((n) => barOf(n.start) === b));
     return a.length === t.length && a.every((n, i) => n.pitch && t[i].pitch && cmp(n.start, t[i].start) === 0 && cmp(n.dur, t[i].dur) === 0);
   };
+  /** Does the bass itself strike the lowest note at this moment? */
+  const lowestB = (n) => ex.notes.B.some((b) => b.pitch && cmp(b.start, n.start) === 0 && degreeOf(b));
+  const clefOf = (b) => {
+    const own = o.movingClef ? ex.notes.B.filter((n) => n.pitch && barOf(n.start) === b) : [];
+    return own.length && own.every((n) => dia(n.pitch) >= 28) ? ['G', 2] : ['F', 4];
+  };
+  const clefs = Array.from({ length: ex.bars }, (_, b) => clefOf(b)), clef = (b, n) => `<clef${n ? ` number="${n}"` : ''}><sign>${clefs[b][0]}</sign><line>${clefs[b][1]}</line></clef>`;
   const writeNote = (n, v, chord = false, more = false) => {
     const d = units(n.dur), [type, dots] = TYPES[(d * 4) / DIVISIONS], full = !n.pitch && cmp(n.dur, M.bar) === 0;
-    const hidden = !n.pitch && v !== 'S' && v !== 'B' ? ' print-object="no"' : ''; // a resting inner voice needs no sign
+    const hidden = !n.pitch && v !== 'S' && v !== 'B' && !ex.motet ? ' print-object="no"' : ''; // a resting inner voice needs no sign, but in a motet its entry must be seen
     line(3, `<note id="${escapeXml(n.id)}"${hidden}>`);
     if (chord) line(4, '<chord/>');
     if (n.pitch) line(4, `<pitch><step>${n.pitch.step}</step><alter>${n.pitch.alter}</alter><octave>${n.pitch.octave}</octave></pitch>`);
@@ -188,7 +199,7 @@ export function toMusicXml(exercise, options = {}) {
     if (two) line(4, `<staff>${staffOf(v)}</staff>`);
     if (!chord) (beams.get(n.id) ?? []).forEach((m, i) => line(4, `<beam number="${i + 1}">${m}</beam>`));
     if (n.tieStop || n.tieStart) line(4, `<notations>${n.tieStop ? '<tied type="stop"/>' : ''}${n.tieStart ? '<tied type="start"/>' : ''}</notations>`);
-    const degree = v === 'B' && n.pitch && !more ? degreeOf(n) : null;
+    const degree = (v === 'B' || (ex.motet && low.has(v) && !lowestB(n))) && n.pitch && !more ? degreeOf(n) : null;
     if (degree) line(4, `<lyric number="1"><syllabic>single</syllabic><text>${escapeXml(degree)}</text></lyric>`);
     line(3, '</note>');
     if (n.with && !more) for (const x of members(n).slice(1)) writeNote(x, v, true, true);
@@ -208,14 +219,15 @@ export function toMusicXml(exercise, options = {}) {
       const mode = ex.keys.find((k) => cmp(k.start, from) <= 0 && cmp(k.end, from) > 0)?.key.mode ?? ex.key.mode;
       line(3, '<attributes>');
       if (first) line(4, `<divisions>${DIVISIONS}</divisions>`);
-      line(4, `<key><fifths>${signature[b]}</fifths><mode>${o.keySignatures === 'local' ? mode : ex.key.mode}</mode></key>`);
+      line(4, `<key><fifths>${signature[b]}</fifths><mode>${church ?? (o.keySignatures === 'local' ? mode : ex.key.mode)}</mode></key>`);
       if (first) {
         line(4, `<time${ex.metre === '2/2' ? ' symbol="cut"' : ''}><beats>${M.beats}</beats><beat-type>${M.beatType}</beat-type></time>`);
-        if (two) { line(4, '<staves>2</staves>'); line(4, '<clef number="1"><sign>G</sign><line>2</line></clef>'); line(4, '<clef number="2"><sign>F</sign><line>4</line></clef>'); }
-        else line(4, '<clef><sign>F</sign><line>4</line></clef>');
+        if (two) { line(4, '<staves>2</staves>'); line(4, '<clef number="1"><sign>G</sign><line>2</line></clef>'); line(4, clef(0, 2)); }
+        else line(4, clef(0));
       }
       line(3, '</attributes>');
     }
+    if (!first && clefs[b][0] !== clefs[b - 1][0]) line(3, `<attributes>${clef(b, two ? 2 : 0)}</attributes>`);
     if (first) {
       const [unit, dot] = TYPES[(units(ex.tempo.beat) * 4) / DIVISIONS];
       line(3, '<direction placement="above">');

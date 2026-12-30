@@ -12,3 +12,9 @@ export function formPicture(sections) {
   const hues = huesOf(sections.map(([l]) => l)), bars = (text) => text.split(' ').reduce((n, p) => n + Number(/\d+/.exec(p)[0]), 0);
   return el('span', { class: 'form-picture', 'aria-hidden': 'true' }, sections.map(([l, text], i) => el('span', { class: `letter-${hues[i]}`, style: `flex:${bars(text)}`, text: l })));
 }
+/** Points of imitation: the voices enter one after another, and the second motif begins while the first is still sung. */
+export function pointsPicture() {
+  const bars = [[0, 40], [9, 40], [18, 40], [27, 31]], next = [[55, 45], [64, 36], [46, 54], [73, 27]];
+  return el('span', { class: 'form-picture points-picture', 'aria-hidden': 'true' }, bars.map(([a, w], i) => el('span', { class: 'points-voice' },
+    el('i', { class: 'letter-0', style: `left:${a}%;width:${Math.min(w, next[i][0] - a - 3)}%` }), el('i', { class: 'letter-1', style: `left:${next[i][0]}%;width:${next[i][1]}%` }))));
+}

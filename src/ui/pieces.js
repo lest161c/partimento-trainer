@@ -22,7 +22,7 @@ const slug = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}/]+/gu, '-').replace(/^
 const patternTag = (id) => ({ ro_up: 'rising scale', ro_down: 'falling scale' })[id] ?? blockName(BLOCK_BY_ID[id]).toLowerCase();
 /** The first notes of the bass: [place on the staff, length in quarters]. */
 const firstNotes = (list) => list.filter((n) => n.pitch).slice(0, 9).map((n) => [dia(n.pitch), n.dur]);
-export const incipitOf = (exercise) => firstNotes(exercise.notes.B.map((n) => ({ pitch: n.pitch, dur: n.dur[0] / n.dur[1] })));
+export const incipitOf = (exercise) => firstNotes((exercise.lowest ?? exercise.notes.B).map((n) => ({ pitch: n.pitch, dur: n.dur[0] / n.dur[1] })));
 
 export function incipit(list, treble = false) {
   if (treble) list = list.map(([d, dur]) => [d - 12, dur]); // the same lines, read in the treble clef
@@ -185,7 +185,7 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
     root,
     sync() { own = saved(); asked = null; draw(); },
     /** Tags a composed exercise gets by itself. */
-    tagsFor(ex) { return cleanTags([ex.key.mode, ex.metre, ex.settings.language, ...new Set(ex.blocks.filter((b) => b.drilled && BLOCK_BY_ID[b.id]).map((b) => patternTag(b.id)))]); },
+    tagsFor(ex) { return cleanTags([...(ex.churchMode ? [ex.churchMode.name, 'motet'] : [ex.key.mode]), ex.metre, ex.settings.language, ...new Set(ex.blocks.filter((b) => b.drilled && BLOCK_BY_ID[b.id]).map((b) => patternTag(b.id)))]); },
     save(entry) { const ok = putSaved(entry); own = saved(); return ok; },
     open(id) { book = id; words = search.value = ''; tags = new Set(); draw(); },
   };
