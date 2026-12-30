@@ -1,4 +1,5 @@
 // The motif of a point: invented together with its entries, so that it fits against itself at the planned distances.
+import { speak } from './speech.js';
 import { dOf, natural, singable, tritoneFree, together } from './tuning.js';
 
 /** A tune of steps against its first note over a rhythm in ticks, or null. */
@@ -38,21 +39,21 @@ export function entryNotes(at, d0, subject, T, bend = null) {
 }
 /** entries: [{v, at, level}]; place(v, d class, low, high) -> diatonic number of the first note. others: fixed notes per voice already there.
  *  @returns {{rhythm:number[], steps:number[], entries:object[]} | null} */
-export function makeSubject({ entries, T, manner, rng, place, others, carried, tries = 450, keep = 8, used = [], count = 4 }) {
+export function makeSubject({ entries, T, manner, rng, place, beside, others, carried, tries = 450, keep = 8, used = [], count = 4 }) {
   // a few rhythms only, so that other seeds bring other motifs and not always the ones that fit most easily
   const found = [], pool = []; while (pool.length < Math.min(4, manner.rhythms.length)) { const [r, weight] = rng.weighted(manner.rhythms.map((x) => ({ x, weight: pool.some((q) => q.x === x) ? 0 : x[1] }))).x; pool.push({ x: manner.rhythms.find((x) => x[0] === r), r, weight }); }
   const wish = { at: 1 + rng.int(4), leap: rng.pick([-4, -3, -2, 2, 3, 4]) }; // the leap this motif would like to have
   for (let n = 0; n < tries && found.length < keep; n++) {
-    const rhythm = rng.weighted(pool).r.map((x) => x * 2), line = tune(rhythm, manner, rng); if (!line) continue;
+    const chosen = rng.weighted(pool), rhythm = chosen.r.map((x) => x * 2), line = manner.speech ? speak(rhythm, chosen.x[2], manner, rng) : tune(rhythm, manner, rng); if (!line) continue;
     if (used.some((u) => u.steps.slice(0, 4).join() === line.steps.slice(0, 4).join() || u.rhythm.join() === rhythm.join())) continue;
     const subject = { rhythm, steps: line.steps }, low = Math.min(...line.steps), high = Math.max(...line.steps), done = [], size = rhythm.length; let bends = 0;
     for (const [index, e] of entries.entries()) {
-      const d0 = place(e.v, e.level, low, high); if (d0 === null) break;
+      const lead = e.mate === null ? null : done[e.mate], d0 = lead ? beside(lead.d0, lead.v, e.v, low, high) : place(e.v, e.level, low, high); if (d0 === null) break;
       const fits = (notes) => notes && done.every((o) => o.notes.at(-1).e <= notes[0].s || together(o.notes, notes, T, (t) => carried(t, o.v, e.v)))
         && others.every((l, w) => w === e.v || !l.length || together(l, notes, T, (t) => carried(t, w, e.v)));
-      let notes = entryNotes(e.at, d0, subject, T), bend = null;
-      if (!fits(notes) && notes && index >= count && size > 5) { const head = notes.slice(0, Math.max(5, size - 2)); if (fits(head)) notes = head; } // later entries may leave the motif sooner
-      if (!fits(notes)) { notes = null; if (done.length && bends < 2) for (const k of [1, 2, 3]) for (const by of [1, -1]) if (!notes && k < line.steps.length && line.steps[k] !== line.steps[k - 1]) {
+      let notes = entryNotes(e.at, d0, subject, T, lead?.bend ?? null), bend = lead?.bend ?? null; if (lead && notes) notes = notes.slice(0, lead.notes.length);
+      if (!fits(notes) && notes && !lead && index >= count && size > 5) { const head = notes.slice(0, Math.max(5, size - 2)); if (fits(head)) notes = head; } // later entries may leave the motif sooner
+      if (!fits(notes)) { notes = null; if (!lead && done.length && bends < 2) for (const k of [1, 2, 3]) for (const by of [1, -1]) if (!notes && k < line.steps.length && line.steps[k] !== line.steps[k - 1]) {
         const iv = line.steps[k] - line.steps[k - 1]; if (Math.abs(iv) < 2 || Math.sign(iv + by) !== Math.sign(iv)) continue; // the leap changes its size, never its direction
         const b = entryNotes(e.at, d0, subject, T, { k, by }); if (fits(b)) { notes = b; bend = { k, by }; bends++; } } }
       if (!notes) break;

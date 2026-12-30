@@ -11,9 +11,14 @@ const PALESTRINA = {
   later: { 2: 12, 3: 3, 4: 24, 5: 3, 6: 22, 8: 18, 10: 6 },
   phrase: 15, // the least distance between two entries of one voice
   rest: [1, 6], // rest before an entry
+  ends: [[16, 12, 8], [16, 12, 8], [12, 8, 4], [16, 8, 4]], // eighths before the end: final close, bass on the fourth, last chord
+  stopAt: [12, 8], // the close before a passage in chords lies so many eighths before it
+  alone: 1.5, // what it costs when one voice sings alone
   close: 4, // eighths: the least length of the last note of a phrase
   restCost: [0, 0, 0.2, 0.2, 0, 0, 0.3, 0.3, 0.9, 0.9, 1.6, 1.6, 2.2], // what a rest of so many eighths costs before an entry
   breath: 22, // after so many eighths a voice may take breath at the end of a phrase (a quarter rest)
+  breathRoom: 24, pauses: [2], // a breath only so far before the next fixed note; its length
+  turns: 3, // how often the search may go back from a dead end
   // points by length of the piece: number of entries of each point, 'block' = a chordal passage
   forms: { 12: [[[6, 7]]], 16: [[[8, 8]], [[4, 5], [4, 5]]], 24: [[[6, 7], [5, 6]], [[5, 6], 'block', [4, 5]]], 32: [[[6, 7], [5, 6], [5, 6]], [[6, 7], 'block', [6, 7]]] },
   arrival: 4, // room for the last note of a clausula
@@ -48,4 +53,18 @@ const MONTEVERDI = {
   cadenceGap: [3, 9.5], firstCadence: 3.5, cadenceAim: 7,
   suspension: 0.7, repeat: 0.7, together: 0.3,
 };
-export const MANNER = { palestrina: PALESTRINA, monteverdi: MONTEVERDI };
+/** Schütz, motets of 1648: speech gives the rhythm, groups answer each other, one passage of calls. Written quarter = his crotchet (his values are not halved). */
+const SCHUETZ = {
+  ...PALESTRINA, speech: true,
+  rhythms: [ // lengths, weight, index of the accent
+    [[1, 1, 0.5, 0.5, 1.5, 0.5, 2], 3, 4], [[0.5, 0.5, 0.5, 0.5, 1, 1], 2, 4], [[1.5, 0.5, 1, 1], 1, 2], [[1.5, 0.5, 1, 0.5, 0.5, 2], 3, 2], [[1, 0.5, 0.5, 1, 1, 2], 3, 3], [[1, 1, 1.5, 0.5, 2], 2, 2], [[1, 0.5, 0.5, 1.5, 0.5, 1, 1], 3, 3],
+    [[2, 1.5, 0.5, 1, 1], 2, 1], [[0.5, 0.5, 1.5, 0.5, 1, 2], 3, 2], [[1.5, 0.5, 0.5, 0.5, 1, 1, 1], 2, 4], [[1, 0.5, 0.5, 0.5, 0.5, 1, 1], 3, 5], [[2, 1, 1, 1.5, 0.5, 2], 2, 3], [[1, 1, 2, 1, 1], 1, 2]],
+  groups: { pairsFirst: 0.75, pairs: 0.6, opening: { 4: 4, 6: 4, 8: 2 }, apart: { 2: 5, 3: 2, 4: 3 }, close: { 1: 3, 2: 6, 3: 1 }, final: { 1: 3, 2: 4 } },
+  phrase: 9, rest: [1, 14], restCost: Array.from({ length: 30 }, (_, n) => (n < 10 ? 0 : (n - 9) * 0.15)), close: 2, breath: 8, breathRoom: 12, pauses: [2, 4], turns: 1, alone: 0.3, clear: 16, arrival: 2,
+  forms: { 12: [[[4, 5], [4, 5]]], 16: [[[4, 5], 'calls', [4, 5]]], 24: [[[4, 5], [4, 5], 'calls', [4, 5]], [[4, 5], 'calls', [4, 5], [4, 5]]], 32: [[[4, 5], [4, 5], 'calls', [4, 5], [4, 5]], [[4, 5], [4, 5], [4, 5], 'calls', [4, 5]]] },
+  ends: [[24, 20, 8], [20, 16, 8], [24, 16, 8]], lastPoint: 36, stopAt: [12, 8, 4], lastEntry: { end: [30, 10], block: [30, 16], point: [22, 2] }, joins: 0.7,
+  blockBars: [5, 5], blockRhythms: [[1, 1, 0.5, 0.5, 1, 1], [1.5, 0.5, 1, 1], [1, 0.5, 0.5, 1, 1], [0.5, 0.5, 1, 1, 1]],
+  cadenceGap: [2.5, 9.5], firstCadence: 2.5, cadenceAim: 6,
+  liberties: 3, boldness: 0.45, suspension: 0.6, repeat: 0.3, together: 0.1, still: 1.6, short: 1.5,
+};
+export const MANNER = { palestrina: PALESTRINA, monteverdi: MONTEVERDI, schuetz: SCHUETZ };

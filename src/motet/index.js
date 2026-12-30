@@ -7,6 +7,7 @@ import { tuning } from './tuning.js';
 import { planMotet } from './plan.js';
 import { weave } from './weave.js';
 import { adorn } from './ficta.js';
+import { strikeAgain } from './liberty.js';
 import { assemble } from './assemble.js';
 
 const PLANS = 360, WEAVES = 12; // limits by number, never by time: the same settings give the same piece everywhere
@@ -23,6 +24,7 @@ export function composeMotet(settings, { attempt = 0, trace } = {}) {
     trace?.({ plans: n + 1, woven });
     plan.points.forEach((p) => { p.start0 = p.kind === 'block' ? p.start : p.times[0]; });
     plan.points.forEach((p, i) => { const next = plan.points[i + 1]; p.stop = p.kind === 'block' ? p.close : next ? Math.max(next.start0, plan.cadences.find((c) => c.at >= next.start0 - 8 && c.at <= next.start0 + 8)?.at ?? 0) : plan.L; });
+    if (manner.liberties) strikeAgain(lines, plan, rng, manner.boldness);
     adorn(lines, plan, T, rng);
     return assemble({ settings, attempt, plan, lines, T, church, manner: settings.motet?.manner ?? 'palestrina' });
   }
