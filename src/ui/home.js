@@ -1,5 +1,6 @@
 // The first page: what would you like to practise? Every choice leads straight to music or to the page where it is found.
 import { FIGURATIONS, FIGURATION_GROUPS } from '../figuration/index.js';
+import { BACH } from '../library/bach.js';
 import { HYMNS } from '../library/hymns.js';
 import { PIECES, parsePiece } from '../library/build.js';
 import { OCTAVES } from '../library/octaves.js';
@@ -62,6 +63,7 @@ export function homePage({ state, onCompose, onPage, onBook, onContinue, puzzles
     tile('octave', 'Rule of the octave', `One scale, ${OCTAVES.length} composers, from Palestrina to Debussy`, incipit(scale), () => onBook('octave')),
     el('li', {}, el('button', { type: 'button', class: 'home-tile', id: 'home-puzzle', onclick: () => onPage('puzzle') }, el('span', { class: 'home-words' }, el('b', { text: 'Schema puzzle' }), puzzleText), incipit([[25, 2], [24, 2], [23, 2], [22, 2]]))),
     tile('melody', 'Harmonise a melody', 'The tune is given. Find the bass and the chords', incipit(tune, true), () => onBook('melody')),
+    tile('bach', 'Bach\'s melodies', `${BACH.length} famous tunes. The solution is what Bach wrote`, incipit(notes(lineOf(BACH[0], 'S')), true), () => onBook('bach')),
     tile('pieces', 'Historical basses', 'Fenaroli\'s partimenti and Handel\'s exercises, 91 pieces', incipit(fenaroli), () => onBook('fenaroli-1')),
     tile('figures', 'Figurations and ornaments', 'Alberti bass, arpeggios, trills and turns over easy chords', incipit([18, 22, 20, 22, 18, 22, 20, 22].map((d) => [d, 1])), toggle('figures'), true),
     el('li', {}, el('button', { type: 'button', class: 'home-tile', id: 'home-shelf', onclick: () => onBook('own') }, el('span', { class: 'home-words' }, el('b', { text: 'My shelf' }), shelf))));

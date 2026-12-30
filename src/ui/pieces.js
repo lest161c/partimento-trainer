@@ -2,6 +2,7 @@
 import { COLLECTIONS, PIECES, homeKey, parsePiece, patternsOf } from '../library/build.js';
 import { OCTAVES } from '../library/octaves.js';
 import { buildOctave, octaveId, octaveRow, settingOf } from '../library/octave.js';
+import { BACH } from '../library/bach.js';
 import { HYMNS } from '../library/hymns.js';
 import { keyOf, lineOf } from '../library/melody.js';
 import { METRES } from '../shared/constants.js';
@@ -39,6 +40,7 @@ const BOOKS = [...COLLECTIONS.flatMap((c) => (c.id === 'handel'
   : Object.entries(c.books).map(([n, t]) => ({ id: `${c.id}-${n}`, c, author: 'F. Fenaroli', title: 'Partimenti', volume: `Book ${ROMAN[n]}`, text: t, parts: [{ n: +n, title: '' }] })))), 
   { id: 'octave', author: 'Palestrina to Debussy', title: 'Rules of the octave', volume: '', kind: 'octave', parts: [] },
   { id: 'melody', author: 'Hymns and songs', title: 'Melodies to harmonise', volume: '', kind: 'melody', parts: [1, 2, 3].map((n) => ({ n, title: ['First steps', 'More movement', 'Leading notes and other keys'][n - 1] })) },
+  { id: 'bach', author: 'J. S. Bach', title: 'Bach\'s melodies', volume: '', kind: 'bach', parts: [1, 2, 3].map((n) => ({ n, title: ['Chorales from the Passions', 'Chorales from cantatas and the Christmas Oratorio', 'Songs and instrumental pieces'][n - 1] })) },
   { id: 'own', author: 'My shelf', title: 'Saved pieces', volume: '', parts: [] }];
 
 /** @param {{state: object, onOpen: (id: string) => void, onOpenSaved: (entry: object) => void, onChange: () => void, say: (text: string) => void}} o */
@@ -57,9 +59,9 @@ export function piecesPage({ state, onOpen, onOpenSaved, onChange, say }) {
     const { exercise: x } = buildOctave(octaveId(o.id, mode));
     return { id: octaveId(o.id, mode), book: 'octave', mode, name: o.name, full: `Rule of the octave: ${o.name}`, key: keyText(x.key), metre: x.metre, bars: x.bars, tags: ['rule of the octave', 'rising scale', 'falling scale', mode, o.kind === 'written' ? 'written rule' : 'style study'], incipit: incipitOf(x) };
   }));
-  const melodies = () => HYMNS.map((h) => {
+  const melodies = () => [...HYMNS, ...BACH].map((h) => {
     const line = lineOf(h, 'S'), key = keyOf(h), bars = Math.ceil((line.at(-1).start + line.at(-1).dur) / 8 / (METRES[h.metre].bar[0] / METRES[h.metre].bar[1]));
-    return { id: `melody-${h.id}`, book: 'melody', part: h.level, name: h.title, full: `${h.title} (${h.by})`, key: keyText(key), metre: h.metre, bars, treble: true, tags: ['melody to harmonise', key.mode, h.metre, bars <= 16 ? 'short' : 'medium length'], incipit: firstNotes(line.map((n) => ({ pitch: n.pitch, dur: n.dur / 8 }))) };
+    return { id: `melody-${h.id}`, book: h.bwv ? 'bach' : 'melody', part: h.level, name: h.title, full: h.bwv ? `${h.title}, BWV ${h.bwv}` : `${h.title} (${h.by})`, key: keyText(key), metre: h.metre, bars, treble: true, tags: ['melody to harmonise', ...(h.bwv ? ['bach'] : []), key.mode, h.metre, bars <= 16 ? 'short' : 'medium length'], incipit: firstNotes(line.map((n) => ({ pitch: n.pitch, dur: n.dur / 8 }))) };
   });
   const collectionOf = (p) => COLLECTIONS.find((c) => c.id === p.collection).name(p);
   const saved = () => listSaved().map((x) => ({ id: x.id, saved: x, book: 'own', name: x.name, full: x.name, key: x.about.key, metre: x.about.metre, bars: x.about.bars, tags: [...x.tags, 'saved', ...x.about.tags], incipit: x.about.incipit }));
@@ -120,7 +122,9 @@ export function piecesPage({ state, onOpen, onOpenSaved, onChange, say }) {
     book && [el('p', { class: 'help', text: '"His own rule" means that the composer or teacher wrote the chords down; the source is named. "Our reading" means that no such rule from his hand is known to us: the chords are this program\'s suggestion of how his music treats a bass that moves by step. The settings and their upper voices are always ours. "Played as" on the practice page switches to the plain chords, on which ornaments and figurations are drilled.' }),
       el('div', { class: 'row' }, segments('octave-scale', 'Mode', [['major', 'Major'], ['minor', 'Minor']], () => scale, (v) => { scale = v; }), segments('octave-direction', 'Direction', [['up', 'Rising'], ['down', 'Falling']], () => way, (v) => { way = v; })), comparison()]],
   melody: () => [el('p', { text: 'The other way round: the melody is given, and you find the bass and the chords. This is not partimento, but the usual exercise of every harmony class since the 19th century.' }),
-    book && el('p', { class: 'help', text: 'Play the melody, write or play your own bass, then compare it. Under "Harmony" are three suggestions of this program, from plain triads to applied dominants, and the setting from the hymn book. Melodies and settings: Mutopia Project, released by their typesetters under CC0. The composers\' names are given as the source gives them.' })] };
+    book && el('p', { class: 'help', text: 'Play the melody, write or play your own bass, then compare it. Under "Harmony" are three suggestions of this program, from plain triads to applied dominants, and the setting from the hymn book. Melodies and settings: Mutopia Project, released by their typesetters under CC0. The composers\' names are given as the source gives them.' })],
+  bach: () => [el('p', { text: 'Tunes that Bach wrote or made famous. Find a bass and chords of your own; the solution is what Bach himself wrote.' }),
+    book && el('p', { class: 'help', text: 'Many chorale tunes are older than Bach; the harmony is his. "Harmony" on the practice page starts with his setting. Where this program finds simpler chords that keep its rules, they stand below it for comparison. The same tunes come back in the schema puzzle.' })] };
   const notes = () => book === 'octave' && el('dl', { class: 'octave-notes' }, OCTAVES.flatMap((o) => [el('dt', {}, `${o.name} `, el('small', { text: `${o.years}. ${o.kind === 'written' ? 'His own rule' : 'Our reading'}` })), el('dd', {}, el('p', { text: o.about }), [...new Map(['major', 'minor'].map((m) => { const s = settingOf(o, m); return [s.label, s.how]; }))].map(([name, how]) => el('p', {}, el('b', { text: `${name}. ` }), how)), el('p', { class: 'help' }, o.basis, o.link && [' ', el('a', { href: o.link, target: '_blank', rel: 'noopener', text: 'Source' })]))]));
   function drawPages(list) {
     const shown = BOOKS.filter((b) => (book ? b.id === book : list.some((e) => e.book === b.id)));

@@ -6,10 +6,11 @@ import { frac, toNumber } from '../shared/fraction.js';
 import { pcDegree } from '../shared/pitch.js';
 import { writeVoice } from '../realise/rhythm.js';
 import { buildPiece } from './build.js';
-import { HYMN_BY_ID, buildMelody, keyOf, lineOf } from './melody.js';
+import { MELODY_BY_ID, buildMelody, keyOf, lineOf } from './melody.js';
 
 const CC0 = 'Edition: Monuments of Partimenti and Art Levine, see the library';
 const HYMN = 'Hymn book setting from the Mutopia Project, CC0';
+const BACH = 'Harmony by Bach. Bach Chorales Figured Bass dataset, CC BY 4.0, see the library';
 /** Tunes and basses that are not in the library. up, phrases: as in hymns.js. */
 const OWN = {
   canon: { key: 'D major', metre: '4/4', bpm: 66, phrases: [20], line: 'D4:1 A3:1 B3:1 F#3:1 G3:1 D3:1 G3:1 A3:1 D4:1 A3:1 B3:1 F#3:1 G3:1 D3:1 G3:1 A3:1 D3:4' },
@@ -41,6 +42,14 @@ export const PUZZLES = [
   p('crusaders-hymn', 'melody', 2, "Crusader's Hymn", 'Silesian melody', 'melody-crusaders-hymn', [5, 15], [['cad_half', 24, 32], ['sch_sol_fa_mi', 32, 48], ['cad_compound', 52, 60]], 'sch_prinner sch_do_re_mi', '5-4, then 4-3: the Sol-Fa-Mi stretched over four bars. The close sings 3-2-1.', HYMN),
   p('adeste-fideles', 'melody', 2, 'Adeste fideles', 'J. F. Wade', 'melody-adeste-fideles', [10, 21], [['sch_sol_fa_mi', 36, 44], ['cad_compound', 76, 84]], 'sch_prinner sch_romanesca cad_half', 'The verse begins with a Sol-Fa-Mi in two bars, the end is a compound cadence.', HYMN),
   p('eventide', 'melody', 3, 'Eventide', 'W. H. Monk', 'melody-eventide', [1, 16], [['sch_prinner', 20, 27], ['cad_compound', 56, 64]], 'sch_do_re_mi sch_sol_fa_mi cad_half', 'A Prinner hidden in a hymn of 1861: 6, 5, 4, 3, with a small detour to 2. The bass of the hymn goes its own way.', HYMN),
+  p('bach-lobe-den-herren', 'bass', 1, 'Lobe den Herren, BWV 137', 'J. S. Bach', 'melody-lobe-den-herren', [1, 13], [['ro_down', 7, 12], ['cad_simple', 12, 15], ['ro_down', 21, 25], ['cad_compound', 36, 39]], 'ro_up seq_romanesca cad_double', 'Under the leaping tune the bass walks down the scale, twice. The first line closes with a plain dominant, the last one with a suspended 4.', BACH),
+  p('bach-aus-meines', 'bass', 2, 'Aus meines Herzens Grunde, BWV 269', 'J. S. Bach', 'melody-aus-meines', [6, 22], [['ro_up', 15, 20], ['cad_simple', 20, 23], ['ro_down', 33, 38], ['ro_up', 45, 49], ['cad_simple', 61, 65]], 'cad_compound seq_fifths seq_romanesca', 'The bass climbs six notes to its cadence, walks down again and sets out once more. A rule of the octave in a real piece.', 'Harmony by Bach. Mutopia Project, CC0'),
+  p('bach-nun-danket', 'melody', 1, 'Nun danket alle Gott, BWV 252', 'J. S. Bach', 'melody-nun-danket', [1, 13], [['cad_compound', 15, 19], ['cad_half', 22, 27], ['sch_prinner', 36, 40], ['cad_compound', 45, 51]], 'sch_do_re_mi sch_romanesca', 'Two lines come home with 3 2 1, one waits on 2. Between them the tune sinks 6 5 4 3, a Prinner in the top voice; Bach\'s bass goes its own way there.', BACH),
+  p('bach-bin-ich-gleich', 'melody', 1, 'Tune of "Jesus bleibet meine Freude", BWV 244/40', 'J. S. Bach', 'melody-bin-ich-gleich', [1, 16], [['cad_half', 4, 8], ['cad_compound', 11.5, 16], ['cad_half', 52, 56], ['cad_compound', 60, 64]], 'sch_prinner sch_do_re_mi', 'The same tune as in "Jesus bleibet meine Freude", here from the St Matthew Passion. Question and answer: one line stops on 2 over the dominant, the next one finds 3 2 1.', BACH),
+  p('bach-o-haupt', 'melody', 2, 'O Haupt voll Blut und Wunden, BWV 244/54', 'J. S. Bach', 'melody-o-haupt', [1, 13], [['sch_prinner', 4, 8], ['sch_prinner', 28, 35], ['cad_half', 38, 43]], 'sch_do_re_mi sch_sol_fa_mi cad_compound', 'The famous first line is a Prinner: 6 5 4 3 in the tune, and Bach writes 4 3 2 1 below it. When 6 5 4 3 comes back, the bass takes another road, into D minor.', BACH),
+  p('bach-wie-schoen', 'melody', 2, 'Wie schön leuchtet der Morgenstern, BWV 36/4', 'J. S. Bach', 'melody-wie-schoen-leuchtet', [1, 15], [['cad_half', 15, 19], ['sch_prinner', 20, 24], ['cad_compound', 45, 50], ['sch_prinner', 52, 56]], 'sch_do_re_mi sch_sol_fa_mi', 'In the third line Bach sets a complete Prinner, 6 5 4 3 over 4 3 2 1. The last line falls through the whole octave and passes the same four notes.', BACH),
+  p('bach-was-gott-tut', 'melody', 2, 'Was Gott tut, das ist wohlgetan, BWV 250', 'J. S. Bach', 'melody-was-gott-tut', [3, 11], [['sch_prinner', 11, 15], ['cad_compound', 16, 19], ['cad_half', 19, 24], ['cad_compound', 39, 43]], 'sch_do_re_mi sch_romanesca', 'Prinner and cadence in one breath: 6 5 4 3, then 3 2 1. The next line is a real half cadence, its bass climbs 4, raised 4, 5.', BACH),
+  p('bach-wachet-auf', 'melody', 3, 'Wachet auf, BWV 140/7', 'J. S. Bach', 'melody-wachet-auf', [1, 16], [['sch_do_re_mi', 28, 32], ['cad_half', 34, 44], ['cad_compound', 54, 64]], 'sch_prinner sch_sol_fa_mi sch_romanesca', 'The watchman calls 1 2 3, the line rests on 5, and the verse closes 3 2 1. Under the rest on 5 Bach leaves the key: he treats it as a new home.', BACH),
 ];
 export const PUZZLE_BY_ID = Object.fromEntries(PUZZLES.map((x) => [x.id, x]));
 
@@ -72,7 +81,7 @@ const built = new Map();
 export function buildPuzzle(id) {
   if (built.has(id)) return built.get(id);
   const puzzle = PUZZLE_BY_ID[id], own = puzzle.from.startsWith('own:') ? OWN[puzzle.from.slice(4)] : null;
-  const whole = own ? fromLines(id, own, puzzle.title) : HYMN_BY_ID[puzzle.from] ? buildMelody(puzzle.from, 3).exercise : buildPiece(puzzle.from).exercise;
+  const whole = own ? fromLines(id, own, puzzle.title) : MELODY_BY_ID[puzzle.from] ? buildMelody(puzzle.from, 3).exercise : buildPiece(puzzle.from).exercise;
   const heard = { ...excerpt(whole, puzzle.bars), title: puzzle.title }, shown = puzzle.kind === 'melody' ? tuneOf(heard) : heard, q = (puzzle.bars[0] - 1) * num(METRES[whole.metre].bar);
   const slots = puzzle.slots.map((s) => { const q0 = s.from - q, q1 = s.to - q; return { block: s.block, q0, q1, degrees: shown.harmonies.filter((h) => num(h.start) >= q0 - 1e-9 && num(h.start) < q1 - 1e-9).map((h) => ({ degree: h.bass, held: h.held, figures: h.figures.map((f) => f.number ?? 3).join('/') })) }; });
   // one tile for every slot, and a few that belong nowhere; the order tells nothing
