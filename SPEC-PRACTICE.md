@@ -16,6 +16,32 @@ Our own decisions are marked **[D]**. Everything here is a layer over a finished
 
 The choice belongs to the view (`view.figuration`), so it travels in links.
 
+### 1.1 Romantic textures (`src/figuration/piano.js`) **[D]**
+
+Group `romantic`. The melody stays as composed; all other voices are laid out anew from the notes of each harmony, spelled in its key. General piano writing of the time, no figure from a piece.
+
+| Texture | What the hands do |
+|---|---|
+| Nocturne arpeggio | One line: low bass, fifth or sixth, tenth, on in thirds and fourths, and back. Groups of six in compound metres |
+| Song without words | Bass held, inner arpeggio in sixteenths, melody on top |
+| Repeated soft chords | Bass and two notes of the chord in eighths, moving as little as possible |
+| Low bass and chords | Bass on the strong beat, close chords from B2 upwards on the others; in a harmony that lasts, root and fifth take turns. In 12/8 and 6/8 a bass and two chords in every group of three |
+| Mazurka with open fifths | The same with an open fifth on the bass wherever it carries a plain triad; in every second bar the chord on the second beat is held |
+| Barcarolle | Bass, fifth, and two notes together that rock |
+| Chords after the beat | Bass and melody on the beat, the chord after it |
+| Etude arpeggio | From the bass to the melody through both hands |
+| Melody in octaves, duet in thirds and sixths | The nocturne arpeggio below a doubled melody |
+| Changing with the form | First part arpeggio, middle parts repeated chords, last part the melody in octaves. Without a form: thirds of the piece |
+
+- **Bass:** each bass note may go down an octave (not below A1). The cheapest way through the whole piece is taken: near E2 to F sharp 2, no step torn into a seventh or ninth, the last note low. The soft chords lie higher, so that they do not growl.
+- **Chords struck together** stay within the hand of the settings. Arpeggios are held by the pedal and may be wider. The search wants third, seventh and altered notes first, does not double the leading note of the melody, avoids seconds and narrow intervals in the depth, and keeps close to the chord before.
+- **Limits:** nothing crosses the melody or its double. The left hand goes up to G4.
+- **Short harmonies:** three notes still give bass, fifth and tenth; of two, the second is a chord. A harmony of one beat in a dance is struck as a full chord on its own bass.
+- **Moving bass:** its first note carries the harmony, passing notes in the bass are left out. If the first note does not belong to the harmony, or there is no harmony (a solo entry), the music stays as written.
+- **End:** in fast figures the bar before the last harmony moves half as fast. The last harmony goes up once and rests.
+- **Two staves:** B is always on the lower one, S on the upper one. Inner notes go to A (upper staff) if they lie high enough, else to T (lower staff). Hidden rests fill the voice that is silent.
+- `exercise.figuration.pedal` is true where the texture counts on the pedal; `exercise.balance` keeps the accompaniment below the melody.
+
 ## 2. Pictures (`src/ui/pictures.js`, `src/shared/chord.js`)
 
 Five: Tonnetz, circle of fifths, chromatic circle, bass steps, lines of the voices. They get only what the reader may see. The chord is shown where the figures are shown or where all voices are shown. In a covered bar only the bass is shown. **[D]**
