@@ -49,7 +49,7 @@ export function transition(a, b, ba, bb, ev) { // ev.from = {m, d}: last note of
       } else if (ad > 4) { if (!(ev.start && ad === 7)) return Infinity; cost += 6; }
       cost += ad <= 1 ? 0.5 : ad === 2 ? 1.5 : ad;
     } else {
-      if (ad > 5) return Infinity;
+      if (ad > (ev.split ? 4 : 5)) return Infinity; // under a top voice with two notes the chord stays where it is
       cost += ad <= 1 ? 0.6 : ad === 2 ? 1.8 : ad === 3 ? 3.2 : ad + 2;
     }
   }
