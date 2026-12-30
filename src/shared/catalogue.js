@@ -3,6 +3,7 @@ import { LANGUAGES } from './languages.js';
 // languages = harmonic languages the block belongs to (languages.js; baroque blocks may be shared by others).
 // closes = may be the last cadence; confirms = may confirm a key; coda = may follow the last cadence; minVoices = fewest voices that can show it.
 // idiom 'chromatic': chromatic lines replace the usual resolutions; 'colour': chords are colours, dissonances are free, parallels where the pattern shifts.
+// offTonic = may open the piece although its first chord is not the tonic.
 // minFrameBars = shortest variant; fixedGuide = the top line belongs to the block; tail = only near the end or after a cadence.
 const c = (id, group, label, modes, difficulty, minFrameBars, hint, extra = {}) =>
   ({ id, group, label, modes, difficulty, minFrameBars, hint, fixedGuide: false, kind: 'pattern', ...extra });
@@ -10,7 +11,8 @@ const BOTH = ['major', 'minor'];
 const REN = { languages: ['renaissance'] }, ROM = { languages: ['romantic'], idiom: 'chromatic' }, IMP = { languages: ['impressionist'], idiom: 'colour', minVoices: 3, fixedGuide: true };
 export const GROUPS = [ // what only one language has comes first
   { id: 'ren_clausula', label: 'Clausulae' }, { id: 'ren_ground', label: 'Fauxbourdon and grounds' },
-  { id: 'rom_cadence', label: 'Romantic cadences' }, { id: 'rom_turn', label: 'Chromatic turns' },
+  { id: 'rom_opening', label: 'Romantic openings' }, { id: 'rom_turn', label: 'Chromatic turns' },
+  { id: 'rom_cadence', label: 'Romantic cadences' }, { id: 'rom_delay', label: 'Delayed and drawn-out closes' },
   { id: 'imp_parallel', label: 'Parallel chords' }, { id: 'imp_colour', label: 'Colours and cadences' },
   { id: 'octave', label: 'Rule of the octave' }, { id: 'cadence', label: 'Cadences' }, { id: 'motion', label: 'Bass motions' },
   { id: 'schema', label: 'Galant schemata' }, { id: 'suspension', label: 'Suspensions' }, { id: 'pedal', label: 'Pedal points' },
@@ -65,14 +67,31 @@ export const BLOCKS = [
   c('ren_antico', 'ren_ground', 'Passamezzo antico', ['minor'], 2, 3, 'Ground 1-7-1-5, 3-7-1-5-1', REN),
   c('ren_moderno', 'ren_ground', 'Passamezzo moderno', ['major'], 2, 3, 'Ground 1-4-1-5, 1-4-1-5-1', REN),
   c('ren_folia', 'ren_ground', 'Folia', ['minor'], 2, 3, 'Ground 1-5-1-7, 3-7-1-5-1', REN),
-  c('rom_aug6', 'rom_cadence', 'German sixth', BOTH, 2, 2, 'Lowered 6 with an augmented sixth, then six-four and dominant', { ...ROM, closes: true, fixedGuide: true, minVoices: 4 }),
-  c('rom_neapolitan', 'rom_cadence', 'Neapolitan sixth', BOTH, 2, 2, 'Lowered 2 on top over 4, then six-four and dominant', { ...ROM, closes: true, fixedGuide: true }),
-  c('rom_thirteenth', 'rom_cadence', 'Dominant thirteenth', BOTH, 3, 2, 'Top 5-4-3-1: the 3 sounds over the dominant seventh and falls to 1', { ...ROM, closes: true, fixedGuide: true, minVoices: 4 }),
-  c('rom_minor_plagal', 'rom_cadence', 'Minor subdominant', ['major'], 1, 2, 'Top 5-6-flat 6-5 over 1-4-1', { ...ROM, coda: true, fixedGuide: true }),
+  c('rom_round', 'rom_opening', 'Round through 6', BOTH, 1, 2, 'Bass 1-6-4-5: the tonic, its relative, the subdominant, the dominant', { ...ROM, fixedGuide: true, use: 'opening' }),
+  c('rom_climb', 'rom_opening', 'Bass climbs from 1', BOTH, 2, 3, 'Bass 1-2-3-4-5-1 with a 4/3 chord over 2', { ...ROM, fixedGuide: true, use: 'opening', minVoices: 4 }),
+  c('rom_inner', 'rom_opening', 'Moving inner line', BOTH, 2, 2, 'The tonic stays while one voice creeps: 5-sharp 5-6 in major, 8-7-6 by semitones in minor', { ...ROM, fixedGuide: true, use: 'opening', minVoices: 4 }),
+  c('rom_sigh6', 'rom_opening', 'Sighing sixth', BOTH, 1, 2, 'The dark 6 leans on 5, over a held 1', { ...ROM, fixedGuide: true, use: 'opening' }),
+  c('rom_away', 'rom_opening', 'Beginning away from home', BOTH, 3, 2, 'Starts on 2, 4 or 5; the tonic comes only as the goal', { ...ROM, fixedGuide: true, use: 'opening', offTonic: true, minVoices: 3 }),
+  c('rom_ctdim', 'rom_opening', 'Common-tone diminished', BOTH, 2, 2, 'Diminished seventh as neighbour of the tonic, 1 stays', { ...ROM, fixedGuide: true, use: 'opening' }),
   c('rom_omnibus', 'rom_turn', 'Omnibus', BOTH, 4, 3, 'Bass climbs from 5 to 1 by semitones, the top falls against it', { ...ROM, fixedGuide: true, minVoices: 4 }),
-  c('rom_ctdim', 'rom_turn', 'Common-tone diminished', BOTH, 2, 2, 'Diminished seventh as neighbour of the tonic, 1 stays', { ...ROM, fixedGuide: true, use: 'opening' }),
+  c('rom_creep', 'rom_turn', 'Creeping bass', BOTH, 3, 2, 'Bass falls from 1 to 5 by semitones while the chord above hardly moves', { ...ROM, fixedGuide: true, minVoices: 4 }),
+  c('rom_dim_chain', 'rom_turn', 'Chain of diminished sevenths', BOTH, 4, 3, 'Three diminished sevenths slide down by semitone, then subdominant and dominant', { ...ROM, fixedGuide: true, minVoices: 4 }),
   c('rom_mediant', 'rom_turn', 'Chromatic mediant', ['major'], 2, 2, 'Tonic to flat 6 or major 3 and back round a held note', { ...ROM, fixedGuide: true }),
   c('rom_dominants', 'rom_turn', 'Chain of dominants', BOTH, 3, 2, 'Seventh chords by falling fifths, thirds and sevenths slide by semitone', { ...ROM, fixedGuide: true }),
+  c('rom_aug_dominant', 'rom_turn', 'Augmented dominant', ['major'], 3, 2, 'Top 2-sharp 2-3: the fifth of the dominant is raised and leads into 3', { ...ROM, fixedGuide: true, minVoices: 3 }),
+  c('rom_supertonic', 'rom_cadence', 'Half-diminished supertonic', BOTH, 2, 2, 'The seventh chord on 2 with the lowered 6, then the dominant, often through six-four', { ...ROM, closes: true, fixedGuide: true, minVoices: 4 }),
+  c('rom_thirteenth', 'rom_cadence', 'Dominant thirteenth', BOTH, 3, 2, 'The 3 sounds over the dominant seventh and falls to 1, at once or through 2', { ...ROM, closes: true, fixedGuide: true, minVoices: 4 }),
+  c('rom_ninth', 'rom_cadence', 'Dominant ninth', BOTH, 3, 2, 'The 6 stays over the dominant seventh and sinks to 5', { ...ROM, closes: true, fixedGuide: true, minVoices: 4 }),
+  c('rom_dim_dominant', 'rom_cadence', 'Raised 4 in the bass', BOTH, 3, 2, 'Diminished seventh over the raised 4, then the dominant, often through six-four', { ...ROM, closes: true, fixedGuide: true, minVoices: 4 }),
+  c('rom_aug6', 'rom_cadence', 'German sixth', BOTH, 2, 2, 'Lowered 6 with an augmented sixth, then six-four and dominant', { ...ROM, closes: true, fixedGuide: true, minVoices: 4 }),
+  c('rom_french', 'rom_cadence', 'French and Italian sixth', BOTH, 3, 2, 'Lowered 6 in the bass, raised 4 above it; the French sixth adds the 2', { ...ROM, closes: true, fixedGuide: true, minVoices: 4 }),
+  c('rom_neapolitan', 'rom_cadence', 'Neapolitan sixth', BOTH, 2, 2, 'Lowered 2 over 4, then six-four and dominant, or straight to the dominant', { ...ROM, closes: true, fixedGuide: true }),
+  c('rom_deceptive', 'rom_delay', 'Denied close', BOTH, 3, 3, 'The dominant turns to the lowered 6; the real close comes after it', { ...ROM, closes: true, fixedGuide: true, minVoices: 4 }),
+  c('rom_evaded', 'rom_delay', 'Close that moves on', BOTH, 3, 3, 'The tonic arrives with a lowered 7 and must go on to 4; then the real close', { ...ROM, closes: true, fixedGuide: true, minVoices: 4 }),
+  c('rom_sigh', 'rom_delay', 'Dominant over the last 1', BOTH, 2, 3, 'The bass is home already, 7 and 2 above it resolve a bar later', { ...ROM, closes: true, fixedGuide: true, minVoices: 4 }),
+  c('rom_farewell', 'rom_delay', 'Close with a farewell', BOTH, 3, 4, 'After the close 1 stays above and below, and an inner voice sinks through 4', { ...ROM, closes: true, fixedGuide: true, minVoices: 4 }),
+  c('rom_minor_plagal', 'rom_delay', 'Minor subdominant', ['major'], 1, 2, 'Top 5-6-flat 6-5 over 1-4-1', { ...ROM, coda: true, fixedGuide: true }),
+  c('rom_afterthought', 'rom_delay', 'Afterthought', BOTH, 2, 2, 'After the last cadence: subdominant chords or a diminished seventh round a held 1', { ...ROM, coda: true, fixedGuide: true, minVoices: 4 }),
   c('imp_triads', 'imp_parallel', 'Parallel triads', BOTH, 1, 2, 'The whole hand shifts with the bass; fifths are wanted', IMP),
   c('imp_ninths', 'imp_parallel', 'Parallel ninths', BOTH, 3, 2, 'Dominant ninth chords on 4 and 5 shifted as one shape', { ...IMP, minVoices: 4 }),
   c('imp_pedal', 'imp_parallel', 'Parallel triads over a pedal', BOTH, 2, 2, 'Triads or a modal neighbour glide over a held 1', { ...IMP, use: 'opening' }),

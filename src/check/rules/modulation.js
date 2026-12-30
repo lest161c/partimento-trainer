@@ -1,4 +1,5 @@
 // Is the change of key what it is called? Every way of modulating (SPEC-MODULATIONS.md) has something that must be heard. Judges sounding notes.
+import { BLOCK_BY_ID } from '../../shared/catalogue.js';
 import { relationOf, MEANS_BY_ID, isLink, meansOf, relationsFor } from '../../shared/modulations.js';
 import { cmp } from '../../shared/fraction.js';
 import { degreePc, dia, midi, pcDegree } from '../../shared/pitch.js';
@@ -40,7 +41,7 @@ export const EVIDENCE = {
   leadingseventh: [(x) => x.pcs.slice(1, -1).some((s) => all(s, x.lead, x.pc('6')) && !s.has(x.pc('5'))), 'no diminished seventh between the new leading note and 6'],
   parallel: [(x) => isPc(x.old.tonic, x.key.tonic) && x.old.mode !== x.key.mode && x.pcs[1].has(x.lead), 'the tonic does not change its mode over a common dominant'],
   mediant: [(x) => x.chords.length === 2 && [1, 2].includes(shared(...x.pcs)) && [2, 5].includes(Math.abs(dia({ ...x.old.tonic, octave: 4 }) - dia({ ...x.key.tonic, octave: 4 }))), 'no common note between two chords a third apart'],
-  aug6: [(x) => x.chords.slice(1).some((c) => over(c, 4, 10)), 'no chord that sounds like a dominant seventh and a German sixth'],
+  aug6: [(x) => x.ends('1') && x.chords.slice(1).some((c) => over(c, 4, 10) && (c.upper.some((u) => u.n === 6 && u.s === 10) || pc12(c.bass) === (x.pc('1', x.old) + 8) % 12)), 'no chord that sounds like a dominant seventh and a German sixth'],
   dim7: [(x) => x.pcs.some((s) => evenly(s, 3, 4)), 'no complete diminished seventh'],
   neapolitan: [(x) => x.pcs.slice(0, -1).some((s) => s.size === 3 && all(s, x.pc('b2'), x.pc('4'), (x.pc('b2') + 7) % 12)), 'no major chord on the lowered 2'],
   mixture: [(x) => x.pcs.slice(1, -1).some((s) => (s.has(x.pc('b3', x.old)) || s.has(x.pc('b6', x.old)) || all(s, x.pc('b6'), x.pc('4'))) && !s.has(x.lead)), 'no chord borrowed from the minor'],
@@ -68,7 +69,7 @@ export function modulation_means(cx) {
     if (M.when && M.when !== b.id) say('it belongs to the way out of the home key');
     if (M.after === 'cadence' && !cx.ex.plan.dropped.includes('relaxed:form2')) {
       const before = ex.blocks[b.index - 1];
-      if (before && !/^cad_(simple|compound|double)|cudworth|_basis|_tenor|_landini|rom_(aug6|neapolitan|thirteenth)|imp_(eleventh|modal)|prinner/.test(before.id)) cx.report('modulation_means', 'warning', `${M.label}: no cadence closes the phrase before it`, b.start, b.end, [], [], b.index);
+      if (before && !/^cad_(simple|compound|double)|cudworth|_basis|_tenor|_landini|imp_(eleventh|modal)|prinner/.test(before.id) && !BLOCK_BY_ID[before.id]?.closes) cx.report('modulation_means', 'warning', `${M.label}: no cadence closes the phrase before it`, b.start, b.end, [], [], b.index);
     }
   });
   if (Array.isArray(asked) && ex.settings.modulation.enabled) for (const id of asked) if (!used.has(id)) {

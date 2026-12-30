@@ -54,7 +54,7 @@ Computed, never typed in. Algorithm implemented in `src/engine/figures.js`; the 
 1. Interval numbers of all degrees of the pattern chord over the bass, reduced to 1..7, also of those that fewer voices leave out; only a degree marked `?` counts when it sounds. 2 is written 9 if 3 also sounds.
 2. New bass note: {3 5}, {3}, {5} no figure; {3 6}, {6} "6"; {3 5 6}, {5 6} "6 5"; {3 4 6} "4 3"; {2 4 6}, {2 4} "4 2"; {3 5 7}, {3 7}, {5 7} "7"; {4 5} "5 4"; with 9: "9", or "9 7" if 7 sounds; anything else: all numbers.
 3. If the set has no figure but the next event holds the bass, write "5" (or "3" if no fifth sounds).
-4. Held bass: only numbers that are new or altered against the previous event, **if that short form still names the same chord**; otherwise the figure of rule 2 or all numbers: 7 with 4 is "7 4 2" or "7 6 4", 6 4 with 3 is "4 3", 2 4 5 is "5 4 2". "8" if a 9 was sounding and is gone.
+4. Held bass: only numbers that are new or altered against the previous event, **if that short form still names the same chord**; otherwise the figure of rule 2 or all numbers: 7 with 4 is "7 4 2" or "7 6 4", 6 4 with 3 is "4 3", 2 4 5 is "5 4 2". "8" if a 9 was sounding and is gone, "8 7" if a 7 still sounds.
 5. An interval whose note differs from the **written key signature** (home key, constant) carries its accidental, and is shown at a new bass even if rule 2 hides it. An altered third is written as the accidental alone.
 6. Order from large to small.
 

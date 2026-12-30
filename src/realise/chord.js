@@ -32,6 +32,10 @@ export function analyse(event, bass, next) {
     if (t.num === 5 && t.semi === 6 && !N.has(6)) t.down = event.bass === lead || event.bass[0] === '#' ? 2 : 1;
     if (t.num === 3 && N.has(4) && N.has(6)) t.down = 1;
     if (t.free || (event.link && t.num === 7 && event.idiom === 'chromatic')) t.prep = 0; // a diminished seventh may enter by itself (library/assemble.js)
+    if (event.idiom === 'chromatic' && !event.link) { // SPEC-LANGUAGES.md 4: what enters by itself, and sevenths of a line that sinks by semitones
+      if ((t.num === 7 && t.semi === 9 && third?.semi === 3) || (t.num === 2 && event.bass === '5' && D.has(lead))) t.prep = 0;
+      t.slides = t.num === 7; t.slips = true; // a leading note may sink by semitone
+    }
     const raised = t.degree[0] === '#' && t.degree !== '#6';
     if (raised || (t.degree === lead && (dominant || event.bass === '1'))) {
       t.tend = true;
