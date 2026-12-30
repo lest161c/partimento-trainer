@@ -9,6 +9,7 @@ import { lineOf } from '../library/melody.js';
 import { DEFAULT_SETTINGS, STYLES, stylesOf } from '../shared/constants.js';
 import { LANGUAGES } from '../shared/languages.js';
 import { GENRE_BY_ID, genreSettings, genresFor } from '../shared/genres.js';
+import { COMBINATIONS, combinationsFor, drawCombination } from '../shared/combinations.js';
 import { MEANS_BY_ID, meansFor, relationLabel, relationsFor, writable } from '../shared/modulations.js';
 import { dia } from '../shared/pitch.js';
 import { el, radios, setRadio } from './dom.js';
@@ -17,7 +18,7 @@ import { listSaved } from './saved.js';
 import { keyFromSettings, keyText } from './text.js';
 
 const EASY = { major: ['C', 'G', 'F', 'D', 'Bb', 'A', 'Eb'], minor: ['A', 'D', 'E', 'G', 'C', 'B'] };
-const any = (list) => list[crypto.getRandomValues(new Uint32Array(1))[0] % list.length];
+const draw32 = () => crypto.getRandomValues(new Uint32Array(1))[0], any = (list) => list[draw32() % list.length];
 const base = (language) => { const style = stylesOf(language)[0]; return { ...structuredClone(DEFAULT_SETTINGS), language, style, metre: STYLES[style].metres[0], texture: { ...DEFAULT_SETTINGS.texture, voices: 4 } }; };
 const blocks = (...ids) => [...new Set(ids)].map((id) => ({ id, weight: 2 }));
 
@@ -32,8 +33,8 @@ export function modulationDrill(language, ids) {
 }
 
 /** @param {{state: object, onCompose: (settings: object, figuration?: string) => void, onPage: (page: string) => void, onBook: (book: string) => void, onContinue: () => void}} o */
-export function homePage({ state, onCompose, onPage, onBook, onContinue }) {
-  let language = 'baroque', genre = null, open = null;
+export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue }) {
+  let language = 'baroque', genre = null, open = null, last = null; // last = the combination drawn before
   const notes = (list) => list.filter((n) => n.pitch).slice(0, 9).map((n) => [dia(n.pitch), n.dur / 8]);
   const first = PIECES[0], fenaroli = parsePiece(first).notes.filter((n) => n.pitch).slice(0, 9).map((n) => [dia(n.pitch), n.dur / 64]);
   const scale = incipitOf(buildOctave(octaveId('bach', 'major')).exercise), tune = notes(lineOf(HYMNS[0], 'S'));
@@ -45,13 +46,11 @@ export function homePage({ state, onCompose, onPage, onBook, onContinue }) {
   const lead = el('section', { class: 'home-lead', 'aria-labelledby': 'home-compose' },
     el('h2', { id: 'home-compose', text: 'A new partimento' }),
     el('p', { text: 'The program writes a bass with figures. You play the rest, then compare.' }), pick, kinds, hint,
-    el('div', { class: 'row' }, el('button', { type: 'button', class: 'primary', id: 'home-new', text: 'Compose one for me', onclick: () => onCompose(surprise(), GENRE_BY_ID[genre]?.figuration) }),
+    el('div', { class: 'row' }, el('button', { type: 'button', class: 'primary', id: 'home-new', text: 'Compose one for me', onclick: () => (genre ? onCompose(ofGenre(), GENRE_BY_ID[genre].figuration) : onTry(last = drawCombination({ language, seed: draw32(), not: last }))) }),
       el('button', { type: 'button', id: 'home-settings', text: 'Choose what it drills', onclick: () => onPage('settings') })));
-  function surprise() {
-    const L = LANGUAGES[language], mode = GENRE_BY_ID[genre]?.mode ?? any(['major', 'major', 'minor']), tonic = any(EASY[mode]), home = keyFromSettings({ tonic, mode });
-    if (genre) return genreSettings(genre, { key: { tonic, mode } });
-    return { ...base(language), key: { tonic, mode }, form: { id: 'auto', returns: 'same' }, blocks: blocks(...L.defaultBlocks), texture: { ...DEFAULT_SETTINGS.texture, voices: 4 },
-      modulation: { enabled: true, targets: L.targets[mode].filter((r) => writable(home, r)), count: 'auto', means: 'auto' } };
+  function ofGenre() {
+    const mode = GENRE_BY_ID[genre].mode ?? any(['major', 'major', 'minor']);
+    return genreSettings(genre, { key: { tonic: any(EASY[mode]), mode } });
   }
   const tile = (id, title, text, picture, onclick, panel = false) => el('li', {}, el('button', { type: 'button', class: 'home-tile', id: `home-${id}`, onclick, 'aria-expanded': panel ? 'false' : null, 'aria-controls': panel ? 'home-panel' : null },
     el('span', { class: 'home-words' }, el('b', { text: title }), el('span', { text })), picture));
@@ -62,10 +61,12 @@ export function homePage({ state, onCompose, onPage, onBook, onContinue }) {
     tile('octave', 'Rule of the octave', `One scale, ${OCTAVES.length} composers, from Palestrina to Debussy`, incipit(scale), () => onBook('octave')),
     tile('melody', 'Harmonise a melody', 'The tune is given. Find the bass and the chords', incipit(tune, true), () => onBook('melody')),
     tile('pieces', 'Historical basses', 'Fenaroli\'s partimenti and Handel\'s exercises, 91 pieces', incipit(fenaroli), () => onBook('fenaroli-1')),
+    tile('combi', 'Combinations to try', `${COMBINATIONS.length} sets of blocks that work well together, with hints for making your own`, incipit([18, 20, 22, 21, 19, 22, 18].map((d) => [d, 1])), () => onBook('combi')),
     tile('figures', 'Figurations and ornaments', 'Alberti bass, arpeggios, trills and turns over easy chords', incipit([18, 22, 20, 22, 18, 22, 20, 22].map((d) => [d, 1])), toggle('figures'), true),
     el('li', {}, el('button', { type: 'button', class: 'home-tile', id: 'home-shelf', onclick: () => onBook('own') }, el('span', { class: 'home-words' }, el('b', { text: 'My shelf' }), shelf))));
   const panel = el('section', { class: 'home-panel', id: 'home-panel', hidden: true });
-  const root = el('main', { class: 'home', id: 'home-page', hidden: true }, el('h1', { text: 'What would you like to practise?' }), goOn, lead, tiles, panel,
+  const root = el('main', { class: 'home', id: 'home-page', hidden: true }, el('header', { class: 'title-page' }, el('span', { class: 'initial', 'aria-hidden': 'true' }), el('div', {}, el('h1', { class: 'title', 'aria-label': 'Practica Partimenti' }, el('span', { 'aria-hidden': 'true' }, 'ractica', el('br'), 'Partimenti')), el('p', { text: 'The art of the figured bass, from Palestrina to Debussy' }))),
+    el('h2', { class: 'home-question', text: 'What would you like to practise?' }), goOn, lead, tiles, panel,
     el('p', { class: 'help' }, 'New here? The ', el('a', { href: 'https://lest161c.github.io/partimento-trainer/guide/', target: '_blank', rel: 'noopener', text: 'guide with pictures' }), ' (online) explains figures, degrees and every page.'));
 
   const second = periods('home-keys-language');
@@ -84,13 +85,13 @@ export function homePage({ state, onCompose, onPage, onBook, onContinue }) {
     setRadio(pick, language); setRadio(second, language);
     kinds.replaceChildren(...[{ id: '', label: 'Surprise me' }, ...genresFor(language)].map((x) => el('label', { class: 'chip', title: x.hint }, el('input', { type: 'radio', name: 'home-genre', id: `home-genre-${x.id || 'any'}`, checked: (genre ?? '') === x.id,
       onchange: () => { genre = x.id || null; draw(); document.getElementById(`home-genre-${x.id || 'any'}`)?.focus(); } }), el('span', { text: x.label }))));
-    hint.textContent = genre ? `${GENRE_BY_ID[genre].hint}. ${GENRE_BY_ID[genre].bars} bars of ${GENRE_BY_ID[genre].metre}.` : `${LANGUAGES[language].period.replace(/^a/, 'A')}. ${LANGUAGES[language].hint}.`;
+    hint.textContent = genre ? `${GENRE_BY_ID[genre].hint}. ${GENRE_BY_ID[genre].bars} bars of ${GENRE_BY_ID[genre].metre}.` : `${LANGUAGES[language].period.replace(/^a/, 'A')}. ${LANGUAGES[language].hint}. The surprise is one of ${combinationsFor(language).length} combinations that work well together.`;
     const n = listSaved().length; shelf.textContent = n ? `${n} saved ${n === 1 ? 'piece' : 'pieces'}` : 'Empty so far. "Save" on the practice page puts a piece here';
-    const last = state.shown;
-    goOn.hidden = !last;
-    if (last) {
+    const past = state.shown;
+    goOn.hidden = !past;
+    if (past) {
       let what = 'your last exercise';
-      try { what = isPiece(last.piece) ? openById(last.piece).exercise.title : `${last.settings.genre && GENRE_BY_ID[last.settings.genre] ? GENRE_BY_ID[last.settings.genre].label : 'an exercise'} in ${keyText(keyFromSettings({ ...last.settings.key, tonic: last.tonic ?? last.settings.key.tonic }))}`; } catch { /* only the name is missing */ }
+      try { what = isPiece(past.piece) ? openById(past.piece).exercise.title : `${past.settings.genre && GENRE_BY_ID[past.settings.genre] ? GENRE_BY_ID[past.settings.genre].label : 'an exercise'} in ${keyText(keyFromSettings({ ...past.settings.key, tonic: past.tonic ?? past.settings.key.tonic }))}`; } catch { /* only the name is missing */ }
       goOn.replaceChildren(el('b', { text: 'Go on where you stopped' }), el('span', { text: what }));
     }
     for (const id of ['keys', 'figures']) document.getElementById(`home-${id}`)?.setAttribute('aria-expanded', String(open === id));

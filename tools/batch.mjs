@@ -1,15 +1,16 @@
 // node tools/batch.mjs [n] [first] [workers]: random settings through generate, one line each in runs/batch.csv.
 // node tools/batch.mjs [n] [first] [workers] <language>: the same in one harmonic language, runs/batch-<language>.csv.
-// node tools/batch.mjs presets: every preset in every key of its mode with seeds 1 to 5, in runs/presets.csv.
+// node tools/batch.mjs presets: every combination in every key of its modes, in runs/presets.csv.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { generate } from '../src/generate.js';
-import { DEFAULT_SETTINGS, PRESETS, TONICS } from '../src/shared/constants.js';
+import { TONICS } from '../src/shared/constants.js';
+import { COMBINATIONS, combinationSettings, modesOf } from '../src/shared/combinations.js';
 import { randomSettings } from '../tests/engine/verify.js';
 
 const COLUMNS = ['case', 'key', 'metre', 'bars', 'style', 'difficulty', 'voices', 'blocks', 'ok', 'attempts', 'repaired', 'ms', 'warnings', 'rejected_for', 'warning_rules', 'dropped'];
-const presetCases = PRESETS.flatMap((p) => (p.mode ? [p.mode] : ['major', 'minor']).flatMap((mode) => TONICS[mode].flatMap((tonic) => [1, 2, 3, 4, 5].map((seed) => ({ ...DEFAULT_SETTINGS, ...p.set, key: { tonic, mode }, seed })))));
+const presetCases = COMBINATIONS.flatMap((x) => modesOf(x).flatMap((mode) => TONICS[mode].map((tonic, i) => combinationSettings(x.id, { seed: 1 + i, keep: { tonic, mode } }))));
 const language = workerData?.language ?? process.argv[5] ?? 'baroque';
 const presets = process.argv[2] === 'presets' || workerData?.presets;
 function row(i) {

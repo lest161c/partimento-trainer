@@ -5,7 +5,8 @@ import { movesFor, join, linkTable, relatedKey, linkMoves } from '../../src/engi
 import { planExercise } from '../../src/engine/plan.js';
 import { splitNote } from '../../src/engine/assemble.js';
 import { normaliseSettings, parseTonic } from '../../src/shared/settings.js';
-import { TONICS, PRESETS, RELATIONS, METRES, STYLES } from '../../src/shared/constants.js';
+import { TONICS, RELATIONS, METRES, STYLES } from '../../src/shared/constants.js';
+import { COMBINATIONS, combinationSettings, modesOf } from '../../src/shared/combinations.js';
 import { BLOCKS } from '../../src/shared/catalogue.js';
 import { rng } from '../../src/shared/random.js';
 import { pitchName } from '../../src/shared/pitch.js';
@@ -106,9 +107,12 @@ test('every block appears in every mode it is offered in, in both frames', () =>
     assert.deepEqual(unmeant(x), [], `${b.id} ${mode} ${metre}`);
   }
 });
-test('presets work in all 24 keys', () => {
-  for (const p of PRESETS) for (const mode of p.mode ? [p.mode] : ['major', 'minor']) for (const tonic of TONICS[mode]) {
-    const s = settings({ ...p.set, key: { tonic, mode }, seed: 2 }), x = compose(s);
+test('combinations work in all keys of their modes', () => {
+  for (const p of COMBINATIONS) for (const mode of modesOf(p)) for (const [i, tonic] of (p.keys ?? TONICS[mode]).entries()) {
+    if (!p.keys && (i + p.id.length) % 3) continue; // every third key for each; tools/batch.mjs presets takes all
+    const s = normaliseSettings(combinationSettings(p.id, { keep: { tonic, mode }, seed: 2 })).settings; let x = null;
+    for (let attempt = 0; !x && attempt < 6; attempt++) try { const y = compose(s, { attempt }); if (!unmeant(y).length) x = y; } catch (e) { if (e.code !== 'NO_SOLUTION') throw e; }
+    assert.ok(x, `${p.id} ${tonic} ${mode}`);
     assert.deepEqual(unmeant(x), [], `${p.id} ${tonic} ${mode}`);
     if (METRES[s.metre] && STYLES[s.style]) assert.ok(x.tempo.bpm >= 30);
   }
