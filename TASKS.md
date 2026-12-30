@@ -40,6 +40,24 @@ What the numbers mean:
 | Speed of the melody search, later high point | `melody` | in work |
 | Merge, genre recipes, documents, build, all tests | `main` | in work |
 
+## Round 2, from the musical review
+
+Verdict (1 to 5): harmony 3.5, cadences 2.5, melody 2.5, accompaniment 3, modulation 3, form and drama 2.5, library 4. "The chord vocabulary is now romantic. What still sounds mechanical is time."
+
+| Fault | Track | State |
+|---|---|---|
+| 1 Chords change every beat in waltz and mazurka | A, B | in work |
+| 2 The climax is an isolated leap | C | in work |
+| 3 ff and accents fall on short notes | D | in work |
+| 4 Final cadences squeezed into one bar | A | in work |
+| 5 Berceuse variations do not grow | C | in work |
+| 6 Middle part without contrast | B | in work |
+| 7 Minor pieces avoid the relative major | D | in work |
+| 8 Too little ornament and chromaticism | C | in work |
+| 9 Close thirds in the depth | B | in work |
+| 10 One formula for every return home | D | in work |
+| Four spots in the library | E | in work |
+
 ## Conditions
 
 - Baroque, Renaissance and impressionist pieces stay note for note the same: `node tools/fingerprint.mjs` gives baroque `90fdbaccf05a1636`, renaissance `2eacf9c72367934c`, impressionist `660b41ad23cd9418`.
