@@ -228,7 +228,14 @@ export function leading_note_resolution(cx) {
   }
 }
 
+/** A chromatic note of a romantic melody (SPEC-ROMANTIC-MELODY.md): at most a slot long, and it moves on at once by a semitone to a note of the chord then sounding. */
 export function accidentals(cx) {
+  const chromatic = (n) => {
+    const list = cx.ex.notes.S, next = list[list.indexOf(n) + 1];
+    if (!next?.pitch || n.tieStart || n.tieStop || cmp(n.dur, cx.M.slot) > 0 || Math.abs(midi(next.pitch) - midi(n.pitch)) !== 1 || Math.abs(dia(next.pitch) - dia(n.pitch)) !== 1) return false;
+    const h = cx.ex.harmonies.findLast((q) => cmp(q.start, next.start) <= 0);
+    return cx.eventsOf(h).some(({ key, event }) => [event.bass, ...event.tones].some((d) => isPc(degreePc(key, d), next.pitch)));
+  };
   const scale = (key) => (key.mode === 'major' ? ['1', '2', '3', '4', '5', '6', '7'] : ['1', '2', '3', '4', '5', '6', '#6', '7', '#7']);
   for (const v of cx.voices) for (const n of cx.ex.notes[v]) {
     if (!n.pitch) continue;
@@ -236,6 +243,6 @@ export function accidentals(cx) {
     const h = cx.ex.harmonies[i], key = h?.key ?? cx.ex.key;
     if (scale(key).some((d) => isPc(degreePc(key, d), n.pitch))) continue;
     const listed = h && cx.eventsOf(h).some(({ key: k, event }) => [event.bass, ...event.tones].some((d) => isPc(degreePc(k, d), n.pitch)));
-    if (!listed) cx.report('accidentals', 'error', `${name(n.pitch)} belongs neither to the key nor to the pattern`, n.start, add(n.start, n.dur), [v], [n]);
+    if (!listed && !(v === 'S' && cx.ex.settings.language === 'romantic' && chromatic(n))) cx.report('accidentals', 'error', `${name(n.pitch)} belongs neither to the key nor to the pattern`, n.start, add(n.start, n.dur), [v], [n]);
   }
 }

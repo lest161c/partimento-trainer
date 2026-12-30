@@ -68,7 +68,8 @@ export function planDiminutions({ events, blocks, bass, ends, steps, settings, r
     bassOn: rng.next() < (level.bass === 'full' ? 0.95 : 0.75) + (settings.difficulty === 5 ? 0.15 : 0), topOn: siciliana || rng.next() < 0.85,
   }));
   for (const p of forBlock) if (p.rich !== undefined) { p.topOn = Boolean(p.rich); if (p.rich) p.top = rng.pick(MASKS[spb][p.rich === 'florid' ? 'full' : 'light']); }
-  const topOf = (block) => { const r = forBlock[block].rich; return r === undefined ? level.top : r ?? 'none'; };
+  const topOf = settings.language === 'romantic' ? () => 'none' : (block) => { // there the line sings instead: top-line.js
+    const r = forBlock[block].rich; return r === undefined ? level.top : r ?? 'none'; };
   if (level.forced) { // at least half of the drilled blocks, chosen evenly
     blocks.filter((b) => b.drilled).forEach((b) => { forBlock[b.index].bassOn = true; });
   }

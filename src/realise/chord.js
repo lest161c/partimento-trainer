@@ -1,6 +1,6 @@
 // What one event demands of its upper voices: numbers over the bass, dissonances, leading notes, and all possible voicings.
 import { degreePc, parseDegree, dia, midi, STEPS } from '../shared/pitch.js';
-import { RANGES, HAND_SPANS } from '../shared/constants.js';
+import { RANGES, HAND_SPANS, rangesFor } from '../shared/constants.js';
 
 const num = (bass, pc) => ((STEPS.indexOf(pc.step) - STEPS.indexOf(bass.step) + 7) % 7) + 1;
 const pcs = (p) => midi({ ...p, octave: 4 });
@@ -82,11 +82,11 @@ export function candidates(event, bass, info, nUpper, settings, rules = {}) {
   const guide = event.tones.find((t) => t.guide)?.degree;
   const forced = rules.top ?? event.top ?? (event.fixed ? guide : null);
   const n = event.voicesMax ? Math.min(nUpper, event.voicesMax - 1) : nUpper;
-  const ranges = [RANGES.S, RANGES.A, RANGES.T];
+  const ranges = [rangesFor(settings.language).S, RANGES.A, RANGES.T];
   const pool = [];
   for (const t of info.tones) for (let o = 2; o < 7; o++) {
     const p = { step: t.pc.step, alter: t.pc.alter, octave: o }, m = midi(p);
-    if (m > bm && m >= RANGES.T[0] && m <= RANGES.S[1]) pool.push({ p, m, d: dia(p), t });
+    if (m > bm && m >= RANGES.T[0] && m <= ranges[0][1]) pool.push({ p, m, d: dia(p), t });
   }
   pool.sort((a, b) => b.m - a.m);
   const out = [];
@@ -122,7 +122,7 @@ export function candidates(event, bass, info, nUpper, settings, rules = {}) {
     if (set[n - 1].m - bm < 7 && bm < 48) cost += 1.5; // close and low sounds muddy
     const s = set[0];
     if (!event.fixed && guide && s.t.degree !== guide) cost += n === 1 ? 2.5 : 0.8;
-    if (s.m > 79) cost += (s.m - 79) * 0.6;
+    if (s.m > ranges[0][1] - 2) cost += (s.m - ranges[0][1] + 2) * 0.6;
     if (s.m < 65) cost += (65 - s.m) * 0.4;
     if (n === 1) {
       if (s.t.num === 5 && s.t.down !== 2) cost += event.strength === 1 ? 2 : 4;

@@ -51,7 +51,7 @@ export function writeVoice(id, segments, metre) {
       const tied = first && s.pitch;
       if (tied) last.tieStart = true;
       out.push({ id: '', start, dur, pitch: s.pitch && { step: s.pitch.step, alter: s.pitch.alter, octave: s.pitch.octave },
-        tieStart: false, tieStop: Boolean(tied), harmony: s.harmony, role: s.pitch ? s.role : 'rest', ...(s.with?.length ? { with: s.with } : {}) });
+        tieStart: false, tieStop: Boolean(tied), harmony: s.harmony, role: s.pitch ? s.role : 'rest', ...(s.with?.length ? { with: s.with } : {}), ...(s.frame && start === s.start ? { frame: true } : {}) });
       first = Boolean(s.pitch);
     }
   }

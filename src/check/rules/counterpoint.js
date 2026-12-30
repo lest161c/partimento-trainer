@@ -1,8 +1,8 @@
 // Motion of the voices, single and in pairs: SPEC 7. Judges sounding notes only.
-import { RANGES, HAND_SPANS, METRES } from '../../shared/constants.js';
+import { HAND_SPANS, METRES, rangesFor } from '../../shared/constants.js';
 import { BLOCK_BY_ID } from '../../shared/catalogue.js';
 import { add, cmp, mul } from '../../shared/fraction.js';
-import { dia, midi } from '../../shared/pitch.js';
+import { degreePc, dia, midi } from '../../shared/pitch.js';
 import { endOf, idiomOf, isPc, isPitch, isSequence, isCadence, perfectKind } from '../context.js';
 
 const pairsOf = (cx) => cx.voices.flatMap((a, i) => cx.voices.slice(i + 1).map((b) => [a, b]));
@@ -78,6 +78,7 @@ export function voice_crossing(cx) {
 }
 
 export function range(cx) {
+  const RANGES = rangesFor(cx.ex.settings.language);
   for (const v of cx.voices) for (const n of cx.ex.notes[v]) {
     if (!n.pitch) continue;
     const m = midi(n.pitch), [lo, hi] = RANGES[v];
@@ -86,11 +87,14 @@ export function range(cx) {
 }
 
 export function hand_span(cx) {
+  // a romantic melody may leave the hand's chord while the pedal holds it: up to two octaves over the lowest voice, a twelfth over the next (SPEC-ROMANTIC-MELODY.md)
+  const alone = (t) => cx.ex.settings.language === 'romantic' && cx.uppers.every((v) => v === 'S' || !(cmp(cx.at(v, t)?.start ?? [-1, 1], t) === 0 && !cx.at(v, t).tieStop));
   const limit = HAND_SPANS[cx.ex.settings.texture.handSpan];
   for (const t of cx.attacks) {
     const hand = cx.uppers.map((v) => cx.at(v, t)).filter((n) => n?.pitch);
-    if (hand.length > 1 && midi(hand[0].pitch) - midi(hand[hand.length - 1].pitch) > limit) cx.report('hand_span', 'error', `The hand must reach more than a ${cx.ex.settings.texture.handSpan}`, t, add(t, hand[0].dur), [hand[0], hand[hand.length - 1]].map((n) => cx.uppers.find((v) => cx.at(v, t) === n)), hand);
-    for (let k = 1; k < hand.length; k++) if (midi(hand[k - 1].pitch) - midi(hand[k].pitch) > 12) cx.report('hand_span', 'error', 'Neighbouring voices more than an octave apart', t, add(t, hand[k].dur), [cx.uppers[k - 1], cx.uppers[k]], [hand[k - 1], hand[k]]);
+    const free = alone(t);
+    if (hand.length > 1 && midi(hand[0].pitch) - midi(hand[hand.length - 1].pitch) > (free ? 24 : limit)) cx.report('hand_span', 'error', `The hand must reach more than a ${cx.ex.settings.texture.handSpan}`, t, add(t, hand[0].dur), [hand[0], hand[hand.length - 1]].map((n) => cx.uppers.find((v) => cx.at(v, t) === n)), hand);
+    for (let k = 1; k < hand.length; k++) if (midi(hand[k - 1].pitch) - midi(hand[k].pitch) > (free && k === 1 ? 19 : 12)) cx.report('hand_span', 'error', 'Neighbouring voices more than an octave apart', t, add(t, hand[k].dur), [cx.uppers[k - 1], cx.uppers[k]], [hand[k - 1], hand[k]]);
     const bass = cx.at('B', t), tenor = cx.voices.includes('T') ? cx.at('T', t) : null;
     if (tenor?.pitch && bass?.pitch && midi(tenor.pitch) - midi(bass.pitch) > 28) cx.report('hand_span', 'error', 'Tenor and bass more than two octaves and a third apart', t, add(t, tenor.dur), ['T', 'B'], [tenor, bass]);
   }
@@ -110,6 +114,13 @@ export function augmented_second(cx) {
   for (const v of cx.voices) for (const x of steps(cx, v)) if (x.n === 1 && x.s === 3) cx.report('augmented_second', 'error', 'Augmented second', x.b.start, endOf(x.b), [v], [x.a, x.b]);
 }
 
+/** The romantic top voice may leap as a singer does (SPEC-ROMANTIC-MELODY.md): wide leaps that fall back by step, or that stay within one chord. */
+const sings = (cx, v) => v === 'S' && cx.ex.settings.language === 'romantic';
+const fallsBack = (y, x, most = 1) => Boolean(y) && y.a === x.b && y.dir === -x.dir && y.n <= most;
+const chordal = (cx, x) => {
+  const h = cx.ex.harmonies.find((q) => cmp(q.start, x.a.start) <= 0 && cmp(endOf(q), x.b.start) > 0);
+  return Boolean(h) && [x.a, x.b].every((n) => [h.bass, ...h.tones].some((d) => isPc(degreePc(h.key, d), n.pitch)));
+};
 export function melodic_leap(cx) {
   for (const v of cx.voices) {
     const list = steps(cx, v), inner = v !== 'S' && v !== 'B';
@@ -118,13 +129,13 @@ export function melodic_leap(cx) {
       const block = cx.blockAt(x.b.start);
       if (x.n === 3 && x.s === 6) say((v === 'S' && fixedBlock(block)) || (v === 'B' && isSequence(block)) ? 'warning' : 'error', 'Augmented fourth');
       else if (x.n === 4 && x.s === 8) say('error', 'Augmented fifth');
-      else if (x.n === 6) say('error', 'Leap of a seventh');
+      else if (x.n === 6 && !(sings(cx, v) && x.s === 10 && x.dir > 0 && fallsBack(list[k + 1], x))) say('error', 'Leap of a seventh');
       else if (x.n > 7) say('error', 'Leap beyond an octave');
       else if (inner && x.n > 5) say('error', 'Inner voice leaps more than a sixth');
-      else if (x.n === 5 && v !== 'B') say('warning', 'Leap of a sixth');
+      else if (x.n === 5 && v !== 'B' && !(sings(cx, v) && (x.dir < 0 ? fallsBack(list[k + 1], x, 2) || chordal(cx, x) : fallsBack(list[k + 1], x) || chordal(cx, x)))) say('warning', 'Leap of a sixth');
       const y = list[k + 1];
       if (!y || y.a !== x.b || y.dir !== x.dir) return;
-      if (x.n >= 2 && y.n >= 2 && (x.n + y.n === 6 || x.n + y.n === 8)) cx.report('melodic_leap', 'warning', `Two leaps in one direction span a ${x.n + y.n === 6 ? 'seventh' : 'ninth'}`, y.b.start, endOf(y.b), [v], [x.a, x.b, y.b]);
+      if (x.n >= 2 && y.n >= 2 && !(sings(cx, v) && chordal(cx, x) && chordal(cx, y)) && (x.n + y.n === 6 || x.n + y.n === 8)) cx.report('melodic_leap', 'warning', `Two leaps in one direction span a ${x.n + y.n === 6 ? 'seventh' : 'ninth'}`, y.b.start, endOf(y.b), [v], [x.a, x.b, y.b]);
       else if (v === 'B' && x.n >= 5) cx.report('melodic_leap', 'warning', 'A wide leap is not followed by motion the other way', y.b.start, endOf(y.b), [v], [x.a, x.b, y.b]);
     });
   }

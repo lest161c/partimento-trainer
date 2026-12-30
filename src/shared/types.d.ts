@@ -47,6 +47,7 @@ export interface Note {
   with?: Pitch[]; // more pitches struck with this one, in a texture for piano (src/library/textures.js)
   tieStart: boolean; tieStop: boolean;
   harmony: string | null; // id of the harmony at `start`
+  frame?: true; // romantic melody: the note that the hand position or the fixed guide gives the top voice in this harmony (SPEC-ROMANTIC-MELODY.md)
   role: 'chord' | 'suspension' | 'passing' | 'neighbour' | 'appoggiatura' | 'solo' | 'rest';
 }
 export interface Figure { number: number | null; accidental: -2 | -1 | 0 | 1 | 2 | null }
