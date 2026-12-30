@@ -6,6 +6,8 @@ import { degreePc, dia, midi, pcDegree, samePitch } from '../shared/pitch.js';
 import { rng as makeRng } from '../shared/random.js';
 import { scaleNote } from '../realise/diminish.js';
 import { writeVoice } from '../realise/rhythm.js';
+import { at, compoundOf, copy, end, speedOf } from './parts.js';
+import { piano } from './piano.js';
 
 // Numbers count the notes of the chord from below, 0 = lowest; '.' = rest. `four` for beats in two, `six` for beats in three.
 // `left` patterns: 0 is the bass itself, 8 the bass an octave higher.
@@ -31,6 +33,18 @@ export const FIGURATIONS = [
   { id: 'r_siciliana', group: 'rhythm', label: 'Siciliana', four: '1.11', t: [0, 0.75, 1, 1.75, 2], d: [0, 0.75, 1, 2, 2.75, 3], c: [0, 0.75, 1], hint: 'The dotted figure of the siciliana.' },
   { id: 'r_gigue', group: 'rhythm', label: 'Gigue', four: '1.1', t: [0, 0.5, 1, 1.5, 2, 2.5], d: [0, 1, 1.5, 2, 3, 3.5], c: [0, 1], hint: 'Long and short in every group of three.' },
   { id: 'r_beats', group: 'rhythm', label: 'Even steps', four: '1111', t: [0, 1, 2], d: [0, 1, 2, 3], c: [0], hint: 'The chord again on every beat.' },
+  // Romantic textures (piano.js). `figure` = how the accompaniment is made; `chords`: always in eighths; `speed` = most notes in a second; `double` = partner of the melody. `contour` is the picture in the menu.
+  { id: 'nocturne', group: 'romantic', figure: 'wave', label: 'Nocturne arpeggio', contour: [0, 2, 4, 5, 4, 2], hint: 'A low bass, then the chord in open position over two octaves and back. Hold it with the pedal.' },
+  { id: 'inner_arpeggio', group: 'romantic', figure: 'inner', label: 'Song without words', contour: [[0, 6], 3, 4, 5, 4, 3], hint: 'Melody above, bass below, and a flowing broken chord between the hands.' },
+  { id: 'soft_chords', group: 'romantic', figure: 'repeated', chords: true, label: 'Repeated soft chords', contour: [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]], hint: 'Full chords in even eighths in the left hand, below a long line.' },
+  { id: 'waltz_low', group: 'romantic', figure: 'dance', chords: true, label: 'Low bass and chords', contour: [0, [4, 5, 6], [4, 5, 6]], hint: 'A real bass note on the strong beat, close chords an octave higher on the others; root and fifth take turns.' },
+  { id: 'mazurka_low', group: 'romantic', figure: 'dance', chords: true, label: 'Mazurka with open fifths', contour: [[0, 2], [4, 5, 6], [4, 5, 6]], hint: 'Fifths like a bagpipe on the first beat; in every other bar the chord on the second beat is held.' },
+  { id: 'barcarolle', group: 'romantic', figure: 'rocking', chords: true, label: 'Barcarolle', contour: [0, 2, [4, 5], 2, [4, 5], 2], hint: 'Bass, fifth and two higher notes, rocking like a boat.' },
+  { id: 'after_beat', group: 'romantic', figure: 'after', chords: true, label: 'Chords after the beat', contour: [[0, 6], [3, 4], [0, 6], [3, 4]], hint: 'Bass and melody on the beat, the chord always just after it.' },
+  { id: 'etude', group: 'romantic', figure: 'sweep', speed: 9, label: 'Etude arpeggio', contour: [0, 1, 2, 3, 4, 5, 6], hint: 'A broken chord through both hands, from the bass up to the melody.' },
+  { id: 'octave_song', group: 'romantic', figure: 'wave', double: 'octave', label: 'Melody in octaves', contour: [[0, 5, 7], 2, 3, 4], hint: 'The melody doubled in octaves over a wide arpeggio, for a climax or a return.' },
+  { id: 'duet', group: 'romantic', figure: 'wave', double: 'sixth', label: 'Duet in thirds and sixths', contour: [[0, 4, 6], 2, [4, 6], 2], hint: 'A second voice sings with the melody, a third or a sixth below.' },
+  { id: 'scenes', group: 'romantic', figure: 'scenes', label: 'Changing with the form', contour: [0, 2, 4, [1, 3], [1, 3], [5, 7], [6, 8]], hint: 'Nocturne arpeggio first, repeated chords in the middle, and the return in octaves.' },
   { id: 'appoggiatura', group: 'ornament', label: 'Appoggiatura from above', hint: 'The upper neighbour takes half of the note, two thirds of a dotted one.' },
   { id: 'appoggiatura_low', group: 'ornament', label: 'Appoggiatura from below', hint: 'The lower neighbour takes half of the note, two thirds of a dotted one.' },
   { id: 'mordent', group: 'ornament', label: 'Mordent', hint: 'Note, lower neighbour, note.' },
@@ -45,21 +59,10 @@ export const FIGURATIONS = [
   { id: 'mixed', group: 'ornament', label: 'Mixed ornaments', hint: 'A different ornament each time.' },
 ];
 export const FIGURATION_BY_ID = Object.fromEntries(FIGURATIONS.map((f) => [f.id, f]));
-export const FIGURATION_GROUPS = [['plain', 'Plain'], ['right', 'Right hand'], ['left', 'Left hand'], ['rhythm', 'Dance rhythms'], ['ornament', 'Ornaments']];
+export const FIGURATION_GROUPS = [['plain', 'Plain'], ['right', 'Right hand'], ['left', 'Left hand'], ['rhythm', 'Dance rhythms'], ['romantic', 'Romantic piano'], ['ornament', 'Ornaments']];
 export const FIGURATION_DEFAULT = { kind: 'none', pace: 'auto', where: 'all', model: false };
 
-const MODEL_BARS = 2, end = (n) => add(n.start, n.dur), later = (a, b) => (cmp(a, b) > 0 ? a : b), earlier = (a, b) => (cmp(a, b) < 0 ? a : b);
-const at = (list, t) => list.find((n) => cmp(n.start, t) <= 0 && cmp(end(n), t) > 0) ?? null;
-const compoundOf = (metre) => METRES[metre].beat[0] === 3 && METRES[metre].beat[1] === 2;
-/** Written notes between two moments as segments for writeVoice. */
-function copy(list, from, to) {
-  return list.filter((n) => cmp(n.start, to) < 0 && cmp(end(n), from) > 0).map((n) => {
-    const s = later(n.start, from), e = earlier(end(n), to);
-    return { start: s, dur: sub(e, s), pitch: n.pitch, harmony: n.harmony, role: n.role, join: cmp(n.start, from) < 0 || n.tieStop };
-  });
-}
-/** Quarter notes in a second. */
-const speedOf = (ex) => (ex.tempo.bpm * toNumber(ex.tempo.beat)) / 60;
+const MODEL_BARS = 2;
 /** Length of one note of a broken chord: about four notes to a chord, but not more than about eight in a second. */
 function unitOf(ex, pace) {
   if (pace !== 'auto') return pace === 'slow' ? frac(1, 2) : frac(1, 4);
@@ -73,6 +76,10 @@ export function figurate(exercise, choice = {}) {
   if (!f || f.id === 'none') return exercise;
   if (exercise.plain) return figurate(exercise.plain, choice); // a figuration replaces the texture of a setting
   const until = c.model ? mul(METRES[exercise.metre].bar, frac(MODEL_BARS)) : exercise.length;
+  if (f.group === 'romantic') {
+    const { voices, notes, ...more } = piano(exercise, f, c, until), used = voices.filter((v) => v.id === 'B' || notes[v.id].some((n) => n.pitch));
+    return { ...exercise, voices: used, notes: Object.fromEntries(used.map((v) => [v.id, notes[v.id]])), balance: more.balance, figuration: { kind: f.id, label: f.label, pedal: more.pedal } };
+  }
   const notes = f.group === 'ornament' ? ornament(exercise, f, c, until) : f.group === 'rhythm' ? rhythm(exercise, f, until) : broken(exercise, f, c, until);
   const voices = exercise.voices.filter((v) => v.id === 'B' || notes[v.id].some((n) => n.pitch));
   return { ...exercise, voices, notes: Object.fromEntries(voices.map((v) => [v.id, notes[v.id]])), figuration: { kind: f.id, label: f.label } };

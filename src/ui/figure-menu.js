@@ -4,7 +4,7 @@ import { FIGURATIONS, FIGURATION_BY_ID, FIGURATION_GROUPS } from '../figuration/
 
 const SHAPES = { none: [[0, 1, 2]], appoggiatura: [1, 0], appoggiatura_low: [-1, 0], mordent: [0, -1, 0], upper_mordent: [0, 1, 0], turn: [1, 0, -1, 0], trill: [1, 0, 1, 0, 1, 0], slide: [-2, -1, 0], passing: [0, 1, 2], passing_bass: [2, 1, 0], neighbour: [0, 1, 0], division: [0, 1, 2, 1, 3], mixed: [0, 1, 0, -1, 0, 2] };
 function contour(f) {
-  const list = SHAPES[f.id] ?? [...f.four, ...(f.four.length < 4 ? f.four.repeat(3) : '')].map((c) => (c === '.' ? null : c === '8' ? 3 : Number(c)));
+  const list = SHAPES[f.id] ?? f.contour ?? [...f.four, ...(f.four.length < 4 ? f.four.repeat(3) : '')].map((c) => (c === '.' ? null : c === '8' ? 3 : Number(c)));
   const flat = list.flat().filter((x) => x !== null), low = Math.min(...flat), high = Math.max(...flat, low + 2), step = 44 / Math.max(3, list.length - 1), y = (v) => 21 - ((v - low) * 16) / (high - low), at = list.map((v, i) => [6 + i * step, v]);
   const root = svg('svg', { viewBox: '0 0 56 26', class: `contour ${f.group}`, 'aria-hidden': 'true' });
   if (f.id !== 'none') root.append(svg('polyline', { points: at.filter(([, v]) => v !== null).map(([x, v]) => `${x},${y(v)}`).join(' ') }));

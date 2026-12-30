@@ -51,6 +51,7 @@ test('figurations change the score, two model bars leave the rest to the reader,
     const model = await count('S'); assert.ok(model < all && model > upper); await p.click('reveal'); await wait(400); assert.equal(await count('S'), all);
     await p.click('figure-octaves'); await wait(300); assert.ok(await count('B') > bass);
     assert.match(await p.eval('document.querySelector(".exercise-sub").textContent'), /^Broken octaves/);
+    await p.click('figure-nocturne'); await wait(300); assert.ok(await count('B') > bass * 2); await p.click('figure-inner_arpeggio'); await wait(300); assert.ok(await p.eval('["A", "T"].reduce((n, v) => n + (window.partimento.practice.exercise.notes[v]?.length ?? 0), 0)') > upper * 2);
     await p.click('figure-none'); await wait(400); assert.equal(await count('B'), bass);
     await p.click('picture'); assert.match(await p.eval('document.querySelector(".sheet .verse").textContent'), /①/);
     for (const [w, h] of [[390, 844], [844, 390], [1024, 768]]) { await p.size(w, h); await wait(500); assert.ok(await p.eval('document.documentElement.scrollWidth - document.documentElement.clientWidth') <= 0, `${w} px`); await p.shot(`views-${w}`); }
