@@ -1,10 +1,10 @@
 // One door to everything in the library that is built from an id: historical pieces, rules of the octave, melodies.
 import { PIECE_BY_ID, buildWithVoicings, nextPiece } from './build.js';
 import { buildOctave, buildSetting, nextOctave, parseOctaveId } from './octave.js';
-import { GRADES, HYMN_BY_ID, PRINTED, buildMelody, nextMelody } from './melody.js';
+import { MELODY_BY_ID, buildMelody, nextMelody, versionsOf } from './melody.js';
 
 /** @returns {'historical'|'octave'|'melody'|null} */
-export const kindOf = (id) => (Object.hasOwn(PIECE_BY_ID, id) ? 'historical' : Object.hasOwn(HYMN_BY_ID, id) ? 'melody' : parseOctaveId(id) ? 'octave' : null);
+export const kindOf = (id) => (Object.hasOwn(PIECE_BY_ID, id) ? 'historical' : Object.hasOwn(MELODY_BY_ID, id) ? 'melody' : parseOctaveId(id) ? 'octave' : null);
 export const isPiece = (id) => typeof id === 'string' && kindOf(id) !== null;
 const NAMES = ['As suggested', 'Another position', 'A third position', 'A fourth position'];
 const melodies = new Map(); // the search for a harmonisation takes a moment, so it is done once
@@ -15,7 +15,7 @@ export function openById(id) {
   if (kind === 'historical') return buildWithVoicings(id);
   if (kind === 'melody') {
     if (!melodies.has(id)) {
-      const versions = [1, 0, 2, 3].map((g) => ({ label: GRADES[g] ?? PRINTED, ...buildMelody(id, g) })), seen = new Set();
+      const versions = versionsOf(id).map(({ grade, label }) => ({ label, ...buildMelody(id, grade) })), seen = new Set();
       const [first, ...voicings] = versions.filter((v) => { const t = JSON.stringify(v.exercise.notes); return !seen.has(t) && seen.add(t); });
       melodies.set(id, { ...first, voicings });
     }

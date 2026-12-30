@@ -41,7 +41,7 @@ export function assemble({ id, title, metre, key, fifths, bpm, chords, blocks, l
   const notes = lines ? {} : layVoices(events, bass, r.voices, ['S', 'A', 'T'], metre, lead), harmonyAt = (t) => harmonies[Math.max(0, chords.findLastIndex((c) => c.start <= t))].id;
   // every voice goes through the rhythm writer: printable values, ties over the bar line, rests before an upbeat and after the end
   const rest = (start, dur) => ({ start: time(start), dur: time(dur), pitch: null, harmony: null, role: 'rest' });
-  const written = (v, list) => writeVoice(v, list.map((n, i) => (!n.pitch ? { ...rest(n.start, n.dur), harmony: n.start < chords[0].start ? null : harmonyAt(n.start) } : { start: time(n.start), dur: time(n.dur), pitch: n.pitch, harmony: harmonyAt(n.start), join: Boolean(n.tied ?? (i && list[i - 1].tie)), role: chords.some((c) => c.start === n.start) ? 'chord' : 'passing' })), metre);
+  const written = (v, list) => writeVoice(v, list.map((n, i) => (!n.pitch ? { ...rest(n.start, n.dur), harmony: n.start < chords[0].start ? null : harmonyAt(n.start) } : { start: time(n.start), dur: time(n.dur), pitch: n.pitch, harmony: n.start < chords[0].start ? null : harmonyAt(n.start), join: Boolean(n.tied ?? (i && list[i - 1].tie)), role: n.role ?? (chords.some((c) => c.start === n.start) ? 'chord' : 'passing') })), metre);
   if (lines) for (const v of ['S', 'A', 'T', 'B']) notes[v] = written(v, lines[v]);
   else {
     if (soprano) notes.S = written('S', soprano);

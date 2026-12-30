@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HYMNS } from '../src/library/hymns.js';
-import { GRADES, MELODY_IDS, buildMelody, lineOf } from '../src/library/melody.js';
+import { ROMANTIC } from '../src/library/romantic-melodies.js';
+import { GRADES, MELODY_IDS, buildMelody, isRomantic, lineOf } from '../src/library/melody.js';
 import { isPiece, kindOf, nextById, openById } from '../src/library/index.js';
 import { check } from '../src/check/index.js';
 import { midi, pcDegree } from '../src/shared/pitch.js';
@@ -37,7 +38,7 @@ test('no suggestion breaks a rule of voice leading between its own voices', () =
   });
 });
 test('the simplest grade has no seventh chords except where the melody needs one', () => {
-  for (const id of MELODY_IDS) {
+  for (const id of MELODY_IDS.filter((x) => !isRomantic(x))) {
     const { exercise: x } = buildMelody(id, 0);
     for (const h of x.harmonies) {
       const sung = x.notes.S.filter((n) => n.pitch && toNumber(n.start) > toNumber(h.start) && toNumber(n.start) < toNumber(h.start) + toNumber(h.dur)).map((n) => pcDegree(x.key, n.pitch));
@@ -58,5 +59,7 @@ test('every version can be written as MusicXML and offers at least three harmoni
 test('the library knows its ids and nothing else', () => {
   assert.equal(kindOf('1-1'), 'historical'); assert.equal(kindOf('melody-st-anne'), 'melody'); assert.equal(kindOf('octave-bach-major-up'), 'octave');
   for (const bad of ['constructor', '__proto__', 'melody-', '', null, 3, {}]) assert.equal(isPiece(bad), false, String(bad));
-  assert.equal(nextById(MELODY_IDS.at(-1)), MELODY_IDS[0]);
+  const books = [MELODY_IDS.filter((id) => !isRomantic(id)), MELODY_IDS.filter(isRomantic)];
+  assert.deepEqual(books.map((b) => b.length), [HYMNS.length, ROMANTIC.length]);
+  for (const book of books) assert.equal(nextById(book.at(-1)), book[0]); // the next melody comes from the same book
 });

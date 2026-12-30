@@ -12,7 +12,7 @@ test('a Fenaroli piece can be opened, marked, moved, kept over a reload and dril
   try {
     await p.click('tab-pieces');
     const shown = () => p.eval('document.querySelectorAll("#pieces-page .piece").length');
-    assert.equal(await shown(), 16); assert.match(await p.eval('document.getElementById("library-found").textContent'), /^134 pieces/);
+    assert.equal(await shown(), 16); assert.match(await p.eval('document.getElementById("library-found").textContent'), /^155 pieces/);
     await p.click('learned-1-3');
     assert.match(await p.eval('document.querySelector("#pieces-page section[aria-label=\'Fenaroli, Book 1\']").textContent'), /1 of 16 learned/);
     await p.click('piece-1-3'); await drawn(p);
@@ -56,7 +56,7 @@ test('the shelf is searched by words and tags', async () => {
     await type('A♭ major #figured nothing-of-the-kind'); assert.deepEqual(await ids(), []);
     assert.match(await p.eval('document.querySelector(".nothing").textContent'), /Nothing on the shelf/);
     await type(''); await p.click('tag-minor'); await p.click('tag-3-4');
-    assert.deepEqual(await ids(), ['piece-2-12']);
+    assert.deepEqual(await ids(), ['piece-2-12', 'piece-melody-op64-2']); // and the waltz in C sharp minor
     await p.click('library-clear'); await p.click('book-fenaroli-4'); assert.equal((await ids()).length, 40);
     assert.deepEqual(p.problems, []);
   } finally { await p.close(); }
@@ -130,6 +130,22 @@ test('a melody appears alone, and its harmony only when asked for', async () => 
     assert.equal(await p.eval('document.querySelectorAll("#voicing option").length'), 4); assert.equal(await p.eval('document.getElementById("figuration").hidden'), true);
     await p.click('tab-pieces'); await p.click('book-fenaroli-1'); await p.click('piece-1-1'); await wait(400); await drawn(p);
     assert.equal(await checked(), usual); assert.equal(await p.eval('document.getElementById("figuration").hidden'), false);
+    assert.deepEqual(p.problems, []);
+  } finally { await p.close(); }
+});
+
+test('a romantic tune names composer and work, and compares with the composer', async () => {
+  const p = await openPage(FILE, { width: 1366, height: 950 });
+  const text = (q) => p.eval(`document.querySelector(${JSON.stringify(q)}).textContent`);
+  try {
+    await p.click('tab-pieces'); await p.click('book-romantic');
+    assert.deepEqual(await p.eval('[...document.querySelectorAll("#book-pages h3")].map((x) => x.textContent)'), ['Chopin', 'Mendelssohn', 'Schumann']);
+    assert.match(await text('#piece-melody-op28-7'), /Prelude in A major.*op\. 28 no\. 7/);
+    await p.click('piece-melody-op28-7'); await p.until('document.querySelector("#exercise-title").textContent.startsWith("Prelude in A")'); await wait(500); await drawn(p);
+    assert.match(await text('.exercise-sub'), /^Chopin, op\. 28 no\. 7\./);
+    assert.deepEqual(await p.eval('[...document.querySelectorAll("#voicing option")].map((x) => x.textContent)'), ['With sevenths', 'Triads and sixth chords', 'With applied dominants', 'With borrowed and altered chords', "Chopin's own harmony"]);
+    await p.click('practice-view-realisation-full'); await p.eval('{ const v = document.getElementById("voicing"); v.value = "4"; v.dispatchEvent(new Event("change", { bubbles: true })); }'); await wait(600); await drawn(p);
+    assert.match(await p.eval('document.body.textContent'), /Chopin's own bass and chords, not checked/);
     assert.deepEqual(p.problems, []);
   } finally { await p.close(); }
 });

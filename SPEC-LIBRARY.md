@@ -41,3 +41,30 @@ G. F. Handel's figured bass exercises from his composition lessons (Fitzwilliam 
 - From A4 upwards the written line is taken as the entry of an upper voice, and nothing is added.
 
 The library may import `shared`, `realise` and `engine/figures.js`. The engine and the checker do not import the library.
+
+## 4. Romantic melodies (`src/library/romantic-melodies.js`)
+
+21 tunes: 8 by Chopin, 6 by Mendelssohn, 7 by Schumann. The music is in the public domain. Notes were taken from the sources below, never from memory, and compared by script with a second file, or by eye with a print. Each entry names its source, and `remark` says where it differs.
+
+| Source | Tunes | Licence of the typesetting |
+|---|---|---|
+| Chopin first editions in Humdrum, Fryderyk Chopin Institute (pl-wnifc/humdrum-chopin-first-editions) | all by Chopin | CC BY 4.0, source to be named |
+| Mutopia Project | Consolation, Hark!, op. 30/6, op. 15/1, op. 15/7 | public domain |
+| Mutopia Project | Wedding March | CC BY-SA 4.0 |
+| Mutopia Project | op. 68/8, 68/9, 68/10 | CC BY-SA 2.5 |
+| OpenScore Lieder | Du bist wie eine Blume, Widmung | CC0 |
+| Old prints read by eye (Schirmer 1915, Peters 1910) | op. 62/6, op. 34/2 | public domain |
+
+- Only the notes of the tune, the bass and the names of the chords were taken; no layout, fingering or text. For the tunes under CC BY-SA the same notes were found in public-domain prints.
+- Ornaments, grace notes and runs that the rhythm writer cannot print are left out; the entry says so.
+- `own` is the composer's harmony, reduced to one bass note and the chord notes per change. A bass may stand an octave higher than in the score. The two hymn tunes have the four voices of their hymn setting instead.
+- Left out: the mazurka op. 6/1 (triplets in every phrase, which we cannot print), op. 19/6 (its periods close in another key), the violin concerto (only an excerpt was found), op. 28/4 (its first half stops on the dominant), op. 9/1 (runs of 11 and 22 notes).
+
+How the suggestions are made (`romantic-harmony.js`) **[D]**
+
+- A chord may change at every `pace` of the tune, but changing on a weak beat costs, so that one harmony can last for bars. The upbeat stays bare.
+- A foreign note is cheap if it resolves by step: appoggiatura, passing or neighbour note. A leap away from it is dear. A ninth may resolve an octave lower. A note held into the next chord belongs to that chord.
+- Leading notes and sevenths in the bass resolve; the German sixth falls into the dominant; the six-four never stays. The last tonic follows a dominant.
+- A chord richer than the grade is allowed only where the melody sings its seventh or its altered note.
+- Alto and tenor are searched under the melody: no parallels, no crossing, no doubled leading note or seventh. If that fails, the step between the two chords becomes dearer and the chords are searched again.
+- The melody keeps its register, also above the range of a soprano; the other voices keep theirs.

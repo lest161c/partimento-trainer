@@ -7,6 +7,7 @@ import { FORM_BY_ID } from '../shared/forms.js';
 import { GENRE_BY_ID } from '../shared/genres.js';
 import { LANGUAGES } from '../shared/languages.js';
 import { HYMNS } from '../library/hymns.js';
+import { ROMANTIC } from '../library/romantic-melodies.js';
 import { keyOf, lineOf } from '../library/melody.js';
 import { METRES } from '../shared/constants.js';
 import { BLOCK_BY_ID } from '../shared/catalogue.js';
@@ -45,6 +46,7 @@ const BOOKS = [...COLLECTIONS.flatMap((c) => (c.id === 'handel'
   : Object.entries(c.books).map(([n, t]) => ({ id: `${c.id}-${n}`, c, author: 'F. Fenaroli', title: 'Partimenti', volume: `Book ${ROMAN[n]}`, text: t, parts: [{ n: +n, title: '' }] })))), 
   { id: 'octave', author: 'Palestrina to Debussy', title: 'Rules of the octave', volume: '', kind: 'octave', parts: [] },
   { id: 'melody', author: 'Hymns and songs', title: 'Melodies to harmonise', volume: '', kind: 'melody', parts: [1, 2, 3].map((n) => ({ n, title: ['First steps', 'More movement', 'Leading notes and other keys'][n - 1] })) },
+  { id: 'romantic', author: 'Chopin, Mendelssohn, Schumann', title: 'Romantic melodies', volume: '', kind: 'romantic', parts: ['Chopin', 'Mendelssohn', 'Schumann'].map((title) => ({ n: title, title })) },
   { id: 'combi', author: 'Combinations to try', title: 'Recipes', volume: '', kind: 'combi', parts: [] },
   { id: 'own', author: 'My shelf', title: 'Saved pieces', volume: '', parts: [] }];
 
@@ -64,9 +66,9 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
     const { exercise: x } = buildOctave(octaveId(o.id, mode));
     return { id: octaveId(o.id, mode), book: 'octave', mode, name: o.name, full: `Rule of the octave: ${o.name}`, key: keyText(x.key), metre: x.metre, bars: x.bars, tags: ['rule of the octave', 'rising scale', 'falling scale', mode, o.kind === 'written' ? 'written rule' : 'style study'], incipit: incipitOf(x) };
   }));
-  const melodies = () => HYMNS.map((h) => {
+  const melodies = () => [...HYMNS, ...ROMANTIC].map((h) => {
     const line = lineOf(h, 'S'), key = keyOf(h), bars = Math.ceil((line.at(-1).start + line.at(-1).dur) / 8 / (METRES[h.metre].bar[0] / METRES[h.metre].bar[1]));
-    return { id: `melody-${h.id}`, book: 'melody', part: h.level, name: h.title, full: `${h.title} (${h.by})`, key: keyText(key), metre: h.metre, bars, treble: true, tags: ['melody to harmonise', key.mode, h.metre, bars <= 16 ? 'short' : 'medium length'], incipit: firstNotes(line.map((n) => ({ pitch: n.pitch, dur: n.dur / 8 }))) };
+    return { id: `melody-${h.id}`, book: h.work ? 'romantic' : 'melody', part: h.work ? h.by : h.level, name: h.title, sub: h.work, full: `${h.title} (${h.by}${h.work ? `, ${h.work}` : ''})`, key: keyText(key), metre: h.metre, bars, treble: true, tags: ['melody to harmonise', ...(h.work ? [h.by] : []), key.mode, h.metre, bars <= 16 ? 'short' : 'medium length'], incipit: firstNotes(line.map((n) => ({ pitch: n.pitch, dur: n.dur / 8 }))) };
   });
   let period = '', category = '';
   const lengthsText = (x) => { const list = [...new Set(x.shape.map((s) => s.bars))].sort((a, b) => a - b); return `${list.join(' or ')} bars of ${metresOf(x).join(' or ')}`; };
@@ -114,7 +116,7 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
   function card(e) {
     if (e.combi) return recipe(e);
     const open = el('button', { type: 'button', id: `piece-${e.id}`, class: 'sheet-cover', 'aria-label': `${e.full}, ${e.key}, ${e.bars} bars of ${e.metre}`, onclick: () => (e.saved ? onOpenSaved(e.saved) : onOpen(e.id)) },
-      el('b', { text: book === null && !e.saved ? e.full : e.name }), el('span', { class: 'sheet-key', text: e.key }), e.book === 'octave' && el('span', { class: 'sheet-kind', text: e.tags.includes('written rule') ? 'His own rule' : 'Our reading' }), incipit(e.incipit, e.treble), el('small', { text: `${e.bars} bars of ${e.metre}` }));
+      el('b', { text: book === null && !e.saved ? e.full : e.name }), el('span', { class: 'sheet-key', text: e.key }), e.book === 'octave' && el('span', { class: 'sheet-kind', text: e.tags.includes('written rule') ? 'His own rule' : 'Our reading' }), e.sub && el('span', { class: 'sheet-kind', text: e.sub }), incipit(e.incipit, e.treble), el('small', { text: `${e.bars} bars of ${e.metre}` }));
     const foot = e.saved
       ? el('div', { class: 'card-foot' }, el('span', { class: 'own-tags' }, e.saved.tags.map((t) => el('button', { type: 'button', class: 'tag', text: t, onclick: () => pickTag(t) }))),
         el('button', { type: 'button', class: 'quiet', id: `remove-${e.id}`, onclick: () => { if (asked !== e.id) { asked = e.id; draw(); return; } asked = null; removeSaved(e.id); own = saved(); draw(); say(`"${e.name}" was removed.`); }, text: asked === e.id ? 'Really remove?' : 'Remove' }))
@@ -145,7 +147,9 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
     book && [el('p', { class: 'help', text: '"His own rule" means that the composer or teacher wrote the chords down; the source is named. "Our reading" means that no such rule from his hand is known to us: the chords are this program\'s suggestion of how his music treats a bass that moves by step. The settings and their upper voices are always ours. "Played as" on the practice page switches to the plain chords, on which ornaments and figurations are drilled.' }),
       el('div', { class: 'row' }, segments('octave-scale', 'Mode', [['major', 'Major'], ['minor', 'Minor']], () => scale, (v) => { scale = v; }), segments('octave-direction', 'Direction', [['up', 'Rising'], ['down', 'Falling']], () => way, (v) => { way = v; })), comparison()]],
   melody: () => [el('p', { text: 'The other way round: the melody is given, and you find the bass and the chords. This is not partimento, but the usual exercise of every harmony class since the 19th century.' }),
-    book && el('p', { class: 'help', text: 'Play the melody, write or play your own bass, then compare it. Under "Harmony" are three suggestions of this program, from plain triads to applied dominants, and the setting from the hymn book. Melodies and settings: Mutopia Project, released by their typesetters under CC0. The composers\' names are given as the source gives them.' })] };
+    book && el('p', { class: 'help', text: 'Play the melody, write or play your own bass, then compare it. Under "Harmony" are three suggestions of this program, from plain triads to applied dominants, and the setting from the hymn book. Melodies and settings: Mutopia Project, released by their typesetters under CC0. The composers\' names are given as the source gives them.' })],
+  romantic: () => [el('p', { text: 'Tunes that everybody knows, to be harmonised like the hymns. The melody leans on notes outside the chord more often than not, and one chord may last for bars: listen for the harmony, not for every note.' }),
+    book && el('p', { class: 'help', text: 'Under "Harmony" are four suggestions of this program, up to borrowed and altered chords, and for most tunes the composer\'s own bass and chords, reduced from the score; the inner voices there are ours. Fast ornaments are left out. Sources: the first editions of the Fryderyk Chopin Institute (CC BY 4.0), the Mutopia Project (public domain; Wedding March and op. 68 CC BY-SA), OpenScore Lieder (CC0) and old prints.' })] };
   const notes = () => book === 'octave' && el('dl', { class: 'octave-notes' }, OCTAVES.flatMap((o) => [el('dt', {}, `${o.name} `, el('small', { text: `${o.years}. ${o.kind === 'written' ? 'His own rule' : 'Our reading'}` })), el('dd', {}, el('p', { text: o.about }), [...new Map(['major', 'minor'].map((m) => { const s = settingOf(o, m); return [s.label, s.how]; }))].map(([name, how]) => el('p', {}, el('b', { text: `${name}. ` }), how)), el('p', { class: 'help' }, o.basis, o.link && [' ', el('a', { href: o.link, target: '_blank', rel: 'noopener', text: 'Source' })]))]));
   function drawPages(list) {
     const shown = BOOKS.filter((b) => (book ? b.id === book : list.some((e) => e.book === b.id)));
