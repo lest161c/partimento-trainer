@@ -94,6 +94,7 @@ export function chord_incomplete(cx) {
     const has = (...x) => x.some((k) => c.N.has(k));
     // in three voices the first, the last and a cadence's goal may be bare
     const goal = c.i === 0 || c.i === cx.chords.length - 1 || goals.has(c.h);
+    if (/mediant_held$/.test(c.block?.variant ?? '') && c.N.size <= 1 && c.upper.every((u) => u.s % 12 === 0)) continue; // the common note of two tonics sounds alone between them
     if (!has(3, 6, 4, 2) && !(idiomOf(c.block) === 'colour' && c.h.held)) cx.report('chord_incomplete', n === 2 && (goal || has(7)) ? 'warning' : 'error', 'The chord has neither third nor sixth nor a dissonance', c.h.start, end, [], c.upper.map((u) => u.note), c.h.block);
     if (c.claimed.size > n && idiomOf(c.block) !== 'colour') for (const k of [7, 2, 4]) {
       if (c.claimed.has(k) && !c.N.has(k) && !(k === 4 && c.claimed.has(3)) && !(k === 2 && c.claimed.has(4))) cx.report('chord_incomplete', 'error', `The dissonance ${k === 2 ? 9 : k} is written but does not sound`, c.h.start, end, [], [], c.h.block);

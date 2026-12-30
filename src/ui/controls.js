@@ -137,18 +137,26 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
   });
 
   // Key
+  /** The ids of related keys belong to a mode: a romantic piece that changes it gets the usual keys of the new one. */
+  const usualKeys = (s, was) => {
+    if (s.key.mode === was || s.language !== 'romantic') return;
+    s.modulation.targets = GENRE_BY_ID[s.genre]?.language === 'romantic' ? genreSettings(s.genre, { key: s.key, seed: s.seed }).modulation.targets : [...LANGUAGES.romantic.targets[s.key.mode]];
+  };
   function setMode(s, mode) {
     if (s.key.mode === mode) return;
+    const was = s.key.mode;
     const before = keyText(keyFromSettings({ tonic: s.key.tonic, mode }));
     s.key = { ...normaliseSettings({ key: { tonic: s.key.tonic, mode } }).settings.key };
+    usualKeys(s, was);
     if (keyText(keyFromSettings(s.key)) !== before) note = `${before} is written as ${keyText(keyFromSettings(s.key))}.`;
   }
-  const circle = circlePicker((tonic, mode) => { forced = null; change((s) => { s.key = { tonic, mode }; }); });
+  const circle = circlePicker((tonic, mode) => { forced = null; change((s) => { const was = s.key.mode; s.key = { tonic, mode }; usualKeys(s, was); }); });
   const tonic = select('tonic', [], (v) => change((s) => { s.key.tonic = v; }));
   const mode = radios('mode', [['major', 'Major'], ['minor', 'Minor']], (v) => { forced = null; change((s) => setMode(s, v)); }, { label: 'Mode' });
   const randomKey = el('button', { type: 'button', id: 'random-key', text: 'Draw a random key', onclick: () => change((s) => {
     const others = allKeys().filter((k) => k.tonic !== s.key.tonic || k.mode !== s.key.mode);
-    s.key = others[draw32() % others.length];
+    const was = s.key.mode;
+    s.key = others[draw32() % others.length]; usualKeys(s, was);
   }) });
   let tonicMode = '';
   syncs.push((n) => {

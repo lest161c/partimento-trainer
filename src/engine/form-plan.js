@@ -7,17 +7,28 @@ import { movesFor, relatedKey, FOLLOW, join } from './library.js';
 import { context, linksFor, singable } from './plan.js';
 
 const TRIES = 70, NODES = 260;
-const CODA_SHARE = 0.65; // of the romantic pieces that have room for one [D]
+const CODA_SHARE = 0.65, PEDAL_SHARE = 0.65; // of the romantic pieces that have room for a coda; that come home over a held dominant [D]
+const CODA_WORTH = 12; // where a coda was drawn, a plan without one must be much better
 const far = (relation, mode) => relation in FAR_RELATIONS[mode];
+const MINOR_KEYS = { III: 4, VI: 3, maj: 2, fII: 0.5 }; // how often romantic pieces in minor go there [D]
 const NEAR = { major: ['V', 'vi', 'IV'], minor: ['III', 'v', 'iv'] };
 const follows = (x, m) => (m.start === 'Q' ? x.end === 'T' && x.cadence : FOLLOW[x.end]?.includes(m.start));
 
 /** Keys for the roles near, other and third. Without modulation every part stays at home. */
-function chooseKeys(ctx, rng) {
+function chooseKeys(ctx, rng, sections) {
   const { modulation, key, language } = ctx.settings, romantic = language === 'romantic', homeId = key.mode === 'major' ? 'I' : 'i', out = { home: homeId };
   if (!modulation.enabled) return { home: homeId, n: homeId, o: homeId, p: homeId };
   const wished = new Set((Array.isArray(modulation.means) ? modulation.means : []).flatMap((id) => MEANS_BY_ID[id].reach[key.mode]));
   let pool = [...modulation.targets];
+  if (romantic && key.mode === 'minor') { // only the parts that are there draw a key, in the order they come; the Neapolitan is for pieces that leave out the relative major
+    const roles = [...new Set([...sections.flatMap(([, t]) => t.match(/@[nop]/g) ?? []).map((x) => x[1]), 'n', 'o', 'p'])];
+    for (const k of roles) {
+      const from = pool.length ? pool : modulation.targets;
+      out[k] = rng.weighted(from.map((x) => ({ x, weight: (x === 'fII' && !modulation.targets.includes('III') ? 3 : MINOR_KEYS[x] ?? relationWeight(x) / 2) * (wished.has(x) ? 5 : 1) }))).x;
+      pool = pool.filter((x) => x !== out[k]);
+    }
+    return out;
+  }
   const near = NEAR[key.mode].find((r) => pool.includes(r) && rng.next() < 0.85);
   const take = (list) => {
     const from = list.length ? list : modulation.targets, r = rng.weighted(from.map((x) => ({ x, weight: relationWeight(x) * (wished.has(x) ? 5 : 1) * (romantic && far(x, key.mode) ? 1.5 : 1) }))).x;
@@ -39,7 +50,7 @@ function fill(ctx, rng, spec) {
   // Romantic links may dwell for three bars; one that stops on the dominant ends its phrase there.
   const romantic = ctx.settings.language === 'romantic', fits = (m) => m.bars === 2 || romantic && (m.end === 'T' ? m.bars === 3 && bars >= 4 && !(lead && head) : m.bars === 3 && turn && close === 'h');
   const links = (lead || turn ? linksFor(ctx, from.key, to.key, linkRole).filter(({ m }) => fits(m) && m.endOnZero && !(m.after === 'cadence' && !lead)) : [])
-    .map((x) => (romantic && x.m.end === 'D' ? { ...x, w: 8 * x.w } : x));
+    .map((x) => (!romantic ? x : { ...x, w: x.w * (x.m.end === 'D' ? 20 : x.m.means === 'risingfour' ? 0.3 : 1) })); // the melody often loses the note that makes the raised 4 a dominant
   const ends = (s) => s.pos === bars && s.key === to && s.x.endOnZero && s.x.lastSlots === s.x.spb && (last ? closers.has(s.x.id)
     : close === 'f' ? s.x.cadence && (!closers || closers.has(s.x.id)) : close === 'h' ? s.x.end === 'D' : close === 'x' || close === 'c' ? s.x.end === 'T' && !s.x.cadence : !s.x.cadence && ['D', 'T3', 'T'].includes(s.x.end));
   const step = (s) => {
@@ -109,8 +120,8 @@ function headOf(body, bars) {
 }
 
 /** One attempt at the whole form. */
-function build(ctx, rng, sections, still) {
-  const roles = chooseKeys(ctx, rng), span = (relation) => ({ relation, key: relatedKey(ctx.home, relation) });
+function build(ctx, rng, sections, still, chosen = null) {
+  const roles = chosen ?? chooseKeys(ctx, rng, sections), span = (relation) => ({ relation, key: relatedKey(ctx.home, relation) });
   const spans = Object.fromEntries(Object.entries(roles).map(([k, r]) => [k, span(r)])), home = spans.home;
   for (const k of ['n', 'o', 'p']) if (spans[k].relation === home.relation) spans[k] = home; else for (const q of ['n', 'o']) if (q !== k && spans[q].relation === spans[k].relation) spans[k] = spans[q];
   const phrases = sections.flatMap(([letter, text], s) => text.split(' ').map((t, k) => ({ ...parsePhrase(t), section: s, letter, start: k === 0 }))), goal = phrases.length - (phrases.at(-1).close === 'c' ? 2 : 1), end = phrases[goal]; // the last cadence; only a coda may follow it
@@ -216,7 +227,7 @@ function score(ctx, w) {
 function curve(ctx, w) {
   const bars = w.phrases.at(-1).from + w.phrases.at(-1).bars, tension = w.phrases.map((p, i) => {
     const own = w.items.filter((x) => x.phrase === i), heat = own.reduce((a, x) => a + (x.m.idiom === 'chromatic' ? 1 : 0) + 0.15 * x.m.difficulty, 0) / own.length;
-    return heat + (p.relation === w.home.relation ? 0 : far(p.relation, ctx.settings.key.mode) ? 0.6 : 0.3);
+    return heat + (p.relation === w.home.relation ? 0 : ctx.settings.key.mode === 'major' && far(p.relation, 'major') ? 0.6 : 0.3);
   });
   const middle = tension.filter((_, i) => { const at = (w.phrases[i].from + w.phrases[i].bars) / bars; return at > 0.4 && at < 0.9; });
   return (middle.length ? 2.5 * (Math.max(...middle) - tension[0]) : 0) - (w.phrases.at(-1).close === 'coda' ? tension.at(-1) : 0);
@@ -224,7 +235,7 @@ function curve(ctx, w) {
 
 /** Best plans in this form, best first, in the shape of plan.js. */
 export function formCandidates(settings, form, rng, { tries = TRIES, keep = 24, loosen = 0 } = {}) {
-  const ctx = context(settings, loosen ? 1 : 0, loosen), F = settings && ctx?.F, still = form.id === 'ground', plans = !ctx || !planOf(form, F) ? [] : settings.language === 'romantic' ? dramaticPlans(form, F) : [planOf(form, F)];
+  const ctx = context(settings, loosen ? 1 : 0, loosen), F = settings && ctx?.F, still = form.id === 'ground', plans = !ctx || !planOf(form, F) ? [] : settings.language === 'romantic' ? dramaticPlans(form, F, { coda: settings.bars >= 24 && (settings.genre === 'waltz' || makeRng(settings.seed, 'coda').next() <= CODA_SHARE), pedal: makeRng(settings.seed, 'home').next() <= PEDAL_SHARE }) : [planOf(form, F)];
   if (!plans.length) return [];
   const extra = context(settings, 0, 2)?.opening ?? []; // short phrases need short openings
   ctx.opening = [...ctx.opening, ...extra.filter((o) => !ctx.opening.some((q) => q.m.no === o.m.no)).map((o) => ({ ...o, w: o.w * 0.2 }))];
@@ -233,8 +244,10 @@ export function formCandidates(settings, form, rng, { tries = TRIES, keep = 24, 
   ctx.homeId = settings.key.mode === 'major' ? 'I' : 'i';
   const search = (sections, count, most, patience = 5) => {
     const found = new Map();
+    // In minor one draw of keys holds for the search, or the plans with most colour would always win; if it finds nothing, others are tried.
+    const keys = settings.language === 'romantic' && settings.key.mode === 'minor' && !Array.isArray(settings.modulation.means) ? chooseKeys(ctx, rng, sections) : null;
     for (let n = 0; n < count || (!found.size && n < patience * count); n++) {
-      const w = build(ctx, rng, sections, still);
+      const w = build(ctx, rng, sections, still, n < count ? keys : null);
       if (!w) continue;
       const id = w.items.map((x) => `${x.m.id}${x.m.alt}${x.key.relation}${x.elided}`).join();
       if (!found.has(id)) found.set(id, { w, score: score(ctx, w) });
@@ -244,8 +257,7 @@ export function formCandidates(settings, form, rng, { tries = TRIES, keep = 24, 
   if (plans.length < 2) return search(plans[0], tries, keep);
   // Romantic: the richer plan first; the plain one stays in reserve, so that a form is lost no more often than without it.
   ctx.afterthoughts = movesFor(ctx.home.mode, ctx.frame, settings.language).filter((m) => BLOCK_BY_ID[m.block].coda && m.minVoices <= settings.texture.voices).map((m) => ({ m, w: ctx.weightOf[m.block] ? 3 : 1, sel: false }));
-  if (makeRng(settings.seed, 'coda').next() > CODA_SHARE && plans[0].at(-1)[1].endsWith('c')) plans.shift();
-  const plain = plans.pop(), rich = plans.map((p) => () => search(p, tries, keep, 2)).reduce((got, next) => (got.length ? got : next()), []);
+  const plain = plans.pop(), rich = plans.map((p) => () => search(p, tries, keep, 2)).reduce((got, next) => (got.length ? got : next()), []).map((c) => (c.plan.form.phrases.at(-1).close === 'coda' ? { ...c, score: c.score + CODA_WORTH } : c));
   // What the player chose to practise weighs more than a coda.
   const lost = (c) => c.plan.dropped.filter((d) => !d.startsWith('relaxed')).length, whole = rich.some((c) => !lost(c));
   return [...rich, ...search(plain, whole ? tries / 4 : tries, keep)].sort((a, b) => lost(a) - lost(b));
