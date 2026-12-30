@@ -63,6 +63,13 @@ function shownFigures(h, next, sig, homeSig, options) {
   });
 }
 
+/** Marks of expression as MusicXML, in the order they are written: a hairpin ends before the next mark begins. */
+function expressionMarks({ dynamics, hairpins, words }) {
+  return [...hairpins.flatMap((h) => [{ at: h.from, rank: 3, xml: `<wedge type="${h.kind === 'cresc' ? 'crescendo' : 'diminuendo'}" number="1"/>` }, { at: h.to, rank: 0, end: true, xml: '<wedge type="stop" number="1"/>' }]),
+    ...dynamics.map((d) => ({ at: d.at, rank: 1, xml: `<dynamics><${d.mark}/></dynamics>` })),
+    ...words.map((w) => ({ at: w.at, rank: 2, xml: `<words font-style="italic" xml:lang="it">${escapeXml(w.text)}</words>` }))].sort((a, b) => cmp(a.at, b.at) || a.rank - b.rank);
+}
+
 /** @param {import('../shared/types').Exercise} exercise @param {Partial<import('../shared/types').XmlOptions>} [options] @returns {string} */
 export function toMusicXml(exercise, options = {}) {
   const o = { ...DEFAULT_OPTIONS, ...options }, ex = exercise, M = METRES[ex.metre], homeSig = ex.fifths;
@@ -134,6 +141,27 @@ export function toMusicXml(exercise, options = {}) {
   };
   const labels = o.blockLabels ? ex.blocks.filter((b) => b.drilled || b.label === 'Subject in the bass').map((b) => ({ at: b.start, text: b.label })) : [];
   const keyMarks = o.keyLabels ? ex.keys.map((k) => ({ at: k.start, text: keyText(k.key) })) : [];
+  const marks = two && ex.expression ? expressionMarks(ex.expression) : [], stress = new Map(two && ex.expression ? ex.expression.accents.map((a) => [a.at.join('/'), a.kind]) : []);
+  // One pedal per harmony, only for textures that rely on it.
+  const pedal = two && ex.figuration?.pedal && ex.harmonies.length ? [...ex.harmonies.map((h, i) => ({ at: h.start, type: i ? 'change' : 'start' })), { at: endOf(ex.harmonies.at(-1)), type: 'stop', end: true }] : [];
+  const writePedal = (n) => {
+    for (const p of pedal) {
+      if (cmp(p.at, n.start) < (p.end ? 1 : 0) || cmp(p.at, endOf(n)) > (p.end ? 0 : -1)) continue;
+      const offset = units(sub(p.at, n.start));
+      line(3, `<direction placement="below"><direction-type><pedal type="${p.type}" line="yes" sign="no"/></direction-type>${offset ? `<offset>${offset}</offset>` : ''}<staff>2</staff></direction>`);
+    }
+  };
+  const writeMarks = (n) => { // between the staves; above them the page has its labels
+    for (const m of marks) {
+      if (cmp(m.at, n.start) < (m.end ? 1 : 0) || cmp(m.at, endOf(n)) > (m.end ? 0 : -1)) continue;
+      line(3, `<direction placement="below">`);
+      line(4, `<direction-type>${m.xml}</direction-type>`);
+      const offset = units(sub(m.at, n.start));
+      if (offset) line(4, `<offset>${offset}</offset>`);
+      line(4, '<staff>1</staff>');
+      line(3, '</direction>');
+    }
+  };
   const within = (list, n) => list.filter((x) => cmp(x.at, n.start) >= 0 && cmp(x.at, endOf(n)) < 0);
 
   const writeFigures = (n, sig) => {
@@ -187,7 +215,8 @@ export function toMusicXml(exercise, options = {}) {
     else if (n.pitch && v !== 'B' && upper.length > 1) line(4, `<stem>${v === 'S' ? 'up' : 'down'}</stem>`);
     if (two) line(4, `<staff>${staffOf(v)}</staff>`);
     if (!chord) (beams.get(n.id) ?? []).forEach((m, i) => line(4, `<beam number="${i + 1}">${m}</beam>`));
-    if (n.tieStop || n.tieStart) line(4, `<notations>${n.tieStop ? '<tied type="stop"/>' : ''}${n.tieStart ? '<tied type="start"/>' : ''}</notations>`);
+    const stressed = v === 'S' && !more && !chord && n.pitch && !n.tieStop && stress.get(n.start.join('/'));
+    if (n.tieStop || n.tieStart || stressed) line(4, `<notations>${n.tieStop ? '<tied type="stop"/>' : ''}${n.tieStart ? '<tied type="start"/>' : ''}${stressed ? `<articulations><${stressed}/></articulations>` : ''}</notations>`);
     const degree = v === 'B' && n.pitch && !more ? degreeOf(n) : null;
     if (degree) line(4, `<lyric number="1"><syllabic>single</syllabic><text>${escapeXml(degree)}</text></lyric>`);
     line(3, '</note>');
@@ -232,6 +261,7 @@ export function toMusicXml(exercise, options = {}) {
       if (k) line(3, `<backup><duration>${units(M.bar)}</duration></backup>`);
       for (const [i, n] of inBar(v).entries()) {
         if (v === 'S') for (const l of within(labels, n)) words(l.text, 'above', 1, units(sub(l.at, n.start)), ' font-weight="bold"');
+        if (v === 'S' && marks.length) writeMarks(n);
         writeNote(n, v);
         if (shared && v === 'A') writeNote(tenor[i], 'T', true);
       }
@@ -240,6 +270,7 @@ export function toMusicXml(exercise, options = {}) {
     for (const n of inBar('B')) {
       if (!two) for (const l of within(labels, n)) words(l.text, 'above', 1, units(sub(l.at, n.start)), ' font-weight="bold"');
       for (const l of within(keyMarks, n)) words(l.text, 'below', 2, units(sub(l.at, n.start)), ' font-style="italic"');
+      if (pedal.length) writePedal(n);
       writeFigures(n, signature[b]);
       writeNote(n, 'B');
     }

@@ -17,7 +17,7 @@ test('home: start, drills, books, going on', { timeout: 240000 }, async (t) => {
       await p.click('home-language-romantic'); await p.click('home-keys');
       assert.ok(await p.eval('Boolean(document.getElementById("way-aug6")) && !document.getElementById("way-fonte")'), 'only the ways of this language');
       await p.click('way-neapolitan'); await drawn(p);
-      assert.ok(await p.eval('partimento.practice.exercise.blocks.some((b) => b.variant.endsWith("/neapolitan"))'));
+      assert.ok(await p.eval('partimento.practice.exercise.blocks.some((b) => /\\/neapolitan(_|$)/.test(b.variant))'));
       assert.deepEqual(await p.eval('partimento.state.settings.modulation.means'), ['neapolitan']);
       await p.click('tab-settings'); assert.ok(await p.eval('document.getElementById("mod-means-neapolitan").checked'));
       await p.click('mod-means-neapolitan'); assert.equal(await p.eval('partimento.state.settings.modulation.means'), 'auto');
