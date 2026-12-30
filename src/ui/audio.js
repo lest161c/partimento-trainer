@@ -67,11 +67,11 @@ export class Audio {
   /** Time between scheduling and hearing, for drawing in step with the sound. */
   latency() { return this.ctx?.outputLatency || 0; }
 
-  note(midi, when, duration, voice) {
+  note(midi, when, duration, voice, share = 1) {
     if (!this.ctx) return;
-    if (this.ready.has(this.sound)) { this.recorded(midi, when, duration, voice); return; }
+    if (this.ready.has(this.sound)) { this.recorded(midi, when, duration, voice, share); return; }
     const { ctx } = this, kind = FALLBACK[this.sound] ?? (this.sound === 'organ' ? 'organ' : 'plucked'), organ = kind === 'organ', f = hertz(midi);
-    const t = Math.max(when, ctx.currentTime), level = (voice === 'B' ? 0.3 : 0.17) * (organ ? 0.62 : 1);
+    const t = Math.max(when, ctx.currentTime), level = share * (voice === 'B' ? 0.3 : 0.17) * (organ ? 0.62 : 1);
     const osc = ctx.createOscillator(), amp = ctx.createGain(), tone = ctx.createBiquadFilter();
     osc.setPeriodicWave(this.waves[kind]); osc.frequency.value = f;
     tone.type = 'lowpass'; tone.Q.value = 0.3;
@@ -93,10 +93,10 @@ export class Audio {
     this.live.add(item);
     osc.onended = () => { this.live.delete(item); amp.disconnect(); };
   }
-  recorded(midi, when, duration, voice) {
+  recorded(midi, when, duration, voice, share = 1) {
     const { ctx } = this, { buffer, late } = this.ready.get(this.sound), { level, notes } = RECORDED[this.sound], pitch = midi + (SHIFT[this.sound] ?? 0);
     const take = notes.reduce((a, b) => (Math.abs(b.midi - pitch) < Math.abs(a.midi - pitch) ? b : a)), rate = 2 ** ((pitch - take.midi) / 12);
-    const t = Math.max(when, ctx.currentTime), osc = ctx.createBufferSource(), amp = ctx.createGain(), g = amp.gain, loud = level * (voice === 'B' ? 0.72 : 0.5);
+    const t = Math.max(when, ctx.currentTime), osc = ctx.createBufferSource(), amp = ctx.createGain(), g = amp.gain, loud = share * level * (voice === 'B' ? 0.72 : 0.5);
     osc.buffer = buffer; osc.playbackRate.value = rate;
     const from = take.at + late, end = t + duration, attack = take.loop ? 0.02 : 0.003, release = take.loop ? 0.05 : 0.09;
     g.setValueAtTime(0, t); g.linearRampToValueAtTime(loud, t + attack); g.setValueAtTime(loud, Math.max(t + attack, end - 0.02)); g.setTargetAtTime(0, Math.max(t + attack, end - 0.02), release);

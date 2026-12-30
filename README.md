@@ -58,6 +58,8 @@ There are 25 ways of modulating, and each stays in the languages where it is usu
 
 The library has a book with the scale in the bass as harmonised by Palestrina, Rameau, Heinichen, Bach, Fenaroli, Vogler, Furno, Mozart, Beethoven, Schubert, Chopin, Wagner and Debussy, and a table that compares them step by step. Rules marked "His own rule" follow a written source. **The others are this program's reading of the style**, not documents.
 
+Each rule opens as a small finished piece in the manner of its composer: Beethoven's minor scale is a storm of sighs and his major scale a hymn, Bach's is a chorale prelude, Mozart's a slow movement over an Alberti bass, Chopin's a nocturne or a prelude, Debussy's a sarabande in gliding chords. "Played as" switches to the plain chords. The settings are this program's own. The idea for Beethoven comes from [Vasili Byros](https://www.youtube.com/watch?v=EYiCC9pZMjY).
+
 Another book has 17 hymns and songs to harmonise. The melody is given and you find the bass and the chords. Then you can compare: three suggestions, from plain triads to applied dominants, and the setting from the hymn book. This is not partimento, but a usual exercise of harmony classes.
 
 ## Library

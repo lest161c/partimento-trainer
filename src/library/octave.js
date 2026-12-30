@@ -1,9 +1,11 @@
 // Makes an exercise from a rule of the octave. SPEC-PRACTICE.md, "Rules of the octave".
 import { fifths, degreePc, dia, midi } from '../shared/pitch.js';
+import { METRES } from '../shared/constants.js';
 import { frac } from '../shared/fraction.js';
 import { parseEvents } from '../engine/pattern-parse.js';
 import { OCTAVES, OCTAVE_BY_ID, PART_NAMES } from './octaves.js';
 import { assemble } from './assemble.js';
+import { inTexture } from './textures.js';
 
 export const WAYS = [{ id: 'both', label: 'Up and down' }, { id: 'up', label: 'Rising' }, { id: 'down', label: 'Falling' }];
 export const octaveId = (rule, mode = 'major', way = 'both') => `octave-${rule}-${mode}-${way}`;
@@ -19,16 +21,17 @@ export const stepsOf = (text) => [...text.matchAll(/\[([^\]]*)\]|((?:[+-]?)(?:~|
   return out;
 }, []);
 
-const TICKS = 4; // a step lasts two quarters = 4 eighths
-const SHARE = { 1: [4], 2: [2, 2], 3: [2, 1, 1] };
-/** One chord shape an octave above its bass, for chords that glide. */
-const shape = (key, bass, tones) => tones.map((t) => { const pc = degreePc(key, t.degree); return [3, 4, 5].map((octave) => ({ ...pc, octave })).find((p) => dia(p) >= dia(bass) + 7); }).sort((a, b) => midi(b) - midi(a));
+/** How the chords over one step share its time. */
+const SHARE = { 1: [1], 2: [1, 1], 3: [2, 1, 1] };
+const share = (n, length, own) => { const parts = own?.length === n ? own : SHARE[n], all = parts.reduce((a, b) => a + b); return parts.map((p) => (p * length) / all); };
+/** One chord shape an octave above its bass, for chords that glide. Ninth chords stand closer to it. */
+const shape = (key, bass, tones, low = tones.some((t) => (dia({ ...degreePc(key, t.degree), octave: 9 }) - dia(bass)) % 7 === 1) ? 4 : 7) => tones.map((t) => { const pc = degreePc(key, t.degree); return [3, 4, 5].map((octave) => ({ ...pc, octave })).find((p) => dia(p) >= dia(bass) + low); }).sort((a, b) => midi(b) - midi(a));
 /** The parts that belong to a way of playing. */
-const partsOf = (set, way) => (way === 'both' ? Object.keys(set) : [way, ...(way === 'up' && set.upper ? ['upper'] : [])]);
+const partsOf = (set, way) => (way === 'both' ? Object.keys(set) : [way, ...(way === 'up' && set.upper ? ['upper'] : []), ...(way === 'down' && set.close ? ['close'] : [])]);
 
-/** @returns {{exercise: object, report: object}} */
-export function buildOctave(id, { voicing = 0 } = {}) {
-  const { rule, mode, way } = parseOctaveId(id), set = rule[mode], key = { tonic: { step: mode === 'major' ? 'C' : 'A', alter: 0 }, mode };
+/** The chords of a way of playing, laid out over the scale. `o`: metre, bpm, step (length of a step in sixteenths), shares, parts. */
+function lay(id, set, o, voicing) {
+  const { rule, mode, way } = parseOctaveId(id), key = { tonic: { step: mode === 'major' ? 'C' : 'A', alter: 0 }, mode }, bar = (METRES[o.metre].bar[0] * 4) / METRES[o.metre].bar[1];
   const chords = [], blocks = [];
   let at = 0, last = null;
   for (const part of partsOf(set, way)) {
@@ -36,23 +39,36 @@ export function buildOctave(id, { voicing = 0 } = {}) {
     // the falling scale begins above, everything else near the tonic of the bass
     if (part === 'down' && !last) last = { ...key.tonic, octave: mode === 'major' ? 4 : 3 };
     steps.forEach((step, n) => {
-      const spare = n === steps.length - 1 ? (8 - ((at + TICKS) % 8)) % 8 : 0, why = rule.tell.find(([p, place, , m]) => p === part && place === n + 1 && (!m || m === mode))?.[2];
+      const spare = n === steps.length - 1 ? (bar - ((at + o.step) % bar)) % bar : 0, why = rule.tell.find(([p, place, , m]) => p === part && place === n + 1 && (!m || m === mode))?.[2], lengths = share(step.length, o.step, o.shares);
       step.forEach((e, k) => {
-        const pc = degreePc(key, e.bass), near = (o) => ({ ...pc, octave: o });
+        const pc = degreePc(key, e.bass), near = (octave) => ({ ...pc, octave });
         if (!e.held) {
           const base = last ?? { ...key.tonic, octave: mode === 'major' ? 3 : 2 }, options = [1, 2, 3, 4, 5].map(near).filter((p) => midi(p) >= 38 && midi(p) <= 62 && (!e.dir || Math.sign(dia(p) - dia(base)) === e.dir));
           last = options.sort((a, b) => Math.abs(dia(a) - dia(base)) - Math.abs(dia(b) - dia(base)))[0];
         }
-        const dur = SHARE[step.length][k] + (k === step.length - 1 ? spare : 0);
+        const dur = lengths[k] + (k === step.length - 1 ? spare : 0);
         chords.push({ start: at, dur, pitch: last, bass: e.bass, held: e.held, tones: e.tones, note: why ?? null, voices: rule.glide ? shape(key, last, e.tones) : null });
         at += dur;
       });
     });
     blocks.push({ id: part === 'down' ? 'ro_down' : part === 'up' ? 'ro_up' : '', label: PART_NAMES[part], from });
   }
-  const T = (n) => frac(n, 2);
-  return assemble({ id, title: `Rule of the octave: ${rule.name}`, metre: '4/4', key, fifths: fifths(key), bpm: 60, chords, blocks, length: at, time: T, unitsPerBar: 8, colour: rule.colour, voicing,
+  return assemble({ id, title: `Rule of the octave: ${rule.name}`, metre: o.metre, key, fifths: fifths(key), bpm: o.bpm, chords, blocks, length: at, time: (n) => frac(n, 4), unitsPerBar: bar, colour: rule.colour, voicing,
     piece: { id, kind: 'octave', figured: rule.kind === 'written', rule: rule.id, mode, way } });
+}
+/** The rule itself in plain chords.
+ *  @returns {{exercise: object, report: object}} */
+export function buildOctave(id, { voicing = 0 } = {}) { const { rule, mode } = parseOctaveId(id); return lay(id, rule[mode], { metre: '4/4', bpm: 60, step: 8 }, voicing); }
+
+/** What the setting of a composer is made of: {label, words, how, metre, bpm, step, texture, parts}. */
+export function settingOf(rule, mode) {
+  const { major, minor, ...all } = rule.play, own = { major, minor }[mode] ?? {}, { up, down, upper, close, ...rest } = own;
+  return { ...all, ...rest, parts: { ...rule[mode], ...Object.fromEntries(Object.entries({ up, down, upper, close }).filter(([, v]) => v)) } };
+}
+/** The rule as a small finished piece in the manner of the composer. The plain chords of the same piece are in `exercise.plain`. */
+export function buildSetting(id) {
+  const { rule, mode } = parseOctaveId(id), s = settingOf(rule, mode), plain = lay(id, s.parts, s, 0), exercise = inTexture(plain.exercise, plain.laid, s.texture);
+  return { ...plain, exercise: { ...exercise, tempo: { ...exercise.tempo, words: s.words }, piece: { ...exercise.piece, setting: s.label, how: s.how } } };
 }
 const at = (id) => { const { rule, mode, way } = parseOctaveId(id); return { i: OCTAVES.indexOf(rule), mode, way }; };
 /** The same scale by the next composer. */

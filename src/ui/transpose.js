@@ -49,11 +49,12 @@ export function transposeExercise(exercise, tonic, like = exercise) {
   const key = moveKey(exercise.key);
   return {
     ...exercise,
+    ...(exercise.plain ? { plain: transposeExercise(exercise.plain, tonic, like.plain) } : {}),
     id: `${exercise.id}-${tonicName(key.tonic)}`,
     title: exercise.piece ? exercise.title : exercise.title.replace(/ in .*/, ` in ${spoken(key)}`),
     settings: { ...exercise.settings, key: { tonic: tonicName(key.tonic), mode: key.mode } },
     key, fifths: fifths(key) + exercise.fifths - fifths(exercise.key), // an old signature stays one flat short
-    notes: Object.fromEntries(Object.entries(exercise.notes).map(([v, list]) => [v, list.map((n) => ({ ...n, pitch: movePitch(n.pitch) }))])),
+    notes: Object.fromEntries(Object.entries(exercise.notes).map(([v, list]) => [v, list.map((n) => ({ ...n, pitch: movePitch(n.pitch), ...(n.with ? { with: n.with.map(movePitch) } : {}) }))])),
     harmonies: exercise.harmonies.map((h) => ({ ...keyed(h), figures: moveFigures(h.figures, h, moveKey(h.key)) })),
     blocks: exercise.blocks.map((b) => ({ ...keyed(b), label: b.label.replace(/^(To|Back to) .*/, (_, w) => `${w} ${spoken(moveKey(b.key))}`) })),
     keys: exercise.keys.map(keyed),

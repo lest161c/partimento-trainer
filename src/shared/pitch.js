@@ -53,5 +53,7 @@ export function signatureAlter(n, step) {
   if (n < 0 && 6 - sharps.indexOf(step) < -n) return -1;
   return 0;
 }
+/** A note may carry more pitches of the same length (`with`), struck together: one entry for each, with an id of its own. */
+export const members = (n) => [n, ...(n.with ?? []).map((pitch, i) => ({ ...n, id: `${n.id}-${i + 2}`, pitch, with: undefined }))];
 export const pitchName = (p) => p.step + (p.alter > 0 ? '#'.repeat(p.alter) : 'b'.repeat(-p.alter)) + (p.octave ?? '');
 export const keyName = (k) => `${pitchName(k.tonic)} ${k.mode}`;

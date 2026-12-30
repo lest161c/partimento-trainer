@@ -1,7 +1,7 @@
 // The library: a shelf with books, a search with tags, and the reader's own pieces.
 import { COLLECTIONS, PIECES, homeKey, parsePiece, patternsOf } from '../library/build.js';
 import { OCTAVES } from '../library/octaves.js';
-import { buildOctave, octaveId, octaveRow } from '../library/octave.js';
+import { buildOctave, octaveId, octaveRow, settingOf } from '../library/octave.js';
 import { HYMNS } from '../library/hymns.js';
 import { keyOf, lineOf } from '../library/melody.js';
 import { METRES } from '../shared/constants.js';
@@ -116,12 +116,12 @@ export function piecesPage({ state, onOpen, onOpenSaved, onChange, say }) {
         order.map((i) => el('td', {}, cells[i].map((c) => chord(c, i))))))) ));
   }
   const about = { octave: () => [
-    el('p', { text: 'One scale in the bass, thirteen ways to harmonise it. Drill each one by itself, or change the composer on the practice page and hear the same bass in another century.' }),
-    book && [el('p', { class: 'help', text: '"His own rule" means that the composer or teacher wrote the chords down; the source is named. "Our reading" means that no such rule from his hand is known to us: the chords are this program\'s suggestion of how his music treats a bass that moves by step. The upper voices are always ours.' }),
+    el('p', { text: 'One scale in the bass, thirteen ways to harmonise it. Each opens as a small piece in the manner of the composer, with a metre, a tempo and a texture of its own. Change the composer on the practice page and hear the same bass in another century.' }),
+    book && [el('p', { class: 'help', text: '"His own rule" means that the composer or teacher wrote the chords down; the source is named. "Our reading" means that no such rule from his hand is known to us: the chords are this program\'s suggestion of how his music treats a bass that moves by step. The settings and their upper voices are always ours. "Played as" on the practice page switches to the plain chords, on which ornaments and figurations are drilled.' }),
       el('div', { class: 'row' }, segments('octave-scale', 'Mode', [['major', 'Major'], ['minor', 'Minor']], () => scale, (v) => { scale = v; }), segments('octave-direction', 'Direction', [['up', 'Rising'], ['down', 'Falling']], () => way, (v) => { way = v; })), comparison()]],
   melody: () => [el('p', { text: 'The other way round: the melody is given, and you find the bass and the chords. This is not partimento, but the usual exercise of every harmony class since the 19th century.' }),
     book && el('p', { class: 'help', text: 'Play the melody, write or play your own bass, then compare it. Under "Harmony" are three suggestions of this program, from plain triads to applied dominants, and the setting from the hymn book. Melodies and settings: Mutopia Project, released by their typesetters under CC0. The composers\' names are given as the source gives them.' })] };
-  const notes = () => book === 'octave' && el('dl', { class: 'octave-notes' }, OCTAVES.flatMap((o) => [el('dt', {}, `${o.name} `, el('small', { text: `${o.years}. ${o.kind === 'written' ? 'His own rule' : 'Our reading'}` })), el('dd', {}, el('p', { text: o.about }), el('p', { class: 'help' }, o.basis, o.link && [' ', el('a', { href: o.link, target: '_blank', rel: 'noopener', text: 'Source' })]))]));
+  const notes = () => book === 'octave' && el('dl', { class: 'octave-notes' }, OCTAVES.flatMap((o) => [el('dt', {}, `${o.name} `, el('small', { text: `${o.years}. ${o.kind === 'written' ? 'His own rule' : 'Our reading'}` })), el('dd', {}, el('p', { text: o.about }), [...new Map(['major', 'minor'].map((m) => { const s = settingOf(o, m); return [s.label, s.how]; }))].map(([name, how]) => el('p', {}, el('b', { text: `${name}. ` }), how)), el('p', { class: 'help' }, o.basis, o.link && [' ', el('a', { href: o.link, target: '_blank', rel: 'noopener', text: 'Source' })]))]));
   function drawPages(list) {
     const shown = BOOKS.filter((b) => (book ? b.id === book : list.some((e) => e.book === b.id)));
     pages.replaceChildren(...shown.map((b) => {

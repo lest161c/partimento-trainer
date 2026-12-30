@@ -57,6 +57,7 @@ export function parseMusicXml(text) {
         figureAt = add(s, time(e));
       } else if (e.name === 'note') {
         const p = kid(e, 'pitch'), v = val(e, 'voice'), ties = kids(e, 'tie').map((t) => t.attrs.type);
+        if (kid(e, 'chord')) at = out.notes[v].at(-1).start;
         const n = { id: e.attrs.id, start: at, dur: time(e), pitch: p ? { step: val(p, 'step'), alter: Number(val(p, 'alter') ?? 0), octave: Number(val(p, 'octave')) } : null,
           tieStart: ties.includes('start'), tieStop: ties.includes('stop'), staff: Number(val(e, 'staff') ?? 1), accidental: val(e, 'accidental') ?? null, beams: kids(e, 'beam').map((b) => b.text) };
         (out.notes[v] ??= []).push(n);

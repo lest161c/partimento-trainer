@@ -43,6 +43,7 @@ export interface Note {
   id: string; // voice id + running number from 1, e.g. "S12"; unique
   start: Frac; dur: Frac; // never crosses a bar line; always one printable value (SPEC 10.3)
   pitch: Pitch | null; // null = rest
+  with?: Pitch[]; // more pitches struck with this one, in a texture for piano (src/library/textures.js)
   tieStart: boolean; tieStop: boolean;
   harmony: string | null; // id of the harmony at `start`
   role: 'chord' | 'suspension' | 'passing' | 'neighbour' | 'appoggiatura' | 'solo' | 'rest';
@@ -73,10 +74,12 @@ export interface Exercise {
   title: string; settings: Settings; attempt: number;
   metre: Settings['metre']; bars: number; length: Frac;
   key: Key; fifths: number; // written key signature, constant for the whole piece
-  tempo: { beat: Frac; bpm: number };
+  tempo: { beat: Frac; bpm: number; words?: string };
   voices: { id: VoiceId; staff: 1 | 2 }[]; // top to bottom, bass always last
   notes: Record<string, Note[]>; // per voice id, gapless from 0 to length, sorted
   harmonies: Harmony[]; blocks: BlockSpan[]; keys: KeySpan[]; plan: Plan;
+  balance?: Partial<Record<VoiceId, number>>; // loudness of a voice in playback, 1 = usual
+  plain?: Exercise; // the same music as plain chords, for an exercise in a texture: figurations are drilled on this
   form?: FormSpans; // only when the settings ask for a form (SPEC-FORMS.md)
   returns?: (number | null)[]; // per harmony: index of the harmony it repeats
 }

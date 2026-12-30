@@ -81,23 +81,25 @@ function composeHere(fresh) {
 /** New music from the settings of the shown exercise, in the key it was moved to. */
 function variant() {
   if (composing || !composed) return;
-  if (state.shown.piece) return openPiece(nextById(state.shown.piece), kindOf(state.shown.piece) === 'octave' ? { tonic: state.shown.tonic } : {});
+  if (state.shown.piece) return openPiece(nextById(state.shown.piece), kindOf(state.shown.piece) === 'octave' ? { tonic: state.shown.tonic, voicing: state.shown.voicing === 1 ? 1 : 0 } : {});
   const same = !stale(), seed = draw32();
   if (same) { state.settings.seed = seed; settings.sync(); }
   return compose({ settings: { ...state.shown.settings, seed }, tonic: state.shown.tonic });
 }
 /** Everything in the library is built at once, without the composer. A melody to harmonise first appears alone. */
-let usual = null;
-function coverMelody(id) {
-  const melody = kindOf(id) === 'melody';
-  if (melody && usual === null) { usual = state.view.realisation; state.view.realisation = 'none'; say('Only the melody is shown. Find a bass and chords, then compare: "With bass" adds a bass, "Shown" adds everything.'); }
-  if (!melody && usual !== null) { state.view.realisation = usual; usual = null; }
+let usual = null, group = null;
+function viewFor(id) {
+  const kind = kindOf(id), now = kind === 'historical' ? null : kind; // a setting of the rule of the octave needs its left hand: it opens complete
+  if (now !== group && usual !== null) { state.view.realisation = usual; usual = null; }
+  if (now === 'melody' && group !== now) { usual = state.view.realisation; state.view.realisation = 'none'; say('Only the melody is shown. Find a bass and chords, then compare: "With bass" adds a bass, "Shown" adds everything.'); }
+  if (now === 'octave' && group !== now && state.view.realisation === 'guide') { usual = 'guide'; state.view.realisation = 'full'; }
+  group = now;
   setupView.sync();
 }
 function openPiece(id, { tonic = null, voicing = 0, kept = false } = {}) {
   if (composing) return;
   const result = openById(id);
-  if (!kept) coverMelody(id);
+  if (!kept) viewFor(id);
   composed = true; state.shown = { piece: id, settings: completeSettings(state.settings), tonic, voicing };
   show('practice'); practice.load(result, { tonic, voicing });
 }
@@ -116,6 +118,7 @@ async function openSaved(entry) {
   try {
     if (entry.piece) result = openById(entry.piece);
     else { const exercise = { ...await unpackData(entry.data), plan: { frameBars: 0, items: [], dropped: [] } }; result = { exercise, report: check(exercise), voicings: [] }; }
+    if (entry.piece !== undefined && kindOf(entry.piece) !== 'melody') viewFor(entry.piece);
     state.view.figuration = { ...entry.figuration };
     composed = true; state.shown = { ...(entry.piece ? { piece: entry.piece } : {}), saved: entry.id, settings: structuredClone(entry.settings), tonic: entry.tonic, voicing: entry.voicing };
     show('practice'); practice.load(result, { ...state.shown, saved: entry }); setupView.sync(); store();
@@ -140,7 +143,7 @@ async function compose({ settings: wanted, tonic = null, voicing = 0 }) {
   const slow = setTimeout(() => { working.hidden = false; }, 300);
   try {
     const own = structuredClone(wanted), result = await composeExercise(own);
-    composed = true; state.shown = { settings: own, tonic, voicing };
+    composed = true; state.shown = { settings: own, tonic, voicing }; viewFor(null);
     show('practice'); practice.load(result, { tonic, voicing });
     settings.busy(false, '');
     const lost = result.exercise.plan.dropped.filter((d) => !d.startsWith('relaxed'));

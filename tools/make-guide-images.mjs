@@ -24,6 +24,7 @@ async function home() {
     await wait(300); await mark(p, { A: '.home-lead', B: '#home-keys', C: '#home-octave', D: '#home-melody', E: '#home-pieces', F: '#home-figures', G: '#home-shelf' }); await take(p, 'home'); await unmark(p);
     await p.click('home-language-romantic'); await p.click('home-keys'); await wait(900); await p.eval('scrollTo(0, document.getElementById("home-panel").getBoundingClientRect().top + scrollY - 70)'); await wait(300); await take(p, 'keys');
     await p.click('home-octave'); await wait(300); await p.eval('scrollTo(0, document.getElementById("octave-table").getBoundingClientRect().top + scrollY - 130)'); await wait(300); await take(p, 'octave');
+    await p.click('octave-scale-minor'); await p.click('compare-beethoven'); await drawn(p); await wait(500); for (let i = 0; i < 4; i++) await p.click('step-next'); await wait(500); await take(p, 'setting');
     await open(p, 'melody', 'melody-st-anne'); await wait(4500); await take(p, 'melody');
   } finally { await p.close(); }
 }
@@ -83,4 +84,6 @@ async function phone() {
   const p = await openPage(url, { width: 390, height: 844, touch: true });
   try { await open(p, 'handel', 'handel-4'); await p.click('picture'); await wait(900); await take(p, 'phone'); } finally { await p.close(); }
 }
-await Promise.all([settings(), library(), home()]); await Promise.all([practice(), figures()]); await Promise.all([pictures(), phone(), dances()]);
+const parts = { settings, library, home, practice, figures, pictures, phone, dances }, wanted = process.argv.slice(2).filter((n) => parts[n]); // names: only these parts
+if (wanted.length) for (const n of wanted) await parts[n]();
+else { await Promise.all([settings(), library(), home()]); await Promise.all([practice(), figures()]); await Promise.all([pictures(), phone(), dances()]); }

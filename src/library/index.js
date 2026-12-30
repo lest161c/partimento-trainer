@@ -1,6 +1,6 @@
 // One door to everything in the library that is built from an id: historical pieces, rules of the octave, melodies.
 import { PIECE_BY_ID, buildWithVoicings, nextPiece } from './build.js';
-import { buildOctave, nextOctave, parseOctaveId } from './octave.js';
+import { buildOctave, buildSetting, nextOctave, parseOctaveId } from './octave.js';
 import { GRADES, HYMN_BY_ID, PRINTED, buildMelody, nextMelody } from './melody.js';
 
 /** @returns {'historical'|'octave'|'melody'|null} */
@@ -21,11 +21,12 @@ export function openById(id) {
     }
     return melodies.get(id);
   }
-  const text = (x) => JSON.stringify(x.exercise.notes.S.map((n) => n.pitch)), first = buildOctave(id), seen = new Set([text(first)]), voicings = [];
+  // a rule of the octave: first the small piece in the manner of the composer, then the plain chords of the rule
+  const text = (x) => JSON.stringify(x.exercise.notes.S.map((n) => n.pitch)), setting = buildSetting(id), first = buildOctave(id), seen = new Set([text(first)]), voicings = [{ label: 'Plain chords', ...first }];
   for (const voicing of [1, 2, 3]) {
     let other; try { other = buildOctave(id, { voicing }); } catch { continue; }
-    if (!other.forced && !seen.has(text(other))) { seen.add(text(other)); voicings.push({ label: NAMES[voicings.length + 1], ...other }); }
+    if (!other.forced && !seen.has(text(other))) { seen.add(text(other)); voicings.push({ label: `Plain chords, ${NAMES[voicings.length].toLowerCase()}`, ...other }); }
   }
-  return { ...first, voicings };
+  return { ...setting, label: setting.exercise.piece.setting, voicings };
 }
 export const nextById = (id) => ({ historical: nextPiece, octave: nextOctave, melody: nextMelody })[kindOf(id)](id);

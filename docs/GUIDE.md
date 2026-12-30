@@ -57,6 +57,10 @@ The shelf belongs to this browser on this device. If you clear the browser's dat
 
 The bass plays a scale. Each line shows the chords of one composer, step by step. Press a name to practise that scale; on the practice page, "Next composer" plays the same bass in another century.
 
+![Beethoven's minor scale as a storm: sighs over a restless left hand](images/setting.png)
+
+Each scale opens as a small piece in the manner of the composer, with a metre, a tempo and a texture of its own. The bass keeps the scale. Choose "Plain chords" under "Played as" to see the bare rule. Ornaments and figurations are drilled on the plain chords.
+
 "His own rule" means that the chords follow a written source. "Our reading" means that they are this program's suggestion of the style.
 
 ## Harmonising a melody
