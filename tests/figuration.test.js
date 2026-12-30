@@ -10,6 +10,9 @@ import { add, cmp, eq, mod, toNumber } from '../src/shared/fraction.js';
 import { degreePc, midi, pcDegree } from '../src/shared/pitch.js';
 import { loudReturn } from '../src/shared/returns.js';
 import { chordOf, chordPcs, lineOfFifths, pcAt } from '../src/shared/chord.js';
+import { genreSettings } from '../src/shared/genres.js';
+import { attacks as attacksOf, sounding as ringing } from '../src/ui/timeline.js';
+import { toMidi } from '../src/ui/midi.js';
 import { createHash } from 'node:crypto';
 import { toMusicXml, parseMusicXml } from '../src/xml/index.js';
 
@@ -180,4 +183,33 @@ test('the etude runs in one hand and mostly in one direction through every beat'
     for (const l of beats.values()) { assert.equal(new Set(l.map((n) => n.v)).size, 1, ex.title); const d = l.slice(1).map((n, i) => Math.sign(n.m - l[i].m)); if (new Set(d).size > 1) turns++; }
     assert.ok(turns / beats.size < 0.25, `${ex.title}: ${turns} of ${beats.size}`);
   }
+});
+/** Every tie leads to the next note of its voice, and both hold the same keys. */
+function tied(ex, name) {
+  for (const { id } of ex.voices) ex.notes[id].forEach((n, i, l) => {
+    const next = l[i + 1];
+    assert.equal(Boolean(n.tieStart), Boolean(next?.tieStop), `${name} ${id}: tie at ${toNumber(n.start)}`);
+    if (n.tieStart) assert.deepEqual(all(n).sort(), all(next).sort(), `${name} ${id}: tie into other keys at ${toNumber(next.start)}`);
+    assert.ok(i || !n.tieStop, `${name} ${id}: tie from nowhere`);
+  });
+}
+test('ties hold where the texture changes and where the model bars end', () => {
+  for (const id of ['2-4', '2-8']) for (const f of romantic) for (const model of [false, true]) {
+    const out = figurate(buildPiece(id).exercise, { kind: f.id, model }), count = (type) => toMusicXml(out).split(`<tie type="${type}"/>`).length;
+    tied(out, `${id} ${f.id} ${model}`); assert.equal(count('start'), count('stop'));
+  }
+  for (const ex of [...sources, ...scenes]) for (const f of romantic) for (const model of [false, true]) tied(figurate(ex, { kind: f.id, model }), `${ex.title} ${f.id} ${model}`);
+});
+test('the pedal belongs to the parts that ask for it: in print, in MIDI and in what sounds', () => {
+  const settings = (genre) => genreSettings(genre, { seed: 55, key: { tonic: 'C', mode: 'minor' } }), ex = generate(settings('fantasia')).exercise, out = figurate(ex, { kind: 'scenes' }), [a, b, c] = ex.form.sections.map((s) => toNumber(s.start));
+  const { pedal } = parseMusicXml(toMusicXml(out)), marks = pedal.map((p) => ({ type: p.type, at: toNumber(p.at) }));
+  assert.ok(marks.some((p) => p.at < b) && marks.some((p) => p.at >= c));
+  assert.deepEqual(marks.filter((p) => p.at > b && p.at < c), [], 'no pedal under the repeated chords');
+  assert.deepEqual(marks.filter((p) => p.at === b).map((p) => p.type), ['stop']); assert.deepEqual(marks.filter((p) => p.at === c).map((p) => p.type), ['start']);
+  const held = attacksOf(out).filter((n) => n.voice !== 'S' && n.start >= b && n.end <= c), rings = new Map(ringing(out).map((n) => [n.id, n.end]));
+  assert.ok(held.length && held.every((n) => rings.get(n.id) === n.end)); assert.ok(attacksOf(out).some((n) => n.voice !== 'S' && n.start < b && rings.get(n.id) > n.end));
+  const presses = (e) => { const d = toMidi(e); let n = 0; for (let i = 0; i < d.length - 2; i++) if ((d[i] & 0xf0) === 0xb0 && d[i + 1] === 64 && d[i + 2] === 127) n++; return n; };
+  const under = ex.harmonies.filter((h) => { const t = toNumber(h.start); return t < b || t >= c; }).length, hands = out.voices.length - 1;
+  assert.equal(presses(out) / hands, under);
+  assert.ok(toNumber(parseMusicXml(toMusicXml(figurate(ex, { kind: 'nocturne', model: true }))).pedal.at(-1).at) <= 8, 'the pedal ends with the model bars'); assert.ok(a === 0);
 });

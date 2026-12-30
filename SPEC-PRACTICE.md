@@ -39,10 +39,11 @@ Group `romantic`. The melody stays as composed; all other voices are laid out an
 - **Limits:** nothing crosses the melody or its double. The left hand goes up to G4.
 - **Short harmonies:** three notes still give bass, fifth and tenth; of two, the second is a chord. In a dance a harmony of one beat on the strong beat has its bass alone.
 - **Depth:** struck chords have no third over a bass below C3; the next note is at least a fifth above.
+- **Ties:** a held melody note keeps the partner it was struck with. In the other voices a tie leads to the same keys or is dropped.
 - **Moving bass:** its first note carries the harmony, passing notes in the bass are left out. If the first note does not belong to the harmony, or there is no harmony (a solo entry), the music stays as written.
 - **End:** in fast figures the bar before the last harmony moves half as fast. The last harmony goes up once and rests.
 - **Two staves:** B is always on the lower one, S on the upper one. Inner notes go to A (upper staff) if they lie high enough, else to T (lower staff). Hidden rests fill the voice that is silent.
-- `exercise.figuration.pedal` is true where the texture counts on the pedal; `exercise.balance` keeps the accompaniment below the melody.
+- `exercise.figuration.pedal` is true if the texture counts on the pedal throughout, or a list of stretches `{start, end}` if only some parts or the model bars do; `src/shared/sustain.js` reads it for print, MIDI and playback; `exercise.balance` keeps the accompaniment below the melody.
 
 **Changing with the form** (`scenes`) reads the kind of piece from the settings. The first part and its returns share a texture, every other part has its own:
 

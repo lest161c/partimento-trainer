@@ -3,6 +3,7 @@ import { METRES } from '../shared/constants.js';
 import { toNumber } from '../shared/fraction.js';
 import { loudness, pacing } from '../shared/expression.js';
 import { attacks, secondsPerQuarter } from './timeline.js';
+import { pedalled } from '../shared/sustain.js';
 
 const PPQ = 480;
 const varLen = (n) => { const out = [n & 127]; while ((n >>= 7)) out.unshift((n & 127) | 128); return out; };
@@ -33,8 +34,8 @@ export function toMidi(exercise, { speed = 1, program = 6 } = {}) {
     { tick: 0, data: meta(0x59, [exercise.fifths & 255, exercise.key.mode === 'minor' ? 1 : 0]) },
   ]);
   // the pedal as a pianist uses it: up with the new harmony, down again just after it
-  const pedal = (ch) => (!exercise.figuration?.pedal ? [] : [...exercise.harmonies.flatMap((h) => [{ tick: tick(toNumber(h.start)), off: true, data: [0xb0 | ch, 64, 0] }, { tick: tick(toNumber(h.start)) + PPQ / 16, data: [0xb0 | ch, 64, 127] }]),
-    { tick: tick(toNumber(exercise.length)), off: true, data: [0xb0 | ch, 64, 0] }]);
+  const pedal = (ch) => pedalled(exercise).flatMap((run) => [...run.flatMap((h) => [{ tick: tick(toNumber(h.start)), off: true, data: [0xb0 | ch, 64, 0] }, { tick: tick(toNumber(h.start)) + PPQ / 16, data: [0xb0 | ch, 64, 127] }]),
+    { tick: tick(toNumber(run.at(-1).end)), off: true, data: [0xb0 | ch, 64, 0] }]);
   const names = { S: 'Soprano', A: 'Alto', T: 'Tenor', B: 'Bass' };
   const all = attacks(exercise);
   const voices = exercise.voices.map(({ id }, ch) => track([

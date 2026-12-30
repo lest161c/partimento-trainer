@@ -253,7 +253,7 @@ function roll(x, c, tones) {
 /** The melody with an octave above it, or below it if it lies high already; or with thirds and sixths below. Tied notes keep their partner. */
 function doubled(ex, kind, from, to) {
   const S = ex.notes.S, sung = S.filter((n) => n.pitch), up = Math.max(...sung.map((n) => midi(n.pitch))) <= 86 ? 1 : -1, inside = (n) => n.pitch && n.role !== 'solo' && cmp(n.start, from) >= 0 && cmp(n.start, to) < 0;
-  if (kind === 'octave') return S.map((n) => (inside(n) ? { ...n, with: [raise(clone(n.pitch), up)] } : n));
+  if (kind === 'octave') return partnered(S.map((n) => (inside(n) ? { ...n, with: [raise(clone(n.pitch), up)] } : n)));
   const chord = (n) => ex.harmonies.findLast((h) => cmp(h.start, n.start) <= 0), out = [];
   let way = -5, mate = null;
   S.forEach((n, i) => {
@@ -267,7 +267,18 @@ function doubled(ex, kind, from, to) {
     }
     return out.push(mate ? { ...n, with: [mate] } : n);
   });
+  return partnered(out);
+}
+/** A held note keeps the partner it was struck with, also where the doubling begins or ends under it. */
+function partnered(list) {
+  const out = [];
+  for (const n of list) { const p = out.at(-1), { with: own, ...bare } = n; out.push(!n.tieStop || !p?.tieStart ? n : p.with ? { ...bare, with: p.with } : own ? bare : n); }
   return out;
+}
+/** A tie must lead to the same keys; where the texture changes under it, the next note is struck again. */
+function untied(list) {
+  const keys = (n) => [n.pitch, ...(n.with ?? [])].map(midi).sort().join(), leads = (a, b) => Boolean(a?.tieStart && b?.tieStop && a.pitch && b.pitch && keys(a) === keys(b));
+  return list.map((n, i) => ({ ...n, tieStart: leads(n, list[i + 1]), tieStop: leads(list[i - 1], n) }));
 }
 const inKeyOf = (h, p) => !/^b|b$/.test(pcDegree(h.key, p)) && dia(p) > 0;
 
@@ -291,7 +302,7 @@ function scenes(ex) {
   return out;
 }
 
-/** @param {object} ex @param {object} f an entry of FIGURATIONS in the group `romantic` @param {object} c the choice @param {number[]} until @returns {{notes: object, voices: object[], balance: object, pedal: boolean}} */
+/** @param {object} ex @param {object} f an entry of FIGURATIONS in the group `romantic` @param {object} c the choice @param {number[]} until @returns {{notes: object, voices: object[], balance: object, pedal: boolean | {start: number[], end: number[]}[]}} */
 export function piano(ex, f, c, until) {
   if (f.figure === 'scenes') return drama(ex, f, c, until);
   const { metre } = ex, M = METRES[metre], compound = compoundOf(metre), speed = speedOf(ex), S = f.double ? doubled(ex, f.double, [0, 1], until) : ex.notes.S, out = { S, A: [], T: [], B: [] }, list = stretches(ex, until, S);
@@ -325,8 +336,8 @@ export function piano(ex, f, c, until) {
     }
   }
   const lower = ['inner', 'after', 'sweep'].includes(f.figure);
-  const voices = ['S', 'A', 'T', 'B'].map((id) => ({ id, staff: id === 'B' || (id === 'T' && lower) ? 2 : 1 })), notes = Object.fromEntries(['A', 'T', 'B'].map((v) => [v, writeVoice(v, joined(out[v]), metre)]));
-  return { voices, lower, notes: { ...notes, S }, pedal: f.figure !== 'repeated', balance: { S: 1.2, A: 0.6, T: 0.6, B: 0.72 } };
+  const voices = ['S', 'A', 'T', 'B'].map((id) => ({ id, staff: id === 'B' || (id === 'T' && lower) ? 2 : 1 })), notes = Object.fromEntries(['A', 'T', 'B'].map((v) => [v, untied(writeVoice(v, joined(out[v]), metre))]));
+  return { voices, lower, notes: { ...notes, S }, pedal: f.figure !== 'repeated' && (cmp(until, ex.length) < 0 ? [{ start: [0, 1], end: until }] : true), balance: { S: 1.2, A: 0.6, T: 0.6, B: 0.72 } };
 }
 const rest = (a, b, h) => ({ start: a, dur: sub(b, a), pitch: null, harmony: h?.id ?? null, role: 'rest', join: false });
 /** Rests that follow each other become one, inside a harmony or not; bar lines are cut when the voice is written. */
@@ -341,5 +352,13 @@ function drama(ex, f, c, until) {
   for (const k of kinds.keys()) kinds.set(k, piano(ex, { id: 'scene', group: f.group, ...k }, c, until));
   const notes = {}, inside = (l, a, b) => l.filter((n) => cmp(n.start, a) >= 0 && cmp(n.start, b) < 0), all = [...kinds.values()], lower = all.some((k) => k.lower);
   for (const v of ['S', 'A', 'T', 'B']) notes[v] = parts.flatMap(([a, k], i) => inside(kinds.get(k).notes[v], a, parts[i + 1]?.[0] ?? ex.length)).map((n, i) => ({ ...n, id: `${v}${i + 1}` }));
-  return { ...all[0], voices: all[0].voices.map((v) => (v.id === 'T' && lower ? { ...v, staff: 2 } : v)), notes, pedal: all.some((k) => k.pedal) };
+  for (const v of ['A', 'T', 'B']) notes[v] = untied(notes[v]);
+  notes.S = partnered(notes.S);
+  const pedal = []; // only under the parts that want it; neighbours share one stretch
+  parts.forEach(([a, k], i) => {
+    const b = earlier(parts[i + 1]?.[0] ?? ex.length, until), p = pedal.at(-1);
+    if (!kinds.get(k).pedal || cmp(a, b) >= 0) return;
+    if (p && eq(p.end, a)) p.end = b; else pedal.push({ start: a, end: b });
+  });
+  return { ...all[0], voices: all[0].voices.map((v) => (v.id === 'T' && lower ? { ...v, staff: 2 } : v)), notes, pedal };
 }
