@@ -15,9 +15,9 @@ function tune(rhythm, manner, rng) {
     steps.push(steps[i - 1] + iv); last = iv;
   }
   if (leaps < Math.min(...manner.motifLeaps) || big) return null;
-  const hi = Math.max(...steps), lo = Math.min(...steps); if (hi - lo < 3 || hi - lo > 6) return null;
+  const hi = Math.max(...steps), lo = Math.min(...steps); if (hi - lo < manner.span[0] || hi - lo > manner.span[1]) return null;
   for (let i = 3; i < steps.length; i++) if (steps[i] === steps[i - 2] && steps[i - 1] === steps[i - 3]) return null; // to and fro
-  if (new Set(steps).size < Math.min(4, steps.length - 1)) return null;
+  if (new Set(steps).size < Math.min(manner.distinct, steps.length - 1)) return null;
   // one clear summit or one clear low point, a close by step, some direction
   let score = rng.next() * 3 + 0.8 * (steps.length - 5); const tops = steps.filter((x) => x === hi).length, lows = steps.filter((x) => x === lo).length;
   score += tops === 1 ? 1.5 : 0; score += lows === 1 ? 0.7 : 0; if (tops > 2) score -= 2;

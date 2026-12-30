@@ -80,9 +80,9 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
       return out;
     }
     const end = item ? item.s : L, room = end - t - (item?.first ? 2 : 0), was = a.e - a.s;
-    if (item?.first && end - t <= 2 * manner.rest[1] && end - t >= 2 && !owed && was >= 4 && t % 2 === 0 && a.c > 2) { // the phrase is over: rest until the entry
+    if (item?.first && end - t <= 2 * manner.rest[1] && end - t >= 2 && !owed && was >= manner.close && t % 2 === 0 && a.c > 2) { // the phrase is over: rest until the entry
       const old = a.prev?.p ? Math.abs(dOf(a.p) - dOf(a.prev.p)) : 0, rest = { p: 0, s: t, e: end, b: 0, prev: a, r: 0, q: 0, k: 0, from: 0, lo: a.lo, hi: a.hi, fixed: false };
-      out.push({ n: rest, cost: (old > 1 ? 1.5 : 0) + [0, 0, 0.2, 0.2, 0, 0, 0.3, 0.3, 0.9, 0.9, 1.6, 1.6, 2.2][end - t], step: 0, owed: 0 });
+      out.push({ n: rest, cost: (old > 1 ? 1.5 : 0) + manner.restCost[end - t], step: 0, owed: 0 });
     }
     if (manner.breath && !owed && t % 2 === 0 && was >= 4 && end - t >= 24 && a.c > 2 && t - a.b >= manner.breath && !inBlock(t)) out.push({ n: { p: 0, s: t, e: t + 2, b: 0, prev: a, r: 0, q: 0, k: 0, from: 0, lo: a.lo, hi: a.hi, fixed: false }, cost: 1.2 - Math.min(3, (t - a.b - manner.breath) * 0.08), step: 0, owed: 0 });
     if (room <= 0) return out;
@@ -101,7 +101,7 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
         c += cr + Math.max(0, Math.abs(d - mid) - 4) * 0.35;
         if (item?.p && !item.first) { // on the way to a fixed note
           const dd = Math.abs(dOf(item.p) - d); if (left === 0) { if (!singable(p, item.p, T) || (dur === 1 && dd !== 1)) continue; if (dd === 0) c += 1.5; } else c += Math.max(0, dd - left / 2 - 1) * 1.2;
-        } else if (item?.first && left === 2 && dur < 4) continue; // a phrase ends on a long note
+        } else if (item?.first && left === 2 && dur < manner.close) continue; // a phrase ends on a long note
         if (!survives(p, v, t, dur)) continue;
         push(p, dur, c, null, 0);
       }

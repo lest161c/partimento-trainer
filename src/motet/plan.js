@@ -16,12 +16,13 @@ const between = ([a, b], rng) => a + rng.int(b - a + 1);
 /** Start of every point; `lo` and `hi` bound the last entry. */
 function layout(form, L, Tf, manner, rng, count) {
   const blocks = form.map((x) => (x === 'block' ? 8 * between(manner.blockBars, rng) : 0));
-  const ns = form.map((x) => (x === 'block' ? 0 : Math.max(count, between(x, rng) - (count === 3 && x[0] > 4 ? rng.int(2) : 0))));
-  const free = L - 8 - blocks.reduce((a, b) => a + b, 0), all = ns.reduce((a, b) => a + b, 0), points = []; let at = 0;
+  const ns = form.map((x) => (x === 'block' ? 0 : Math.max(manner.least && form[0] !== x ? manner.least : count, between(x, rng) - (count === 3 && x[0] > 4 ? rng.int(2) : 0))));
+  const free = (manner.lastPoint ? Tf - manner.lastPoint : L - 8) - blocks.reduce((a, b) => a + b, 0), all = ns.reduce((a, b) => a + b, 0) - (manner.lastPoint ? ns.at(-1) : 0), points = []; let at = 0;
   form.forEach((x, i) => { points.push({ kind: x === 'block' ? 'block' : 'imitation', start: Math.round(at / 4) * 4, n: ns[i], times: [], voices: [] }); at += blocks[i] || (free * ns[i]) / all; });
-  points.forEach((p, i) => { const next = points[i + 1]; p.end = next?.start; [p.lo, p.hi] = !next ? [Tf - 40, Tf - 20] : next.kind === 'block' ? [next.start - 40, next.start - 24] : [next.start - 26, next.start - 6]; });
+  points.forEach((p, i) => { const next = points[i + 1]; p.end = next?.start; const [a, b] = manner.lastEntry[!next ? 'end' : next.kind === 'block' ? 'block' : 'point'], stop = next?.start ?? Tf; p.lo = stop - a; p.hi = stop - b; });
   points.forEach((p, i) => { // places for closes: inside a long point, and where it ends
-    const next = points[i + 1], stop = next?.start ?? Tf; p.dueAt = next?.kind === 'block' ? [stop - 12, stop - 8] : next ? [stop - 8, stop - 4, stop, stop + 4] : [Tf]; p.closeAt = stop - p.start >= 64 ? [0, 4, 8, 12, 16, 20].map((x) => p.start + (i ? 24 : 32) + x).filter((t) => t <= stop - 28) : [];
+    const next = points[i + 1], stop = next?.start ?? Tf; p.free = manner.joins < 1 && next?.kind === 'imitation' && p.kind === 'imitation' && !points[i - 1]?.free && (points.length > 2 || i) && rng.next() >= manner.joins; // no formal close where it ends
+    p.dueAt = next?.kind === 'block' ? [stop - 12, stop - 8] : next ? [stop - 8, stop - 4, stop, stop + 4] : [Tf]; p.closeAt = stop - p.start >= 64 ? [0, 4, 8, 12, 16, 20].map((x) => p.start + (i ? 24 : 32) + x).filter((t) => t <= stop - 28) : [];
   });
   return points;
 }
@@ -38,9 +39,9 @@ function castPoint(p, opening, last, count, manner, rng) {
       voices.push(v); seen.add(v); latest[v] = t;
     }
     // two voices must have sung their motif before a close is due, or no clausula finds its place
-    const free = (at) => latest.map((_, v) => { const own = times.filter((_, k) => voices[k] === v), before = own.filter((t) => t < at).pop() ?? last[v]; return before >= 0 && before <= at - 22 && !own.some((t) => t >= at - 4 && t < at + 6); });
+    const free = (at) => latest.map((_, v) => { const own = times.filter((_, k) => voices[k] === v), before = own.filter((t) => t < at).pop() ?? last[v]; return before >= 0 && before <= at - manner.clear && !own.some((t) => t >= at - 4 && t < at + 6); });
     const room = (at) => free(at).filter(Boolean).length > 1;
-    if (p.closeAt.length && !p.closeAt.some(room)) continue; if (!p.dueAt.some(room)) continue;
+    if (p.closeAt.length && !p.closeAt.some(room)) continue; if (!p.free && !p.dueAt.some(room)) continue;
     return { times, voices, latest };
   }
   return null;
@@ -49,7 +50,7 @@ function castPoint(p, opening, last, count, manner, rng) {
 export function planMotet({ bars, count, T, manner, rng, why = () => null }) {
   const L = bars * 8, names = VOICES[count], bass = count - 1, comp = names.map((n) => { let [a, b] = COMPASS[n]; while (T.M[natural(a)] < RANGES[n][0]) a++; while (T.M[natural(b)] > RANGES[n][1]) b--; return [a, b]; });
   const [Tf, four, last] = rng.pick([[L - 16, L - 12, L - 8], [L - 16, L - 12, L - 8], [L - 12, L - 8, L - 4], [L - 16, L - 8, L - 4]]);
-  const points = layout(rng.pick(manner.forms[bars]), L, Tf, manner, rng, count);
+  const points = layout(rng.pick(manner.forms[`${bars}/${count}`] ?? manner.forms[bars]), L, Tf, manner, rng, count);
   let F = names.map(() => []), last0 = Array(count).fill(-99); const first = names.map(() => Infinity), entryTimes = names.map(() => []);
   const stops = points.filter((p) => p.kind === 'block').map((p) => p.start), restsSoon = (w, t) => entryTimes[w].some((x) => x > t && x <= t + 5);
   const carried = (t, i, j) => { for (let w = Math.max(i, j) + 1; w < count; w++) if (first[w] <= t && !restsSoon(w, t)) return true; return false; };
@@ -75,7 +76,7 @@ export function planMotet({ bars, count, T, manner, rng, why = () => null }) {
       cast.voices.forEach((v, k) => { first[v] = Math.min(first[v], cast.times[k]); entryTimes[v].push(cast.times[k]); });
       const s = makeSubject({ entries: cast.times.map((at, k) => ({ v: cast.voices[k], at, level: levels[k] })), T, manner, rng, place, others: F, carried, used, count });
       const vacant = (at) => names.filter((_, v) => { const own = [...F[v], ...(s?.entries ?? []).filter((e) => e.v === v).flatMap((e) => e.notes)]; return own.some((n) => n.s < at - 6) && !own.some((n) => n.e > at - 6 && n.s < at + 6); }).length > 1;
-      if (!s || (p.closeAt.length && !p.closeAt.some(vacant)) || !p.dueAt.some(vacant) || s.entries.some((e) => e.notes.some((n) => T.M[n.p] < RANGES[names[e.v]][0])) || cast.voices.some((v) => span(v, s.entries.filter((e) => e.v === v).flatMap((e) => e.notes)) > WIDEST - 1)) { before[0].forEach((x, v) => { first[v] = x; }); before[1].forEach((x, v) => { entryTimes[v] = x; }); continue; }
+      if (!s || (p.closeAt.length && !p.closeAt.some(vacant)) || (!p.free && !p.dueAt.some(vacant)) || s.entries.some((e) => e.notes.some((n) => T.M[n.p] < RANGES[names[e.v]][0])) || cast.voices.some((v) => span(v, s.entries.filter((e) => e.v === v).flatMap((e) => e.notes)) > WIDEST - 1)) { before[0].forEach((x, v) => { first[v] = x; }); before[1].forEach((x, v) => { entryTimes[v] = x; }); continue; }
       Object.assign(p, { times: cast.times, voices: cast.voices, subject: s, entries: s.entries }); last0 = cast.latest; home = base; used.push(s);
       for (const e of s.entries) add(e.v, e.notes.map((n, i) => ({ ...n, kind: 'motif', ...(i ? {} : { first: true }) })));
     }
@@ -99,8 +100,8 @@ export function planMotet({ bars, count, T, manner, rng, why = () => null }) {
     const letter = T.degreeAt(i), up = T.step(i), down = T.step(i + 6), phrygian = up === 1, raise = !phrygian && down === 2 ? 1 : 0, found = [];
     const notesOf = (role, d, end) => (role === 'cantizans' ? [{ s: at - 6, e: at - 2, p: natural(d) }, { s: at - 2, e: at, p: natural(d - 1) + raise }, { s: at, e: end, p: natural(d) }]
       : role === 'tenorizans' ? [{ s: at - 4, e: at, p: natural(d + 1) }, { s: at, e: end, p: natural(d) }] : [{ s: at - 4, e: at, p: natural(d) }, { s: at, e: end, p: natural(d) }]).map((n) => ({ ...n, kind: role }));
-    const able = (role, v, from) => octaves(v, letter).filter((d) => d - 1 >= comp[v][0] && d + 1 <= comp[v][1]).map((d) => ({ v, d, notes: notesOf(role, d, at + 4) }))
-      .filter((x) => first[v] < at - 6 && roomAfter(v, at + (final ? 0 : 4)) && !F[v].some((n) => n.e > from && n.s < at + 4) && reach(v, from, x.notes[0].p) && span(v, x.notes) <= WIDEST && fits(v, x.notes));
+    const able = (role, v, from) => octaves(v, letter).filter((d) => d - 1 >= comp[v][0] && d + 1 <= comp[v][1]).map((d) => ({ v, d, notes: notesOf(role, d, at + manner.arrival) }))
+      .filter((x) => first[v] < at - 6 && roomAfter(v, at + (final ? 0 : 4)) && !F[v].some((n) => n.e > from && n.s < at + manner.arrival) && reach(v, from, x.notes[0].p) && span(v, x.notes) <= WIDEST && fits(v, x.notes));
     /** The falling step may be in a motif already: then the clausula is covered by an entry. */
     const inMotif = (v) => { const k = F[v].findIndex((n) => n.e === at), a = F[v][k], b = F[v][k + 1]; return a?.p && b?.p && b.s === at && a.s <= at - 4 && b.e - b.s >= 2 && a.p === natural(dOf(b.p) + 1) && b.p % 3 === 1 && dOf(b.p) % 7 === letter ? [{ v, d: dOf(b.p), notes: [a, b], shared: true }] : []; };
     for (let c = 0; c < count; c++) for (const x of able('cantizans', c, at - 6)) for (let t = 0; t < count; t++) if (t !== c) for (const y of [...able('tenorizans', t, at - 4), ...(final ? [] : inMotif(t))]) {
@@ -158,7 +159,7 @@ export function planMotet({ bars, count, T, manner, rng, why = () => null }) {
     const c = rng.weighted(all); if (rng.next() < manner.bassizans * share) c.z = underpin(c); commit(c); return true;
   };
   const range = (a, b) => { const out = []; for (let t = Math.ceil(a / 4) * 4; t <= b; t += 4) out.push(t); return out; };
-  const joins = () => points.every((p, i) => { if (!i) return true; const s = p.kind === 'block' ? p.start : p.times[0], before = points[i - 1]; if (before.kind === 'block') { before.close = before.end - 12; if (!pick(range(before.end - 12, before.end + 4))) return false; before.close = cadences.find((c) => c.at >= before.end - 12).at; return true; } return pick(p.kind === 'block' ? range(s - 12, s - 8) : range(s - 8, s + 14)); });
+  const joins = () => points.every((p, i) => { if (!i) return true; const s = p.kind === 'block' ? p.start : p.times[0], before = points[i - 1]; if (before.free) return true; if (before.kind === 'block') { before.close = before.end - 12; if (!pick(range(before.end - 12, before.end + 4))) return false; before.close = cadences.find((c) => c.at >= before.end - 12).at; return true; } return pick(p.kind === 'block' ? range(s - 12, s - 8) : range(s - 8, s + 14)) || (manner.joins < 1 && p.kind !== 'block'); });
   const fill = () => {
     for (let n = 0; n < 8; n++) { // the longest way without a close
       const marks = [0, ...cadences.map((c) => c.at)]; let g = 0; for (let k = 1; k < marks.length - 1; k++) if (marks[k + 1] - marks[k] > marks[g + 1] - marks[g]) g = k;
