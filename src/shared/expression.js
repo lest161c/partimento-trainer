@@ -4,6 +4,7 @@ import { METRES } from './constants.js';
 import { add, cmp, frac, mul, sub, toNumber } from './fraction.js';
 import { FAR_RELATIONS } from './modulations.js';
 import { degreePc, midi, pcKey } from './pitch.js';
+import { loudReturn } from './returns.js';
 
 const LEVEL = { pp: 0.5, p: 0.66, mp: 0.8, mf: 0.94, f: 1.12, ff: 1.26 }; // loudness in playback; the instruments themselves stay as they are
 const LADDER = ['pp', 'p', 'mf', 'f', 'ff'];
@@ -58,24 +59,26 @@ export function expressionFor(ex) {
     hairpins.push({ from, to, kind });
   };
   const slow = (from, to, text) => { slowing.push({ from, to }); words.push({ at: from, text }); };
-  /** From one dynamic to another in even steps: a long way passes through mf. */
+  /** From one dynamic to another in even steps: a long way passes through the one between. */
   const travel = (from, to, start, goal) => {
     const rise = LEVEL[goal] > LEVEL[start], far = Math.abs(LADDER.indexOf(goal) - LADDER.indexOf(start)) > 1, a = barOf(from), b = barOf(to), half = bar(Math.ceil((a + b) / 2));
-    if (far && b - a > (brisk ? 1 : 2)) { loud(half, 'mf'); hairpin(from, half, rise ? 'cresc' : 'dim'); hairpin(half, to, rise ? 'cresc' : 'dim'); } else hairpin(from, to, rise ? 'cresc' : 'dim');
+    if (far && b - a > (brisk ? 1 : 2)) { loud(half, [start, goal].includes('mf') ? 'p' : 'mf'); hairpin(from, half, rise ? 'cresc' : 'dim'); hairpin(half, to, rise ? 'cresc' : 'dim'); } else hairpin(from, to, rise ? 'cresc' : 'dim');
   };
 
   // The way up to the high point, the summit, the way down. Its place decides which other marks have room.
   returns = sections.filter((s, i) => i && !still && part(s) === part(sections[0]) && part(sections[i - 1]) !== part(s)).map((s) => s.start);
+  // A loud return is the climax itself: a high point before it stays at mf, one after it only has its accent.
+  const grand = still ? null : loudReturn(ex), late = grand && peak && cmp(peak.at, grand.start) >= 0, goalAt = late ? grand.start : peak?.at, goalBar = goalAt ? barOf(goalAt) : -1;
   let climb = null, down = null, near = null; // near: a part that begins so soon after the high point that it cannot be soft yet
   if (peak) {
     const wide = brisk ? 6 : seconds > 5 ? 3 : 4, hold = brisk ? 2 : 1, fall = brisk ? 4 : 2;
-    const starts = [...sections.map((s) => s.start), ...phrases.map((p) => p.start)].filter((t) => { const n = peakBar - barOf(t); return n >= wide - 2 && n <= wide + 2; });
-    climb = starts.sort((a, b) => Math.abs(peakBar - barOf(a) - wide) - Math.abs(peakBar - barOf(b) - wide))[0] ?? bar(peakBar - wide);
+    const starts = [...sections.map((s) => s.start), ...phrases.map((p) => p.start)].filter((t) => { const n = goalBar - barOf(t); return n >= wide - 2 && n <= wide + 2; });
+    climb = starts.sort((a, b) => Math.abs(goalBar - barOf(a) - wide) - Math.abs(goalBar - barOf(b) - wide))[0] ?? bar(goalBar - wide);
     const rest = [...returns, ...(coda ? [coda] : [])].filter((t) => barOf(t) > peakBar + 1).sort(cmp)[0] ?? ex.length; // soft again at the latest where something begins softly
     if (brisk && barOf(rest) < bars && barOf(rest) - peakBar < 5) near = rest;
     down = { from: bar(Math.min(peakBar + 1 + hold, barOf(rest) - 1)), to: bar(Math.min(peakBar + 1 + hold + fall, barOf(rest))) };
   }
-  const busy = (t) => Boolean(peak) && cmp(t, climb) > 0 && cmp(t, down.to) < 0;
+  const busy = (t) => Boolean(peak) && cmp(t, climb) > 0 && cmp(t, late ? grand.start : down.to) < 0;
 
   // Opening, contrast, return, coda. A part begins again softly when its opening returns after something else.
   loud(frac(0), 'p');
@@ -84,19 +87,26 @@ export function expressionFor(ex) {
     if (!i || still || cmp(s.start, coda ?? ex.length) >= 0) return;
     const back = returns.includes(s.start);
     if (!back && part(s) === part(sections[i - 1])) return;
+    if (grand && cmp(grand.start, s.start) === 0) { loud(s.start, 'f'); return; }
     const k = inside(ex.keys, add(s.start, unit)) ?? ex.keys[0], far = k.relation in FAR_RELATIONS[ex.key.mode], goes = peak && cmp(s.start, climb) === 0;
     if (!busy(s.start)) loud(s.start, near && cmp(near, s.start) === 0 ? 'mf' : back || (far && brisk) || (goes && !far) ? 'p' : far ? 'pp' : 'mf');
     if (!back && !busy(s.start)) word(s.start, far ? 'sotto voce' : k.key.mode === 'minor' ? 'agitato' : minor ? 'cantabile' : 'espressivo');
   });
-  if (coda) loud(coda, near && cmp(near, coda) === 0 ? 'mf' : brisk ? 'p' : 'pp');
+  if (coda) loud(coda, near && !grand && cmp(near, coda) === 0 ? 'mf' : brisk ? 'p' : 'pp');
   if (peak) {
     let start = before(add(climb, [1, 64])).mark;
     if (LEVEL[start] > LEVEL.p) { start = 'p'; dynamics = dynamics.filter((d) => cmp(d.at, climb) !== 0); loud(climb, 'p'); } // one steps back to be able to grow
-    const goal = still ? 'mf' : !brisk && peakBar - barOf(climb) > 2 && barOf(down.to) - peakBar > 2 && bars >= 24 && (minor || strange(peak.at)) ? 'ff' : 'f';
-    loud(peak.at, goal); travel(climb, peak.at, start, goal);
+    const goal = still || (grand && !late) ? 'mf' : late ? 'f' : !brisk && peakBar - barOf(climb) > 2 && barOf(down.to) - peakBar > 2 && bars >= 24 && (minor || strange(peak.at)) ? 'ff' : 'f';
+    loud(goalAt, goal); travel(climb, goalAt, start, goal);
     accents.push({ at: peak.at, kind: 'accent' });
-    const soft = dynamics.find((d) => cmp(d.at, down.to) === 0)?.mark ?? 'p';
-    if (cmp(down.from, peak.at) > 0) { loud(down.to, soft); travel(down.from, down.to, goal, soft); }
+    if (!grand) {
+      const soft = dynamics.find((d) => cmp(d.at, down.to) === 0)?.mark ?? 'p';
+      if (cmp(down.from, peak.at) > 0) { loud(down.to, soft); travel(down.from, down.to, goal, soft); }
+    }
+  }
+  if (grand) { // up to the return in one breath, and down again only before the coda
+    if (!late) { const from = [bar(barOf(grand.start) - 3), bar(peakBar + 1)].sort(cmp).at(-1); if (cmp(from, grand.start) < 0) travel(from, grand.start, before(add(from, [1, 64])).mark, 'f'); }
+    if (coda) { const from = [bar(barOf(coda) - 3), bar(Math.max(peakBar, barOf(grand.start)) + 1)].sort(cmp).at(-1); if (cmp(from, coda) < 0) travel(from, coda, 'f', brisk ? 'p' : 'pp'); }
   }
 
   // Before the return the time gives way a little; at the end it does so for good, so the words differ.

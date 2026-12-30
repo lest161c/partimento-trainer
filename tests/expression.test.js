@@ -11,6 +11,7 @@ import { MEANS, meansOf, relationOf, relationsFor } from '../src/shared/modulati
 import { linksBetween } from '../src/engine/library.js';
 import { formCandidates } from '../src/engine/form-plan.js';
 import { normaliseSettings } from '../src/shared/settings.js';
+import { loudReturn } from '../src/shared/returns.js';
 import { rng } from '../src/shared/random.js';
 import { degreePc, midi } from '../src/shared/pitch.js';
 import { cmp, toNumber } from '../src/shared/fraction.js';
@@ -136,6 +137,19 @@ test('quick and short pieces change their loudness by one step at a time', () =>
     const ex = generate(genreSettings(id, { key: { tonic: 'Bb', mode: 'major' }, seed })).exercise, D = ex.expression.dynamics.map((d) => steps.indexOf(d.mark));
     assert.ok(D.every((d, i) => d > 0 && d < 4 && (!i || Math.abs(d - D[i - 1]) < 2)), `${id} ${seed}: ${ex.expression.dynamics.map((d) => d.mark)}`);
   }
+});
+test('a loud return is the climax: f where the octaves begin, the high point before it stays below, down again before the coda', () => {
+  let n = 0;
+  for (const [id, seed] of [['song', 12], ['nocturne', 9], ['nocturne', 12], ['waltz', 9]]) {
+    const ex = generate(genreSettings(id, { key: { tonic: 'A', mode: seed % 2 ? 'major' : 'minor' }, seed })).exercise, back = loudReturn(ex), x = ex.expression;
+    if (!back) continue;
+    n++;
+    assert.equal(x.dynamics.find((d) => cmp(d.at, back.start) === 0)?.mark, 'f', `${id} ${seed}`);
+    assert.ok(x.dynamics.every((d) => cmp(d.at, back.start) >= 0 || !['f', 'ff'].includes(d.mark)), `${id} ${seed}: loud before the return`);
+    assert.ok(x.hairpins.some((h) => h.kind === 'cresc' && cmp(h.to, back.start) === 0), `${id} ${seed}: nothing leads there`);
+    if (cmp(back.end, ex.length) < 0) assert.ok(['p', 'pp'].includes(x.dynamics.find((d) => cmp(d.at, back.end) === 0)?.mark), `${id} ${seed}: loud coda`);
+  }
+  assert.ok(n >= 3, `${n}`);
 });
 test('a mazurka leans on its second or third beat', () => {
   let n = 0;

@@ -80,6 +80,7 @@ Romantic pieces carry `exercise.expression`: dynamics, hairpins, words, accents 
 | Opening | *p*, cantabile (major), dolce (quick or over a ground), espressivo (minor) |
 | New part | near key *mf*, with agitato if the key is minor; remote key *pp* sotto voce |
 | High point | the note that the melody marks as its `summit`. Without such a mark the highest note that lasts a beat, stands on a beat and belongs to the chord or leans into it, between 25 and 90 %, rather near two thirds and abroad, rather not in the link home or at once in a new part. About four bars of crescendo from the nearest beginning of a phrase, *f* or *ff* with an accent, held one or two bars, then a diminuendo. Over a ground only *mf* |
+| Loud return (`loudReturn`, one in three) | *f* where the first part comes back in octaves, after about three bars of crescendo, until three bars before the coda. It is the climax then: a high point before it has its accent at *mf* |
 | Before the return | poco rit., then a tempo with *p* |
 | Coda | *pp*, calando in the last bar but one; without a coda rit. |
 | Phrases | some swell to their own highest note and sink back, wherever it stands; never two in a row |
