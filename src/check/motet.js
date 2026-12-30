@@ -3,19 +3,28 @@ import { METRES } from '../shared/constants.js';
 import { div, frac, mod, toNumber } from '../shared/fraction.js';
 import { VOICE_NAME } from './context.js';
 import { linesOf, makeView, num } from './motet/lines.js';
-import { COUNTERPOINT, dissonances, ficta } from './motet/counterpoint.js';
+import { COUNTERPOINT, dissonances, ficta, suspension } from './motet/counterpoint.js';
 import { SHAPE, shape } from './motet/shape.js';
 import { CLAIMS } from './motet/claims.js';
 import { STYLE } from './motet/style.js';
+import { FINISH } from './motet/finish.js';
 
 /** Accidentals are at home near a cadence and in the last chord. */
 const accidentals = ({ ex, view }, say) => ficta(view, say, (t) => t >= view.length - 8 || ex.motet.cadences.some((c) => Math.abs(num(c.start) - t) <= 4));
-/** A note marked as a suspension must be one. */
+/** A note marked as a suspension must be one; if not, say what is wrong with it. */
+const WRONG = {
+  unprepared: 'The suspended note is already a dissonance when it begins', late: 'The suspended note is prepared too shortly', weak: 'The suspension falls on a weak beat',
+  unresolved: 'The suspended note does not fall by step', 'late resolution': 'The suspended note resolves too late', restruck: 'The suspended note is struck again instead of held',
+};
 function roles({ view }, say) {
-  const real = new Set(dissonances(view).filter((d) => d.kind === 'suspension').map((d) => d.note));
-  for (const v of view.voices) for (const n of view.lines[v]) if (n.roles.includes('suspension') && !real.has(n)) say('role', 'warning', 'Marked as a suspension, but no dissonance is held there', n.start, [v], [n]);
+  const all = dissonances(view), real = new Set(all.filter((d) => d.kind === 'suspension').map((d) => d.note));
+  for (const v of view.voices) for (const n of view.lines[v]) {
+    if (!n.roles.includes('suspension') || real.has(n)) continue;
+    const mine = all.filter((d) => d.x === n || d.y === n), held = mine.find((d) => d.t > n.start), fault = mine.find((d) => d.note === n && WRONG[d.fault])?.fault ?? (mine.some((d) => d.t === n.start) ? 'unprepared' : held && suspension(view, n, held.t).fault);
+    say('role', 'warning', WRONG[fault] ?? 'Marked as a suspension, but it is not dissonant with any voice', n.start, [v], [n]);
+  }
 }
-const RULES = [...SHAPE, ...COUNTERPOINT.map(([ids, test]) => [ids, ({ view }, say) => test(view, say)]), [['ficta'], accidentals], [['role'], roles], ...CLAIMS, ...STYLE];
+const RULES = [...SHAPE, ...COUNTERPOINT.map(([ids, test]) => [ids, ({ view }, say) => test(view, say)]), [['ficta'], accidentals], [['role'], roles], ...CLAIMS, ...STYLE, ...FINISH];
 export const MOTET_RULE_IDS = ['structure', ...RULES.flatMap(([ids]) => ids)];
 const RANK = { error: 0, warning: 1, info: 2 };
 
