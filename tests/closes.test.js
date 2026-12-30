@@ -144,3 +144,8 @@ test('the left hand of nocturne and song plays on through the arrival, and the l
     const last = out.figuration.closes.at(-1); assert.ok(last.final); assert.ok(cmp(out.notes.S.at(-1).dur, [1, 1]) >= 0, id);
   }
 });
+test('a saved exercise, which has lost its plan, keeps its closes', () => {
+  const { exercise } = generate({ seed: 5, bars: 8 }), choice = { patterns: ['alberti', 'trill', 'passing'] };
+  const kept = JSON.parse(JSON.stringify({ ...exercise, plan: { frameBars: 0, items: [], dropped: [] } }));
+  assert.deepEqual(figurate(kept, choice).notes, JSON.parse(JSON.stringify(figurate(exercise, choice).notes)));
+});

@@ -60,7 +60,7 @@ export function writeCloses(source, c) {
   const none = { ex: source, regions: [], report: { missed: 0, plain: 0 } }, language = source.settings?.language ?? 'baroque';
   const manner = c.manner in CLOSES ? CLOSES[c.manner] : NEUTRAL[language], compound = compoundOf(source.metre), data = manner?.[compound ? 'c' : METRES[source.metre].beats % 3 ? 4 : 3];
   if (!data || c.model || (c.manner === 'own' && c.amount === 'all')) return none;
-  const fixed = Boolean(source.piece) || !source.plan?.items?.length, r = rng(source.settings?.seed ?? 0, 'closes', c.manner, c.turn), pace = speedOf(source), bar = METRES[source.metre].bar, wide = language === 'romantic';
+  const fixed = Boolean(source.piece), r = rng(source.settings?.seed ?? 0, 'closes', c.manner, c.turn), pace = speedOf(source), bar = METRES[source.metre].bar, wide = language === 'romantic';
   const fits = (x) => (!/slow/.test(x.when ?? '') || pace < 1.5) && (!/quick/.test(x.when ?? '') || pace >= 1.5) && read(x.text).flat().every((t) => !t.len || pace / toNumber(t.len) <= 13);
   const drawn = (list) => { const left = (list ?? []).filter(fits).map((x) => ({ ...x, weight: x.w })), out = []; while (left.length) { const x = r.weighted(left); out.push(x); left.splice(left.indexOf(x), 1); } return out; };
   const order = { full: drawn(data.full), half: drawn(data.half), after: drawn(data.after), stay: drawn(data.stay), last: drawn(data.last) }, offset = r.int(2);
