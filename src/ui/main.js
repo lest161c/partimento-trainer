@@ -8,7 +8,8 @@ import { completeSettings, completeView, load, makeHash, readHash, save } from '
 import { normaliseSettings } from '../shared/settings.js';
 import { incipitOf, piecesPage } from './pieces.js';
 import { cleanTags, listSaved, newId, pack, unpackData } from './saved.js';
-import { keyText } from './text.js';
+import { keyOfPiece, keyText } from './text.js';
+import { isMotet } from '../shared/motet.js';
 import { check } from '../check/index.js';
 import { BLOCK_BY_ID } from '../shared/catalogue.js';
 import { drillSettings } from '../library/build.js';
@@ -91,11 +92,11 @@ function variant() {
 }
 /** Everything in the library is built at once, without the composer. A melody to harmonise first appears alone. */
 let usual = null, group = null;
-function viewFor(id) {
-  const kind = kindOf(id), now = kind === 'historical' ? null : kind; // a setting of the rule of the octave needs its left hand: it opens complete
+function viewFor(id, motet = false) {
+  const kind = motet ? 'motet' : kindOf(id), now = kind === 'historical' ? null : kind; // a setting of the rule of the octave needs its left hand, a motet its entries: they open complete
   if (now !== group && usual !== null) { state.view.realisation = usual; usual = null; }
   if (now === 'melody' && group !== now) { usual = state.view.realisation; state.view.realisation = 'none'; say('Only the melody is shown. Find a bass and chords, then compare: "With bass" adds a bass, "Shown" adds everything.'); }
-  if (now === 'octave' && group !== now && state.view.realisation === 'guide') { usual = 'guide'; state.view.realisation = 'full'; }
+  if (['octave', 'motet'].includes(now) && group !== now && state.view.realisation === 'guide') { usual = 'guide'; state.view.realisation = 'full'; }
   group = now;
   setupView.sync();
 }
@@ -120,8 +121,8 @@ function tryCombination(id, now) {
 /** Keeps what is on the practice page on the reader's own shelf. */
 async function savePiece({ name, tags, fresh }) {
   const { saved, ...shown } = state.shown, old = !fresh && saved ? listSaved().find((x) => x.id === saved) : null, ex = practice.plain, { plan, ...music } = ex;
-  const entry = { id: old?.id ?? newId(), name: name.trim() || keyText(ex.key), tags: cleanTags(tags), saved: Date.now(), ...shown, piece: shown.piece ?? null, voicing: shown.piece ? shown.voicing : 0, figuration: { ...state.view.figuration },
-    data: shown.piece ? null : await pack(music), about: { key: keyText(practice.exercise.key), metre: ex.metre, bars: ex.bars, tags: pieces.tagsFor(ex), incipit: incipitOf(practice.exercise) } };
+  const entry = { id: old?.id ?? newId(), name: name.trim() || keyText(keyOfPiece(ex)), tags: cleanTags(tags), saved: Date.now(), ...shown, piece: shown.piece ?? null, voicing: shown.piece ? shown.voicing : 0, figuration: { ...state.view.figuration },
+    data: shown.piece ? null : await pack(music), about: { key: keyText(keyOfPiece(practice.exercise)), metre: ex.metre, bars: ex.bars, tags: pieces.tagsFor(ex), incipit: incipitOf(practice.exercise) } };
   if (!pieces.save(entry)) return say('The browser did not keep it: its storage is full or switched off. Use Export instead.');
   state.shown.saved = entry.id; practice.named(entry); store();
   return say(`"${entry.name}" is on your shelf in the Library.`);
@@ -132,7 +133,7 @@ async function openSaved(entry) {
   try {
     if (entry.piece) result = openById(entry.piece);
     else { const exercise = { ...await unpackData(entry.data), plan: { frameBars: 0, items: [], dropped: [] } }; result = { exercise, report: check(exercise), voicings: [] }; }
-    if (entry.piece !== undefined && kindOf(entry.piece) !== 'melody') viewFor(entry.piece);
+    if (entry.piece !== undefined && kindOf(entry.piece) !== 'melody') viewFor(entry.piece, Boolean(result.exercise.motet));
     state.view.figuration = { ...entry.figuration };
     composed = true; state.shown = { ...(entry.piece ? { piece: entry.piece } : {}), saved: entry.id, settings: structuredClone(entry.settings), tonic: entry.tonic, voicing: entry.voicing };
     show('practice'); practice.load(result, { ...state.shown, saved: entry }); setupView.sync(); store();
@@ -150,14 +151,14 @@ let composing = false;
 const working = byId('working');
 byId('cancel').addEventListener('click', cancelComposing);
 /** @param {{settings: object, tonic?: string|null, voicing?: number}} wish */
-async function compose({ settings: wanted, tonic = null, voicing = 0 }) {
+async function compose({ settings: wanted, tonic = null, voicing = 0, kept = false }) {
   if (composing) return;
   composing = true;
   settings.busy(true); document.body.classList.add('busy');
   const slow = setTimeout(() => { working.hidden = false; }, 300);
   try {
     const own = structuredClone(wanted), result = await composeExercise(own);
-    composed = true; state.shown = { settings: own, tonic, voicing }; viewFor(null);
+    composed = true; state.shown = { settings: own, tonic, voicing }; if (!kept) viewFor(null, Boolean(result.exercise.motet));
     show('practice'); practice.load(result, { tonic, voicing });
     settings.busy(false, '');
     const lost = result.exercise.plan.dropped.filter((d) => !d.startsWith('relaxed'));
@@ -167,7 +168,7 @@ async function compose({ settings: wanted, tonic = null, voicing = 0 }) {
     else if (practice.advice) say(practice.advice.replace(/^\. /, '').concat('.'));
   } catch (e) {
     if (e.code !== 'CANCELLED' && e.code !== 'NO_SOLUTION') console.error(e);
-    settings.busy(false, e.code === 'CANCELLED' ? 'Composing was cancelled.' : e.code === 'NO_SOLUTION' ? 'No exercise fits these choices. Try more bars, fewer blocks, another related key or a wider reach.' : `Composing failed: ${e.message}`);
+    settings.busy(false, e.code === 'CANCELLED' ? 'Composing was cancelled.' : e.code === 'NO_SOLUTION' ? isMotet(wanted) ? 'No motet was found for these choices. Try a new seed, another church mode or another length.' : 'No exercise fits these choices. Try more bars, fewer blocks, another related key or a wider reach.' : `Composing failed: ${e.message}`);
     if (!composed && !practice.root.hidden) show('settings');
     if (!settings.root.hidden) return; // the message stands in the bar
     say(e.code === 'CANCELLED' ? 'Cancelled. The exercise is unchanged.' : 'No exercise fits these choices. Change the settings or try again.');
@@ -203,5 +204,5 @@ if (notice) say(notice);
 const kept = state.open && state.shown?.saved && listSaved().find((x) => x.id === state.shown.saved);
 if (kept) openSaved({ ...kept, tonic: state.shown.tonic, voicing: state.shown.voicing, figuration: state.view.figuration });
 else if (state.open && state.shown?.piece) openPiece(state.shown.piece, { ...state.shown, kept: true });
-else if (state.open) { show('practice'); compose(state.shown ?? { settings: state.settings }); } else show(lastPage());
+else if (state.open) { show('practice'); compose({ ...(state.shown ?? { settings: state.settings }), kept: true }); } else show(lastPage());
 window.partimento = { state, practice }; // for tests and the curious

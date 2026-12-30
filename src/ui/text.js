@@ -3,12 +3,18 @@ import { TONICS } from '../shared/constants.js';
 import { relationOf } from '../shared/modulations.js';
 import { degreePc } from '../shared/pitch.js';
 import { parseTonic } from '../shared/settings.js';
+import { CHURCH_MODES, churchModeOf, isMotet } from '../shared/motet.js';
 
 const SIGN = { '-2': '\u{1D12B}', '-1': '♭', 0: '', 1: '♯', 2: '\u{1D12A}' };
 export const signOf = (alter) => SIGN[alter] ?? '';
 export const pcText = (pc) => pc.step + signOf(pc.alter);
-export const keyText = (key) => `${pcText(key.tonic)} ${key.mode}`;
+/** `church`: the church mode of a motet, whose `mode` is only the third over the final. */
+export const keyText = (key) => `${pcText(key.tonic)} ${CHURCH_MODES[key.church]?.label ?? key.mode}`;
+/** Key of a finished piece, with the church mode if it has one. */
+export const keyOfPiece = (ex) => (ex.churchMode ? { ...ex.key, church: ex.churchMode.name } : ex.key);
 export const keyFromSettings = (k) => ({ tonic: parseTonic(k.tonic), mode: k.mode });
+/** The key that settings ask for, with the church mode if they make a motet. */
+export const keyOfSettings = (s) => ({ ...keyFromSettings(s.key), ...(isMotet(s) ? { church: churchModeOf(s) } : {}) });
 export const tonicText = (name) => pcText(parseTonic(name));
 /** "#7" -> "♯7" */
 export const degreeText = (tok) => tok.replace('#', '♯').replace('b', '♭');

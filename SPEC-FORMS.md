@@ -21,6 +21,14 @@
 
 `auto` takes one of three forms that are usual in the language and fit the length. It gives way to the free planner if a number of keys, a way of modulating or an imitation is asked for, or if none works.
 
+`points` (points of imitation, Renaissance only) is not made of phrases: no plan, `own: true`, never taken by `auto`. `src/motet` composes it, SPEC-MOTET.md has the rules. The genre Motet sets it, with `settings.motet = { churchMode, manner }`. `normaliseSettings` then
+
+- leaves blocks, related keys, ways of modulating, last cadence and style aside without a message, because the page says once that they have no effect on a motet;
+- sets major or minor to the third of the chosen church mode (`motet_mode`) before the tonic is respelled;
+- adapts metre, length and voices (`motet_metre`, `motet_bars`, `motet_voices`).
+
+`settings.motet` is dropped with every other form. A motet in 4/4 keeps its genre. Links with genre `motet` and another form give the older piece made of blocks. Which manners are on offer: `MANNERS_READY` in `src/ui/controls.js`.
+
 ## 3. Notation of plans
 
 A plan exists per number of frame bars: `[letter, phrases]`. A phrase is `motif + bars + close + key + ! + ~motif`, for example `b4f@n!`.

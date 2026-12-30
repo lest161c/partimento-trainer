@@ -188,6 +188,26 @@ Some forms need a certain length or a second key. The page then changes this and
 
 ![A minuet: A travels to a new key, B finds the way back, A' closes](images/form.png)
 
+### Motets
+
+Choose the Renaissance language and the kind of piece "Motet", or the form "Points of imitation". A motet has no building blocks. Each phrase, called a point, has its own motif, and the voices enter with it one after another. The next point often begins before the last one has ended.
+
+- **Church mode** sets the scale. "Automatic" takes the mode that suits the tonic. Below the list you see the mode and its signature.
+- **Manner** names the composer whose habits the rules follow.
+- **Length:** 12, 16, 24 or 32 bars of 2/2 or 4/4, with three or four voices.
+- Related keys, building blocks, style, difficulty, pace, last cadence, hands and ornaments on the Compose page have no effect on a motet.
+
+On the practice page:
+
+- A small arrow marks each entry of the motif. Rests are written in all voices, so that you see who enters next.
+- The brackets above the score name the points and the cadences. The panel "Now" tells which voices bring the motif and which voice has which clausula.
+- **Hidden** shows and plays only the lowest sounding voice, with figures. Whoever sings lowest, tenor or alto, is written there. Organists accompanied choirs from such a part.
+- **Top voice** adds the soprano. **Shown** gives all voices, and a motet opens this way.
+- The numbers in circles count from the final of the mode: in D Dorian, B is ⑥.
+- **Figuration** offers only ornaments for the top voice. Broken chords and dance rhythms would break up the voices. There are no other upper voices to choose, because the voices are the piece itself.
+
+A motet that you saved or shared earlier, made of blocks, still opens as it was.
+
 ### Key and patterns
 
 Press a field of the circle for the key, and tick the related keys that the exercise may visit. Below them you can tick **ways of changing the key**. With nothing ticked, the exercise takes what is usual in its language.

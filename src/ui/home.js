@@ -15,7 +15,7 @@ import { dia } from '../shared/pitch.js';
 import { el, radios, setRadio } from './dom.js';
 import { incipit, incipitOf } from './pieces.js';
 import { listSaved } from './saved.js';
-import { keyFromSettings, keyText } from './text.js';
+import { keyFromSettings, keyOfSettings, keyText } from './text.js';
 
 const EASY = { major: ['C', 'G', 'F', 'D', 'Bb', 'A', 'Eb'], minor: ['A', 'D', 'E', 'G', 'C', 'B'] };
 const draw32 = () => crypto.getRandomValues(new Uint32Array(1))[0], any = (list) => list[draw32() % list.length];
@@ -49,8 +49,8 @@ export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue }
     el('div', { class: 'row' }, el('button', { type: 'button', class: 'primary', id: 'home-new', text: 'Compose one for me', onclick: () => (genre ? onCompose(ofGenre(), GENRE_BY_ID[genre].figuration) : onTry(last = drawCombination({ language, seed: draw32(), not: last }))) }),
       el('button', { type: 'button', id: 'home-settings', text: 'Choose what it drills', onclick: () => onPage('settings') })));
   function ofGenre() {
-    const mode = GENRE_BY_ID[genre].mode ?? any(['major', 'major', 'minor']);
-    return genreSettings(genre, { key: { tonic: any(EASY[mode]), mode } });
+    const x = GENRE_BY_ID[genre], mode = x.mode ?? any(x.finals ? ['major', 'minor'] : ['major', 'major', 'minor']);
+    return genreSettings(genre, { key: { tonic: any((x.finals ?? EASY)[mode]), mode } });
   }
   const tile = (id, title, text, picture, onclick, panel = false) => el('li', {}, el('button', { type: 'button', class: 'home-tile', id: `home-${id}`, onclick, 'aria-expanded': panel ? 'false' : null, 'aria-controls': panel ? 'home-panel' : null },
     el('span', { class: 'home-words' }, el('b', { text: title }), el('span', { text })), picture));
@@ -91,7 +91,7 @@ export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue }
     goOn.hidden = !past;
     if (past) {
       let what = 'your last exercise';
-      try { what = isPiece(past.piece) ? openById(past.piece).exercise.title : `${past.settings.genre && GENRE_BY_ID[past.settings.genre] ? GENRE_BY_ID[past.settings.genre].label : 'an exercise'} in ${keyText(keyFromSettings({ ...past.settings.key, tonic: past.tonic ?? past.settings.key.tonic }))}`; } catch { /* only the name is missing */ }
+      try { what = isPiece(past.piece) ? openById(past.piece).exercise.title : `${past.settings.genre && GENRE_BY_ID[past.settings.genre] ? GENRE_BY_ID[past.settings.genre].label : 'an exercise'} in ${keyText({ ...keyOfSettings(past.settings), tonic: keyFromSettings({ tonic: past.tonic ?? past.settings.key.tonic }).tonic })}`; } catch { /* only the name is missing */ }
       goOn.replaceChildren(el('b', { text: 'Go on where you stopped' }), el('span', { text: what }));
     }
     for (const id of ['keys', 'figures']) document.getElementById(`home-${id}`)?.setAttribute('aria-expanded', String(open === id));
