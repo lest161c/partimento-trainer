@@ -25,6 +25,20 @@ Rough classifiers; the first rows are the safest. Reports in `runs/motet/reports
 | Sixth chords | 16 % | 16 % | 10 % | 36 % |
 | Cadences on the final | 43 % | several degrees | several degrees | 100 % |
 
+Second measurement, with `node tools/compare-motet.mjs ../corpus` (26 mass movements, 6 of our motets; median):
+
+| | Palestrina | Ours |
+|---|---|---|
+| Imitative entries per 10 bars | 3.2 | 0.4 |
+| Homorhythmic time, % | 29 | 68 |
+| Inner cadences where all voices stop, % | 0 | 70 |
+| Inner cadences where a voice enters within 2 beats, % | 56 | 0 |
+| Length of a rest, beats | 2 | 17 |
+| Inner cadences on the final, % | 27 | 100 |
+| Dissonances not left or reached by step, per 10 bars | 0.3 | 4.2 |
+
+Already right: rate of root changes, stepwise bass, share of steps. No other part of the system is a shortcut (distance to Palestrina 1.88 for our motet, 1.96 to 2.4 for all others).
+
 Coverage: Palestrina good (masses; one motet), Praetorius good, Monteverdi madrigals good and motets thin, Schütz's motets thin (2 of 29).
 
 ## Decisions
