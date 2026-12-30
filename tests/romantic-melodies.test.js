@@ -66,7 +66,7 @@ test('the composer\'s own harmony has the bass and every chord note that the dat
   each((h, versions) => {
     const own = versions.find((v) => v.exercise.piece.own); assert.equal(Boolean(own), Boolean(h.own), h.id);
     if (!own) return;
-    assert.equal(own.label, `${h.by}'s own harmony`);
+    assert.equal(own.label, `${h.by}'s own`);
     const x = own.exercise, words = h.own.split(' '); assert.equal(x.harmonies.length, words.length);
     words.forEach((w, i) => {
       const [bass, rest] = w.split('/'), at = toNumber(x.harmonies[i].start), low = x.notes.B.find((n) => n.pitch && toNumber(n.start) <= at && toNumber(n.start) + toNumber(n.dur) > at);
@@ -83,4 +83,10 @@ test('a tune without a setting in its source offers suggestions only', () => {
 });
 test('every version can be written as MusicXML', () => {
   each((h, versions) => { for (const v of versions) parseMusicXml(toMusicXml(v.exercise, { realisation: 'full', figures: 'full' })); });
+});
+test('the highest note has a dominant of its own; no chord rubs against a chromatic note; no step back under a held note', () => {
+  const at = (id, grade, beat) => buildMelody(`melody-${id}`, grade).exercise.harmonies.findLast((h) => h.start[0] / h.start[1] <= beat);
+  const top = at('op28-7', 2, 36); assert.ok(top.bass === '6' && top.tones.includes('#1'), 'F sharp seventh under the high C sharp');
+  const rub = at('op28-7', 4, 15); assert.ok(![rub.bass, ...rub.tones].includes('1'), 'A natural under A sharp');
+  assert.deepEqual([36, 37.5, 39].map((b) => at('op34-2', 1, b).bass), ['5', '5', '5']);
 });

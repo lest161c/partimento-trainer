@@ -143,7 +143,7 @@ test('a romantic tune names composer and work, and compares with the composer', 
     assert.match(await text('#piece-melody-op28-7'), /Prelude in A major.*op\. 28 no\. 7/);
     await p.click('piece-melody-op28-7'); await p.until('document.querySelector("#exercise-title").textContent.startsWith("Prelude in A")'); await wait(500); await drawn(p);
     assert.match(await text('.exercise-sub'), /^Chopin, op\. 28 no\. 7\./);
-    assert.deepEqual(await p.eval('[...document.querySelectorAll("#voicing option")].map((x) => x.textContent)'), ['With sevenths', 'Triads and sixth chords', 'With applied dominants', 'With borrowed and altered chords', "Chopin's own harmony"]);
+    assert.deepEqual(await p.eval('[...document.querySelectorAll("#voicing option")].map((x) => x.textContent)'), ['With sevenths', 'Triads and sixth chords', 'With applied dominants', 'With borrowed and altered chords', "Chopin's own"]);
     await p.click('practice-view-realisation-full'); await p.eval('{ const v = document.getElementById("voicing"); v.value = "4"; v.dispatchEvent(new Event("change", { bubbles: true })); }'); await wait(600); await drawn(p);
     assert.match(await p.eval('document.body.textContent'), /Chopin's own bass and chords, not checked/);
     assert.deepEqual(p.problems, []);

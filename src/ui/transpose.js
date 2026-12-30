@@ -1,5 +1,5 @@
 // Moves a finished exercise to another tonic of the same mode, so that the same music can be practised in every key.
-import { RANGES, TONICS } from '../shared/constants.js';
+import { TONICS, rangesFor } from '../shared/constants.js';
 import { STEPS, degreePc, dia, fifths, midi } from '../shared/pitch.js';
 import { parseTonic } from '../shared/settings.js';
 import { tonicName } from './text.js';
@@ -38,7 +38,7 @@ export function transposeExercise(exercise, tonic, like = exercise) {
   const base = { d: dia(to) - dia(from), m: midi(to) - midi(from) };
   // Of the possible octaves take the one that leaves the ranges least, then the smallest move.
   const all = Object.entries(like.notes).flatMap(([v, list]) => list.filter((n) => n.pitch).map((n) => [v, midi(n.pitch)]));
-  const cost = (m) => all.reduce((s, [v, x]) => s + Math.max(0, RANGES[v][0] - x - m, x + m - RANGES[v][1]), 0);
+  const RANGES = rangesFor(exercise.settings.language), cost = (m) => all.reduce((s, [v, x]) => s + Math.max(0, RANGES[v][0] - x - m, x + m - RANGES[v][1]), 0);
   const { d, m } = [-1, 0, 1].map((o) => ({ d: base.d + 7 * o, m: base.m + 12 * o }))
     .sort((a, b) => cost(a.m) - cost(b.m) || Math.abs(a.m) - Math.abs(b.m))[0];
 
