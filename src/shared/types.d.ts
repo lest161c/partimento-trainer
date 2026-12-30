@@ -97,6 +97,7 @@ export interface CheckReport { ok: boolean; errors: number; warnings: number; fi
 export interface XmlOptions {
   realisation: 'none' | 'guide' | 'full'; figures: 'none' | 'sparse' | 'full';
   degrees: boolean; blockLabels: boolean; keyLabels: boolean;
+  treble?: boolean; // one staff only: a melody in the treble clef
 }
 export type TimelineEvent =
   | { t: number; type: 'noteOn' | 'noteOff'; note: string; voice: VoiceId; midi: number }
