@@ -2,6 +2,7 @@
 import { METRES } from '../shared/constants.js';
 import { members, midi } from '../shared/pitch.js';
 import { toNumber } from '../shared/fraction.js';
+import { pedalled } from '../shared/sustain.js';
 
 const ORDER = ['noteOff', 'bar', 'beat', 'key', 'block', 'harmony', 'noteOn', 'end'];
 export const secondsPerQuarter = (exercise, speed = 1) => 60 / (exercise.tempo.bpm * toNumber(exercise.tempo.beat)) / speed;
@@ -29,8 +30,8 @@ export function attacks(exercise) {
  *  The melody keeps its own length, so that a line does not blur. */
 export function sounding(exercise) {
   const all = attacks(exercise);
-  if (!exercise.figuration?.pedal) return all;
-  const ends = exercise.harmonies.map((h) => [toNumber(h.start), toNumber(h.start) + toNumber(h.dur)]);
+  const ends = pedalled(exercise).flat().map((h) => [toNumber(h.start), toNumber(h.end)]);
+  if (!ends.length) return all;
   return all.map((a) => {
     const until = a.voice === 'S' ? a.end : ends.find(([from, to]) => from <= a.end - 1e-6 && to >= a.end - 1e-6)?.[1] ?? a.end;
     const again = all.find((b) => b.midi === a.midi && b.start > a.start + 1e-6)?.start ?? Infinity;
