@@ -21,7 +21,8 @@ const PALESTRINA = {
   bassizans: 0.3, bassizansFinal: 0.7, // chance that the bass adds 5-1
   suspension: 1.5, // how much the search likes a suspension
   repeat: 1.7, // what a repeated note costs in a free line
-  together: 1.1, // what it costs when all voices strike together
+  together: 0.7, // what it costs when all voices strike together
+  still: 1.6, // what a beat costs on which no voice strikes
   long: 1, short: 1, // factor on the cost of long and of short values
 };
 export const MANNER = { palestrina: PALESTRINA };

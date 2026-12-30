@@ -124,7 +124,9 @@ export function planMotet({ bars, count, T, manner, rng, why = () => null }) {
 
   // the end first: clausula, then the plagal turn under a held final
   const ends = cadenceAt(Tf, 0, true); if (!ends.length) return why('ending');
-  const end = rng.weighted(ends); if (rng.next() < manner.bassizansFinal) end.z = underpin(end); end.last = true;
+  // the bass carries the last close: it falls 2-1 itself or adds 5-1; only the Phrygian close can do without
+  const carriedEnds = ends.map((e) => ({ ...e, z: e.y.v === bass || (e.phrygian && rng.next() < 0.5) ? null : underpin(e) })).filter((e) => e.y.v === bass || e.phrygian || e.z); if (!carriedEnds.length) return why('ending');
+  const end = rng.weighted(carriedEnds.map((e) => ({ ...e, weight: e.weight * (e.z ? manner.bassizansFinal : 1 - manner.bassizansFinal) }))); end.last = true;
   const holder = end.x.v; commit(end);
   end.x.notes.at(-1).e = L; delete end.x.notes.at(-1).arrival;
   const lowIn = [end.y, end.z].find((r) => r?.v === bass), finals = octaves(bass, T.degreeAt(0)).filter((d) => d >= 18 || count === 3).sort((a, b) => a - b), d1 = lowIn?.d, turnTo = (f) => natural(f) - (f % 7 === T.fa && T.name === 'lydian' ? 1 : 0); // the Lydian fourth is lowered for the plagal turn
