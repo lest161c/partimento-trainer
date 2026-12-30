@@ -19,7 +19,7 @@ export const FAR_RELATIONS = {
 const FAR_WEIGHT = { min: 2, maj: 3, fVI: 4, xIII: 3, fIII: 3, xVI: 2, fII: 2, xII: 3, fVII: 3, sIV: 1, miii: 2 };
 const FAR_BY_LANGUAGE = {
   baroque: { major: ['min'], minor: ['maj'] }, renaissance: { major: [], minor: [] },
-  romantic: { major: ['fVI', 'xIII', 'fIII', 'xVI', 'fII', 'min'], minor: ['maj', 'fII', 'miii'] },
+  romantic: { major: ['fVI', 'xIII', 'fIII', 'xVI', 'fII', 'min', 'sIV'], minor: ['maj', 'fII', 'miii'] },
   impressionist: { major: ['fIII', 'fVI', 'xIII', 'xVI', 'xII', 'fVII', 'fII', 'sIV'], minor: ['maj'] },
 };
 export const relationOf = (mode, id) => RELATIONS[mode][id] ?? FAR_RELATIONS[mode][id];
@@ -55,10 +55,14 @@ export const MEANS = [
   // Romantic
   m('mediant', 'Common tone, third apart', [ROM, IMP], 2, 'One note stays and is heard anew: the next tonic lies a third away', ['fVI xIII fIII xVI', ''], { idiom: 'chromatic', minVoices: 3, after: 'cadence' }),
   m('aug6', 'German sixth reinterpreted', [ROM], 3, 'A dominant seventh and a German sixth sound alike: each may resolve as the other', ['fII xIII fVI iii', 'fII VI'], { idiom: 'chromatic', minVoices: 4 }),
-  m('dim7', 'Diminished seventh reinterpreted', [ROM], 4, 'A diminished seventh has four possible leading notes: it leaves by another one than it seemed to have', ['fIII xVI', 'miii'], { idiom: 'chromatic', minVoices: 4 }),
+  m('dim7', 'Diminished seventh reinterpreted', [ROM], 4, 'A diminished seventh has four possible leading notes: it leaves by another one than it seemed to have', ['fIII xVI sIV xIII fVI iii', 'miii VI'], { idiom: 'chromatic', minVoices: 4 }),
   m('neapolitan', 'Neapolitan pivot', [ROM], 3, 'A major chord on the lowered 2 of the new key, then six-four and dominant', ['fII iii vi', 'fII III iv v VI'], { idiom: 'chromatic', minVoices: 3 }),
   m('mixture', 'Through the minor', [ROM], 3, 'A chord borrowed from the minor of the old or the new key belongs to both', ['fVI xIII fIII xVI', ''], { idiom: 'chromatic', minVoices: 4 }),
   m('augmented', 'Augmented triad', [ROM], 4, 'One note of the tonic slides a semitone; the augmented chord opens on another side', ['xIII fVI', ''], { idiom: 'chromatic', minVoices: 3 }),
+  m('deceptive', 'Deceptive entry', [ROM], 2, 'Six-four and dominant promise the old tonic; the bass steps up a semitone instead, and that is the new one', ['fVI iii xIII', 'VI'], { idiom: 'chromatic', minVoices: 4 }),
+  m('slide', 'Sliding dominants', [ROM], 3, 'One dominant seventh slides into another: bass or middle voices move by semitone, the rest stays', ['fIII xVI vi xIII fVI fII', 'III fII'], { idiom: 'chromatic', minVoices: 4 }),
+  m('thirds', 'Chain of thirds', [ROM], 3, 'Triads a third apart follow each other until one of them is the new tonic', ['xIII fVI fII', 'fII'], { idiom: 'chromatic', minVoices: 4 }),
+  m('retransition', 'Dominant pedal home', [ROM], 2, 'The way back stands on 5 with growing tension until the beginning returns', ['V vi IV ii iii fVI xIII fIII xVI fII min sIV', 'III VI iv v VII fII maj miii'], { idiom: 'chromatic', minVoices: 4, when: 'mod_back' }),
   // Impressionist
   m('planing', 'Gliding chords', [IMP], 1, 'The whole tonic chord glides by steps until another one is the tonic', ['vi ii iii fIII fVI xIII xVI xII fVII fII', 'VI VII III'], { idiom: 'colour', minVoices: 3, noLeading: true }),
   m('modal', 'Lowered 7 to 1', [IMP], 1, 'The new tonic is reached from the chord a whole tone below it, without a leading note', ['V IV vi ii iii', 'III v iv VI VII'], { idiom: 'colour', minVoices: 4, noLeading: true }),

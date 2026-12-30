@@ -1,6 +1,6 @@
 // Musical forms (SPEC-FORMS.md): which phrases follow each other, where they close, in which key, and what comes back.
 // A phrase is written motif + bars + close + key, e.g. "b4f@n!":
-//   close  h = open on 5, o = open in some way, f = full cadence, x = any rest on the tonic
+//   close  h = open on 5, o = open in some way, f = full cadence, x = any rest on the tonic, c = coda after the last cadence
 //   key    none = home, @n = the nearest key (5, or 3 in minor), @o = another key, @p = a third one
 //   !      the phrase begins in the old key and turns; without it the last bar of the phrase before leads over
 //   ~m     closes with the cadence of motif m
@@ -64,12 +64,24 @@ export function schemePlan(scheme, F) {
 export const SCHEME = /^A[A-E]{1,7}$/;
 /** Sections of a form at a number of frame bars, or null. */
 export const planOf = (form, F) => (form.id === 'custom' ? schemePlan(form.scheme ?? '', F) : FORM_BY_ID[form.id]?.plans[F] ?? null);
+/** The same form as a romantic piece tells it, richest first; every plan keeps its parts and its length. Before the last return the middle part
+ *  opens onto the dominant instead of closing abroad, and the last part gives up a phrase for a coda ("z4c": afterthoughts over the tonic). */
+export function dramaticPlans(form, F) {
+  const plan = planOf(form, F);
+  if (!plan || FORM_BY_ID[form.id]?.still) return plan ? [plan] : [];
+  const last = plan.length - 1, open = plan.map(([l, t], i) => [l, i === last - 1 && / \S+$/.test(t) && plan[last][1][0] === plan[0][1][0] ? t.replace(/(\d)f@[nop]$/, '$1h!') : t]);
+  const end = plan[last][1].split(' '), gone = parsePhrase(end.at(-2) ?? 'a4f'), rest = end.length < 2 || gone.bars !== 4 || gone.close === 'f' || gone.key !== 'home' || gone.turn || !/^[a-z]+4f/.test(end.at(-1)) || F < 24 ? null
+    // the tune that opened the piece must come back, even if it is the phrase before the close
+    : gone.motif === parsePhrase(plan[0][1].split(' ')[0]).motif && end.length === 2 ? [`${gone.motif}4f${/~.*/.exec(end.at(-1))?.[0] ?? ''}`] : [...end.slice(0, -2), end.at(-1)];
+  const coda = rest && open.map(([l, t], i) => [l, i === last ? [...rest, 'z4c'].join(' ') : t]);
+  return [...(coda ? [coda] : []), open, plan].filter((p, i, all) => all.findIndex((q) => String(q) === String(p)) === i);
+}
 /** Written lengths that a form can have in a metre. */
 export const lengthsOf = (form, metre) => LENGTHS.filter((n) => planOf(form, n / METRES[metre].barsPerFrame));
 export const formsFor = (language) => FORMS.filter((f) => f.languages.includes(language));
 export const schemeOf = (form) => (form.id === 'custom' ? form.scheme : FORM_BY_ID[form.id]?.scheme ?? '');
 
 export const parsePhrase = (t) => {
-  const m = /^([a-z]+)(\d+)([hofx])(?:@([nop]))?(!)?(?:~([a-z]+))?$/.exec(t);
+  const m = /^([a-z]+)(\d+)([hofxc])(?:@([nop]))?(!)?(?:~([a-z]+))?$/.exec(t);
   return { motif: m[1], bars: +m[2], close: m[3], key: m[4] ?? 'home', turn: Boolean(m[5]), like: m[6] ?? null };
 };

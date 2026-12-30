@@ -22,6 +22,10 @@ export function form_sections(cx) {
     const closing = ex.blocks.filter((b) => !b.id.startsWith('mod_') && cmp(b.end, p.end) === 0 && cmp(b.start, rest) < 0).at(-1), key = closing?.key ?? goal.key, bass = pcDegree(key, cx.pitchAt('B', goal.start));
     if (p.close === 'full' && !(closing && isKeyCadence(closing.id, closing.variant) && bass === '1')) say(`${what} should close with a cadence`, p);
     if (p.close === 'half' && bass !== '5') say(`${what} should stay open on the dominant`, p);
+    if (p.close === 'coda') {
+      const own = ex.blocks.filter((b) => cmp(b.start, p.start) >= 0);
+      if (i < P.length - 1 || !own.length || own.some((b) => b.role !== 'coda') || !['1'].includes(bass)) say(`${what} should be a coda over the tonic after the last cadence`, p);
+    }
     if (p.like === null) return;
     // the bass again, step by step, and with it the top voice
     const own = heard(cx, p), old = heard(cx, P[p.like]);

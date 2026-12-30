@@ -170,7 +170,9 @@ function waysFor(ctx, from, to, role) {
   const weigh = (list, w = 1) => list.map((m) => ({ m, w: w / list.length }));
   if (means === 'auto') {
     const usual = all.filter((m) => m.means !== 'pivot' && MEANS_BY_ID[m.means].difficulty <= Math.max(2, ctx.level));
-    if (usual.length) return { free: true, list: [...weigh(usual, 3), ...weigh(simple.length ? simple : common, language === 'impressionist' ? 0.2 : 1)] };
+    // Romantic pieces rather stand on the dominant before they come home, and use the common chord less.
+    const list = weigh(usual, 3).map((x) => (x.m.means === 'retransition' ? { ...x, w: 2 * x.w } : x));
+    if (usual.length) return { free: true, list: [...list, ...weigh(simple.length ? simple : common, { impressionist: 0.2, romantic: 0.5 }[language] ?? 1)] };
   } else {
     const chosen = all.filter((m) => means.includes(m.means));
     if (chosen.length) return { free: true, list: weigh(chosen) };
@@ -180,6 +182,7 @@ function waysFor(ctx, from, to, role) {
 export function linksFor(ctx, from, to, role) {
   if (ctx.settings.modulation.means) return waysFor(ctx, from, to, role).list;
   const table = linkTable(from, to);
+  if (!table) return []; // a remote key without a chosen way: nothing leads there
   const all = linkMoves(table, ctx.frame, ctx.settings.language);
   const ok = all.filter((m) => (ctx.level === 1 ? LEVEL1_LINKS.test(m.variant) : ctx.level === 2 ? !m.variant.includes('tritone') : true));
   return (ok.length ? ok : all).map((m) => ({ m, w: 1 }));
