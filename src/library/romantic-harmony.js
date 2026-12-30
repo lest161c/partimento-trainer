@@ -55,7 +55,7 @@ export function grid(line, { bar, beat, up = 0, ends }, pace) { // open: a new p
   });
 }
 /** What it costs to sing these notes over this chord. An appoggiatura is welcome if it resolves by step. */
-function foreign(slot, pcs) {
+function foreign(slot, pcs, key) {
   let v = 0, own = 0;
   for (const n of slot.notes) {
     const long = (Math.min(n.end, slot.end) - Math.max(n.start, slot.start)) / 8;
@@ -63,6 +63,8 @@ function foreign(slot, pcs) {
     const near = (p) => p && Math.abs(dia(p) - dia(n.pitch)) <= 1, into = near(n.prev);
     const far = n.next && Math.abs(midi(n.next) - midi(n.pitch)), out = near(n.next) ? far <= 2 : [10, 11, 13, 14].includes(far); // a ninth may resolve an octave lower
     const leaning = n.start <= slot.start;
+    // a chromatic note may rub against the note it resolves to, but not against another note of the chord
+    if (leaning && /[#b]/.test(pcDegree(key, n.pitch) ?? '#') && pcs.some((p) => [1, 11].includes(semis({ ...p, octave: 4 }, n.pitch)) && !(n.next && samePc(p, n.next)))) v += 6;
     v += out ? (leaning ? 0.6 : into ? 0.1 : 0.4) + 0.8 * long + (long >= 1.5 ? 1.5 : 0) : into ? 1.5 + 2 * long : 4 + 2 * long;
   }
   return v + (own || !slot.notes.length ? 0 : 1.2);
@@ -83,12 +85,14 @@ const samePcName = (a, b) => b.of === '6' || a.tones[0] === b.tones[0]; // V may
 /** Every chord with every bass note that may stand in each slot. */
 export function choices(slots, key, rank) {
   const table = CHORDS[key.mode], tonic = key.mode === 'major' ? 'I' : 'i', n = slots.length;
+  const height = Math.max(...slots.flatMap((s) => s.notes.map((x) => midi(x.pitch)))), summit = slots.findLastIndex((s) => s.notes.some((x) => midi(x.pitch) === height));
   return slots.map((s, i) => table.flatMap((ch) => {
     const pcs = ch.tones.map((t) => degreePc(key, t)), sung = (t) => s.notes.some((x) => pcDegree(key, x.pitch) === t), last = i === n - 1;
     const beyond = ch.rank > rank && !(rank < 3 && ch.rank === 3) ? ch.tones.slice(1).some((t) => sung(t) && (t === ch.seventh || /[#b]/.test(t) && t !== '#7')) : ch.rank > rank ? null : false;
     if (beyond === null || (ch.rank > rank && !beyond)) return []; // a richer chord than the grade has must be asked for by the melody
     if (last && ch.name !== tonic || i === 0 && !(ch.name === tonic || /^V7?$/.test(ch.name) || ch.group === 'X') || ch.group === 'K' && (!s.strong && slots[i].start % 8 || s.close)) return [];
-    let own = foreign(s, pcs) + (beyond ? 1.5 : 0);
+    let own = foreign(s, pcs, key) + (beyond ? 1.5 : 0);
+    if (i === summit && rank >= 2 && ch.group === 'X' && ch.rank === 2 && ch.tones.some((t) => sung(t))) own -= 1.5; // the highest note deserves a dominant of its own
     if (i === 0 && ch.name !== tonic) own += 1.2;
     if (s.close) own += /^(i|V|V7)$/i.test(ch.name) ? 0 : ch.group === 'T' ? 1 : ch.group === 'X' ? 4 : 2.5;
     return Object.entries(ch.basses).flatMap(([bass, price]) => {
@@ -112,6 +116,7 @@ export function plan(slots, key, { rank = 1, ban = new Map(), lure = 1, tired = 
     if (!same) v += tired[b.ch.name] ?? 0;
     if (a.ch.group === 'K' && b.m !== a.m && b.m !== a.m - 12) return Infinity;
     if (s1.notes[0]?.start < s1.start && !b.ch.tones.some((t) => samePc(degreePc(key, t), s1.top))) v += 8; // a held note stays inside the new chord
+    if (s1.notes[0]?.start < s1.start && a.ch.group === 'D' && b.ch.group === 'S') v += 12; // no step back from the dominant under one held note
     const dd = b.d - a.d, size = Math.abs(dd), by = b.m - a.m;
     if (!same) {
       if (a.bass === leading(a.ch) && !(by === 1 || by === 0 || by === -1 && b.ch.seventh === b.bass)) return Infinity;

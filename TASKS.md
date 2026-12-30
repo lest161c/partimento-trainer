@@ -56,7 +56,19 @@ Verdict (1 to 5): harmony 3.5, cadences 2.5, melody 2.5, accompaniment 3, modula
 | 8 Too little ornament and chromaticism | C | in work |
 | 9 Close thirds in the depth | B | in work |
 | 10 One formula for every return home | D | in work |
-| Four spots in the library | E | in work |
+| Four spots in the library | lead | done: three fixed with tests, label shortened; the fourth (Träumerei bar 3) was no fault, the source has C in the bass |
+
+### From the code review
+
+| Finding | Track | State |
+|---|---|---|
+| Transposing takes the wrong octave for high melodies; no mordent above MIDI 83 | lead | done, with test |
+| Stricter `risingfour` rule changed baroque pieces (own mistake of the lead, commit fbc2beb) | lead | corrected; fingerprints of the other languages as before |
+| Barcarolle lists more blocks than it holds | lead | done |
+| Ties and pedal where the texture changes, ties in "Two model bars" | B | in work |
+| Codas rarer than documented, "poco rit." twice, high point computed twice | D | in work |
+| Pieces without another voicing, debug hook, mapping written twice | C | in work |
+| Chord tables written twice (`harmonise.js`, `romantic-harmony.js`) | - | left: hymns and romantic tunes price chords differently on purpose |
 
 ## Conditions
 
