@@ -1,6 +1,7 @@
 // The first page: what would you like to practise? Every choice leads straight to music or to the page where it is found.
 import { FIGURATIONS, FIGURATION_GROUPS } from '../figuration/index.js';
 import { HYMNS } from '../library/hymns.js';
+import { ROMANTIC } from '../library/romantic-melodies.js';
 import { PIECES, parsePiece } from '../library/build.js';
 import { OCTAVES } from '../library/octaves.js';
 import { octaveId, buildOctave } from '../library/octave.js';
@@ -60,6 +61,7 @@ export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue }
     tile('keys', 'Changes of key', 'Common chords, Fonte and Monte, German sixths, gliding chords: each way by itself', incipit([[24, 1], [25, 1], [26, 2]].map(([d, l]) => [d - 4, l])), toggle('keys'), true),
     tile('octave', 'Rule of the octave', `One scale, ${OCTAVES.length} composers, from Palestrina to Debussy`, incipit(scale), () => onBook('octave')),
     tile('melody', 'Harmonise a melody', 'The tune is given. Find the bass and the chords', incipit(tune, true), () => onBook('melody')),
+    tile('romantic', 'Romantic melodies', `${ROMANTIC.length} famous tunes by Chopin, Mendelssohn and Schumann. Find the harmony, then compare it with theirs`, incipit(notes(lineOf(ROMANTIC[0], 'S')), true), () => onBook('romantic')),
     tile('pieces', 'Historical basses', 'Fenaroli\'s partimenti and Handel\'s exercises, 91 pieces', incipit(fenaroli), () => onBook('fenaroli-1')),
     tile('combi', 'Combinations to try', `${COMBINATIONS.length} sets of blocks that work well together, with hints for making your own`, incipit([18, 20, 22, 21, 19, 22, 18].map((d) => [d, 1])), () => onBook('combi')),
     tile('figures', 'Figurations and ornaments', 'Alberti bass, arpeggios, trills and turns over easy chords', incipit([18, 22, 20, 22, 18, 22, 20, 22].map((d) => [d, 1])), toggle('figures'), true),

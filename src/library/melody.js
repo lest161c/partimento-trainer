@@ -5,15 +5,19 @@ import { fifths, midi, pcDegree, samePc } from '../shared/pitch.js';
 import { assemble } from './assemble.js';
 import { chordName, harmonise, slotsOf } from './harmonise.js';
 import { HYMNS } from './hymns.js';
+import { ROMANTIC } from './romantic-melodies.js';
+import { composers, suggest } from './romantic.js';
 
 const Q = 8; // ticks in a quarter
 const time = (n) => frac(n, Q);
-export const HYMN_BY_ID = Object.fromEntries(HYMNS.map((h) => [`melody-${h.id}`, h]));
-export const MELODY_IDS = Object.keys(HYMN_BY_ID);
-export const nextMelody = (id) => MELODY_IDS[(MELODY_IDS.indexOf(id) + 1) % MELODY_IDS.length];
+export const MELODY_BY_ID = Object.fromEntries([...HYMNS, ...ROMANTIC].map((h) => [`melody-${h.id}`, h]));
+export const MELODY_IDS = Object.keys(MELODY_BY_ID);
+export const isRomantic = (id) => Boolean(MELODY_BY_ID[id].work);
+/** The next melody of the same book. */
+export const nextMelody = (id) => { const book = MELODY_IDS.filter((x) => isRomantic(x) === isRomantic(id)); return book[(book.indexOf(id) + 1) % book.length]; };
 const pitchOf = (t) => { const [, step, a, o] = /^([A-G])(#*|b*)(\d)$/.exec(t); return { step, alter: a[0] === 'b' ? -a.length : a.length, octave: +o }; };
 export const keyOf = (h) => { const [t, mode] = h.key.split(' '); return { tonic: { step: t[0], alter: t[1] === '#' ? 1 : t[1] === 'b' ? -1 : 0 }, mode }; };
-const ticks = (h) => { const bar = toNumber(METRES[h.metre].bar) * Q; let at = h.up ? bar - h.up * Q : 0; return { bar, beat: h.metre === '6/8' ? 1.5 * Q : Q, ends: h.phrases.map((p) => (at += p * Q)) }; };
+const ticks = (h) => { const bar = toNumber(METRES[h.metre].bar) * Q; let at = h.up ? bar - h.up * Q : 0; return { bar, beat: /\/8$/.test(h.metre) ? 1.5 * Q : Q, up: h.up, ends: h.phrases.map((p) => (at += p * Q)) }; };
 
 /** One voice as notes, with rests before an upbeat and after the end; no note crosses a bar line. */
 export function lineOf(h, voice) {
@@ -62,8 +66,19 @@ function printed(id, h) {
     if (held && named.every((d) => last.tones.some((x) => x.degree === d)) && samePc(last.pitch, b.pitch)) { last.dur = (starts[i + 1] ?? close) - last.start; continue; }
     chords.push({ start: t, dur: (starts[i + 1] ?? close) - t, pitch: b.pitch, bass, held, tones: named.map((degree) => ({ degree })) });
   }
-  return assemble({ id, title: h.title, metre: h.metre, key, fifths: fifths(key), bpm: { '3/4': 84, '6/8': 48, '2/2': 60 }[h.metre] ?? 72, chords, blocks: phrasesOf(slots).map((from, i) => ({ id: '', label: `Phrase ${i + 1}`, from: Math.max(0, chords.findIndex((c) => c.start >= slots[from].start)) })), length: end, time, unitsPerBar: m.bar, lines, piece: { id, kind: 'melody', figured: false, printed: true } });
+  return assemble({ id, title: h.title, metre: h.metre, key, fifths: fifths(key), bpm: h.bpm ?? { '3/4': 84, '6/8': 48, '2/2': 60 }[h.metre] ?? 72, chords, blocks: phrasesOf(slots).map((from, i) => ({ id: '', label: `Phrase ${i + 1}`, from: Math.max(0, chords.findIndex((c) => c.start >= slots[from].start)) })), length: end, time, unitsPerBar: m.bar, lines, piece: { id, kind: 'melody', figured: false, printed: true, ...(h.work ? { by: h.by, work: h.work } : {}) } });
 }
 
 export const GRADES = ['Triads and sixth chords', 'With sevenths', 'With applied dominants'], PRINTED = 'From the hymn book';
-export const buildMelody = (id, grade = 1) => (grade === 3 ? printed(id, HYMN_BY_ID[id]) : setting(id, HYMN_BY_ID[id], grade));
+/** Romantic tunes only: minor subdominant, Neapolitan, German sixth, applied diminished sevenths. */
+export const CHROMATIC = 4;
+const labelOf = (h, grade) => (grade === CHROMATIC ? 'With borrowed and altered chords' : grade < 3 ? GRADES[grade] : h.own ? `${h.by}'s own harmony` : PRINTED);
+/** Every version of a melody that can be shown, the middle grade first. A tune without a setting in its source has suggestions only. */
+export const versionsOf = (id) => { const h = MELODY_BY_ID[id]; return [1, 0, 2, ...(isRomantic(id) ? [CHROMATIC] : []), ...(h.B || h.own ? [3] : [])].map((grade) => ({ grade, label: labelOf(h, grade) })); };
+export function buildMelody(id, grade = 1) {
+  const h = MELODY_BY_ID[id];
+  if (grade === 3 && !h.own) return printed(id, h);
+  if (!isRomantic(id)) return setting(id, h, grade);
+  const view = { ...ticks(h), line: lineOf(h, 'S'), key: keyOf(h), time };
+  return grade === 3 ? composers(id, h, view) : suggest(id, h, Math.min(grade, 3), view);
+}

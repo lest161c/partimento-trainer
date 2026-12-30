@@ -57,7 +57,7 @@ test('home: start, drills, books, going on', { timeout: 240000 }, async (t) => {
       await p.click('tab-home'); await p.click('home-language-baroque'); await p.click('home-genre-any');
     });
     await t.test('the books open at the right place', async () => {
-      for (const [id, book] of [['octave', 'octave'], ['melody', 'melody'], ['pieces', 'fenaroli-1'], ['combi', 'combi'], ['shelf', 'own']]) {
+      for (const [id, book] of [['octave', 'octave'], ['melody', 'melody'], ['romantic', 'romantic'], ['pieces', 'fenaroli-1'], ['combi', 'combi'], ['shelf', 'own']]) {
         await p.click('tab-home'); await p.click(`home-${id}`);
         assert.equal(await p.eval(`document.body.dataset.page + document.getElementById("book-${book}").getAttribute("aria-pressed")`), 'piecestrue', id);
       }

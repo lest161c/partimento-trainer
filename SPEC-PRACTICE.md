@@ -55,6 +55,9 @@ Labels over the score could stick out to the right and call up a scroll bar, whi
 - The three suggestions differ in their chords: triads and the dominant; more seventh chords and inversions; applied dominants. **[D]**
 - Arensky's collection of exercises was the model for the task and its order, not the source of the melodies.
 - On opening, only the melody is shown.
+- A book of its own holds 21 famous tunes by Chopin, Mendelssohn and Schumann (`romantic-melodies.js`, `romantic.js`, `romantic-harmony.js`), grouped by composer, easier ones first. Sources and simplifications: SPEC-LIBRARY.md, section 4. "Next melody" stays in the same book.
+- Their suggestions come in four grades: triads, sevenths, applied dominants, and borrowed or altered chords (minor subdominant, Neapolitan, German sixth, diminished sevenths). Each of the upper two grades shows at least one chord of its kind. **[D]**
+- "Chopin's own harmony": bass and chords from the score, alto and tenor by this program. *Auf Flügeln des Gesanges* and *Fröhlicher Landmann* have no such version, and the menu then offers the suggestions only.
 
 ## 8. Sounds (`src/ui/audio.js`, `src/ui/sounds/`, `tools/make-sounds.py`)
 
