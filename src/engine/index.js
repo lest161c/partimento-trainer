@@ -152,7 +152,7 @@ function formsToTry(settings) {
   const r = rng(settings.seed, 'which form'), usual = formsFor(settings.language ?? 'baroque').filter((f) => !f.still && planOf(f, F) && (!f.keys || settings.modulation.enabled));
   return usual.map((f) => ({ f, at: r.next() })).sort((a, b) => a.at - b.at).slice(0, 3).map(({ f }) => ({ ...form, id: f.id }));
 }
-const KEEP = 6, SUNG = 2; // complete realisations that are compared, and how many of them are given a romantic melody first
+const KEEP = 6, SUNG = 3, FLAT = 5; // complete realisations that are compared, and how many of them are given a romantic melody first; the price of a melody without a high point
 /** Composes one exercise. Pure and deterministic in (settings, attempt). Contract: SPEC section 11.
  *  @param {Settings} settings already normalised @param {{attempt?: number}} [options] @returns {Exercise} */
 export function compose(settings, { attempt = 0 } = {}) { return composeWithSkeleton(settings, { attempt }).exercise; }
@@ -180,7 +180,7 @@ export function composeWithSkeleton(settings, { attempt = 0 } = {}) {
     kept.sort(byScore);
     if (sings(settings)) { // singing costs the most, so only the best frames get a melody; the best of these wins
       const sung = kept.splice(0).slice(0, SUNG).map((r) => ({ ...r, voices: singTop(r, r.voices, r.c.plan.form, rng(settings.seed, 'cantilena', attempt)) }));
-      kept.push(...sung.map((r) => ({ ...r, score: r.worth - dullness(r) })).sort(byScore));
+      kept.push(...sung.map((r) => ({ ...r, score: r.worth - dullness(r) - (r.voices.S.some((n) => n.summit) ? 0 : FLAT) })).sort(byScore));
     }
     const [best] = kept;
     if (globalThis.TRACE) globalThis.TRACE([relax, loosen], list.length, n, why.splice(0));

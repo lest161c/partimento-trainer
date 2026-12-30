@@ -28,7 +28,7 @@ export function analyse(e, next) {
     if (t.optional) miss = t.n === 7 ? 0.6 : 0; // a seventh is left out only where the hand has no room for it
     else if (t.leading) miss = NO;
     else if (t.n === 1) miss = 0.5;
-    else if (t.degree === 'b7') miss = NO;
+    else if (t.degree === 'b7' || t.degree === 'b6') miss = NO; // the colour of a borrowed chord
     else if (t.n === 5) miss = !has(6) ? 1 : e.source === 'seq_down3_up2' ? NO : 4; // there the 5 of the 6/5 is what is practised
     else if (t.n === 3) miss = has(5, 6) ? 1.5 : has(6) ? 3 : NO;
     else if (t.n === 4) miss = has(3, 6) ? 1 : NO;

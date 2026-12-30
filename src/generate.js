@@ -24,7 +24,8 @@ const DRAWS = 8;
 const CANDIDATES = 3; // accepted attempts that are compared
 /** Warnings are allowed, but fewer are better. A wish that was not met counts more than a rough spot. */
 const WEIGHT = { form_sections: 10, coverage: 4, drill_count: 2, voice_crossing: 0.5 };
-const roughness = (report, exercise) => 0.4 * linePenalty(lineShape(topLine(exercise), exercise.length[0] / exercise.length[1]), exercise.plan.frameBars) + report.findings.reduce((sum, f) => sum + (f.severity === 'warning' ? WEIGHT[f.rule] ?? 1 : 0), 0);
+const flat = ({ settings, notes }) => (settings.language === 'romantic' && settings.difficulty > 1 && !notes.S?.some((n) => n.summit) ? 1.5 : 0); // a romantic melody that never reaches a high point
+const roughness = (report, exercise) => flat(exercise) + 0.4 * linePenalty(lineShape(topLine(exercise), exercise.length[0] / exercise.length[1]), exercise.plan.frameBars) + report.findings.reduce((sum, f) => sum + (f.severity === 'warning' ? WEIGHT[f.rule] ?? 1 : 0), 0);
 const errorRules = (report) => [...new Set(report.findings.filter((f) => f.severity === 'error').map((f) => f.rule))];
 
 /** Other upper voices over the same bass that pass the checker: [{label, exercise, report}] */
@@ -33,8 +34,10 @@ function* goodVoicings(exercise) {
   if (!exercise.harmonies?.length) return;
   for (const r of eachRealisation(exercise)) {
     if (r.exercise === exercise) continue;
-    const other = withExpression(r.exercise), report = check(other);
-    if (report.ok) yield { ...r, exercise: other, report };
+    for (let e = r.exercise; e; e = r.simpler.next().value) { // a melody that breaks a rule gives way to a plainer one
+      const other = withExpression(e), report = check(other);
+      if (report.ok) { yield { label: r.label, exercise: other, report }; break; }
+    }
   }
 }
 

@@ -76,7 +76,7 @@ export function assemble({ settings, attempt, home, plan, moves, events, blocks,
         const h = events.findLastIndex((e) => e.tick <= tick);
         const p = a.p;
         list.push({ id: `${v}${list.length + 1}`, start: frac(at, 4), dur: frac(d, 4), pitch: p ? { step: p.step, alter: p.alter, octave: p.octave } : null,
-          tieStart: false, tieStop, harmony: h < 0 ? null : harmonies[h].id, role: a.role === 'suspension' && k > 0 && h !== a.event ? 'chord' : a.role, ...(a.frame && k === 0 ? { frame: true } : {}) });
+          tieStart: false, tieStop, harmony: h < 0 ? null : harmonies[h].id, role: a.role === 'suspension' && k > 0 && h !== a.event ? 'chord' : a.role, ...(a.frame && k === 0 ? { frame: true } : {}), ...(a.summit && k === 0 ? { summit: true } : {}) });
         at += d;
       });
     }

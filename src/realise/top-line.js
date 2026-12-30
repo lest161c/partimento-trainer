@@ -11,7 +11,7 @@ import { writeVoice } from './rhythm.js';
 export const sings = (settings) => settings.language === 'romantic';
 
 /** `exercise` has plain voices from `voices[i]` over `events[i]`; the top one is replaced. Unchanged where no line is wanted or found. */
-export function singOver(exercise, events, bass, voices) {
+export function singOver(exercise, events, bass, voices, { ornaments = true } = {}) {
   const { settings, metre, notes, form } = exercise, M = METRES[metre], kind = settings.difficulty > 1 || settings.upperDiminution !== 'style' ? topKind(settings) : 'none';
   if (kind === 'none' || !notes.S?.length || events.some((e) => e.melody) || cmp(events[0].at, [0, 1]) > 0) return exercise;
   const tick = (t) => Math.round(SLOT * toNumber(div(t, M.slot))), time = (n) => mul(frac(n, SLOT), M.slot), perBar = (M.frame === 'd' ? 4 : 3) * SLOT, total = tick(exercise.length);
@@ -28,9 +28,9 @@ export function singOver(exercise, events, bass, voices) {
     return f;
   });
   events.forEach((e, i) => { const k = exercise.returns?.[index.get(e.harmony.id)], g = k !== null && k !== undefined && first.get(exercise.harmonies[k].id); if (g && first.get(e.harmony.id) === frames[i] && g.ticks === frames[i].ticks) frames[i].like = g; });
-  const phrases = form ? form.phrases.map((p, i) => ({ from: tick(p.start) / perBar, bars: (tick(p.end) - tick(p.start)) / perBar, motif: p.motif, richer: form.id !== 'ground' && p.like !== null && settings.form?.returns === 'varied', ...(form.id === 'ground' ? { variation: i } : {}) })) : phrasesOf(total / perBar);
+  const phrases = phrasesOf(total / perBar, form && { id: form.id, phrases: form.phrases.map((p) => ({ ...p, from: tick(p.start) / perBar, bars: (tick(p.end) - tick(p.start)) / perBar })) }, settings);
   const second = 60 / exercise.tempo.bpm / (4 * toNumber(exercise.tempo.beat));
   const S = sing({ frames, lower, phrases, settings, rich: richness(settings, kind), second, random: rng(settings.seed, 'cantilena', exercise.attempt), total });
   if (!S) return exercise;
-  return { ...exercise, notes: { ...notes, S: writeVoice('S', S.map((n) => ({ start: time(n.tick), dur: time(n.ticks), pitch: n.p, harmony: n.event.id, role: n.role, join: n.join, frame: n.frame })), metre) } };
+  return { ...exercise, notes: { ...notes, S: writeVoice('S', (ornaments ? S : S.plain).map((n) => ({ start: time(n.tick), dur: time(n.ticks), pitch: n.p, harmony: n.event.id, role: n.role, join: n.join, frame: n.frame, summit: n.summit })), metre) } };
 }

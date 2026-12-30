@@ -109,7 +109,7 @@ function rebuild(exercise, events, bass, voices, options) {
   });
   const out = { ...exercise, harmonies, notes: { ...upper, B: exercise.notes.B } };
   if (options.diminution === false) return out;
-  return sings(exercise.settings) ? singOver(out, events, bass, voices) : diminishTop(out, options);
+  return sings(exercise.settings) ? singOver(out, events, bass, voices, options) : diminishTop(out, options);
 }
 
 /** "5 on top at chord 4" -> "degree 5 on top from bar 2" */
@@ -124,7 +124,14 @@ function labelOf(text, exercise) {
 /** All realisations worth showing: the given one first (if it has upper voices), then others by starting position.
  *  Same bass, same figures. @returns {{label: string, exercise: object}[]} */
 export function realisations(exercise, options = {}) { return [...eachRealisation(exercise, options)]; }
-/** The same one after the other, for those who stop at the first good one. */
+/** One voicing written out, ever simpler: with its melody, without the ornaments, chord by chord. Only what passes the last look. */
+function* versions(exercise, events, bass, voices, options, shifts) {
+  for (const more of [{}, ...(sings(exercise.settings) ? [{ ornaments: false }] : []), { diminution: false }]) {
+    const e = rebuild(exercise, events, bass, voices, { ...options, ...more });
+    if (tidy(e, shifts)) yield e;
+  }
+}
+/** The same one after the other, for those who stop at the first good one. `simpler` gives further versions of the same voicing, should this one not do. */
 export function* eachRealisation(exercise, options = {}) {
   const { events, bass } = eventsOf(exercise);
   const given = Boolean(exercise.notes.S?.length), shifts = new Set(events.filter((e) => e.parallel).map((e) => e.at.join('/')));
@@ -139,9 +146,8 @@ export function* eachRealisation(exercise, options = {}) {
   for (const count of [4, 12]) { // look further only if too few pass the last test
     if (out.length > 3) break;
     for (const a of alternatives(events, bass, exercise.settings, { free: true, count, returns, given: given ? events.map((e) => (e.split ? null : e.harmony.tones)) : null })) {
-      let e = rebuild(exercise, events, bass, a.voices, options);
-      if (!tidy(e, shifts)) e = rebuild(exercise, events, bass, a.voices, { ...options, diminution: false });
-      if (tidy(e, shifts) && !out.some((o) => text(o.exercise) === text(e))) { out.push({ label: labelOf(a.label, exercise), exercise: e }); yield out.at(-1); }
+      const simpler = versions(exercise, events, bass, a.voices, options, shifts), e = simpler.next().value;
+      if (e && !out.some((o) => text(o.exercise) === text(e))) { out.push({ label: labelOf(a.label, exercise), exercise: e }); yield { ...out.at(-1), simpler }; }
     }
   }
 }
