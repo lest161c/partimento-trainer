@@ -26,6 +26,7 @@ export interface Settings {
   closing: 'auto' | 'cad_simple' | 'cad_compound' | 'cad_double' | 'sch_cudworth';
   tempo: 'auto' | number; // beats per minute, beat = METRES[metre].beat
   seed: number; // uint32
+  motet?: { churchMode: 'auto' | ChurchMode; manner: 'palestrina' | 'monteverdi' | 'schuetz' }; // only with form.id 'points' (SPEC-MOTET.md)
   surplus?: 'draw'; // more blocks than fit are a pool to draw from; without it the heaviest are kept (settings from before there was a pool)
 }
 export type BlockRole = 'opening' | 'drill' | 'link' | 'modulation' | 'confirm' | 'closing' | 'coda';
@@ -83,6 +84,9 @@ export interface Exercise {
   plain?: Exercise; // the same music as plain chords, for an exercise in a texture: figurations are drilled on this
   form?: FormSpans; // only when the settings ask for a form (SPEC-FORMS.md)
   returns?: (number | null)[]; // per harmony: index of the harmony it repeats
+  churchMode?: { name: ChurchMode; final: PitchClass }; // motets: key.mode is only the third over the final, `fifths` is the signature of the church mode
+  lowest?: Note[]; // motets: the lowest sounding voice as one gapless line, ids "L1", "L2" ...: the figured bass for practice
+  motet?: MotetFacts;
 }
 export interface FormSpans {
   id: string; sections: { letter: string; start: Frac; end: Frac }[];
@@ -103,3 +107,22 @@ export type TimelineEvent =
   | { t: number; type: 'bar'; bar: number } | { t: number; type: 'beat'; beat: number; strong: boolean }
   | { t: number; type: 'harmony'; harmony: string } | { t: number; type: 'block'; block: number }
   | { t: number; type: 'key'; key: number } | { t: number; type: 'end' };
+
+export type ChurchMode = 'dorian' | 'phrygian' | 'lydian' | 'mixolydian' | 'aeolian' | 'ionian';
+/** What the composer says it wrote; the checker verifies it against the notes. Times in quarters, note ids of attacks (not of tied continuations). */
+export interface MotetFacts {
+  manner: string;
+  points: {
+    kind: 'imitation' | 'block'; // block = a chordal passage, planned
+    start: Frac; end: Frac; // may overlap the next point
+    subject: { step: number; dur: Frac }[]; // steps against the first note, in the scale of the mode; durations as written
+    exact: number; // so many first notes are imitated by every entry (rhythm, and steps but for one tonal alteration)
+    entries: { voice: VoiceId; start: Frac; notes: string[] }[]; // in order of time; notes = ids of the imitated notes
+  }[];
+  cadences: {
+    start: Frac; // the arrival
+    degree: Degree; kind: 'authentic' | 'phrygian' | 'plagal' | 'evaded';
+    roles: Partial<Record<VoiceId, 'cantizans' | 'tenorizans' | 'bassizans' | 'altizans'>>;
+    stops: VoiceId[]; // voices that rest after the arrival
+  }[];
+}

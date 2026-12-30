@@ -1,0 +1,53 @@
+# Renaissance motet: tasks
+
+Branch `renaissance-motet`, cut from 8839916, worktree `runs/motet/main`. Coordinator: main session. Reports: `runs/motet/reports/` (not committed).
+
+## Request
+
+The present "Renaissance motet" is not in the style of Palestrina or his contemporaries. Analyse scores by Palestrina, Monteverdi, Schütz and Praetorius, compare them with a variety of pieces of the present system, define the changes, hand them out as work packets.
+
+## First look (genre `motet`, seeds 1 and 2)
+
+- A motet is a chain of cadence and sequence blocks. Bars 13 to 22 repeat bars 1 to 10 note for note.
+- No imitation, no text phrases, no staggered entries: all voices begin and stop together.
+- The tenor falls silent in every block written for three voices.
+- C major with a functional bass; no modes, no cadence plan by mode.
+
+## Findings
+
+Rough classifiers; the first rows are the safest. Reports in `runs/motet/reports/`.
+
+| | Palestrina | Praetorius (12 motets) | Schütz (2 motets) | Ours |
+|---|---|---|---|---|
+| Bars copied literally | 0.1 to 0.3 % | 0 % | 0 % | 47 % |
+| Entries after a rest that are imitated | 37 % | 32 % | 43 % | 1.4 % |
+| Voices attack together | 24 to 29 % | 30 % | 38 % | 55 to 68 % |
+| Sixth chords | 16 % | 16 % | 10 % | 36 % |
+| Cadences on the final | 43 % | several degrees | several degrees | 100 % |
+
+Coverage: Palestrina good (masses; one motet), Praetorius good, Monteverdi madrigals good and motets thin, Schütz's motets thin (2 of 29).
+
+## Decisions
+
+- A composer of its own (`src/motet/`), rules of its own (`src/check/motet.js`), chosen by the form `points`. Rules and numbers: SPEC-MOTET.md.
+- Halved note values: one written bar is one breve.
+- Pavane, chanson and the clausula drills stay as they are.
+- Not in this round: five voices, more than 32 bars.
+
+## Work packets
+
+| Packet | Worktree, branch | Own files | State |
+|---|---|---|---|
+| 0 Contract: types, modes, settings, dispatch, fixture | `main` | shared/motet.js and small changes | done |
+| 1 Composer, manner Palestrina: plan, motifs, weaving, closes | `composer`, `motet-composer` | src/motet/, tests/motet/ | running |
+| 2 Checker, tried on real scores | `checker`, `motet-checker` | src/check/motet.js, src/check/motet/, tests/check.motet.test.js | running |
+| 3 Choice, score, practice page, guide | `page`, `motet-page` | shared/{forms,genres,combinations,settings}.js, xml, ui, their tests and documents | running |
+| 4 Manners: early Monteverdi, Schütz | `manners` | src/motet/ | after 1 |
+| 5 Praetorius: chorale motet over a tune | `chorale` | src/motet/, library tunes | after 1 |
+| 6 Review by an independent reader, corrections, merge | `main` | | open |
+
+## Conditions
+
+- `node tools/fingerprint.mjs` keeps baroque `90fdbaccf05a1636`, romantic `8550d4569e4f980f`, impressionist `660b41ad23cd9418`. Renaissance was `2eacf9c72367934c` and may change only where a packet says so.
+- The checker stays independent of the engine. No passage of a real piece goes into the engine; no score is committed.
+- `main`, `german` and the other worktrees are not touched. Merging into them is the user's decision.

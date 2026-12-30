@@ -1,0 +1,46 @@
+# Renaissance motet: supplement to SPEC.md and SPEC-LANGUAGES.md
+
+A motet is not a chain of building blocks. It is composed phrase by phrase: each phrase has a motif that passes through all voices, cadences are made by any two voices, and the next phrase begins before the last has ended. **[D]** marks our own decisions. No passage of a real piece is used. No authenticity is claimed.
+
+## 1. What the rules rest on
+
+Read and measured for this file: 77 mass movements and one motet (Sicut cervus) by Palestrina; two motets of 1582 (in string arrangements) and madrigals by Monteverdi; two motets and the small concertos by Schütz; twelve motets, bicinia and about 200 chorale settings by Praetorius. Thin: Schütz's motets, the E mode, Palestrina's motets as opposed to masses. The scores are not part of the repository.
+
+## 2. Notation
+
+Values are halved **[D]**: a written bar (2/2 or 4/4) is one breve. Written quarter = minim (the beat), half = semibreve, whole = breve, eighth = quarter. All values below are written values.
+
+## 3. Choice
+
+Form `points` in the Renaissance language (`isMotet` in `src/shared/motet.js`); genre Motet sets it. 12, 16, 24 or 32 bars, 3 or 4 voices. `settings.motet = { churchMode, manner }`. `exercise.key.mode` is only the third over the final; `exercise.churchMode` names the mode, `exercise.fifths` is its signature. Older links with another form keep the older kind of piece.
+
+## 4. Rules, manner Palestrina
+
+E = essential, an error if broken; T = target, measured over many pieces.
+
+1. E Plan by phrases. 12 bars: one point, 6 to 7 entries; 16: one point of about 8 or two of 4 to 5; 24 to 32: two to three points, one of which may be a block passage. New motif for each point; no bar returns in all voices.
+2. Motif: 5 to 9 notes, first note half or whole (dotted half possible), second equal or shorter, eighths late; mostly steps with one characteristic leap of a third to a fifth. Then a free continuation.
+3. E Entries one voice at a time (a pair may enter 2 beats apart). Distance at an opening 2, 4, 6, 8 or 12 quarters, odd ones only later. On the unison or octave, fifth or fourth of the first entry. Exact in rhythm and steps for 4 to 12 notes, one interval may be altered by a step (tonal answer).
+4. E A voice rests before it enters again (1 beat to 1.5 bars). A voice never falls silent without a phrase ending, and returns with an entry.
+5. E The voices already singing go on in free, mostly stepwise counterpoint; they do not stop or strike together with the entry.
+6. T Voices sounding in four parts: 4/3/2/1 for 49/38/11/3 % of the time. All sounding voices attack together on about 30 % of the beats; some voice attacks on about 90 %.
+7. Overlap: at two of three inner cadences a voice enters within 1.5 bars. Usually none or one voice stops. A full stop only before a block passage, at most once.
+8. Cadence: cantizans 8-7-8 with a prepared suspension on beat 1 or 3, resolved a beat later, with tenorizans 2-1, in any two voices; bass 5-1 may be added. First cadence after 4 to 10 bars, then every 3.5 to 9.5. Degrees: `CHURCH_MODES[..].cadences`, not all on 1.
+9. E Melody: steps 75 %, repeats 6 %, thirds 10 %, fourths 5 %, fifths 3 % (T); no tritone, seventh, major sixth, falling minor sixth, no two chromatic semitones in a row. After a leap of a fifth or more the line turns back (T 84 %). Range of a voice 12 to 16 semitones.
+10. T Values: quarter 37, eighth 25, half 23, dotted quarter 7, whole 3, dotted half 2, sixteenth 1 %. About 6 % syncopated notes.
+11. E Eighths move by step; no leap up from an accented eighth. Sixteenths only in pairs that ornament a resolution.
+12. E Dissonance only as prepared suspension (preparation at least a quarter; resolution down by step after a quarter, or after an eighth), weak passing eighth, weak lower neighbour, cambiata, anticipation, passing quarter on beat 2 or 4 (rare). The fourth against the lowest voice is a dissonance. Suspensions 0.5 to 0.6 a bar.
+13. E No parallel fifths, octaves, unisons between any two voices.
+14. At most three sixth chords in a row, on quarters; triads to sixth chords about 4:1.
+15. Ficta: leading notes in cadences on 1, 4, 5 of the mode where they are a half step short (never in the Phrygian clausula), major third in the last chord, the flat that avoids a tritone. About 0.7 a bar at most.
+16. E End: last cadence 1 to 2 bars before the end, then one voice holds the final while the others make a plagal turn. Last chord with major third, or open fifth; never a minor third.
+
+## 5. Manners
+
+- `monteverdi` (1582): short points, motif 4 to 6 notes, entries 4 to 6 quarters apart, phrases of 3 to 5 bars, few formal cadences. The liberties of his madrigals are left out.
+- `schuetz`: motifs from speech patterns, 25 to 35 % repeated notes, entries 1 to 2 quarters apart (quicker in lively points), groups against each other, one passage of calls with rests between, up to three marked liberties, long ending. Moderate certainty: two motets and his concertos.
+- Praetorius needs a chorale tune: its lines give the motifs, one line at least in long notes. A later packet.
+
+## 6. Exercise
+
+`notes` as always. `harmonies`: read from the sound on beats from the second entry on, contiguous to the end, bass = LOWEST SOUNDING voice, `figures` with the signature of the mode. Before that notes have role `solo` and harmony null. `blocks`: one per point ("Point 1") and per cadence ("Cadence on A"), `id: ''`. `keys`: one span. `form.sections`: contiguous, one per point, letters "1", "2". `lowest`: the lowest sounding voice, for practice. `motet`: `MotetFacts` in `types.d.ts`; the checker verifies them against the notes. `plan`: `{ frameBars, items: [], dropped: [] }`.

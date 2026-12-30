@@ -31,6 +31,8 @@ export const FORMS = [
     plans: { 16: [['A', 'a4f'], ['A', 'a4f'], ['B', 'b4f'], ['B', 'b4f']], 24: [['A', 'a4f'], ['A', 'a4f'], ['B', 'b4f@n'], ['B', 'b4f@n'], ['C', 'c4f'], ['C', 'c4f']], 32: [['A', 'a4h b4f'], ['A', 'a4h b4f'], ['B', 'c4f@n d4f!'], ['B', 'c4f@n d4f!']] } },
   { id: 'ground', label: 'Variations on a ground', scheme: '1 2 3 …', languages: ['renaissance', 'baroque', 'romantic'], still: true, hint: 'The same bass again and again, the upper voices more lively each time',
     plans: { 8: REP(2, 'g4f'), 12: REP(3, 'g4f'), 16: REP(4, 'g4f'), 24: REP(6, 'g4f'), 32: REP(4, 'g8f') } },
+  // Not made of phrases: composed by src/motet, judged by src/check/motet.js. `auto` never takes it, because it has no plan.
+  { id: 'points', label: 'Points of imitation', scheme: '1 2 3 …', languages: ['renaissance'], own: true, lengths: [12, 16, 24, 32], hint: 'Each phrase has a motif of its own that passes through all voices; the next one begins before the last has ended', plans: {} },
 ];
 export const FORM_BY_ID = Object.fromEntries(FORMS.map((f) => [f.id, f]));
 export const RETURNS = [['same', 'As before'], ['varied', 'With ornaments']];
@@ -65,7 +67,7 @@ export const SCHEME = /^A[A-E]{1,7}$/;
 /** Sections of a form at a number of frame bars, or null. */
 export const planOf = (form, F) => (form.id === 'custom' ? schemePlan(form.scheme ?? '', F) : FORM_BY_ID[form.id]?.plans[F] ?? null);
 /** Written lengths that a form can have in a metre. */
-export const lengthsOf = (form, metre) => LENGTHS.filter((n) => planOf(form, n / METRES[metre].barsPerFrame));
+export const lengthsOf = (form, metre) => FORM_BY_ID[form.id]?.lengths ?? LENGTHS.filter((n) => planOf(form, n / METRES[metre].barsPerFrame));
 export const formsFor = (language) => FORMS.filter((f) => f.languages.includes(language));
 export const schemeOf = (form) => (form.id === 'custom' ? form.scheme : FORM_BY_ID[form.id]?.scheme ?? '');
 

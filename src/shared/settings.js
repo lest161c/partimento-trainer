@@ -5,6 +5,7 @@ import { LANGUAGES } from './languages.js';
 import { degreePc } from './pitch.js';
 import { FORM_BY_ID, RETURNS, SCHEME, lengthsOf, planOf } from './forms.js';
 import { GENRE_BY_ID, isGenre } from './genres.js';
+import { normaliseMotet } from './motet.js';
 import { drawBlocks, drawMeans } from './combinations.js';
 import { MEANS_BY_ID, relationLabel, relationOf, relationsFor, writable } from './modulations.js';
 
@@ -26,6 +27,10 @@ function normaliseForm(s, language, say) {
   }
   if (['free', 'auto'].includes(s.form.id)) return;
   const f = FORM_BY_ID[s.form.id], name = f ? f.label : s.form.scheme;
+  if (f?.own) {
+    if (f.languages.includes(language)) return normaliseMotet(s, say);
+    say('form_language', 'warning', 'form', `"${name}" belongs to the Renaissance language; the program chooses a form`); s.form = { id: 'auto', returns: s.form.returns }; return;
+  }
   if (f && !f.languages.includes(language)) say('form_language', 'info', 'form', `"${name}" is unusual in the ${LANGUAGES[language].label} language`);
   if (!planOf(s.form, frameBarsOf(s))) {
     const fit = lengthsOf(s.form, s.metre);
