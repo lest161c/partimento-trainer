@@ -117,6 +117,34 @@ export class Audio {
     this.live.add(item);
     osc.onended = () => { this.live.delete(item); amp.disconnect(); };
   }
+  /** One damped sine wave: a partial of a bowl or of a block of wood. */
+  partial(f, t, level, rise, fall) {
+    const { ctx } = this, osc = ctx.createOscillator(), amp = ctx.createGain();
+    osc.frequency.value = f;
+    amp.gain.setValueAtTime(0, t); amp.gain.linearRampToValueAtTime(level, t + rise); amp.gain.setTargetAtTime(0, t + rise, fall);
+    osc.connect(amp).connect(this.master); osc.start(t); osc.stop(t + rise + fall * 7);
+    const item = { osc, amp };
+    this.live.add(item);
+    osc.onended = () => { this.live.delete(item); amp.disconnect(); };
+  }
+  /** A singing bowl touched with a felt mallet. Its partials are not harmonic, and each is a pair that beats slowly. `midi` = the lowest one. */
+  bowl(midi, share = 1) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + 0.01, f = hertz(midi);
+    for (const [ratio, level, fall, beat] of [[1, 0.2, 1.5, 0.7], [2.74, 0.085, 0.95, 1.1], [5.2, 0.026, 0.45, 1.6], [8.3, 0.007, 0.2, 2.1]]) for (const side of [-0.5, 0.5]) this.partial(f * ratio + side * beat, t, level * share * (side < 0 ? 1 : 0.6), 0.018, fall);
+  }
+  /** Knuckles on a wooden table: low, dry, over at once. */
+  knock() {
+    if (!this.ctx) return;
+    const { ctx } = this, t = ctx.currentTime + 0.01;
+    for (const [f, level, fall] of [[196, 0.34, 0.032], [418, 0.2, 0.019], [735, 0.07, 0.01]]) this.partial(f, t, level, 0.002, fall);
+    const n = Math.round(ctx.sampleRate * 0.02), noise = ctx.createBufferSource(), band = ctx.createBiquadFilter(), amp = ctx.createGain();
+    noise.buffer = ctx.createBuffer(1, n, ctx.sampleRate);
+    const data = noise.buffer.getChannelData(0); let r = 7;
+    for (let i = 0; i < n; i++) { r = (r * 48271) % 2147483647; data[i] = ((r / 2147483647) * 2 - 1) * (1 - i / n) ** 3; }
+    band.type = 'bandpass'; band.frequency.value = 620; band.Q.value = 0.9; amp.gain.value = 0.22;
+    noise.connect(band).connect(amp).connect(this.master); noise.start(t); noise.onended = () => amp.disconnect();
+  }
   /** Ends everything that sounds or is scheduled. */
   silence() {
     if (!this.ctx) return;

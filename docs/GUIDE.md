@@ -212,3 +212,14 @@ The same page in one column. The player stays at the bottom.
 ## What it cannot do
 
 The upper voices, the names of patterns and the keys of historical pieces are suggestions of a program, not of the composer. Figurations and ornaments follow simple formulas and do not claim a historical style. If your teacher disagrees with the program, trust your teacher.
+
+## Schema puzzle
+
+![A bass with free places and a tray of pieces](images/puzzle.png)
+
+On **Home**, press "Schema puzzle". A real bass or melody stands in the score, with numbered places. Drag each piece from the tray to the place where it belongs. You can also press a piece and then a place.
+
+- A piece that fits drops in, with a singing bowl. One that does not gets a knock on wood, and the line above the tray says why.
+- The circles are the scale degrees. For a melody, compare them with the red discs on the pieces.
+- Some pieces belong nowhere.
+- "Listen" plays the music with all voices.
