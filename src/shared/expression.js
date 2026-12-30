@@ -61,7 +61,7 @@ export function expressionFor(ex) {
   /** From one dynamic to another in even steps: a long way passes through mf. */
   const travel = (from, to, start, goal) => {
     const rise = LEVEL[goal] > LEVEL[start], far = Math.abs(LADDER.indexOf(goal) - LADDER.indexOf(start)) > 1, a = barOf(from), b = barOf(to), half = bar(Math.ceil((a + b) / 2));
-    if (far && b - a > 2) { loud(half, 'mf'); hairpin(from, half, rise ? 'cresc' : 'dim'); hairpin(half, to, rise ? 'cresc' : 'dim'); } else hairpin(from, to, rise ? 'cresc' : 'dim');
+    if (far && b - a > (brisk ? 1 : 2)) { loud(half, 'mf'); hairpin(from, half, rise ? 'cresc' : 'dim'); hairpin(half, to, rise ? 'cresc' : 'dim'); } else hairpin(from, to, rise ? 'cresc' : 'dim');
   };
 
   // The way up to the high point, the summit, the way down. Its place decides which other marks have room.

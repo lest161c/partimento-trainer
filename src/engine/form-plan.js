@@ -7,7 +7,7 @@ import { movesFor, relatedKey, FOLLOW, join } from './library.js';
 import { context, linksFor, singable } from './plan.js';
 
 const TRIES = 70, NODES = 260;
-const CODA_SHARE = 0.65, PEDAL_SHARE = 0.65; // of the romantic pieces that have room for a coda; that come home over a held dominant [D]
+const CODA_SHARE = 0.8, PEDAL_SHARE = 0.65; // of the romantic pieces that have room for a coda; that come home over a held dominant [D]
 const CODA_WORTH = 12; // where a coda was drawn, a plan without one must be much better
 const far = (relation, mode) => relation in FAR_RELATIONS[mode];
 const MINOR_KEYS = { III: 4, VI: 3, maj: 2, fII: 0.5 }; // how often romantic pieces in minor go there [D]
@@ -50,7 +50,7 @@ function fill(ctx, rng, spec) {
   // Romantic links may dwell for three bars; one that stops on the dominant ends its phrase there.
   const romantic = ctx.settings.language === 'romantic', fits = (m) => m.bars === 2 || romantic && (m.end === 'T' ? m.bars === 3 && bars >= 4 && !(lead && head) : m.bars === 3 && turn && close === 'h');
   const links = (lead || turn ? linksFor(ctx, from.key, to.key, linkRole).filter(({ m }) => fits(m) && m.endOnZero && !(m.after === 'cadence' && !lead)) : [])
-    .map((x) => (!romantic ? x : { ...x, w: x.w * (x.m.end === 'D' ? 20 : x.m.means === 'risingfour' ? 0.3 : 1) })); // the melody often loses the note that makes the raised 4 a dominant
+    .map((x) => (!romantic ? x : { ...x, w: x.w * (x.m.end === 'D' ? 20 : 1) }));
   const ends = (s) => s.pos === bars && s.key === to && s.x.endOnZero && s.x.lastSlots === s.x.spb && (last ? closers.has(s.x.id)
     : close === 'f' ? s.x.cadence && (!closers || closers.has(s.x.id)) : close === 'h' ? s.x.end === 'D' : close === 'x' || close === 'c' ? s.x.end === 'T' && !s.x.cadence : !s.x.cadence && ['D', 'T3', 'T'].includes(s.x.end));
   const step = (s) => {
