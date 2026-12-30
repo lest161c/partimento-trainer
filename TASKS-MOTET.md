@@ -55,7 +55,7 @@ Coverage: Palestrina good (masses; one motet), Praetorius good, Monteverdi madri
 | 0 Contract: types, modes, settings, dispatch, fixture | `main` | shared/motet.js and small changes | done |
 | 1 Composer, manner Palestrina: plan, motifs, weaving, closes | `composer`, `motet-composer` | src/motet/, tests/motet/ | running |
 | 2 Checker, tried on real scores | `checker`, `motet-checker` | src/check/motet.js, src/check/motet/, tests/check.motet.test.js | merged; no error on Sicut cervus, 1.7 per 100 bars on 26 masses it was tuned on |
-| 3 Choice, score, practice page, guide | `page`, `motet-page` | shared/{forms,genres,combinations,settings}.js, xml, ui, their tests and documents | running |
+| 3 Choice, score, practice page, guide | `page`, `motet-page` | shared/{forms,genres,combinations,settings}.js, xml, ui, their tests and documents | merged; seen only with a sample piece |
 | 4 Manners: early Monteverdi, Schütz | `manners` | src/motet/ | after 1 |
 | 5 Praetorius: chorale motet over a tune | `chorale` | src/motet/, library tunes | after 1 |
 | 6 Review by an independent reader, corrections, merge | `main` | | open |
@@ -65,3 +65,12 @@ Coverage: Palestrina good (masses; one motet), Praetorius good, Monteverdi madri
 - `node tools/fingerprint.mjs` keeps baroque `90fdbaccf05a1636`, romantic `8550d4569e4f980f`, impressionist `660b41ad23cd9418`. Renaissance was `2eacf9c72367934c` and may change only where a packet says so.
 - The checker stays independent of the engine. No passage of a real piece goes into the engine; no score is committed.
 - `main`, `german` and the other worktrees are not touched. Merging into them is the user's decision.
+
+## To do at the merge of packet 1
+
+- Set `COMPOSER = true` in tests/forms/motet.test.js and tests/ui/motet.test.js (four tests that have never run).
+- Four tests fail only because the composer is a stub: combinations "everything ticked, in every form", two in tests/forms/renaissance.test.js, compare-motet 15. All must pass.
+- Look at real motets in the browser; `npm run guide` for the pictures; add one of a motet.
+- New Renaissance fingerprint; the other three stay.
+- German texts: `runs/motet/reports/german-texts.md`. `german` has uncommitted changes in controls.js, main.js, pieces.js, style.css and index.html: expect conflicts in the first four.
+- Lift manners in `MANNERS_READY` (src/ui/controls.js) only when they are composed and checked.
