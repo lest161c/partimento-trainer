@@ -26,6 +26,7 @@ export interface Settings {
   closing: 'auto' | 'cad_simple' | 'cad_compound' | 'cad_double' | 'sch_cudworth';
   tempo: 'auto' | number; // beats per minute, beat = METRES[metre].beat
   seed: number; // uint32
+  surplus?: 'draw'; // more blocks than fit are a pool to draw from; without it the heaviest are kept (settings from before there was a pool)
 }
 export type BlockRole = 'opening' | 'drill' | 'link' | 'modulation' | 'confirm' | 'closing' | 'coda';
 export interface PlanItem {

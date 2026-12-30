@@ -64,3 +64,15 @@ Labels over the score could stick out to the right and call up a scroll bar, whi
 
 - The page opens here, unless a link or an open exercise says otherwise. Loading again keeps the page that was open.
 - Each choice leads to music at once or to the place in the library. A drill of one way of modulating has 16 bars, two blocks and an easy key. **[D]**
+
+## 11. Combinations (`src/shared/combinations.js`) **[D]**
+
+- A combination has places in order (opening, middle, close). Each place lists blocks that may replace each other. It also has form and length pairs, metres, a style or genre, an explanation and a hint. `versionsOf` lists all versions. `node tools/check-combinations.mjs` composes each of them; a version must give no warning, no mistake and no block without a place.
+- `combinationSettings(id, { seed, keep })` draws one version. `keep` is a key that stays if the mode allows it.
+- **Pool.** With `surplus: 'draw'`, more blocks than `FORM.maxBlocks` are a pool. `drawBlocks` takes a version of a combination that lies wholly in the pool, else an opening, a middle and a close. Focus "much" counts 10, "little" 0.2. Ways of changing the key are drawn likewise. `generate` draws again (up to 8 times) if something found no place, and at last leaves out what cannot be placed. The same seed gives the same piece.
+- Settings without `surplus` (old links) keep the heaviest blocks, as before.
+- The old list of 14 presets is part of the combinations, with the same ids.
+
+## 12. Name and initial
+
+"Practica Partimenti" is the title, "partimento trainer" stays in the page title and description for search engines. Storage keys, file names and addresses did not change. The initial P and the icon are drawn by `tools/make-initial.mjs`, without a font or a picture as a model.

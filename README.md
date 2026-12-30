@@ -1,4 +1,8 @@
-# Partimento trainer
+<img src="src/ui/initial.svg" alt="Woodcut-like initial P with vines and a singing bird" width="150">
+
+# Practica Partimenti
+
+*A partimento trainer.* The name follows Gaffurius's *Practica musicae* (Milan, 1496).
 
 You choose what you want to practise: a key, the building blocks, a style, a length. The program composes a new, short partimento that drills exactly these things. It shows the piece as a moving score, plays it, and saves it as MusicXML.
 
@@ -28,7 +32,7 @@ The [guide](docs/GUIDE.md) explains every page with pictures.
 
 ## Four harmonic languages
 
-Each language has its own clichés to train, its own styles and presets, and its own rules for the check.
+Each language has its own clichés to train, its own styles and combinations, and its own rules for the check.
 
 - **Baroque and galant:** rule of the octave, cadences, sequences, galant schemata.
 - **Renaissance:** clausulae, under-third cadence, fauxbourdon, passamezzo and folia. Every dissonance is a prepared suspension.
@@ -62,6 +66,12 @@ Each rule opens as a small finished piece in the manner of its composer: Beethov
 
 Another book has 17 hymns and songs to harmonise. The melody is given and you find the bass and the chords. Then you can compare: three suggestions, from plain triads to applied dominants, and the setting from the hymn book. This is not partimento, but a usual exercise of harmony classes.
 
+## Combinations
+
+77 sets of building blocks that work well together, each with a form, a length and a metre that have room for it, and with a hint for the next step. **Random composition** at the top of every page composes one of them at once. "Draw a combination" on the Compose page can be limited to a period and a kind, such as cadences, dances or changes of key. The book "Recipes" in the Library shows all of them and explains how to make your own.
+
+If you tick more blocks than an exercise can hold, even all of them, every exercise draws a few that go well together.
+
 ## Library
 
 ![The library with books on a shelf, a search and tags](docs/images/library.png)
@@ -84,7 +94,7 @@ Beside the score you can open a Tonnetz, a circle of fifths, a chromatic circle,
 
 ## Use
 
-1. **Home** offers ready choices. For your own, open **Compose**: pick a preset or make your own choices: harmonic language, key and related keys, building blocks (rule of the octave, cadences, bass motions, galant schemata, suspensions, pedal points, imitation, divided bass), style, difficulty, length, metre, number of voices and hand span. If two choices do not go together, the page says so next to the control.
+1. **Home** offers ready choices. For your own, open **Compose**: draw a combination, pick one, or make your own choices: harmonic language, key and related keys, building blocks (rule of the octave, cadences, bass motions, galant schemata, suspensions, pedal points, imitation, divided bass), style, difficulty, length, metre, number of voices and hand span. If two choices do not go together, the page says so next to the control.
 2. **Compose.** The same settings and seed always give the same piece. "Compose with a new seed" gives a new one.
 3. **Practice.** Play, step from chord to chord, change the tempo, or loop some bars or one building block. The realisation can be hidden, reduced to the top voice or shown in full. "Uncover" shows the solution for a moment. "Voicing" offers other solutions over the same bass. "Next key" moves the piece through the circle of fifths, and "New variant" stays in that key. If you change the settings later, the page says that the exercise on view is older.
 4. **Export.** MusicXML (all voices, bass and top voice, or bass only), MIDI, print, or a link that brings back this exercise in this key.
@@ -117,7 +127,9 @@ npm run build              # writes dist/partimento-trainer.html
 npm test                   # needs the build; the browser test also needs Chromium
 npm run batch -- 2000      # random settings, results in runs/batch.csv
 npm run batch -- 400 0 4 romantic   # the same in one language, runs/batch-romantic.csv
-npm run batch -- presets   # all presets in all keys, results in runs/presets.csv
+npm run batch -- presets   # all combinations in all keys, results in runs/presets.csv
+node tools/check-combinations.mjs   # composes every version of every combination
+node tools/make-initial.mjs         # draws the capital P and the icon
 npm run samples            # writes examples/
 npm run guide              # takes the pictures for docs/GUIDE.md, needs Chromium
 npm run site               # writes site/, the online version

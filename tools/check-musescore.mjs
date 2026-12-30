@@ -5,13 +5,13 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { generate } from '../src/generate.js';
 import { toMusicXml } from '../src/xml/index.js';
-import { PRESETS } from '../src/shared/constants.js';
+import { COMBINATIONS, combinationSettings, modesOf } from '../src/shared/combinations.js';
 
 const app = process.argv[2] ?? `${homedir()}/.local/bin/MuseScore-Studio-4.5.2.251141401-x86_64.AppImage`;
 const out = fileURLToPath(new URL('../runs/ms/', import.meta.url));
 mkdirSync(out, { recursive: true });
 const keys = [['Eb', 'major'], ['C', 'major'], ['F#', 'minor'], ['Ab', 'major'], ['G', 'major'], ['D', 'minor'], ['C#', 'minor'], ['B', 'major']];
-const jobs = PRESETS.map((p, i) => ({ name: p.id, view: {}, settings: { ...p.set, seed: 40 + i, key: { tonic: keys[i][0], mode: p.mode ?? keys[i][1] } } }));
+const jobs = COMBINATIONS.filter((_, i) => i % 10 === 0).map((x, i) => { const [tonic, mode] = keys.slice(i).concat(keys).find(([, m]) => modesOf(x).includes(m)); return { name: x.id, view: {}, settings: combinationSettings(x.id, { seed: 40 + i, keep: { tonic, mode } }) }; });
 jobs.push({ name: 'two_parts_bass_only', view: { realisation: 'none' }, settings: { seed: 60, metre: '3/4', key: { tonic: 'G', mode: 'minor' }, texture: { voices: 2 } } },
   { name: 'six_eight_guide_sparse', view: { realisation: 'guide', figures: 'sparse' }, settings: { seed: 61, metre: '6/8', bars: 24, style: 'siciliana', key: { tonic: 'E', mode: 'minor' }, texture: { voices: 3 } } });
 /** Sorted list of sounding pitches and the number of figures. */

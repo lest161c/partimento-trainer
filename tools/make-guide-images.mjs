@@ -31,8 +31,8 @@ async function home() {
 async function settings() {
   const p = await openPage(url, { width: 1280, height: 860 });
   try {
-    await p.click('tab-settings'); await set(p, 'seed', '7'); await wait(300);
-    await mark(p, { A: ['#language', -16, 6], B: ['#genre', -16, 6], C: ['#preset', -14, 6], D: '#generate' }); await take(p, 'settings');
+    await p.click('tab-pieces'); await p.click('book-combi'); await p.eval('scrollTo(0, 300)'); await wait(300); await take(p, 'recipes'); await p.click('tab-settings'); await set(p, 'seed', '7'); await wait(300);
+    await mark(p, { A: ['#draw-language', -16, 6], B: ['#language', -16, 6], C: ['#genre', -16, 6], D: '#generate' }); await take(p, 'settings');
     await unmark(p); await p.eval('scrollTo(0, document.getElementById("part-form").getBoundingClientRect().top + scrollY - 90)'); await wait(300); await take(p, 'forms');
     await p.eval('scrollTo(0, document.getElementById("blocks-none").getBoundingClientRect().top + scrollY - 90)'); await wait(300); await take(p, 'blocks');
   } finally { await p.close(); }

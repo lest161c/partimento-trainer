@@ -5,10 +5,13 @@ import { LANGUAGES } from './languages.js';
 import { degreePc } from './pitch.js';
 import { FORM_BY_ID, RETURNS, SCHEME, lengthsOf, planOf } from './forms.js';
 import { GENRE_BY_ID, isGenre } from './genres.js';
+import { drawBlocks, drawMeans } from './combinations.js';
 import { MEANS_BY_ID, relationLabel, relationOf, relationsFor, writable } from './modulations.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 export const parseTonic = (name) => ({ step: name[0], alter: name.endsWith('#') ? 1 : name.length > 1 ? -1 : 0 });
+/** Can the falling scale of the Cudworth cadence be sung in this key? */
+const sings = (tonic, mode, voices) => !['Bb', 'B', 'A#', 'Cb'].includes(tonic) && (voices !== 3 || (mode === 'major' && !['C', 'Db', 'C#', 'D'].includes(tonic)));
 export const frameBarsOf = (s) => s.bars / METRES[s.metre].barsPerFrame;
 
 /** A form asks for a length it can fill, some for a second key; what stands in its way is changed and named. */
@@ -38,8 +41,10 @@ function normaliseForm(s, language, say) {
 }
 
 /** @returns {{settings: object, issues: {id:string, severity:'error'|'warning'|'info', control:string, message:string}[]}}
- *  `settings` is always valid; every change made to the input is reported as an issue. */
-export function normaliseSettings(input = {}) {
+ *  `settings` is always valid; every change made to the input is reported as an issue.
+ *  With `surplus: 'draw'` more blocks (or ways of changing the key) than the exercise can hold are no mistake but a pool: the seed
+ *  draws some that go together. `draw` asks for another draw with the same seed (generate.js, if the first found no place). */
+export function normaliseSettings(input = {}, { draw = 0 } = {}) {
   const issues = [];
   const say = (id, severity, control, message) => issues.push({ id, severity, control, message });
   const d = clone(DEFAULT_SETTINGS);
@@ -93,6 +98,13 @@ export function normaliseSettings(input = {}) {
     s.blocks = s.blocks.filter((x) => !strange.includes(x));
     say('block_language', 'warning', 'blocks', `Not part of the ${L.label} language, removed: ${strange.map((x) => BLOCK_BY_ID[x.id].label).join(', ')}`);
   }
+  if (s.surplus !== 'draw') delete s.surplus;
+  const room = formFor(frameBarsOf(s)).maxBlocks, chosen = s.blocks.filter((x) => BLOCK_BY_ID[x.id].kind === 'pattern');
+  if (s.surplus && chosen.length > room) {
+    const drawSeed = (s.seed + draw * 7919) >>> 0, technique = s.blocks.filter((x) => x.id === 'dim_bass' && (x.weight === 3 || drawSeed % 3 === 0)); // everything ticked does not mean a running bass every time
+    s.blocks = [...drawBlocks({ blocks: chosen, language, mode: s.key.mode, voices: s.texture.voices, seed: drawSeed, room, formId: s.form?.id ?? s.form, usable: (id) => id !== 'sch_cudworth' || sings(s.key.tonic, s.key.mode, s.texture.voices) }), ...technique];
+    say('blocks_drawn', 'info', 'blocks', `${s.bars} bars have room for ${room === 1 ? 'one block' : `up to ${room} blocks`}. Each exercise draws a few of your ${chosen.length} that go well together`);
+  }
   // Phrygian cadence and other minor-only blocks may still be heard in a related minor key.
   const homeKey = { tonic: parseTonic(s.key.tonic), mode: s.key.mode }, offered = relationsFor(language, s.key.mode);
   const rel = Object.fromEntries(offered.map((id) => [id, relationOf(s.key.mode, id)]));
@@ -140,6 +152,11 @@ export function normaliseSettings(input = {}) {
     if (foreign.length) say('means_language', 'warning', 'mod-means', `Not usual in the ${L.label} language, removed: ${names(foreign)}`);
     if (lost.length) say('means_mode', 'warning', 'mod-means', `Leads nowhere from ${s.key.tonic.replace('b', '-flat').replace('#', '-sharp')} ${s.key.mode}, removed: ${names(lost)}`);
     s.modulation.means = asked.filter((id) => !foreign.includes(id) && !lost.includes(id));
+    const ways = Math.max(1, formFor(frameBarsOf(s)).foreignKeys[0]);
+    if (s.surplus && s.modulation.enabled && s.modulation.means.length > ways + 1) {
+      say('means_drawn', 'info', 'mod-means', `Each exercise draws ${ways === 1 ? 'one' : ways} of your ${s.modulation.means.length} ways`);
+      s.modulation.means = drawMeans({ means: s.modulation.means, mode: s.key.mode, targets: s.modulation.targets, voices: s.texture.voices, seed: (s.seed + draw * 7919) >>> 0, room: ways });
+    }
     if (!s.modulation.means.length) s.modulation.means = 'auto';
     else if (s.modulation.enabled) for (const id of s.modulation.means) if (!reach(id).some((t) => s.modulation.targets.includes(t))) {
       const t = reach(id)[0]; s.modulation.targets.push(t);
@@ -167,8 +184,7 @@ export function normaliseSettings(input = {}) {
   }
   // The Cudworth cadence as a building block: where can it stand? (SPEC-NOTES-composer.md, "Limits")
   if (s.blocks.some((x) => x.id === 'sch_cudworth')) {
-    const outside = (tonic) => ['Bb', 'B', 'A#', 'Cb'].includes(tonic), name = (pc) => pc.step + (pc.alter > 0 ? '#' : pc.alter < 0 ? 'b' : '');
-    const inside = (tonic, mode) => !outside(tonic) && (s.texture.voices !== 3 || (mode === 'major' && !['C', 'Db', 'C#', 'D'].includes(tonic)));
+    const outside = (tonic) => ['Bb', 'B', 'A#', 'Cb'].includes(tonic), inside = (tonic, mode) => sings(tonic, mode, s.texture.voices), name = (pc) => pc.step + (pc.alter > 0 ? '#' : pc.alter < 0 ? 'b' : '');
     const home = { tonic: parseTonic(s.key.tonic), mode: s.key.mode };
     const somewhere = inside(s.key.tonic, s.key.mode) || (s.modulation.enabled && s.modulation.targets.some((t) => inside(name(degreePc(home, rel[t].degree)), rel[t].mode)));
     if (!somewhere && outside(s.key.tonic)) {

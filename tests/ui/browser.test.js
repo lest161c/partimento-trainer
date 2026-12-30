@@ -89,8 +89,9 @@ test('page: presets, view, playback, transposition, link', { skip, timeout: 2400
       await p.click('tab-settings');
       await p.eval('document.getElementById("bars-8").click(); document.getElementById("mode-major").click()');
       await p.click('blocks-all-cadence');
-      assert.match(await p.eval('document.getElementById("issues").textContent'), /8 bars hold/);
-      assert.ok(await p.eval('document.querySelectorAll(".card.out").length') > 0);
+      assert.match(await p.eval('document.querySelector("#part-blocks").closest("section").textContent'), /8 bars have room for up to 2 blocks/);
+      assert.equal(await p.eval('document.querySelectorAll(".card.out").length'), 0);
+      assert.equal(await p.eval('document.getElementById("issues").textContent'), '');
       assert.ok(await p.eval('document.getElementById("block-cad_evaded").checked'));
       await p.click('mod-enabled'); await p.click('blocks-none');
       assert.ok(await p.eval('document.getElementById("block-cad_phrygian").disabled'));
