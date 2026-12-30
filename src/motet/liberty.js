@@ -3,10 +3,10 @@ import { natural } from './tuning.js';
 
 export const MOST = 3;
 /** Other ways to the leading note: a step raised on the spot (C C# D), or a fall of a diminished fourth (F C# D). Goal d is reached at `at`. */
-export function boldCantizans(at, d, raise, end) {
+export function boldCantizans(at, d, raise, end, T) {
   if (!raise) return [];
   const close = [{ s: at - 4, e: at, p: natural(d - 1) + 1, kind: 'cantizans' }, { s: at, e: end, p: natural(d), kind: 'cantizans' }];
-  return [['chromatic_step', d - 1], ['diminished_fourth', d + 2]].map(([liberty, from]) => ({ liberty, notes: [{ s: at - 8, e: at - 4, p: natural(from), kind: 'cantizans' }, { ...close[0], liberty }, close[1]] }));
+  return [['chromatic_step', d - 1], ['diminished_fourth', d + 2]].filter(([, from]) => from < d || T.M[natural(from)] - T.M[natural(d - 1) + 1] === 4).map(([liberty, from]) => ({ liberty, notes: [{ s: at - 8, e: at - 4, p: natural(from), kind: 'cantizans' }, { ...close[0], liberty }, close[1]] }));
 }
 /** A suspension struck again with a new syllable instead of held. */
 export function strikeAgain(lines, plan, rng, share) {

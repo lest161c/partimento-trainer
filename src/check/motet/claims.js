@@ -71,7 +71,7 @@ export function points({ ex, view }, say) {
   const all = real.reduce((n, p) => n + p.entries.length, 0), want = Math.ceil(({ 12: 6, 16: 8, 24: 8, 32: 10 }[ex.bars] ?? 6) * (V.length / 4));
   if (all < want) say('entries_count', all < V.length ? 'error' : 'warning', 'Too few entries for this length', 0);
   const E = real.flatMap((p) => p.entries).filter((e) => num(e.start) > 0), hard = E.filter((e) => { const s = view.sounding(num(e.start)); return s.length > 2 && s.every((n) => n.start === num(e.start)); });
-  if (E.length > 3 && hard.length > E.length / 2) say('entry_texture', 'warning', 'The other voices mostly strike together with an entry instead of going on', num(hard[0].start));
+  if (view.old && E.length > 3 && hard.length > E.length / 2) say('entry_texture', 'warning', 'The other voices mostly strike together with an entry instead of going on', num(hard[0].start));
 }
 /** Share of the attacks in which all sounding voices (three or more, or all there are) strike together. */
 export function chordal(view, from, to) {

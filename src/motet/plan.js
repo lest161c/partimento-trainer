@@ -114,14 +114,14 @@ export function planMotet({ bars, count, T, manner, rng, why = () => null }) {
     /** The falling step may be in a motif already: then the clausula is covered by an entry. */
     const inMotif = (v) => { const k = F[v].findIndex((n) => n.e === at), a = F[v][k], b = F[v][k + 1]; return a?.p && b?.p && b.s === at && a.s <= at - 4 && b.e - b.s >= 2 && a.p === natural(dOf(b.p) + 1) && b.p % 3 === 1 && dOf(b.p) % 7 === letter ? [{ v, d: dOf(b.p), notes: [a, b], shared: true }] : []; };
     /** Schütz: other ways to the leading note. */
-    const free = (v) => (final || !manner.liberties || !bold() ? [] : octaves(v, letter).filter((d) => d - 1 >= comp[v][0] && d + 2 <= comp[v][1]).flatMap((d) => boldCantizans(at, d, raise, at + manner.arrival).map((o) => ({ v, d, ...o })))
+    const free = (v) => (final || !manner.liberties || !bold() ? [] : octaves(v, letter).filter((d) => d - 1 >= comp[v][0] && d + 2 <= comp[v][1]).flatMap((d) => boldCantizans(at, d, raise, at + manner.arrival, T).map((o) => ({ v, d, ...o })))
       .filter((x) => first[v] < at - 8 && roomAfter(v, at + manner.arrival) && !F[v].some((n) => n.e > at - 8 && n.s < at + manner.arrival) && reach(v, at - 8, x.notes[0].p) && span(v, x.notes) <= WIDEST && fits(v, x.notes)));
     for (let c = 0; c < count; c++) for (const x of [...able('cantizans', c, at - 6), ...free(c)]) for (let t = 0; t < count; t++) if (t !== c) for (const y of [...able('tenorizans', t, at - 4), ...(final ? [] : inMotif(t))]) {
       if (final && c === bass) continue;
       const gap = x.d - y.d; if (![0, 7, 14, -7].includes(gap) || (gap <= 0 && c < t && gap < 0)) continue;
       if (!together(x.notes, y.notes, T, () => true)) continue;
       const under = Math.min(T.M[natural(x.d)], T.M[natural(y.d)]), evades = F.some((l) => l.some((n) => n.p && n.s <= at && n.e > at && T.M[n.p] < under && dOf(n.p) % 7 !== letter)); // an entry below turns the close aside
-      found.push({ at, i, phrygian, x, y, evades, weight: (evades ? 0.25 : 1) * CANTIZANS[names[c]] * TENORIZANS[names[t]] * (gap === 7 || gap === 0 ? 1 : 0.5) * (gap < 0 ? 0.3 : 1) * (x.liberty ? manner.boldness : 1), ...(x.liberty ? { liberty: x.liberty } : {}) });
+      found.push({ at, i, phrygian, x, y, evades, weight: (evades ? 0.25 : 1) * CANTIZANS[names[c]] * TENORIZANS[names[t]] * (gap === 7 || gap === 0 ? 1 : 0.5) * (gap < 0 ? 0.3 : 1) * (x.liberty ? manner.bold : 1), ...(x.liberty ? { liberty: x.liberty } : {}) });
     }
     return found;
   }

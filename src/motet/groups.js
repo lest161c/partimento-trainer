@@ -5,7 +5,7 @@ const table = (o) => Object.entries(o).map(([k, weight]) => ({ k: Number(k), wei
 
 /** Times and voices of the entries of one point. mates[k] = index of the entry that entry k accompanies, or null. */
 export function castGroups(p, { first, final, last, count, manner, rng, room }) {
-  const G = manner.groups, close = table(final ? G.final : G.close), apart = table(first ? G.opening : G.apart);
+  const G = manner.groups, close = table(final ? G.final : G.close), apart = table(first ? G.opening : final ? G.finalApart : G.apart);
   search: for (let n = 0; n < 300; n++) {
     const pairs = rng.next() < (first ? G.pairsFirst : G.pairs), groups = pairs ? rng.pick(PAIRS[count]) : [...Array(count).keys()].map((v) => ({ v, r: rng.next() })).sort((a, b) => a.r - b.r).map((x) => [x.v]);
     const times = [], voices = [], mates = [], latest = [...last]; let t = p.start;

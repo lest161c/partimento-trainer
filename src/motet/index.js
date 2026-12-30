@@ -25,7 +25,7 @@ export function composeMotet(settings, { attempt = 0, trace } = {}) {
     plan.points.forEach((p) => { p.start0 = p.kind === 'block' ? p.start : p.times[0]; });
     plan.points.forEach((p, i) => { const next = plan.points[i + 1]; p.stop = p.kind === 'block' ? p.close : next ? Math.max(next.start0, plan.cadences.find((c) => c.at >= next.start0 - 8 && c.at <= next.start0 + 8)?.at ?? 0) : plan.L; });
     if (manner.liberties) strikeAgain(lines, plan, rng, manner.boldness);
-    adorn(lines, plan, T, rng);
+    adorn(lines, plan, T, rng, manner.adorned);
     return assemble({ settings, attempt, plan, lines, T, church, manner: settings.motet?.manner ?? 'palestrina' });
   }
   throw Object.assign(new Error(`no motet found (attempt ${attempt})`), { code: 'NO_SOLUTION' });

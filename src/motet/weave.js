@@ -69,7 +69,7 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
       const durs = item.arrival ? [4, 6, 8, 2].filter((d) => { const nx = F[v][st.next[v] + 1]; return !nx || t + d <= (nx.first ? nx.s - 2 : nx.s); }) : [item.e - item.s];
       const ps = item.p ? [item.p] : []; if (!item.p) for (let d = wide[v][0]; d <= wide[v][1]; d++) for (const q of item.set ? [natural(d) - 1, natural(d), natural(d) + 1] : [natural(d)]) if (!item.set || item.set.has(q % 21)) ps.push(q);
       for (const p of ps) {
-        if (a.p && !pays(owed, dOf(p) - dOf(a.p))) continue; if (!a.p && owed) continue;
+        if (a.p && !pays(owed, dOf(p) - dOf(a.p))) continue; if (!a.p && owed) continue; if (manner.cleanEnd && item.kind === 'last' && owed && Math.abs(dOf(p) - dOf(a.p)) !== 1) continue;
         if (manner.speech && a.p % 3 === 2 && dOf(p) - dOf(a.p) !== 1 && dOf(p) !== dOf(a.p)) continue;
         const c = item.liberty ? 0 : line(a, v, t, p, durs[0], item.p > 0 && F[v][st.next[v] - 1]?.e === t); if (c >= NONE) continue;
         for (const d of durs) push(p, d, (item.p ? 0 : c) + (item.arrival ? { 2: 0.4, 4: 0, 6: 0.6, 8: 0.9 }[d] : 0) + (item.p || a.p ? 0 : (manner.speech && a.prev?.p ? Math.abs(dOf(p) - dOf(a.prev.p)) : Math.abs(d ? dOf(p) - (comp[v][0] + comp[v][1]) / 2 : 0)) * 0.3), item, 1);
@@ -82,7 +82,7 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
       return out;
     }
     const end = item ? item.s : L, room = end - t - (item?.first ? 2 : 0), was = a.e - a.s;
-    if (item?.first && end - t <= 2 * manner.rest[1] && end - t >= 2 && !owed && was >= manner.close && t % 2 === 0 && a.c > 2) { // the phrase is over: rest until the entry
+    if (item?.first && end - t <= 2 * manner.rest[1] && end - t >= 2 && !owed && (was >= manner.close || (a.item?.arrival && was >= manner.arrival)) && t % 2 === 0 && a.c > 2) { // the phrase is over: rest until the entry
       const old = a.prev?.p ? Math.abs(dOf(a.p) - dOf(a.prev.p)) : 0, rest = { p: 0, s: t, e: end, b: 0, prev: a, r: 0, q: 0, k: 0, from: 0, lo: a.lo, hi: a.hi, fixed: false };
       out.push({ n: rest, cost: (old > 1 ? 1.5 : 0) + manner.restCost[end - t], step: 0, owed: 0 });
     }
@@ -119,7 +119,7 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
     if (!sounding && plan.silent.has(t)) return 0;
     if (manner.speech) { let raised = 0; for (const x of n) if (x.p % 3 === 2) raised++; if (raised > 1) return NONE; }
     if (!sounding) return plan.points.some((p) => p.kind === 'block' && p.start > t && p.start - t <= 12) ? 1 : NONE; // a full stop only before a passage in chords
-    if (t > (manner.speech ? 0 : 24) && !inBlock(t) && !n.some((x) => x.p && (x.s < t || x.prev?.p))) return NONE; // nor does everybody else end where a voice enters
+    if (t > manner.unbroken && !inBlock(t) && !n.some((x) => x.p && (x.s < t || x.prev?.p))) return NONE; // nor does everybody else end where a voice enters
     if (t === last && low !== N - 1) return NONE; // the last chord stands on the bass
     const base = low >= 0 ? M[n[low].p] : 0, strong = t % 4 === 0; let susp = false;
     for (let i = 0; i < N; i++) if (n[i].p) for (let j = i + 1; j < N; j++) if (n[j].p) {
@@ -161,7 +161,7 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
       let third = 0, fifth = 0, sixth = 0, other = 0; const lowD = dOf(n[low].p);
       for (let v = 0; v < N; v++) if (n[v].p) { const g = mod7(dOf(n[v].p) - lowD); if (g === 2) third++; else if (g === 4) fifth++; else if (g === 5) sixth++; else if (g) other++; }
       if (sounding > 2 && !other) st.six = sixth && !fifth ? st.six + 1 : 0;
-      if (sounding > 2) { if (!other) c += third && fifth && !sixth ? -0.6 : sixth && third ? (N === 3 ? 1.3 : 0.9) + 0.6 * (st.six - 1) : third || sixth ? 1.6 : 2.6; if (third > 2) c += 1; if (t === last && !third) c += fifth ? 1.5 : 20; }
+      if (sounding > 2) { if (!other) c += third && fifth && !sixth ? -0.6 : sixth && third ? (N === 3 ? 1.3 : 0.9) * manner.sixth + 0.6 * (st.six - 1) : third || sixth ? 1.6 : 2.6; if (third > 2) c += 1; if (t === last && !third) c += fifth ? 1.5 : 20; }
       else if (sounding === 2 && !third && !sixth && !other) c += t === last ? 0 : 0.7;
       if (inBlock(t)) c += (N - hits) * 0.7;
       else {

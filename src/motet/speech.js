@@ -6,7 +6,7 @@ export function speak(rhythm, accent, manner, rng) {
   const steps = [0], last = rhythm.length - 1; let leaps = 0, same = 0;
   for (let i = 1; i <= last; i++) {
     let iv;
-    if (i === accent) { iv = rng.weighted([{ n: 1, weight: 2 }, { n: 2, weight: 4 }, { n: 3, weight: 4 }, { n: 4, weight: 2 }, { n: -2, weight: 1 }, { n: -3, weight: 1 }]).n; }
+    if (i === accent) { iv = rng.weighted([{ n: 1, weight: 2 }, { n: 2, weight: 3 }, { n: 3, weight: 6 }, { n: 4, weight: 3 }, { n: -2, weight: 1 }, { n: -3, weight: 2 }]).n; }
     else if (i < accent) iv = rng.next() < 0.72 ? 0 : rng.next() < 0.65 ? 1 : -1;
     else { const back = i === accent + 1 && Math.abs(steps[i - 1] - steps[i - 2]) > 1 ? -Math.sign(steps[i - 1] - steps[i - 2]) : 0; const r = rng.next(); iv = r < 0.27 ? 0 : back || (r < 0.8 ? -1 : r < 0.9 ? 1 : -2); }
     if (rhythm[i - 1] < 2 && Math.abs(iv) > 2 && i !== accent) return null;

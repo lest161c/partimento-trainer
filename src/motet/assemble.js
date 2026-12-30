@@ -82,7 +82,7 @@ export function assemble({ settings, attempt, plan, lines, T, church, manner }) 
         stops: names.filter((_, v) => { const i = lines[v].indexOf(sound[v]); return sound[v]?.p && lines[v][i + 1] && !lines[v][i + 1].p; }) };
     }),
   };
-  if (manner === 'schuetz') facts.liberties = lines.flatMap((l, v) => l.filter((n) => n.liberty).map((n) => ({ s: n.s, note: attack(v, n.s), kind: n.liberty }))).sort((a, b) => a.s - b.s).map(({ note, kind }) => ({ note, kind }));
+  if (manner === 'schuetz') facts.liberties = lines.flatMap((l, v) => l.map((n) => ({ s: n.s, kind: n.liberty ?? n.item?.liberty })).filter((n) => n.kind).map((n) => ({ ...n, note: attack(v, n.s) }))).sort((a, b) => a.s - b.s).map(({ note, kind }) => ({ note, kind }));
   const sections = points.map((p, i) => ({ letter: String(i + 1), start: time(p.start0), end: points[i + 1] ? time(points[i + 1].start0) : whole }));
   return {
     version: 1, id: `pt-${hash32(JSON.stringify(settings) + attempt).toString(16).padStart(8, '0')}`, title: `Motet in ${churchName(church)}`,
