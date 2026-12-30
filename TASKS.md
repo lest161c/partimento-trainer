@@ -56,7 +56,7 @@ Verdict (1 to 5): harmony 3.5, cadences 2.5, melody 2.5, accompaniment 3, modula
 | 8 Too little ornament and chromaticism | C | in work |
 | 9 Close thirds in the depth | B | in work |
 | 10 One formula for every return home | D | in work |
-| Four spots in the library | E | in work |
+| Four spots in the library | lead | done: three fixed with tests, label shortened; the fourth (Träumerei bar 3) was no fault, the source has C in the bass |
 
 ## Conditions
 
