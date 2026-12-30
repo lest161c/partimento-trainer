@@ -179,7 +179,7 @@ function stepCost(a, b, o) {
     if (o.soft) return b.type === 'A' ? -1 : 0;
     cost = o.frame ? 1.5 : 1.7;
   } else {
-    if (o.tied || (o.closes && b.type === 'F' && n > 1)) return NO;
+    if (o.tied || (n > 1 && (b.shut || (o.closes && b.type === 'F')))) return NO;
     if ((n === 1 && s > 2) || (n === 0 && a.type !== 'X' && b.type !== 'X') || (n === 2 && (s < 3 || s > 4)) || (n === 3 && s === 6) || (n === 4 && s === 8) || (n === 5 && (s < 8 || s > 9)) || (n === 6 && (s !== 10 || dd < 0)) || n > 7 || (n === 7 && s !== 12)) { if (!frames) return NO; cost += 4; }
     cost += [0.4, 0.3, 0.45, 0.6, 0.8, 0.9, 1.5, 1][Math.min(7, n)] + (dd < 0 && n > 3 ? 0.9 : 0) + (o.soft ? 0.5 : 0);
     for (const v of o.moves) { // against the voices that move at the same time
@@ -292,7 +292,7 @@ export function archOf(phrases, frameBars, random) {
 }
 
 /** @param {{frames: object[], lower: Record<string, object[]>, phrases: object[], settings: object, rich: number, second: number, random: object, total: number}} x
- *  frames: {tick, ticks, pitch, key, chord: [{pc, tense, doubled}], prepared, heavy, bare, sung: null|{tick,ticks,p,role}[], like: frame|null, event}
+ *  frames: {tick, ticks, pitch, key, chord: [{pc, tense, doubled}], prepared, heavy, bare, goal: key of the cadence that ends there or null, sung: null|{tick,ticks,p,role}[], like: frame|null, event}
  *  @returns {null | {tick, ticks, p, role, event, join, frame}[]} notes and rests without gaps */
 export function sing({ frames, lower, phrases, settings, rich, second, random, total }) {
   const M = METRES[settings.metre], spb = M.frame === 'd' ? 4 : 3, [lo, hi] = rangesFor(settings.language).S, limits = { lo, hi, span: HAND_SPANS[settings.texture.handSpan], chromatic: settings.difficulty > 1 || rich > 1 };
@@ -302,9 +302,11 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
   on.forEach((o, i) => {
     const end = on[i + 1]?.tick ?? total, k = frameAt(o.tick), f = frames[k];
     o.ticks = end - o.tick; o.of = f; o.tied = Boolean(o.frame && f.prepared && i); o.strong = o.tick % SLOT === 0 && M.slotStrength[(o.tick / SLOT) % spb] > 1;
-    const g = frames[k - 1]; o.closes = Boolean(o.frame && g && pcDegree(f.key, f.pitch) === '1' && Math.abs(dia(f.pitch) - dia(g.pitch)) === 1 && g.chord.some((c) => c.tense)); // the last step into 1 stays a step
+    const g = frames[k - 1]; const gap = g ? Math.abs(dia(f.pitch) - dia(g.pitch)) : 9;
+    o.closes = Boolean(o.frame && gap === 1 && pcDegree(f.key, f.pitch) === '1' && g.chord.some((c) => c.tense)); // the last step into 1 stays a step
     o.moves = i ? Object.entries(lower).flatMap(([id, list]) => { const now = at(list, o.tick), was = at(list, o.tick - 1); return now?.p && was?.p && now !== was && now.m !== was.m ? [{ id, now, was }] : []; }) : [];
     o.cands = o.rest ? [null] : candidatesFor(o, end, f, frames[k - 1]?.event === f.event ? null : frames[k - 1], lower, limits);
+    if (o.frame && f.goal) for (const c of o.cands) if (c && pcDegree(f.goal, c.p) === '1' && (c.type === 'A' || gap < 3)) c.shut = true; // and nothing leaps to the 1 that ends a cadence
     if (f.heavy) for (const c of o.cands) if (c?.type === 'F') c.heavy = true;
   });
   let top = null;

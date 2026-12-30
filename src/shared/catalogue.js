@@ -117,3 +117,5 @@ export function standaloneLabel(id, variant = null) {
   if (!b) return null;
   return PART[`${id}/${variant}`] ?? ALONE[id] ?? b.label + ({ octave: ' octave', cadence: ' cadence', suspension: ' suspension' }[b.group] ?? '');
 }
+/** Does a block close, so that its last step into 1 has to stay a step? */
+export const closesOnTonic = (id, variant) => /^cad_/.test(id) || id === 'sch_cudworth' || isKeyCadence(id, variant);

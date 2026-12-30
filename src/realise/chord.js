@@ -98,7 +98,7 @@ export function candidates(event, bass, info, nUpper, settings, rules = {}) {
     const have = new Set(set.map((x) => x.t.num));
     if (rules.numbers) { // same figure as the given realisation: at most a plain fifth may go
       const gone = [...rules.numbers].filter((k) => k !== 1 && !have.has(k));
-      if (gone.some((k) => k !== 5 || event.held || rules.nextHeld || event.printed?.has(5)) || figureClass(have) !== figureClass(rules.numbers)) return;
+      if (gone.some((k) => k !== 5 || event.held || event.whole || rules.nextHeld || event.printed?.has(5)) || figureClass(have) !== figureClass(rules.numbers)) return;
     }
     let cost = omission(info.tones, have, info.N, n);
     if (cost === null) return;

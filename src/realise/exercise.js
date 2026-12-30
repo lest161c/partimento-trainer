@@ -55,6 +55,7 @@ export function eventsOf(exercise) {
     const own = blocks[e.block], far = isLink(own?.id) && own.variant.split(':').length > 2;
     e.idiom = BLOCK_BY_ID[own?.id]?.idiom ?? (far ? MEANS_BY_ID[meansOf(own.variant)].idiom : null);
     e.link = far; e.plain = far && (!p || p.block !== e.block || Boolean(p.plain && e.split)); // the old tonic, spelled in the new key
+    e.whole = far && e.idiom === 'chromatic' || Boolean(p?.link && p.idiom === 'chromatic' && cmp(blocks[p.block].end, e.at) > 0); // what makes the change of key must be heard complete, its goal too
     if (p?.idiom === 'colour' && !e.split && shape(p).top && shape(e).top && cmp(blocks[p.block].end, e.at) > 0) e.parallel = shiftsAsBlock(shape(p), shape(e));
   });
   const solo = notes.S?.filter((n) => n.pitch && cmp(n.start, harmonies[0].start) < 0).pop();
@@ -130,9 +131,14 @@ export function* eachRealisation(exercise, options = {}) {
   const text = (x) => JSON.stringify(['S', 'A', 'T'].map((v) => (x.notes[v] ?? []).map((n) => [n.start, n.pitch])));
   const out = given ? [{ label: 'as composed', exercise }] : [];
   yield* out;
+  // what returns, as places in `events`: a harmony with two tops has two events there
+  const place = new Map(events.flatMap((e, i) => (e.split ? [] : [[e.harmony, i]]))), model = (h) => { const k = exercise.returns[exercise.harmonies.indexOf(h)] ?? null; return k !== null && JSON.stringify(exercise.harmonies[k].key) === JSON.stringify(h.key) ? place.get(exercise.harmonies[k]) : null; };
+  // [D] The other languages still count harmonies instead of events here, which loses some of their voicings after a split top; correcting it would change their pieces.
+  const returns = exercise.returns && (exercise.settings.language === 'romantic' ? events.map((e) => (e.split ? null : model(e.harmony)))
+    : exercise.returns.map((k, i) => (k !== null && JSON.stringify(exercise.harmonies[k].key) === JSON.stringify(exercise.harmonies[i].key) ? k : null)));
   for (const count of [4, 12]) { // look further only if too few pass the last test
     if (out.length > 3) break;
-    for (const a of alternatives(events, bass, exercise.settings, { free: true, count, returns: exercise.returns?.map((k, i) => (k !== null && JSON.stringify(exercise.harmonies[k].key) === JSON.stringify(exercise.harmonies[i].key) ? k : null)), given: given ? events.map((e) => (e.split ? null : e.harmony.tones)) : null })) {
+    for (const a of alternatives(events, bass, exercise.settings, { free: true, count, returns, given: given ? events.map((e) => (e.split ? null : e.harmony.tones)) : null })) {
       let e = rebuild(exercise, events, bass, a.voices, options);
       if (!tidy(e, shifts)) e = rebuild(exercise, events, bass, a.voices, { ...options, diminution: false });
       if (tidy(e, shifts) && !out.some((o) => text(o.exercise) === text(e))) { out.push({ label: labelOf(a.label, exercise), exercise: e }); yield out.at(-1); }
