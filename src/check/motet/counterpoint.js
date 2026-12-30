@@ -32,7 +32,6 @@ export function ornament(n) {
   if (n.dur <= 0.25 && Math.abs(a) <= 1 && Math.abs(b) === 1 && p) return 'neighbour'; // the pair of sixteenths at a resolution
   if (!p) return null;
   if (n.dur <= 1 && n.start % 2 === 1 && Math.abs(a) === 1 && a === b) return n.dur === 1 ? 'passing quarter' : 'passing'; // of two falling eighths on a weak beat the first may be the passing one
-  if (n.dur === 1.5 && n.start % 2 === 1 && a === -1 && b === -1) return 'passing quarter';
   return null;
 }
 /** Is note e, held into time t, a prepared suspension that resolves? -> {since} or {fault}. */
@@ -54,13 +53,17 @@ export function suspension(view, e, t) {
   return { since, resolution: r };
 }
 /** The fourth that is reached by step on a weak beat over a held bass, held on and then suspended ("consonant fourth"). */
-const consonantFourth = (view, m, held, t) => (m.midi - held.midi + 120) % 12 === 5 && t % 2 === 1 && m.dur >= 2 && Math.abs(step(m.prev, m) ?? 9) <= 1 && held.start < t && view.lowest(t + 1)?.midi === held.midi && step(m, m.next) === -1;
+const consonantFourth = (view, m, held, t) => (m.midi - held.midi + 120) % 12 === 5 && t % 2 === 1 && m.dur >= 1.5 && Math.abs(step(m.prev, m) ?? 9) <= 1 && held.start < t && view.lowest(t + 1)?.midi === held.midi && step(m, m.next) === -1;
 
 const FAULT = {
   unprepared: 'is struck together with it', late: 'was not prepared long enough', weak: 'falls on a weak beat',
   unresolved: 'does not resolve down by step', 'late resolution': 'is held too long before it resolves',
 };
 export function classify(view, x, y, t) {
+  if (x.start !== y.start && t % 2 === 0) { // on a strong beat a held note is a suspension before it is a passing note: D. C
+    const [held, mover] = x.start < y.start ? [x, y] : [y, x], s = suspension(view, held, t);
+    if (!s.fault && !(ornament(mover) && !ornament(held))) return { kind: 'suspension', note: held, mover, since: s.since };
+  }
   for (const n of [x, y]) { const o = ornament(n); if (o) return { kind: o, note: n }; }
   if (consonantFourth(view, x, y, t) || consonantFourth(view, y, x, t)) return { kind: 'consonant fourth', note: x.midi > y.midi ? x : y };
   if (x.start === y.start) {
