@@ -72,7 +72,7 @@ function fill(ctx, rng, spec) {
         let weight = close === 'c' ? w : w * (sel ? (used.has(m.block) ? 1 : romantic ? 9 : 5) : used.has(m.block) ? 0.25 : 1);
         if (m.block === s.x?.block) weight *= 0.05;
         if (romantic && !ctx.quick && !n && bars === 4 && (m.end === 'D' || m.bars > 2)) weight *= 0.25; // leaves no room for a broad close
-        if (romantic && m.cadence) weight *= closeWeight(m, last || Boolean(closers));
+        if (romantic && m.cadence) weight *= closeWeight(m, !ctx.still && (last || Boolean(closers)));
         if (ctx.putOff?.has(m.block) && !last) weight = 0;
         if (m.use === 'opening') weight *= !n && sectionStart ? 3 : romantic && sel && !used.has(m.block) ? 1 : 0.3;
         for (const elided of j.elided && !(lead && n === 1) && follows(s.x, m) ? [true, false] : [j.elided]) {
@@ -236,7 +236,7 @@ function score(ctx, w) {
   if (ctx.settings.language === 'romantic') {
     s += curve(ctx, w);
     const goal = blocks.findLast((x) => !BLOCK_BY_ID[x.m.block].coda);
-    s -= (isTight(goal.m) ? 25 : 0) + 1.5 * blocks.filter((x) => x.from === null && x.m.cadence && isTight(x.m)).length;
+    s -= (isTight(goal.m) ? (ctx.still ? 4 : 25) : 0) + 1.5 * blocks.filter((x) => x.from === null && x.m.cadence && isTight(x.m)).length;
     if (ctx.quick && isWide(goal.m)) s += 5;
     if (ctx.quick) s -= 30 * Math.max(0, w.items.reduce((a, x) => a + x.m.events.length - (x.elided ? 1 : 0), 0) / F - 1.25);
   }
@@ -282,6 +282,7 @@ function candidates(settings, form, rng, { tries = TRIES, keep = 24, loosen = 0,
   ctx.opening = [...ctx.opening, ...extra.filter((o) => !ctx.opening.some((q) => q.m.no === o.m.no)).map((o) => ({ ...o, w: o.w * 0.2 }))];
   if (settings.closing === 'auto' && inLanguage('cad_simple', settings.language ?? 'baroque')) // and sometimes the shortest close
     ctx.closing = [...ctx.closing, ...(context({ ...settings, closing: 'cad_simple' }, 0, 0, quick)?.closing ?? []).filter((o) => o.m.block === 'cad_simple' && !ctx.closing.some((q) => q.m.no === o.m.no)).map((o) => ({ ...o, w: 0.15 }))];
+  ctx.still = still; // a ground of four bars has no room for more: its short close comes four times and is the theme
   ctx.homeId = settings.key.mode === 'major' ? 'I' : 'i';
   const search = (sections, count, most, patience = 5) => {
     const found = new Map();

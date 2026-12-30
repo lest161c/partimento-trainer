@@ -34,7 +34,9 @@ export function byTheBar(settings) {
 /** About one chord a bar, two only where a six-four falls to its dominant. `light`: never more than two in a bar, and rests between. */
 const perBar = (m) => { const n = Array(m.bars).fill(0); let at = 0; m.slots.forEach((x) => { n[Math.floor(at / m.spb)]++; at += x; }); return n; };
 export const isWide = (m) => m.bars > 1 && (m.events.length - 1) / (m.bars - 1) < 1.4;
-export const isLight = (m) => m.bars > 1 && m.events.length / m.bars <= 1.5 && Math.max(...perBar(m)) <= 2;
+/** Over a bass that stands still only an inner voice moves: that is calm at any rate. */
+const rests = (m) => m.bars > 1 && !m.cadence && m.events.every((e) => e.bass === m.events[0].bass);
+export const isLight = (m) => rests(m) || (m.bars > 1 && m.events.length / m.bars <= 1.5 && Math.max(...perBar(m)) <= 2);
 /** Weight of a cadence as the end of a phrase. Tonic, preparation and dominant pressed into one bar are the last resort. */
 export function closeWeight(m, last) {
   const goal = m.events.findLastIndex((e, i) => i && e.bass === '1' && m.events[i - 1].bass === '5');
