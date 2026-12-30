@@ -179,7 +179,7 @@ function stepCost(a, b, o) {
     if (o.soft) return b.type === 'A' ? -1 : 0;
     cost = o.frame ? 1.5 : 1.7;
   } else {
-    if (o.tied) return NO;
+    if (o.tied || (o.closes && b.type === 'F' && n > 1)) return NO;
     if ((n === 1 && s > 2) || (n === 0 && a.type !== 'X' && b.type !== 'X') || (n === 2 && (s < 3 || s > 4)) || (n === 3 && s === 6) || (n === 4 && s === 8) || (n === 5 && (s < 8 || s > 9)) || (n === 6 && (s !== 10 || dd < 0)) || n > 7 || (n === 7 && s !== 12)) { if (!frames) return NO; cost += 4; }
     cost += [0.4, 0.3, 0.45, 0.6, 0.8, 0.9, 1.5, 1][Math.min(7, n)] + (dd < 0 && n > 3 ? 0.9 : 0) + (o.soft ? 0.5 : 0);
     for (const v of o.moves) { // against the voices that move at the same time
@@ -291,6 +291,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
   on.forEach((o, i) => {
     const end = on[i + 1]?.tick ?? total, k = frameAt(o.tick), f = frames[k];
     o.ticks = end - o.tick; o.of = f; o.tied = Boolean(o.frame && f.prepared && i); o.strong = o.tick % SLOT === 0 && M.slotStrength[(o.tick / SLOT) % spb] > 1;
+    const g = frames[k - 1]; o.closes = Boolean(o.frame && g && pcDegree(f.key, f.pitch) === '1' && Math.abs(dia(f.pitch) - dia(g.pitch)) === 1 && g.chord.some((c) => c.tense)); // the last step into 1 stays a step
     o.moves = i ? Object.entries(lower).flatMap(([id, list]) => { const now = at(list, o.tick), was = at(list, o.tick - 1); return now?.p && was?.p && now !== was && now.m !== was.m ? [{ id, now, was }] : []; }) : [];
     o.cands = o.rest ? [null] : candidatesFor(o, end, f, frames[k - 1]?.event === f.event ? null : frames[k - 1], lower, limits);
     if (f.heavy) for (const c of o.cands) if (c?.type === 'F') c.heavy = true;
@@ -338,4 +339,3 @@ export function chordOf(key, bass, degrees, lowerPitches) {
   const dominant = [bass, ...degrees].includes(lead) && ![bass, ...degrees].includes('3');
   return all.map((d) => { const pc = degreePc(key, d); return { pc, doubled: have.has(pcKey(pc)), tense: (d === lead && dominant) || /^#[1345]$/.test(d) || (parseDegree(d).degree - low + 7) % 7 === 6 }; });
 }
-export const degreeIn = (key, p) => pcDegree(key, p);

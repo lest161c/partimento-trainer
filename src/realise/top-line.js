@@ -16,10 +16,11 @@ export function singOver(exercise, events, bass, voices) {
   const tick = (t) => Math.round(SLOT * toNumber(div(t, M.slot))), time = (n) => mul(frac(n, SLOT), M.slot), perBar = (M.frame === 'd' ? 4 : 3) * SLOT, total = tick(exercise.length);
   const lower = Object.fromEntries(Object.keys(notes).filter((v) => v !== 'S').map((v) => [v, notes[v].map((n) => ({ tick: tick(n.start), ticks: tick(n.dur), p: n.pitch }))]));
   const plain = (t) => notes.S.find((n) => cmp(n.start, t) <= 0 && cmp(add(n.start, n.dur), t) > 0), first = new Map();
+  const close = exercise.blocks.find((b) => b.role === 'closing'), goal = close && exercise.harmonies.findLast((h) => cmp(h.start, close.end) < 0);
   const frames = events.map((e, i) => {
     const tone = analyse(e, bass[i], events[i + 1]).tones.find((t) => t.pc.step === voices[i][0].step && t.pc.alter === voices[i][0].alter), at = plain(e.at);
     const f = { tick: tick(e.at), ticks: tick(e.dur), event: e.harmony, pitch: voices[i][0], key: e.key, chord: chordOf(e.key, e.bass, e.tones.map((t) => t.degree), [bass[i], ...voices[i].slice(1).filter(Boolean)]),
-      prepared: Boolean(at.role === 'suspension' && (at.tieStop || cmp(at.start, e.at) < 0)), heavy: tone?.down === 2, bare: !i || tone?.down === 2 || e.plain || Boolean(e.split), sung: null, like: null };
+      prepared: Boolean(at.role === 'suspension' && (at.tieStop || cmp(at.start, e.at) < 0)), heavy: tone?.down === 2, bare: !i || tone?.down === 2 || e.plain || Boolean(e.split) || e.harmony === goal, sung: null, like: null };
     if (!e.split) first.set(e.harmony, events[i + 1]?.split ? null : f);
     return f;
   });
