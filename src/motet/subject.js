@@ -1,9 +1,9 @@
 // The motif of a point: invented together with its entries, so that it fits against itself at the planned distances.
 import { speak } from './speech.js';
-import { dOf, natural, singable, tritoneFree, together } from './tuning.js';
+import { dOf, natural, singable, smooth, tritoneFree, together } from './tuning.js';
 
 /** A tune of steps against its first note over a rhythm in ticks, or null. */
-function tune(rhythm, manner, rng) {
+export function tune(rhythm, manner, rng) {
   const steps = [0], want = rng.pick(manner.motifLeaps); let leaps = 0, last = 0, big = 0;
   for (let i = 1; i < rhythm.length; i++) {
     const quick = rhythm[i] < 2 || rhythm[i - 1] < 2;
@@ -31,7 +31,10 @@ function tune(rhythm, manner, rng) {
 export function entryNotes(at, d0, subject, T, bend = null) {
   const out = []; let t = at;
   subject.steps.forEach((s, i) => { out.push({ s: t, e: t + subject.rhythm[i], p: natural(d0 + s + (bend && i >= bend.k ? bend.by : 0)) }); t += subject.rhythm[i]; });
-  const ok = (l) => l.every((n, i) => !i || singable(l[i - 1].p, n.p, T)) && tritoneFree(l.map((n) => n.p), T);
+  const ok = (l) => l.every((n, i) => !i || (singable(l[i - 1].p, n.p, T) && (i < 2 || smooth(l[i - 2].p, l[i - 1].p, n.p, T)))) && tritoneFree(l.map((n) => n.p), T);
+  if (subject.flat) { // Lydian: B is flat wherever the line falls from it
+    const soft = out.map((n, i) => (dOf(n.p) % 7 === T.fa && !(dOf(out[i + 1]?.p ?? 0) > dOf(n.p)) ? { ...n, p: n.p - 1 } : n)); if (ok(soft)) return soft;
+  }
   if (ok(out)) return out;
   const places = out.flatMap((n, i) => (dOf(n.p) % 7 === T.fa ? [i] : [])); // the flat that avoids the tritone, on as few notes as possible
   let best = null; for (let k = 1; k < 1 << places.length; k++) { const l = out.map((n, i) => (places.includes(i) && k >> places.indexOf(i) & 1 ? { ...n, p: n.p - 1 } : n)), size = l.filter((n) => n.p % 3 === 0).length; if ((!best || size < best.size) && ok(l)) best = { l, size }; }

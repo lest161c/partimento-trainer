@@ -62,7 +62,7 @@ export function together(a, b, T, lower, close = null) {
       if (X && Y) return false;
       const [mover, k, own, held, h, other] = X ? [x, i, a, y, j, b] : [y, j, b, x, i, a], before = own[k - 1], after = own[k + 1], next = other[h + 1];
       const passing = t % 2 === 1 && mover.e - t === 1 && before && after && Math.abs(dOf(before.p) - dOf(mover.p)) === 1 && dOf(after.p) - dOf(mover.p) === dOf(mover.p) - dOf(before.p);
-      const suspended = t % 4 === 0 && t - held.s >= 2 && held.e === t + 2 && mover.e >= t + 2 && next && next.s === held.e && dOf(next.p) === dOf(held.p) - 1;
+      const suspended = t % 4 === 0 && t - held.s >= 2 && held.e === t + 2 && mover.e >= t + 2 && next && next.s === held.e && dOf(next.p) === dOf(held.p) - 1 && dOf(mover.p) !== dOf(next.p); // not into a note that sounds already
       if (!passing && !suspended) return false;
     }
     const pa = a[i - 1], pb = b[j - 1];

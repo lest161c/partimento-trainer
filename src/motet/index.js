@@ -5,15 +5,18 @@ import { churchModeOf } from '../shared/motet.js';
 import { MANNER } from './manner.js';
 import { tuning } from './tuning.js';
 import { planMotet } from './plan.js';
+import { planPoints, drawBrief } from './points.js';
 import { overTune } from './chorale.js';
 import { weave } from './weave.js';
 import { adorn } from './ficta.js';
 import { strikeAgain } from './liberty.js';
 import { assemble } from './assemble.js';
 
-const PLANS = 360, WEAVES = 12; // limits by number, never by time: the same settings give the same piece everywhere
+const PLANS = 360, WEAVES = 20, PATIENCE = 2, NODES = 1.2e6; // limits by number, never by time: the same settings give the same piece everywhere
 const pitchClass = (name) => ({ step: name[0], alter: { '#': 1, b: -1 }[name[1]] ?? 0 });
 
+/** Palestrina's points grow from their motifs (points.js); the other manners are planned by plan.js. */
+const grows = (name) => name === 'palestrina' || !(name in MANNER);
 /** A real close at least every ten bars and on more than one degree: an entry below may have turned a planned one aside. */
 const closesOften = (cadences) => { const real = cadences.filter((c) => c.kind !== 'evaded'), at = [0, ...real.map((c) => c.start[0] / c.start[1])]; return at.every((t, i) => !i || t - at[i - 1] <= 40) && new Set(real.map((c) => c.degree)).size > 1; };
 
@@ -30,14 +33,13 @@ export function composeMotet(settings, { attempt = 0, trace } = {}) {
     return assemble({ settings, attempt, plan, lines, T, church, manner: name });
   };
   if (manner.tune) { const found = overTune({ bars: settings.bars, count, T, manner, rng, trace }); if (!found) throw none(); return finish(found); }
-  let reserve = null;
-  for (let n = 0, woven = 0; n < PLANS && woven < WEAVES; n++) {
-    const plan = planMotet({ bars: settings.bars, count, T, manner, rng }); if (!plan) continue;
-    woven++;
-    const { lines } = weave(plan, T, manner, rng); if (!lines) continue;
-    trace?.({ plans: n + 1, woven });
-    const x = finish({ plan, lines });
-    if (!manner.allClose || closesOften(x.motet.cadences)) return x;
+  const own = grows(name), budget = { nodes: NODES }; let brief = null, reserve = null;
+  for (let n = 0, woven = 0; n < PLANS && woven < WEAVES && budget.nodes > 0; n++) {
+    if (own && n % PATIENCE === 0) brief = drawBrief({ bars: settings.bars, manner, rng });
+    const plan = (own ? planPoints : planMotet)({ bars: settings.bars, count, T, manner, rng, brief, budget }); if (!plan) continue;
+    woven++; const out = plan.lines ? plan : weave(plan, T, manner, rng); if (out !== plan) budget.nodes -= out.nodes; if (!out.lines) continue;
+    trace?.({ plans: n + 1, woven, nodes: NODES - budget.nodes });
+    const x = finish({ plan, lines: out.lines }); if (closesOften(x.motet.cadences)) return x;
     reserve ??= x;
   }
   if (reserve) return reserve;

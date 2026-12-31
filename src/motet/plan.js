@@ -63,7 +63,7 @@ export function planMotet({ bars, count, T, manner, rng, why = () => null }) {
   let F = names.map(() => []), last0 = Array(count).fill(-99); const first = names.map(() => Infinity), entryTimes = names.map(() => []);
   const stops = points.filter((p) => p.kind === 'block').map((p) => p.start), restsSoon = (w, t) => entryTimes[w].some((x) => x > t && x <= t + 5);
   const carried = (t, i, j) => { for (let w = Math.max(i, j) + 1; w < count; w++) if (first[w] <= t && !restsSoon(w, t)) return true; return false; };
-  const span = (v, notes) => { let lo = 999, hi = 0; for (const n of [...F[v], ...notes]) { if (!n.p && manner.allClose) continue; lo = Math.min(lo, T.M[n.p]); hi = Math.max(hi, T.M[n.p]); } return hi - lo; };
+  const span = (v, notes) => { let lo = 999, hi = 0; for (const n of [...F[v], ...notes]) { if (!n.p) continue; lo = Math.min(lo, T.M[n.p]); hi = Math.max(hi, T.M[n.p]); } return hi - lo; };
   const add = (v, notes) => { F[v].push(...notes); F[v].sort((a, b) => a.s - b.s); };
 
   // motifs with their entries
