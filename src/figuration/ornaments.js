@@ -94,6 +94,8 @@ export function decorate(ex, all, V, wants, quick, strict = false) {
       const before = line[k - 1]?.step;
       x.role = x.step === 0 ? n.role : tone ? 'chord' : before === after ? 'neighbour' : 'passing'; x.join = k === 0 && n.tieStop;
     });
+    const came = out.at(-1)?.pitch; // what really sounds just before, after a running melody or another ornament
+    if (came && line[0].step && Math.abs(dia(line[0].pitch) - dia(came)) === 1 && Math.abs(midi(line[0].pitch) - midi(came)) > 2) return null; // no augmented step into an ornament
     const pitches = [...line.map((x) => x.pitch), goal], ok = line.every((x, k) => {
       const m = midi(x.pitch), to = pitches[k + 1], d = Math.abs(dia(to) - dia(x.pitch)), s = Math.abs(midi(to) - m);
       const odd = (d === 1 && s > 2) || (d === 3 && s === 6) || (d === 0 && s > 0) || d === 6 || d > 7; // augmented steps, tritones, false octaves
@@ -109,7 +111,7 @@ export function decorate(ex, all, V, wants, quick, strict = false) {
   function jump(line, k, toNext) { return Math.abs(line[k].step - (line[k - 1]?.step ?? 0)) > 1 || Math.abs((line[k + 1]?.step ?? toNext) - line[k].step) > 1; }
   /** No new parallel fifths or octaves into the ornament or out of it. */
   function clear(line, n, goal, stop) {
-    const i = S.indexOf(n), before = S[i - 1], tail = line.at(-1), onBeat = before && at(out, before.start)?.pitch; // what stands there after the ornaments so far
+    const i = S.indexOf(n), before = S[i - 1], tail = line.at(-1), onBeat = before && at(out, before.start)?.pitch, chord = harmonies.findLast((h) => cmp(h.start, n.start) < 0)?.start; // what stands there after the ornaments so far
     return others.every((v) => {
       const now = pitchAt(v, n.start), then = pitchAt(v, stop), ago = before && all[v].findLast((x) => cmp(x.start, n.start) < 0)?.pitch, first = before && pitchAt(v, before.start), end1 = all[v].findLast((x) => cmp(x.start, stop) < 0)?.pitch;
       const into = before?.pitch && !samePitch(line[0].pitch, n.pitch) && parallel(before.pitch, ago, line[0].pitch, now);
@@ -117,7 +119,8 @@ export function decorate(ex, all, V, wants, quick, strict = false) {
       const between = before?.pitch && !samePitch(line[0].pitch, n.pitch) && (parallel(onBeat, ago, line[0].pitch, now) || parallel(onBeat, first, line[0].pitch, now));
       const onward = !samePitch(line[0].pitch, n.pitch) && parallel(line[0].pitch, now, goal, then);
       const inside = line.some((x, k) => k && parallel(line[k - 1].pitch, all[v].findLast((y) => cmp(y.start, x.start) < 0)?.pitch, x.pitch, pitchAt(v, x.start)));
-      return !into && !between && !onward && !outOf && !inside;
+      const chords = chord && !samePitch(line[0].pitch, n.pitch) && harmonies.some((h) => cmp(h.start, n.start) === 0) && parallel(at(out, chord)?.pitch, pitchAt(v, chord), line[0].pitch, now); // a running voice lies between: from chord to chord as well
+      return !into && !between && !chords && !onward && !outOf && !inside;
     });
   }
 }

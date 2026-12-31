@@ -4,17 +4,18 @@ import { DEFAULT_SETTINGS, METRES, STYLES } from './constants.js';
 import { LANGUAGES } from './languages.js';
 import { cleanChoice, mannerChoice } from '../figuration/choice.js';
 import { FIGURATION_BY_ID } from '../figuration/patterns.js';
+import { MANNER_BY_ID } from '../figuration/manners.js';
 
 const g = (language, id, label, hint, metre, bars, form, tempo, style, blocks, more = {}) => ({ language, id, label, hint, metre, bars, form, tempo, style, blocks: blocks.split(' '), ...more });
 const B = 'baroque', R = 'renaissance', M = 'romantic', I = 'impressionist';
 export const GENRES = [
-  g(B, 'minuet', 'Minuet', 'Graceful dance in three', '3/4', 16, 'rounded', 116, 'galant', 'sch_do_re_mi ro_down cad_simple', { manner: 'galant' }),
-  g(B, 'gavotte', 'Gavotte', 'Moderate dance in two. A real one begins with a half-bar upbeat', '2/2', 16, 'binary', 72, 'galant', 'sch_do_re_mi ro_up cad_compound', { manner: 'french' }),
-  g(B, 'bourree', 'Bourrée', 'Quick dance in two. A real one begins with a short upbeat', '2/2', 16, 'binary', 88, 'galant', 'ro_down seq_step76 cad_compound', { bassDiminution: 'light', manner: 'bach' }),
-  g(B, 'allemande', 'Allemande', 'Serious, moderate, flowing lines in four', '4/4', 16, 'binary', 66, 'learned', 'ro_down seq_fifths cad_double', { upperDiminution: 'florid', manner: 'french' }),
-  g(B, 'courante', 'Courante', 'Lively, in three, over a running bass', '3/4', 24, 'binary', 126, 'galant', 'ro_up ro_down cad_simple', { bassDiminution: 'full', upperDiminution: 'light', manner: 'bach' }),
-  g(B, 'sarabande', 'Sarabande', 'Slow and stately in three, weight on the second beat', '3/4', 16, 'binary', 58, 'chorale', 'ro_down cad_half cad_compound', { manner: 'french', patterns: ['r_sarabande'] }),
-  g(B, 'gigue', 'Gigue', 'Fast, in groups of three', '12/8', 16, 'binary', 108, 'siciliana', 'ro_up seq_fifths cad_compound', { manner: 'bach', patterns: ['r_gigue'] }),
+  g(B, 'minuet', 'Minuet', 'Graceful dance in three', '3/4', 16, 'rounded', 116, 'galant', 'sch_do_re_mi ro_down cad_simple', { bassDiminution: 'none', upperDiminution: 'none', manner: 'galant', patterns: ['s_minuet'] }),
+  g(B, 'gavotte', 'Gavotte', 'Moderate dance in two. A real one begins with a half-bar upbeat', '2/2', 16, 'binary', 72, 'galant', 'sch_do_re_mi ro_up cad_compound', { bassDiminution: 'none', upperDiminution: 'none', manner: 'french', patterns: ['s_gavotte'] }),
+  g(B, 'bourree', 'Bourrée', 'Quick dance in two. A real one begins with a short upbeat', '2/2', 16, 'binary', 88, 'galant', 'ro_down seq_step76 cad_compound', { bassDiminution: 'none', upperDiminution: 'none', manner: 'bach', patterns: ['s_bourree'] }),
+  g(B, 'allemande', 'Allemande', 'Serious, moderate, flowing lines in four', '4/4', 16, 'binary', 66, 'learned', 'ro_down seq_fifths cad_double', { bassDiminution: 'none', upperDiminution: 'none', manner: 'french', patterns: ['s_allemande'] }),
+  g(B, 'courante', 'Courante', 'Lively, in three, with a voice that runs', '3/4', 24, 'binary', 126, 'galant', 'ro_up ro_down cad_simple', { bassDiminution: 'none', upperDiminution: 'none', manner: 'bach', patterns: ['s_courante'] }),
+  g(B, 'sarabande', 'Sarabande', 'Slow and stately in three, weight on the second beat', '3/4', 16, 'binary', 58, 'chorale', 'ro_down cad_half cad_compound', { manner: 'french', patterns: ['s_sarabande'] }),
+  g(B, 'gigue', 'Gigue', 'Fast, in groups of three', '12/8', 16, 'binary', 108, 'siciliana', 'ro_up seq_fifths cad_compound', { bassDiminution: 'none', upperDiminution: 'none', manner: 'bach', patterns: ['s_gigue'] }),
   g(B, 'siciliana', 'Siciliana', 'Slow rocking, dotted, in minor', '12/8', 12, 'ternary', 52, 'siciliana', 'ped_tonic cad_phrygian cad_compound', { mode: 'minor', manner: 'corelli', patterns: ['r_siciliana'] }),
   g(B, 'pastorale', 'Pastorale', 'Shepherds\' music over a drone', '12/8', 12, 'ternary', 56, 'siciliana', 'ped_tonic cad_simple', { mode: 'major', manner: 'corelli', patterns: ['r_siciliana'] }),
   g(B, 'polonaise', 'Polonaise', 'Processional dance in three with a galloping figure', '3/4', 16, 'ternary', 84, 'galant', 'ro_up ro_down cad_compound', { voices: 4, manner: 'bach', patterns: ['r_polonaise'] }),
@@ -37,13 +38,13 @@ export const GENRES = [
   g(M, 'nocturne', 'Nocturne', 'Slow song over wide arpeggios, the return with ornaments', '12/8', 12, 'ternary', 52, 'rom_nocturne', 'rom_ctdim ped_tonic rom_aug6', { returns: 'varied', manner: 'chopin' }),
   g(M, 'waltz', 'Waltz', 'Bass on one, chords on two and three', '3/4', 32, 'song', 152, 'rom_song', 'rom_ctdim cad_compound rom_thirteenth', { manner: 'chopin_waltz' }),
   g(M, 'mazurka', 'Mazurka', 'Polish dance in three, weight on the later beats', '3/4', 24, 'rondo', 126, 'rom_song', 'rom_ctdim rom_dominants cad_compound', { manner: 'chopin_mazurka' }),
-  g(M, 'barcarolle', 'Barcarolle', 'Boat song, rocking in groups of three', '6/8', 24, 'ternary', 56, 'rom_nocturne', 'ped_tonic rom_ctdim rom_neapolitan', { manner: 'chopin' }),
-  g(M, 'fantasia', 'Fantasia', 'Restless: several ideas, far keys, enharmonic turns', '4/4', 32, 'custom', 72, 'rom_nocturne', 'rom_ctdim rom_aug6 rom_neapolitan rom_dominants', { scheme: 'ABCA', far: true, difficulty: 5, manner: 'chopin', patterns: ['arp_wave'] }),
+  g(M, 'barcarolle', 'Barcarolle', 'Boat song, rocking in groups of three', '6/8', 24, 'ternary', 56, 'rom_nocturne', 'ped_tonic rom_ctdim rom_neapolitan', { manner: 'chopin', patterns: ['barcarolle'] }),
+  g(M, 'fantasia', 'Fantasia', 'Restless: several ideas, far keys, enharmonic turns', '4/4', 32, 'custom', 72, 'rom_nocturne', 'rom_ctdim rom_aug6 rom_neapolitan rom_dominants', { scheme: 'ABCA', far: true, difficulty: 5, manner: 'chopin', patterns: ['etude'] }),
   g(M, 'intermezzo', 'Intermezzo', 'Dense chords, a quiet return', '4/4', 24, 'rounded', 63, 'rom_song', 'rom_ctdim rom_dominants rom_aug6'),
   g(M, 'romance', 'Romance', 'A tender refrain that keeps returning', '4/4', 24, 'rondo', 60, 'rom_song', 'rom_ctdim sus_43 rom_thirteenth', { manner: 'mendelssohn' }),
-  g(M, 'impromptu', 'Impromptu', 'Quick broken chords over long notes', '3/4', 24, 'ternary', 112, 'rom_song', 'rom_ctdim cad_compound rom_neapolitan', { manner: 'chopin', patterns: ['arp_wave'] }),
+  g(M, 'impromptu', 'Impromptu', 'Quick broken chords over long notes', '3/4', 24, 'ternary', 112, 'rom_song', 'rom_ctdim cad_compound rom_neapolitan', { manner: 'chopin', patterns: ['etude'] }),
   g(M, 'berceuse', 'Berceuse', 'Cradle song: ever finer variations over one bass', '6/8', 32, 'ground', 48, 'rom_nocturne', 'ped_tonic cad_simple', { mode: 'major', manner: 'chopin' }),
-  g(M, 'funeral_march', 'Funeral march', 'Heavy even steps in minor', '4/4', 24, 'ternary', 50, 'rom_song', 'rom_ctdim rom_neapolitan cad_compound', { mode: 'minor', patterns: ['r_beats'] }),
+  g(M, 'funeral_march', 'Funeral march', 'Heavy even steps in minor', '4/4', 24, 'ternary', 50, 'rom_song', 'rom_ctdim rom_neapolitan cad_compound', { mode: 'minor', manner: 'chopin', patterns: ['march'] }),
   g(I, 'prelude_imp', 'Prelude', 'Gliding chords as colours', '4/4', 16, 'song', 58, 'imp_prelude', 'imp_triads imp_pedal imp_eleventh'),
   g(I, 'sarabande_imp', 'Sarabande', 'Slow parallel chords, weight on the second beat', '3/4', 16, 'ternary', 56, 'imp_prelude', 'imp_triads imp_sixth imp_eleventh', { manner: 'ravel', patterns: ['r_sarabande'] }),
   g(I, 'slow_waltz', 'Slow waltz', 'A bass note, a soft chord, a bare melody', '3/4', 16, 'song', 72, 'imp_barcarolle', 'imp_pedal imp_sixth imp_eleventh', { manner: 'satie' }),
@@ -59,8 +60,8 @@ export const genresFor = (language) => GENRES.filter((x) => x.language === langu
 export function genreFiguration(id, { pace, model } = {}) {
   const x = GENRE_BY_ID[id], c = mannerChoice(x?.manner, { pace, model }), group = (f) => FIGURATION_BY_ID[f].group;
   if (!x?.patterns) return c;
-  const dance = x.patterns.some((f) => group(f) === 'rhythm');
-  return cleanChoice({ ...c, patterns: [...x.patterns, ...c.patterns.filter((f) => !dance || group(f) === 'ornament')], amount: dance ? 'some' : c.amount });
+  const dance = x.patterns.some((f) => ['rhythm', 'suite'].includes(group(f))), piano = x.patterns.some((f) => group(f) === 'romantic'), main = (f) => MANNER_BY_ID[c.manner]?.patterns.find((p) => p.id === f)?.at.includes('phrase'); // a texture for the piano leaves the contrasting part its own
+  return cleanChoice({ ...c, patterns: [...x.patterns, ...c.patterns.filter((f) => group(f) === 'ornament' || (!dance && !(piano && main(f))))], amount: dance ? 'some' : c.amount });
 }
 const FAR = ['fIII', 'fVI', 'xIII', 'fII', 'maj', 'VI', 'III', 'vi'];
 

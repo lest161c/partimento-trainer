@@ -24,7 +24,7 @@ function palette(c) {
   const entries = MANNER_BY_ID[c.manner]?.patterns ?? [], own = !entries.length, out = [];
   for (const id of c.patterns) for (const real of id === 'mixed' ? MIXED : [id]) {
     const f = FIGURATION_BY_ID[real], e = entries.find((x) => x.id === id);
-    if (f && !out.some((x) => x.id === real)) out.push({ id: real, f, weight: e?.weight ?? 3, at: e?.at ?? f.at ?? BODY, play: e?.play, steady: Boolean(e && e.weight >= 5), named: Boolean(e), hand: isAccompaniment(f), voice: f.voice ?? 'S', own });
+    if (f && !out.some((x) => x.id === real)) out.push({ id: real, f, weight: e?.weight ?? 3, at: e?.at ?? f.at ?? BODY, play: e?.play, steady: e ? e.weight >= 5 : entries.length > 0 && ['romantic', 'suite'].includes(f.group), named: Boolean(e), hand: isAccompaniment(f), voice: f.voice ?? 'S', own });
   }
   return out;
 }
@@ -34,8 +34,9 @@ export function draft(ex, choice, reserved = []) {
   const c = cleanChoice(choice), bar = METRES[ex.metre].bar, until = c.model ? earlier(mul(bar, frac(MODEL_BARS)), ex.length) : ex.length, amount = c.model && c.amount !== 'cadence' ? 'all' : c.amount;
   const list = palette(c), map = placesOf(ex), r = makeRng(ex.settings.seed ?? 0, 'figures', c.manner, c.patterns.join(), c.turn), played = new Map();
   const render = (p) => { if (!played.has(p.id)) played.set(p.id, accompany(ex, p.f, c, until)); return played.get(p.id); };
-  const hands = list.filter((p) => p.hand), graces = list.filter((p) => !p.hand);
-  const items = hands.length ? carry(ex, { hands, graces, map, r, amount, until, render, through: reserved.through }).flatMap((x) => (reserved.through && !x.voices.includes('S') ? [x] : without(x, reserved))) : [];
+  const hands = list.filter((p) => p.hand), kinds = amount === 'all' ? 0 : MANNER_BY_ID[c.manner]?.kinds, all = list.filter((p) => !p.hand), free = all.filter((p) => !p.at.includes('cadence'));
+  const kept = kinds ? order(free, (p) => (p.weight >= 5 ? 1000 : p.weight), makeRng(ex.settings.seed ?? 0, 'kinds', c.manner, c.turn)).slice(0, kinds) : free, graces = all.filter((p) => !free.includes(p) || kept.includes(p)); // a piece lives on few figures
+  const items = hands.length ? carry(ex, { hands, graces, map, r, amount, until, render, through: reserved.through }).flatMap((x) => shares(ex, x, list, render)).flatMap((x) => (reserved.through && !x.voices.includes('S') ? [x] : without(x, reserved))) : [];
   for (const V of ['B', 'S']) items.push(...adorn(ex, { graces: graces.filter((p) => p.voice === V), V, map, r, amount, until, taken: [...items, ...reserved.map((x) => ({ ...x, voices: [V] }))], quick: quickOf(ex, c.pace), choice: c }));
   items.sort((a, b) => cmp(a.from, b.from) || (a.layer < b.layer ? -1 : a.layer > b.layer ? 1 : 0));
   return { items, played, until };
@@ -43,6 +44,13 @@ export function draft(ex, choice, reserved = []) {
 /** @param {import('../shared/types').Exercise} exercise @param {object} choice @param {{from: number[], to: number[]}[]} [reserved] regions left alone: no ornament is planned there, accompaniments stop at their edge (closesOf in places.js); with `through` only those that would take the melody stop
  *  @returns {{from: number[], to: number[], pattern: string, layer: 'accompaniment'|'ornament', voices: string[], place: string, play?: object, others?: object[], group?: string, variant?: number}[]} `others`: what may stand there instead if the first does not sound clean */
 export const planFigures = (exercise, choice, reserved) => draft(exercise, choice, reserved).items;
+/** The motion of a suite wanders through all voices: the lower ones are one item, the melody counts only where it really moves, so that its other notes are free for ornaments and closes. */
+function shares(ex, x, list, render) {
+  const p = list.find((y) => y.id === x.pattern), lower = x.voices.filter((v) => v !== 'S');
+  if (p.f.group !== 'suite' || !x.voices.includes('S')) return [x];
+  const { spans } = effect({ ...ex, voices: [{ id: 'S' }] }, render(p), x.from, x.to);
+  return [...(lower.length ? [{ ...x, voices: lower }] : []), ...spans.map((s) => ({ ...x, ...s, voices: ['S'] }))];
+}
 /** An accompaniment without the regions that something else will paint. */
 function without(item, reserved) {
   let parts = [item];
@@ -139,8 +147,9 @@ function carry(ex, { hands, graces, map, r, amount, until, render, through }) {
       const weigh = (p) => {
         const at = spots(p, new Set(f.flatMap((x) => sample.length ? [...names(x, x)] : [])));
         if (!at.length) return 0;
+        if (p.named && p.f.group === 'romantic' && !p.at.includes(f[0].middle ? 'middle' : 'phrase') && hands.some((q) => q.at.includes(f[0].middle ? 'middle' : 'phrase'))) return 0; // a contrasting section has a texture of its own
         const before = near && phrases[f[0].index - 1].section === f[0].section && near === p.id; // within a section it tends to stay
-        return p.weight * (before ? 3 : 1) * (f[0].middle && p.at.includes('middle') && !used[p.id] ? 2 : 1) / (1 + (before ? 0 : 1.5 * (used[p.id] ?? 0)));
+        return p.weight * (before ? (p.f.group === 'romantic' ? 200 : 3) : 1) * (f[0].middle && p.at.includes('middle') && !used[p.id] ? 2 : 1) / (1 + (before ? 0 : 1.5 * (used[p.id] ?? 0)));
       };
       for (const p of order(hands, weigh, r)) {
         const before = items.length, counted = used[p.id];

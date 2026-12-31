@@ -1,7 +1,7 @@
 // Small tools shared by the figurations, the planner and the painter.
 import { METRES } from '../shared/constants.js';
 import { add, cmp, eq, mod, sub, toNumber } from '../shared/fraction.js';
-import { samePitch } from '../shared/pitch.js';
+import { midi, samePitch } from '../shared/pitch.js';
 import { writeVoice } from '../realise/rhythm.js';
 
 export const end = (n) => add(n.start, n.dur), later = (a, b) => (cmp(a, b) > 0 ? a : b), earlier = (a, b) => (cmp(a, b) < 0 ? a : b);
@@ -46,8 +46,9 @@ export function splice(voice, list, parts, metre) {
   for (const p of parts) { cut(list, t, p.from); cut(p.notes, p.from, p.to); t = p.to; }
   const last = list.at(-1);
   if (last) cut(list, t, end(last));
-  out.forEach((n, i) => { // a tie needs the same note on both sides
-    const next = out[i + 1], tied = Boolean(next && n.pitch && next.pitch && samePitch(n.pitch, next.pitch) && (n.tieStart || next.tieStop) && next.tieStop);
+  const keys = (n) => (n.with ?? []).map(midi).sort().join();
+  out.forEach((n, i) => { // a tie needs the same keys on both sides
+    const next = out[i + 1], tied = Boolean(next && n.pitch && next.pitch && samePitch(n.pitch, next.pitch) && keys(n) === keys(next) && (n.tieStart || next.tieStop) && next.tieStop);
     n.tieStart = tied; if (next) next.tieStop = tied;
   });
   if (out[0]) out[0].tieStop = false;

@@ -8,7 +8,9 @@ import { cleanChoice } from './choice.js';
 import { alike, earlier, end, joined, later, splice } from './parts.js';
 import { decorate, quickOf } from './ornaments.js';
 import { draft, MIXED } from './plan.js';
-import { finishCloses, writeCloses } from './closes.js';
+import { crowned, finishCloses, writeCloses } from './closes.js';
+import { dressReturn, singReturn } from './sung-return.js';
+import { clashes } from './close-judge.js';
 
 export * from './patterns.js';
 export * from './choice.js';
@@ -17,17 +19,23 @@ export { planFigures } from './plan.js';
 export { closesOf } from './places.js';
 export { writeCloses } from './closes.js';
 
-/** @param {object} exercise @param {object} [choice] choice.js; the old {kind, where} is understood as well @param {{from: number[], to: number[]}[]} [reserved] regions that another painter takes over; without it every close is written in the manner of the choice (closes.js) @returns {object} the same object for plain chords */
+/** @param {object} exercise @param {object} [choice] choice.js; the old {kind, where} is understood as well @param {{from: number[], to: number[]}[]} [reserved] regions that another painter takes over; without it every close is written in the manner of the choice (closes.js); a set of the reader's own leaves the closes as composed @returns {object} the same object for plain chords */
 export function figurate(exercise, choice = {}, reserved = null) {
   const c = cleanChoice(choice);
   if (!c.patterns.length) return exercise;
   if (exercise.plain) return figurate(exercise.plain, c, reserved); // a figuration replaces the texture of a setting
   if (!reserved) {
-    const { ex, regions } = writeCloses(exercise, c);
-    if (!regions.length) return figurate(exercise, c, []);
-    const { under, ...painted } = figurate(ex, c, Object.assign(regions.map(({ from, to }) => ({ from, to })), { through: true })), { notes, closes } = finishCloses(painted, ex, regions);
-    const voices = ex.voices.filter((v) => v.id === 'B' || notes[v.id]?.some((n) => n.pitch));
-    return { ...painted, voices, notes: Object.fromEntries(voices.map((v) => [v.id, notes[v.id]])), figuration: { ...painted.figuration, closes } };
+    const source = MANNER_BY_ID[c.manner]?.returns === 'sung' ? singReturn(exercise, c) : exercise; // the tune comes back plain, with few changes
+    let best = null;
+    for (let n = 0, avoid = new Set(); n < 4; n++) { // closes that clash with the broken chords of the left hand are written once more
+      const { ex, regions } = writeCloses(source, c, avoid);
+      if (!regions.length && !source.sung) return best?.out ?? figurate(exercise, c, []);
+      const out = withCloses(ex, c, regions), bad = clashes(out, regions, exercise.settings?.language === 'romantic');
+      if (!best || bad.length < best.bad) best = { out, bad: bad.length };
+      if (!bad.length) break;
+      for (const x of bad) avoid.add(x.sign);
+    }
+    return best.out;
   }
   const { items, played } = draft(exercise, c, reserved), hands = items.filter((x) => x.layer === 'accompaniment'), order = exercise.voices.map((v) => v.id);
   const notes = { ...exercise.notes }, spans = [];
@@ -42,9 +50,17 @@ export function figurate(exercise, choice = {}, reserved = null) {
     for (const { note, want } of painted) spans.push({ from: note.start, to: end(note), pattern: want.id, voices: [V], place: want.place });
   }
   spans.sort((a, b) => cmp(a.from, b.from) || cmp(b.to, a.to));
-  const voices = exercise.voices.filter((v) => v.id === 'B' || notes[v.id].some((n) => n.pitch)), patterns = [...new Set(spans.map((s) => s.pattern))];
-  return { ...exercise, voices, notes: Object.fromEntries(voices.map((v) => [v.id, notes[v.id]])), figuration: { label: labelOf(c), patterns, spans } };
+  const low = new Set(hands.flatMap((x) => played.get(x.pattern).low ?? [])), piano = hands.some((x) => FIGURATION_BY_ID[x.pattern].group === 'romantic'); // textures for the piano: a tenor for the left hand, the melody in front
+  const voices = exercise.voices.filter((v) => v.id === 'B' || notes[v.id].some((n) => n.pitch)).map((v) => (low.has(v.id) ? { ...v, staff: 2 } : v)), patterns = [...new Set(spans.map((s) => s.pattern))];
+  return { ...exercise, voices, notes: Object.fromEntries(voices.map((v) => [v.id, notes[v.id]])), ...(piano ? { balance: BALANCE } : {}), figuration: { label: labelOf(c), patterns, spans } };
 }
+function withCloses(source, c, regions) {
+  const { sung = [] } = source, { ex, figures } = sung.length ? dressReturn(source, c, regions) : { ex: source, figures: [] }, { under, sung: _, ...painted } = figurate(ex, c, Object.assign([...regions, ...sung].map(({ from, to }) => ({ from, to })), { through: true })), { notes, closes, spans: crowns = [] } = crowned(finishCloses(painted, ex, regions), ex, regions, c);
+  const spans = [...painted.figuration.spans, ...crowns, ...figures].sort((a, b) => cmp(a.from, b.from) || cmp(b.to, a.to)), patterns = [...new Set(spans.map((s) => s.pattern))];
+  const voices = ex.voices.filter((v) => v.id === 'B' || notes[v.id]?.some((n) => n.pitch)).map((v) => painted.voices.find((x) => x.id === v.id) ?? v);
+  return { ...painted, voices, notes: Object.fromEntries(voices.map((v) => [v.id, notes[v.id]])), figuration: { ...painted.figuration, patterns, spans, closes } };
+}
+const BALANCE = { S: 1.2, A: 0.6, T: 0.6, B: 0.72 };
 function labelOf({ manner, patterns }) {
   const names = patterns.map((id) => FIGURATION_BY_ID[id].label);
   return MANNER_BY_ID[manner]?.label ?? (names.length < 4 ? names.join(', ') : `${names.length} figures`);

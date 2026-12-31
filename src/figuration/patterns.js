@@ -5,7 +5,7 @@
 // `shapes` of an ornament, best first. Steps count from the main note = 0. `start`: before the main note, which keeps the rest; `tail`: at the end of the note, into the next one.
 // `lens`: their lengths in quarters. `whole`: the steps fill the note exactly, nothing is left over. `next`: only if the following note is that many steps away.
 // `light`: stays in thirty-second notes at any tempo, a run without a beat of its own.
-const run = (n, len) => Array(n).fill(len);
+const run = (n, len) => Array(n).fill(len), HAND = ['opening', 'phrase', 'middle', 'return', 'sequence', 'pedal'];
 export const FIGURATIONS = [
   { id: 'none', group: 'plain', at: [], label: 'Plain chords', hint: 'As composed.' },
   { id: 'arp_up', group: 'right', at: ['opening', 'sequence', 'pedal'], label: 'Arpeggio, rising', four: '0123', six: '012012', hint: 'The chord of the right hand, broken upwards.' },
@@ -31,6 +31,29 @@ export const FIGURATIONS = [
   { id: 'r_brise', group: 'rhythm', at: ['phrase', 'middle', 'sequence'], label: 'Broken style', four: '.1.1', rest: true, t: [0.5, 1.5, 2.5], d: [0.5, 1.5, 2.5, 3.5], c: [0.5], hint: 'Style brisé: the middle voices come after the bass, as on the lute.' },
   { id: 'r_galliard', group: 'rhythm', at: ['opening', 'phrase', 'middle', 'return', 'sequence', 'pedal'], label: 'Galliard', four: '1.11', t: [0, 1.5, 2], d: [0, 1.5, 2, 3], c: [0, 1], hint: 'Dotted, short, long: the end of the five steps.' },
   { id: 'r_gymnopedie', group: 'rhythm', at: ['opening', 'phrase', 'middle', 'return', 'sequence', 'pedal'], label: 'Gymnopédie', four: '.1..', rest: true, t: [1], d: [1], c: [0.5], hint: 'The bass alone, then one soft chord that is held.' },
+  // Romantic textures for the piano (piano.js). `figure` = how the accompaniment is made; `chords`: always in eighths; `speed` = most notes in a second; `double` = partner of the melody. `contour` is the picture in the menu.
+  { id: 'nocturne', group: 'romantic', at: HAND, figure: 'wave', label: 'Nocturne arpeggio', contour: [0, 2, 4, 5, 4, 2], hint: 'A low bass, then the chord in open position over two octaves and back. Hold it with the pedal.' },
+  { id: 'inner_arpeggio', group: 'romantic', at: HAND, figure: 'inner', label: 'Song without words', contour: [[0, 6], 3, 4, 5, 4, 3], hint: 'Melody above, bass below, and a flowing broken chord between the hands.' },
+  { id: 'soft_chords', group: 'romantic', at: HAND, figure: 'repeated', chords: true, label: 'Repeated soft chords', contour: [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]], hint: 'Full chords in even eighths in the left hand, below a long line.' },
+  { id: 'waltz_low', group: 'romantic', at: HAND, figure: 'dance', chords: true, label: 'Low bass and chords', contour: [0, [4, 5, 6], [4, 5, 6]], hint: 'A real bass note on the strong beat, close chords an octave higher on the others; root and fifth take turns.' },
+  { id: 'mazurka_low', group: 'romantic', at: HAND, figure: 'dance', chords: true, label: 'Mazurka with open fifths', contour: [[0, 2], [4, 5, 6], [4, 5, 6]], hint: 'Fifths like a bagpipe on the first beat; in every other bar the chord on the second beat is held.' },
+  { id: 'low_gymnopedie', group: 'romantic', at: HAND, figure: 'dance', chords: true, hold: true, label: 'Low bass and one held chord', contour: [0, [4, 5, 6], [4, 5, 6]], hint: 'A low bass note, then one soft chord in the left hand that is held to the end of the bar.' },
+  { id: 'march', group: 'romantic', at: HAND, figure: 'dance', chords: true, toll: true, label: 'Tolling bass', contour: [[0, 3], [5, 6, 7], [0, 2], [5, 6, 7]], hint: 'Octaves and fifths low in the bass, like bells of a funeral march, and heavy chords between.' },
+  { id: 'barcarolle', group: 'romantic', at: HAND, figure: 'rocking', chords: true, label: 'Barcarolle', contour: [0, 2, [4, 5], 2, [4, 5], 2], hint: 'Bass, fifth and two higher notes, rocking like a boat.' },
+  { id: 'after_beat', group: 'romantic', at: HAND, figure: 'after', chords: true, label: 'Chords after the beat', contour: [[0, 6], [3, 4], [0, 6], [3, 4]], hint: 'Bass and melody on the beat, the chord always just after it.' },
+  { id: 'etude', group: 'romantic', at: HAND, figure: 'sweep', speed: 9, label: 'Etude arpeggio', contour: [0, 1, 2, 3, 4, 5, 6], hint: 'A broken chord through both hands, from the bass up to the melody.' },
+  { id: 'octave_song', group: 'romantic', at: HAND, figure: 'wave', double: 'octave', label: 'Melody in octaves', contour: [[0, 5, 7], 2, 3, 4], hint: 'The melody doubled in octaves over a wide arpeggio, for a climax or a return.' },
+  { id: 'duet', group: 'romantic', at: HAND, figure: 'wave', double: 'sixth', label: 'Duet in thirds and sixths', contour: [[0, 4, 6], 2, [4, 6], 2], hint: 'A second voice sings with the melody, a third or a sixth below.' },
+  { id: 'scenes', group: 'romantic', at: HAND, figure: 'scenes', label: 'Changing with the form', contour: [0, 2, 4, [1, 3], [1, 3], [5, 7], [6, 8]], hint: 'Every part has its own texture, chosen for the kind of piece; the first one returns, sometimes with the melody in octaves.' },
+  // Motion of the dances of the suite (suite.js): the rhythm of the melody, and another voice that goes on where it holds. `contour` is the picture in the menu.
+  { id: 's_turns', group: 'suite', dance: 'turns', at: HAND, label: 'Voices in turn', contour: [0, 1, 2, 1, 5, 4, 3, 4], hint: 'Running eighths, now in one voice, now in another. Where one holds, another goes on.' },
+  { id: 's_allemande', group: 'suite', dance: 'allemande', at: HAND, label: 'Allemande', contour: [0, 1, 2, 3, 5, 4, 3, 2], hint: 'Sixteenths that never stop but change the voice every half bar.' },
+  { id: 's_courante', group: 'suite', dance: 'courante', at: HAND, label: 'Courante', contour: [5, 4, 3, 2, 3, 4], hint: 'The Italian kind: one voice runs, the other walks, then they change.' },
+  { id: 's_sarabande', group: 'suite', dance: 'sarabande', at: HAND, label: 'Sarabande, melody', contour: [1, 4, 4], hint: 'The melody rests on the second beat or dots the first; the lower voices walk on.' },
+  { id: 's_minuet', group: 'suite', dance: 'minuet', at: HAND, label: 'Minuet', contour: [0, 3, 4, 5, 4], hint: 'A quarter and four eighths, or a bar of eighths, over a bass in quarters.' },
+  { id: 's_gavotte', group: 'suite', dance: 'gavotte', at: HAND, label: 'Gavotte', contour: [2, 4, 3, 2, 1], hint: 'Even quarters with a few eighths, over a walking bass.' },
+  { id: 's_bourree', group: 'suite', dance: 'bourree', at: HAND, label: 'Bourrée', contour: [2, 3, 4, 2, 1, 0], hint: 'A quarter and two eighths, again and again, over a bass in quarters.' },
+  { id: 's_gigue', group: 'suite', dance: 'gigue', at: HAND, label: 'Gigue, running', contour: [0, 2, 4, 5, 3, 1], hint: 'Eighths in groups of three that pass from hand to hand.' },
   { id: 'appoggiatura', group: 'ornament', at: ['from_above', 'step_down', 'repeated', 'strong', 'close'], label: 'Appoggiatura from above', hint: 'The upper neighbour takes half of the note, two thirds of a dotted one.' },
   { id: 'appoggiatura_low', group: 'ornament', at: ['from_below', 'close'], label: 'Appoggiatura from below', hint: 'The lower neighbour takes half of the note, two thirds of a dotted one.' },
   { id: 'mordent', group: 'ornament', at: ['long', 'from_below', 'strong', 'opening', 'second'], label: 'Mordent', hint: 'Note, lower neighbour, note: the French pincé.' },
@@ -72,7 +95,9 @@ export const FIGURATIONS = [
   { id: 'grace', group: 'ornament', at: ['after_leap', 'repeated'], label: 'Short grace note', hint: 'The upper neighbour, as short as possible, before the note.', shapes: [{ start: '1', lens: [0.125] }] },
   { id: 'fioritura', group: 'ornament', light: true, at: ['return', 'long'], label: 'Fioritura', hint: 'A light run up and round, late in a long note, when the melody comes back.',
     shapes: [[-1, '1 2 3 4 3 2 1 0'], [0, '1 2 3 4 3 2 1 -1'], [1, '1 2 3 4 5 4 3 2'], [-2, '1 2 3 2 1 0 1 -1'], [2, '1 -1 0 1 2 3 4 3'], [3, '1 -1 0 1 2 3 5 4'], [-3, '1 2 3 2 1 0 -1 -2']].map(([to, tail]) => ({ tail, lens: run(8, 0.125), next: [to] })) },
+  { id: 'dotted_beat', group: 'ornament', at: ['strong', 'opening'], label: 'Dotted first beat', hint: 'Dotted eighth and sixteenth on the first beat of the bar, the step of the mazurka in the melody.',
+    shapes: [...[[-1, 1], [1, -1], [2, 1], [-2, -1], [0, 1], [3, 2], [-3, -2], [4, 2], [-4, -2], [5, 2], [-5, -2]].map(([to, x]) => ({ start: `0 ${x}`, lens: [0.75, 0.25], whole: true, next: [to] })), { start: '0 1', lens: [0.75, 0.25] }, { start: '0 -1', lens: [0.75, 0.25] }] },
   { id: 'mixed', group: 'ornament', at: ['cadence', 'long', 'step_down', 'third', 'leap'], label: 'Mixed ornaments', hint: 'A different ornament each time.' },
 ];
 export const FIGURATION_BY_ID = Object.fromEntries(FIGURATIONS.map((f) => [f.id, f]));
-export const FIGURATION_GROUPS = [['plain', 'Plain'], ['right', 'Right hand'], ['left', 'Left hand'], ['rhythm', 'Dance rhythms'], ['ornament', 'Ornaments']];
+export const FIGURATION_GROUPS = [['plain', 'Plain'], ['right', 'Right hand'], ['left', 'Left hand'], ['rhythm', 'Dance rhythms'], ['suite', 'Dances of the suite'], ['romantic', 'Romantic piano'], ['ornament', 'Ornaments']];

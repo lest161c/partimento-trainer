@@ -20,6 +20,59 @@ Our own decisions are marked **[D]**. Everything here is a layer over a finished
 
 The choice belongs to the view (`view.figuration`), so it travels in links and with saved pieces.
 
+### 1.1 Romantic textures (`src/figuration/piano.js`) **[D]**
+
+Group `romantic`. The melody stays as composed; all other voices are laid out anew from the notes of each harmony, spelled in its key. General piano writing of the time, no figure from a piece.
+
+| Texture | What the hands do |
+|---|---|
+| Nocturne arpeggio | One line: low bass, fifth or sixth, tenth, on in thirds and fourths, and back. Groups of six in compound metres |
+| Song without words | Bass held, inner arpeggio in sixteenths, melody on top. The arpeggio keeps to one band, a third or more below the melody, and to one hand for a whole phrase |
+| Repeated soft chords | Bass and two notes of the chord in eighths, from C3 upwards where the melody leaves room. Over a bass below C3 the chord is open, and the right hand adds what is missing |
+| Low bass and chords | Bass on the strong beat, close chords from C3 upwards on the others. If the harmony changes inside the bar the chords follow it, the pattern stays. In a harmony that lasts, root and fifth take turns. In 12/8 and 6/8 a bass and two chords in every group of three |
+| Mazurka with open fifths | The same with an open fifth on the bass wherever it carries a plain triad; in every second bar the chord on the second beat is held |
+| Tolling bass | The same for a slow march: octaves and fifths, their lower note between A1 and A2 |
+| Barcarolle | Bass, fifth, and two notes together that rock |
+| Chords after the beat | Bass and melody on the beat, the chord after it |
+| Etude arpeggio | From the bass to the melody through both hands. Every beat runs in one hand and, if the chord has notes enough, in one direction |
+| Melody in octaves, duet in thirds and sixths | The nocturne arpeggio below a doubled melody |
+| Changing with the form | Every part of the form has its own texture, see below |
+
+- **Bass:** each bass note may go down an octave (not below A1). The cheapest way through the whole piece is taken: near E2 to F sharp 2, no step torn into a seventh or ninth, the last note low. The soft chords lie higher, so that they do not growl.
+- **Chords struck together** stay within the hand of the settings. Arpeggios are held by the pedal and may be wider. The search wants third, seventh and altered notes first, does not double the leading note of the melody, avoids seconds and narrow intervals in the depth, and keeps close to the chord before.
+- **Limits:** nothing crosses the melody or its double. The left hand goes up to G4.
+- **Short harmonies:** three notes still give bass, fifth and tenth; of two, the second is a chord. In a dance a harmony of one beat on the strong beat has its bass alone.
+- **Depth:** struck chords have no third over a bass below C3; the next note is at least a fifth above.
+- **Ties:** a held melody note keeps the partner it was struck with. In the other voices a tie leads to the same keys or is dropped.
+- **Moving bass:** its first note carries the harmony, passing notes in the bass are left out. If the first note does not belong to the harmony, or there is no harmony (a solo entry), the music stays as written.
+- **End:** in fast figures the bar before the last harmony moves half as fast. The last harmony goes up once and rests.
+- **Two staves:** B is always on the lower one, S on the upper one. Inner notes go to A (upper staff) if they lie high enough, else to T (lower staff). Hidden rests fill the voice that is silent.
+- `exercise.balance` keeps the accompaniment below the melody. The marks for the pedal belong to branch `romantic` and are not used here.
+
+**Changing with the form** (`scenes`) reads the kind of piece from the settings. The first part and its returns share a texture, every other part has its own:
+
+| Piece | First part | Other parts |
+|---|---|---|
+| Nocturne, and pieces without a kind | arpeggio | soft chords, then chords after the beat |
+| Song without words | inner arpeggio | chords after the beat |
+| Barcarolle | barcarolle | inner arpeggio |
+| Impromptu | etude arpeggio | soft chords |
+| Intermezzo | soft chords | arpeggio |
+| Fantasia | arpeggio | soft chords, etude arpeggio |
+| Romance | duet | chords after the beat, soft chords |
+| Waltz | low bass and chords | the same with the melody in thirds and sixths |
+| Mazurka | open fifths | low bass and chords with thirds and sixths, then without |
+| Funeral march | tolling bass | arpeggio (trio) |
+
+About one last return in three is loud, with the melody in octaves up to the coda. `loudReturn` (`src/shared/returns.js`) decides it from the seed alone; an intermezzo and a berceuse always return softly. If the right hand is busy in the first part, the arpeggio of the nocturne carries the octaves.
+
+Here the textures are painted by span like every other accompaniment: one texture for a section, another for a contrasting one.
+
+### 1.2 Dances of the suite (`src/figuration/suite.js`) **[D]**
+
+Group `suite`. A piece draws two bar rhythms for the melody and two motifs, turned upside down in the second part. Where the melody holds a note, another voice goes on in the motion of the dance. The sarabande rests on the second beat or dots the first. Basses of library pieces are not touched. The seven dances have their own diminutions switched off, so that motion is not written twice.
+
+
 ## 2. Pictures (`src/ui/pictures.js`, `src/shared/chord.js`)
 
 Five: Tonnetz, circle of fifths, chromatic circle, bass steps, lines of the voices. They get only what the reader may see. The chord is shown where the figures are shown or where all voices are shown. In a covered bar only the bass is shown. **[D]**

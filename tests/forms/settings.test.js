@@ -49,11 +49,11 @@ test('genres are made of things that exist', () => {
 test('a genre is played with the palette of its manner; a dance has its own rhythm in it', () => {
   const now = { manner: 'own', patterns: ['trill'], amount: 'all', pace: 'slow', model: true, turn: 4 };
   for (const g of GENRES) {
-    const c = genreFiguration(g.id, now), dance = (g.patterns ?? []).some((f) => FIGURATION_BY_ID[f].group === 'rhythm'), palette = (MANNER_BY_ID[g.manner]?.patterns.map((p) => p.id) ?? []).filter((f) => !dance || FIGURATION_BY_ID[f].group === 'ornament');
+    const c = genreFiguration(g.id, now), dance = (g.patterns ?? []).some((f) => ['rhythm', 'suite'].includes(FIGURATION_BY_ID[f].group)), piano = (g.patterns ?? []).some((f) => FIGURATION_BY_ID[f].group === 'romantic'), palette = (MANNER_BY_ID[g.manner]?.patterns.map((p) => p.id) ?? []).filter((f) => FIGURATION_BY_ID[f].group === 'ornament' || (!dance && !(piano && MANNER_BY_ID[g.manner].patterns.find((p) => p.id === f).at.includes('phrase')))); // its own piano texture takes the place of the main one, a middle part keeps its contrast
     assert.deepEqual([...c.patterns].sort(), [...new Set([...palette, ...(g.patterns ?? [])])].sort(), g.id);
     assert.deepEqual([c.manner, c.amount, c.pace, c.model, c.turn], [g.manner ?? 'own', dance ? 'some' : MANNER_BY_ID[g.manner]?.amount ?? 'some', 'slow', true, 0], g.id);
   }
-  for (const [id, rhythm] of [['waltz', 'r_waltz'], ['mazurka', 'r_mazurka'], ['sarabande', 'r_sarabande'], ['sarabande_imp', 'r_sarabande'], ['gigue', 'r_gigue'], ['polonaise', 'r_polonaise'], ['siciliana', 'r_siciliana'], ['pavane', 'r_pavane'], ['galliard', 'r_galliard']]) assert.ok(genreFiguration(id).patterns.includes(rhythm), id);
+  for (const [id, rhythm] of [['waltz', 'waltz_low'], ['mazurka', 'mazurka_low'], ['barcarolle', 'barcarolle'], ['funeral_march', 'march'], ['sarabande', 's_sarabande'], ['sarabande_imp', 'r_sarabande'], ['gigue', 's_gigue'], ['polonaise', 'r_polonaise'], ['siciliana', 'r_siciliana'], ['pavane', 'r_pavane'], ['galliard', 'r_galliard']]) assert.ok(genreFiguration(id).patterns.includes(rhythm), id);
   for (const none of [undefined, 'none', 'chorale']) assert.deepEqual(genreFiguration(none, now).patterns, []);
 });
 test('a genre is a name as long as language and metre fit', () => {

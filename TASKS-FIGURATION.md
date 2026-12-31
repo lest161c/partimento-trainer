@@ -31,8 +31,11 @@ Musical rules of the planner:
 | A Vocabulary and manners, with sources | `patterns.js`, `manners.js`, `docs/FIGURATION-SOURCES.md`, `tests/manners.test.js` | done; approach places handed to B |
 | B Planner and painting | `index.js`, `choice.js`, `plan.js`, other new files in `src/figuration/`, `tests/figuration.test.js`, `tests/figuration-plan.test.js` | done |
 | C Choice in the interface, genres, saved pieces and links | `src/ui/**`, `src/shared/genres.js`, `src/shared/combinations.js`, tests that use the old `kind` | done |
-| D Closes: rhythm, melody and accompaniment around every cadence, by manner | `closes.js`, `close-data.js`, `tests/closes.test.js` | open |
-| Independent review, musical and technical | | open |
+| D Closes: rhythm, melody and accompaniment around every cadence, by manner | `closes.js`, `close-data.js`, `tests/closes.test.js` | done; four limits missed, see report below |
+| E Romantic piano textures (waltz and mazurka left hand, nocturne register, silent inner voices), `piano.js` from branch `romantic`, plain returns with few changes (`sung-return.js`) | `accompany.js`, `piano.js`, `sung-return.js`, `tests/textures-romantic.test.js` | done |
+| F Suites: running voices in the allemande, second beat of the sarabande, motifs | `suite.js`, `tests/textures-suite.test.js` | done |
+| Independent review 1, musical and technical (blind) | | done: 24 of 24 styles recognised; faults given to D, E, F |
+| Independent review 2, after the repairs | | open |
 | SPEC-PRACTICE.md, README, GUIDE, build, all tests | coordinator | open |
 
 ## Closes (complaint after the first version)

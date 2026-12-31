@@ -43,7 +43,7 @@ test('ornaments: shapes are well formed', () => {
       else assert.ok(s.share > 0 && s.share < 1, name);
       steps.forEach((x, i) => assert.ok(!i || x !== steps[i - 1], `${name}: the same note twice`));
       if (s.tail) assert.notEqual(steps[0], 0, `${name}: the main note twice`);
-      else if (s.whole) assert.equal(steps.at(-1), 0, `${name}: must end on the main note`);
+      else if (s.whole) assert.ok(steps.at(-1) === 0 || s.next, `${name}: must end on the main note`);
       else assert.notEqual(steps.at(-1), 0, `${name}: the main note twice`);
       if (s.next) { unique(s.next); assert.ok(s.next.length && s.next.every(Number.isInteger), name); if (s.tail) for (const n of s.next) assert.notEqual(steps.at(-1), n, `${name}: the next note comes too early`); }
     }

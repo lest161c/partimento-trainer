@@ -66,7 +66,7 @@ test('several patterns at once: the main notes stay, the bass stands at every ch
   for (const ex of sources) for (const c of mixesFor(ex)) {
     const out = figurate(ex, c, []), name = `${ex.title} ${nameOf(c)}`, hands = c.patterns.filter((id) => !ornamental(id)), right = out.figuration.spans.filter((s) => s.voices.includes('S') && !ornamental(s.pattern));
     for (const n of ex.notes.S) if (n.pitch && !right.some((s) => cmp(s.from, add(n.start, n.dur)) < 0 && cmp(n.start, s.to) < 0)) assert.ok(out.notes.S.some((x) => x.pitch && midi(x.pitch) === midi(n.pitch) && cmp(add(x.start, x.dur), n.start) > 0 && cmp(x.start, add(n.start, n.dur)) < 0), name);
-    for (const h of ex.harmonies) { const a = ex.notes.B.find((n) => cmp(n.start, h.start) <= 0 && cmp(add(n.start, n.dur), h.start) > 0), b = out.notes.B.find((n) => cmp(n.start, h.start) <= 0 && cmp(add(n.start, n.dur), h.start) > 0); if (eq(a.start, h.start)) assert.deepEqual(b.pitch, a.pitch, `${name} ${h.id}`); }
+    for (const h of ex.harmonies) { const a = ex.notes.B.find((n) => cmp(n.start, h.start) <= 0 && cmp(add(n.start, n.dur), h.start) > 0), b = out.notes.B.find((n) => cmp(n.start, h.start) <= 0 && cmp(add(n.start, n.dur), h.start) > 0); const f = FIGURATION_BY_ID[out.figuration.spans.find((s) => s.voices.includes('B') && !ornamental(s.pattern) && cmp(s.from, h.start) <= 0 && cmp(s.to, h.start) > 0)?.pattern]; if (f?.figure === 'dance' || f?.id === 'scenes') continue; if (eq(a.start, h.start)) assert.deepEqual(f?.group === 'romantic' ? { ...b.pitch, octave: a.pitch.octave } : b.pitch, a.pitch, `${name} ${h.id}`); } // a texture for the piano may take the bass an octave lower; a waltz has it on the first beat only (textures-romantic.test.js)
     if (!hands.length) assert.ok(count(out) <= count(ex), name);
   }
 });
@@ -77,7 +77,7 @@ test('each figuration does something in a plain exercise', () => {
   for (const f of kinds) assert.ok(changes(ex, f) || (f.shapes?.every((s) => s.next) && sources.some((e) => changes(e, f))), f.id);
 });
 test('broken chords hold only notes of the chord and stay under the melody', () => {
-  for (const ex of sources) for (const f of kinds.filter((k) => k.group !== 'ornament')) {
+  for (const ex of sources) for (const f of kinds.filter((k) => !['ornament', 'suite'].includes(k.group))) { // the dances of the suite have passing notes: textures-suite.test.js
     const out = figurate(ex, { kind: f.id, pace: 'fast' }), voice = f.group === 'right' ? 'S' : 'B', old = new Set(ex.notes[voice].map((n) => `${n.start}${n.dur}${JSON.stringify(n.pitch)}`));
     for (const n of out.notes[voice]) {
       if (!n.pitch || old.has(`${n.start}${n.dur}${JSON.stringify(n.pitch)}`) || !eq(n.dur, [1, 4])) continue;
@@ -106,6 +106,7 @@ test('two model bars, then plain; ornaments at cadences only are fewer', () => {
   assert.deepEqual(tail(out), tail(ex)); assert.equal(out.voices.length, ex.voices.length);
   const count = (where) => figurate(ex, { kind: 'trill', where }).notes.S.length;
   assert.ok(count('cadence') > ex.notes.S.length); assert.ok(count('cadence') < count('all'));
+  const trills = figurate(ex, { kind: 'trill', where: 'cadence' }).figuration.spans; assert.ok(trills.length && trills.every((s) => s.pattern === 'trill'));
 });
 test('chords are named from their notes', () => {
   const pc = (s) => ({ step: s[0], alter: s[1] === '#' ? 1 : s[1] === 'b' ? -1 : 0 }), name = (text) => { const c = chordOf(text.split(' ').map(pc)); return pcName(c.root) + c.suffix; }, pcName = (p) => p.step + ({ 1: '#', '-1': 'b' }[p.alter] ?? '');
