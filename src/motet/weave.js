@@ -32,7 +32,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
     if (!a.p) return 0;
     const iv = dOf(p) - dOf(a.p), size = Math.abs(iv), old = a.prev?.p ? dOf(a.p) - dOf(a.prev.p) : 0, was = a.e - a.s;
     if (!singable(a.p, p, T) || (a.prev?.p && !smooth(a.prev.p, a.p, p, T))) return NONE;
-    let c = [manner.repeat, 0, 1.2, 1.7, 2.3, 4, 9, 4][size]; if (size > 1) c *= manner.leap; if (plan.tune && t === last && size > 2 && v < N - 1) c += 9;
+    let c = [manner.repeat, 0, 1.2, 1.7, 2.3, 4, 9, 4][size]; if (size > 1) c *= manner.leap; if (plan.tune && v < N - 1 && size > 2) { if (t === last) c += 9; else if (size > 4 && t > plan.Tf) return NONE; } // after the last close nobody jumps up or down an octave
     if (size !== 1 && (dur === 1 || was === 1) && !fixed) { if (!(size === 0 && was === 1 && dur > 1) && !(manner.speech && (size === 0 || (was === 1 && t % 2 === 0) || inBlock(t)))) return NONE; }
     if (Math.abs(old) >= 4) { if (iv * old > 0) c += 3; else if (size === 0) c += 1.5; }
     else if (Math.abs(old) >= 2 && size >= 2) { if (iv * old > 0) c += 2.5; else c += 1.2; }
@@ -51,7 +51,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
   function rhythm(a, t, dur) {
     const was = a.p ? a.e - a.s : 0, beat = t % 4;
     let c;
-    if (dur === 1) { c = -0.12 * manner.short; if (t % 2 === 0) { if (a.r >= 6) c += 1.5; if (!a.r) c += beat === 0 ? 0.85 : 0.3; if (a.r === 0 && was > 2) c += 0.2; } }
+    if (dur === 1) { c = -0.12 * manner.short - (a.r > 1 && a.r < 7 ? manner.runs : 0); if (t % 2 === 0) { if (a.r >= 6) c += 1.5; if (!a.r) c += beat === 0 ? 0.85 : 0.3; if (a.r === 0 && was > 2) c += 0.2; } }
     else if (dur === 2) c = a.q >= 4 ? 0.35 * (a.q - 3) : a.q === 0 ? 0.05 : 0.15;
     else if (dur === 3) c = 0.75 + (a.prev && a.prev.e - a.prev.s === 3 ? 0.8 : 0);
     else if (dur === 4) c = (beat ? 0.9 : 0.75) + (was === 4 ? 0.25 : was > 4 ? 0.5 : 0);
@@ -64,7 +64,9 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
     return { p, s: t, e: t + dur, b: a.p ? a.b : t, c: a.p ? a.c + 1 : 1, prev: a, r: dur === 1 ? a.r + 1 : 0, q: dur === 2 ? a.q + 1 : 0, k: !a.p || !iv ? 0 : on ? a.k + 1 : 1, from: !a.p || !iv ? p : on ? a.from : a.p, lo: Math.min(a.lo, M[p]), hi: Math.max(a.hi, M[p]), fixed: Boolean(item && !item.any && !item.set), item };
   };
   /** Does a free note survive what the fixed parts will strike against it? */
-  const survives = (p, v, t, dur) => { for (let w = 0; w < N; w++) if (w !== v) for (let u = t + 1; u < t + dur; u++) { const q = struck[w][u]; if (!q) continue; const r = REL[p * SIZE + q]; if (r === 5) return false; if (r === 4 && !(u % 4 === 0 && u - t >= 2 && (t + dur - u === 2 || t + dur - u === 1)) && u % 2 === 0) return false; } return true; };
+  const survives = (p, v, t, dur) => { for (let w = 0; w < N; w++) if (w !== v) for (let u = t + 1; u < t + dur; u++) { const q = struck[w][u]; if (!q) continue; const r = REL[p * SIZE + q]; if (r === 5) return false; if (r === 4 && !(u % 4 === 0 && u - t >= 2 && (t + dur - u === 2 || t + dur - u === 1)) && u % 2 === 0) return false; } return !plan.tune || clean(p, v, t, t + dur); };
+  /** Over a tune: no fixed note of another voice has the same letter with another sign, up to two quarters away. */
+  const clean = (p, v, s, e) => { for (let w = 0; w < N; w++) if (w !== v) for (let u = Math.max(0, s - 4); u <= Math.min(L, e + 4); u++) { const q = struck[w][u]; if (q && q % 3 !== p % 3 && dOf(q) % 7 === dOf(p) % 7) return false; } return true; };
 
   /** Would the fixed notes k and k + 1 make two leaps on with p before them? (Only over a tune; other plans keep what they are used to.) */
   const blocked = (v, k, p) => { const a = F[v][k], b = F[v][k + 1]; return Boolean(b?.p) && b.s === a.e && !smooth(p, a.p, b.p, T); };
@@ -93,7 +95,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
       return out;
     }
     const end = item ? item.s : L, room = end - t - (item?.first ? 2 : 0), was = a.e - a.s;
-    if (item?.first && end - t <= 2 * manner.rest[1] && end - t >= 2 && !owed && (was >= manner.close || (a.item?.arrival && was >= manner.arrival)) && t % 2 === 0 && a.c > 2) { // the phrase is over: rest until the entry
+    if (item?.first && end - t <= 2 * (plan.tune && item.kind !== 'motif' ? 6 : manner.rest[1]) && end - t >= 2 && !owed && (was >= manner.close || (a.item?.arrival && was >= manner.arrival)) && t % 2 === 0 && a.c > 2) { // the phrase is over: rest until the entry
       const old = a.prev?.p ? Math.abs(dOf(a.p) - dOf(a.prev.p)) : 0, rest = { p: 0, s: t, e: end, b: 0, prev: a, r: 0, q: 0, k: 0, from: 0, lo: a.lo, hi: a.hi, fixed: false };
       const up = a.prev?.p ? dOf(a.p) - dOf(a.prev.p) : 0, stop = full.has(a.s) ? 0 : (leaves(t) ? 7 : 0) + (up === 1 ? 1.2 : 0) + (up > 0 && summit(a) ? 5 : 0) + (old > 1 ? 0.3 : 0);
       out.push({ n: rest, cost: stop + manner.restCost[end - t], step: 0, owed: 0 });
@@ -136,6 +138,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
     if (!sounding) return plan.points.some((p) => p.kind === 'block' && p.start > t && p.start - t <= 12) ? 1 : NONE; // a full stop only before a passage in chords
     if (t > manner.unbroken && !inBlock(t) && !n.some((x) => x.p && (x.s < t || x.prev?.p))) return NONE; // nor does everybody else end where a voice enters
     if (t === last && low !== N - 1) return NONE; // the last chord stands on the bass
+    if (plan.tune) for (const z of n) if (z.p && z.s === t) for (const o of n) if (o !== z) for (let q = o; q && q.e >= t - 4; q = q.prev) if (q.p && q.p % 3 !== z.p % 3 && dOf(q.p) % 7 === dOf(z.p) % 7) return NONE; // no false relation, up to two quarters apart
     const base = low >= 0 ? M[n[low].p] : 0, strong = t % 4 === 0; let susp = false;
     for (let i = 0; i < N; i++) if (n[i].p) for (let j = i + 1; j < N; j++) if (n[j].p) {
       const a = n[i], b = n[j], A = a.s === t, B = b.s === t, r = REL[a.p * SIZE + b.p];
@@ -172,7 +175,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
       }
       // no cross relation between neighbours in time
       if (A || B) { const z = A ? a : b, o = A ? b : a, p0 = o.s === t ? o.prev?.p : o.p; if (p0 && dOf(p0) % 7 === dOf(z.p) % 7 && p0 % 3 !== z.p % 3) return NONE;
-        for (let q = o; q?.p && q.e >= t - 1; q = q.prev) if (dOf(q.p) % 7 === dOf(z.p) % 7 && q.p % 3 !== z.p % 3) { c += 6; break; } }
+        if (!plan.tune) for (let q = o; q?.p && q.e >= t - 1; q = q.prev) if (dOf(q.p) % 7 === dOf(z.p) % 7 && q.p % 3 !== z.p % 3) { c += 6; break; } }
     }
     if (t % 2 === 0) {
       let third = 0, fifth = 0, sixth = 0, other = 0; const lowD = dOf(n[low].p);
@@ -184,7 +187,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
       if (inBlock(t)) {
         c += (N - hits) * 0.7; const want = under.get(t); if (want !== undefined && lowD % 7 !== want) c += 1.5; if (want !== undefined && sixth) c += 1.2;
         if (want !== undefined) for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) if (n[i].p && n[j].p && Math.abs(M[n[i].p] - M[n[j].p]) % 12 === 6) c += 6;
-        if (opens.has(t) && (sixth || other || !third)) c += 60;
+        if (opens.has(t) && (sixth || other || !third || (plan.tune && !fifth))) { if (plan.tune) return NONE; c += 60; }
       }
       else {
         if (!hits) c += still(t); else if (hits === sounding && sounding > 1 && !closing.has(t)) c += sounding > 2 ? manner.together : 0.35 * manner.together;
@@ -212,7 +215,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
       for (let u = from; u <= L; u++) buckets[u] = buckets[u].filter((st) => st.born < from);
       t = from - 1; continue;
     }
-    if (t > wideUntil) room = width;
+    if (t > wideUntil) room = width; if (plan.tune && t >= 60) buckets[t - 60] = [];
     list.sort((a, b) => a.cost - b.cost || a.ticket - b.ticket);
     if (t === L) { done = list[0]; break; }
     // keep the best, but not many that differ only in the past

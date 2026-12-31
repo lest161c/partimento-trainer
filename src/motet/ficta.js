@@ -12,6 +12,7 @@ export function adorn(lines, plan, T, rng, share = 0.4) {
     const pitches = line.filter((x) => x.p).map((x) => T.M[x.p]); if (Math.max(...pitches) - T.M[low] > 16) continue;
     const others = lines.filter((l) => l !== line).map((l) => l.find((x) => x.s <= c.at - 1 && x.e > c.at - 1)).filter((x) => x?.p);
     if (others.some((x) => x.s === c.at - 1 || T.rel(x.p, low) === 5)) continue;
+    if (plan.tune && lines.some((l) => l !== line && l.some((x) => x.p && dOf(x.p) % 7 === dOf(low) % 7 && x.p % 3 !== 1 && x.e > c.at - 6 && x.s < c.at + 5))) continue; // no false relation
     line.splice(i, 1, { ...n, e: c.at - 1 }, { ...n, s: c.at - 1, e: c.at - 0.5, p: low, role: 'neighbour' }, { ...n, s: c.at - 0.5, e: c.at });
   }
 }
