@@ -37,8 +37,9 @@ E = essential, an error if broken; T = target, measured over many pieces.
 
 ## 5. Manners
 
-- `monteverdi` (1582): short points, motif 4 to 6 notes, entries 4 to 6 quarters apart, phrases of 3 to 5 bars, few formal cadences. The liberties of his madrigals are left out.
-- `schuetz`: motifs from speech patterns, 25 to 35 % repeated notes, entries 1 to 2 quarters apart (quicker in lively points), groups against each other, one passage of calls with rests between, up to three marked liberties, long ending. Moderate certainty: two motets and his concertos.
+- `monteverdi` (1582): a motif of its own for every phrase, 4 to 6 notes, entries 2 to 6 quarters apart (mostly 4 to 6), a new point every 4 to 6 bars, 3 to 4 entries each; 12 bars: two or three points, 32 bars: five to seven. A formal close after about every other point, the others only overlap; at least one in ten bars. Counterpoint as for Palestrina; the liberties of the madrigals are left out. In four parts one voice may leave out a later motif. Moderate certainty: two motets, in arrangements.
+- `schuetz`: written quarter = his crotchet, so his values are NOT halved **[D]**. Motifs from speech patterns (5 to 7 syllables, one accent with the leap or the highest note), repeated notes 25 to 35 %. Either all voices singly, 1 to 2 quarters apart, or groups: pairs in thirds, sixths or tenths against each other, 2 to 4 quarters apart (4 to 8 at the opening); two entries at the same moment are such a pair. From 16 bars on one passage of three calls: all voices together, then a common quarter rest, each call a step higher, closing on the fourth, fifth and sixth note counted from C without signature (F, G, A). Last close 2.5 to 3 bars before the end, runs in contrary motion over the held bass. Moderate certainty: two motets and his concertos.
+- Liberties of Schütz, at most three, marked in `motet.liberties` as `{ note, kind }`: `chromatic_step` (C C# D) and `diminished_fourth` (F C# D) on the way to a leading note, `restruck_suspension` (a suspended note struck again with a new syllable). The checker finds them in the notes and compares: one that is not marked, or marked but not there, is an error, as is a fourth one or any in another manner.
 - Praetorius needs a chorale tune: its lines give the motifs, one line at least in long notes. A later packet.
 
 ## 6. Exercise

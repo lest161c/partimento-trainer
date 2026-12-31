@@ -11,8 +11,8 @@ export const CALLS = 3, CALL = 8; // ticks from call to call
 export function planCalls(start, T, comp, rng) {
   const rhythm = rng.pick(RHYTHMS).map((x) => 2 * x), n = rhythm.length, root = (T.fa + 4) % 7, bass = comp.length - 1;
   const out = comp.map(() => []), raise = (letter) => (T.M[natural(29 + letter)] - T.M[natural(28 + letter)] === 2 ? 1 : 0); // 1: the step above this letter is whole
-  const places = []; for (const top of TOPS) for (let d = comp[0][0] - Math.min(...top); d + CALLS - 1 + Math.max(...top) <= comp[0][1]; d++) if (d % 7 === root) places.push({ top, base: d });
-  if (!places.length) return null; const { top, base } = rng.pick(places);
+  const places = []; for (const top of TOPS) for (let d = comp[0][0] - Math.min(...top); d + CALLS - 1 + Math.max(...top) <= comp[0][1]; d++) if (d % 7 === root) places.push({ top, base: d, weight: d - comp[0][0] + 1 }); // rather high than low
+  if (!places.length) return null; const { top, base } = rng.weighted(places);
   for (let c = 0; c < CALLS; c++) {
     const r = base + c, letter = r % 7, lead = (letter + 6) % 7, up = raise(lead), five = new Set([natural((letter + 4) % 7), natural(lead) + up, natural((letter + 1) % 7)]), one = new Set([letter, letter + 2, letter + 4].map((x) => natural(x % 7)));
     let t = start + c * CALL; const tune = rhythm.map((_, i) => { const x = i === n - 1 ? top[2] : i === n - 2 ? top[1] : top[0]; return natural(r + x) + (x === -1 ? up : 0); });
