@@ -4,6 +4,7 @@ import { check } from './check/index.js';
 import { eachRealisation } from './realise/index.js';
 import { normaliseSettings } from './shared/settings.js';
 
+import { flatness } from './shared/cantilena.js';
 import { withExpression } from './shared/expression.js';
 import { lineShape, linePenalty } from './shared/line.js';
 import { midi } from './shared/pitch.js';
@@ -24,7 +25,8 @@ const DRAWS = 8;
 const CANDIDATES = 3; // accepted attempts that are compared
 /** Warnings are allowed, but fewer are better. A wish that was not met counts more than a rough spot. */
 const WEIGHT = { form_sections: 10, coverage: 4, drill_count: 2, voice_crossing: 0.5 };
-const flat = ({ settings, notes }) => (settings.language === 'romantic' && settings.difficulty > 1 && !notes.S?.some((n) => n.summit) ? 1.5 : 0); // a romantic melody that never reaches a high point
+const MORE = 3, peakless = ({ settings, notes }) => settings.language === 'romantic' && settings.difficulty > 1 && settings.upperDiminution !== 'none' && !notes.S?.some((n) => n.summit); // so many attempts more for a romantic melody that never reaches a high point
+const flat = ({ settings, notes }) => (settings.language === 'romantic' && settings.difficulty > 1 && notes.S ? flatness(notes.S.filter((n) => !n.tieStop).map((n) => ({ ...n, p: n.pitch }))) : 0);
 const roughness = (report, exercise) => flat(exercise) + 0.4 * linePenalty(lineShape(topLine(exercise), exercise.length[0] / exercise.length[1]), exercise.plan.frameBars) + report.findings.reduce((sum, f) => sum + (f.severity === 'warning' ? WEIGHT[f.rule] ?? 1 : 0), 0);
 const errorRules = (report) => [...new Set(report.findings.filter((f) => f.severity === 'error').map((f) => f.rule))];
 
@@ -66,7 +68,7 @@ export function generate(input) {
 function search({ settings, issues }) {
   const rejected = [];
   let best = null, accepted = 0;
-  for (let attempt = 0; attempt < MAX_ATTEMPTS && accepted < CANDIDATES; attempt++) {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS && accepted < CANDIDATES + (best && peakless(best.exercise) ? MORE : 0); attempt++) {
     let exercise;
     try { exercise = withExpression(compose(settings, { attempt })); } catch (e) {
       if (e.code !== 'NO_SOLUTION') throw e;
@@ -84,7 +86,7 @@ function search({ settings, issues }) {
     accepted++;
     const rough = roughness(found.report, found.exercise);
     if (!best || rough < best.rough) best = { ...found, rough, attempts: attempt + 1 };
-    if (rough < 0.2) break;
+    if (rough < (settings.language === 'romantic' ? 1 : 0.2)) break; // good enough; a melody nearly always lacks a little of something
   }
   if (best) {
     const { rough, ...result } = best;

@@ -48,7 +48,7 @@ export interface Note {
   tieStart: boolean; tieStop: boolean;
   harmony: string | null; // id of the harmony at `start`
   frame?: true; // romantic melody: the note that the hand position or the fixed guide gives the top voice in this harmony (SPEC-ROMANTIC-MELODY.md)
-  summit?: true; // romantic melody: its one high point, reached by a fourth at most and left by step
+  summit?: true; // romantic melody: its one high point, reached by a fourth at most and left downwards by step or third
   role: 'chord' | 'suspension' | 'passing' | 'neighbour' | 'appoggiatura' | 'solo' | 'rest';
 }
 export interface Figure { number: number | null; accidental: -2 | -1 | 0 | 1 | 2 | null }

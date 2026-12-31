@@ -64,10 +64,11 @@ function choose(list, { second, target, shortest }, random, not = []) {
 }
 
 /** The phrases as the line needs them: those of the form ({id, phrases: [{from, bars, motif, like}]}, in bars of the frame), or four bars each where no form
- *  names them. `richer`: a varied return; `variation`: over a ground; `later`: the third time and after, whose close may differ. */
+ *  names them. `richer`: a varied return; `variation`: over a ground; `later`: the third time and after, whose close may differ. The fourth time is always varied. */
 export function phrasesOf(bars, form = null, settings = null) {
-  if (form) return form.phrases.map((p, i) => ({ from: p.from, bars: p.bars, motif: p.motif, richer: form.id !== 'ground' && p.like !== null && settings.form?.returns === 'varied',
-    later: form.phrases.slice(0, i).filter((q) => q.motif === p.motif).length > 1, ...(form.id === 'ground' ? { variation: i } : {}) }));
+  const before = (p, i) => form.phrases.slice(0, i).filter((q) => q.motif === p.motif).length;
+  if (form) return form.phrases.map((p, i) => ({ from: p.from, bars: p.bars, motif: p.motif, richer: form.id !== 'ground' && p.like !== null && (settings.form?.returns === 'varied' || before(p, i) === 3),
+    later: before(p, i) > 1, ...(form.id === 'ground' ? { variation: i } : {}) }));
   const out = [];
   for (let at = 0, k = 0; at < bars; k++) { const n = bars - at < 7 && bars - at > 4 ? bars - at : Math.min(4, bars - at); out.push({ from: at, bars: n, motif: 'aaba'[k % 4], section: k % 4 === 2 ? 1 : 0 }); at += n; }
   return out;
@@ -127,12 +128,15 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
     for (const x of on.keys()) if (x > t && x < from + goal.ticks) on.delete(x);
     on.set(t, { tick: t, want: null, rest: true, lean: false, soft: false });
   }
+  const highest = Math.max(...frames.map((f) => midi(f.pitch)));
   // one or two wide leaps in every phrase, where a chord stands long enough for the fall after them
   for (const p of phrases) {
     const room = frames.filter((f) => f.tick >= p.from * bar && f.tick < (p.from + p.bars - 1) * bar && f !== frames.at(-1) && !f.sung && !f.like && f.ticks >= 2 * SLOT && !frames[frames.indexOf(f) + 1]?.prepared);
-    for (const chance of rich > 1 ? [0.95, 0.7, 0.5] : [0.95, 0.7]) {
+    for (const chance of rich > 1 ? [1, 0.8, 0.6] : [1, 0.8]) {
       if (!room.length || random.next() > chance) continue;
-      const f = room.splice(random.int(room.length), 1)[0], inner = [...on.values()].filter((o) => o.tick > f.tick && o.tick < f.tick + f.ticks && !o.rest).sort((a, b) => a.tick - b.tick);
+      const gap = (f) => dia(frames[frames.indexOf(f) + 1].pitch) - dia(f.pitch), low = room.filter((f) => midi(f.pitch) <= highest - 5), good = low.filter((f) => gap(f) >= 4 && gap(f) <= 6 || (gap(f) >= 0 && f.ticks >= 3 * SLOT)), from = good.length ? good : low.length ? low : room, f = from[random.int(from.length)]; // from a low note there is room to leap under the high point
+      room.splice(room.indexOf(f), 1);
+      const inner = [...on.values()].filter((o) => o.tick > f.tick && o.tick < f.tick + f.ticks && !o.rest).sort((a, b) => a.tick - b.tick);
       let o = inner.find((x, i) => inner[i + 1] && x.tick >= f.tick + 2 * unit) ?? inner.find((x) => x.tick <= f.tick + (f.ticks * 2) / 3);
       if (!o) { o = { tick: f.tick + (f.ticks >= 3 * SLOT ? SLOT : f.ticks / 2), rest: false, lean: false, soft: false }; on.set(o.tick, o); }
       const next = inner.find((x) => x.tick > o.tick);
@@ -227,7 +231,7 @@ function stepCost(a, b, o) {
       if (v.id === 'B' && similar && n >= 2) { if (n > 2 && !frames) return NO; cost += 1.5; }
     }
   }
-  if (o.leap) cost += dd >= 5 && b.type !== 'N' && b.type !== 'X' ? -5.5 : dd === 4 ? -2 : 0; else if (o.want !== null) cost += dd === o.want ? (n >= 4 ? -2.4 : -1.5) : Math.sign(dd) === Math.sign(o.want) ? (Math.abs(dd - o.want) === 1 ? (n >= 4 ? -1.7 : -0.8) : -0.2) : 0.5;
+  if (o.leap) cost += dd >= 5 && b.type !== 'N' && b.type !== 'X' ? -7 : dd === 4 ? -2 : 0; else if (o.want !== null) cost += dd === o.want ? (n >= 4 ? -2.4 : -1.5) : Math.sign(dd) === Math.sign(o.want) ? (Math.abs(dd - o.want) === 1 ? (n >= 4 ? -1.7 : -0.8) : -0.2) : 0.5;
   return cost;
 }
 
@@ -255,7 +259,7 @@ function shapeCost(a, b, c, o, next) {
   if (x >= 4) cost += turned && y === 1 ? -0.5 : turned || !y ? 0.2 : 2.2;
   if (x >= 2 && y >= 2 && !turned) cost += [6, 8].includes(x + y) ? 2.5 : x + y > 7 ? 2 : 0.2;
   if (x >= 2 && y >= 2 && turned) cost += x >= 3 && y >= 3 ? 1.2 : 0.5;
-  if (into >= 5 && out <= -4) cost += 1.6;
+  if (into >= 5 && out <= -3) cost += 4; // a leap that only falls back is a hiccup
   if (into >= 5 && o.strong && out === -1 && 'FC'.includes(b.type)) cost -= 0.7; // the expressive leap
   if (a.m === c.m && x) cost += 0.6;
   return cost;
@@ -274,9 +278,10 @@ function path(on) {
   let best = null; const back = [];
   for (let i = 0; i < on.length; i++) {
     const o = on[i], climb = o.climb, C = o.cands, P = i ? on[i - 1].cands : [null], Q = i > 1 ? on[i - 2].cands : [null], now = new Float64Array(P.length * C.length).fill(NO), from = new Int16Array(P.length * C.length);
-    o.steps ??= Float64Array.from({ length: now.length }, (_, x) => { const p = P[Math.floor(x / C.length)], c = C[x % C.length]; return i ? (barred(p, c, o) ? NO : stepCost(p, c, o)) : 0; });
+    const steps = i && o.steps || Float64Array.from({ length: now.length }, (_, x) => { const p = P[Math.floor(x / C.length)], c = C[x % C.length]; return i ? (barred(p, c, o) ? NO : stepCost(p, c, o)) : 0; });
+    if (i) o.steps = steps; // the first one of a passage has nothing before it
     for (let j = 0; j < P.length; j++) for (let k = 0; k < C.length; k++) {
-      const step = o.steps[j * C.length + k];
+      const step = steps[j * C.length + k];
       if (step === NO) continue;
       let low = NO, q = 0;
       if (i < 2) { low = i ? best[j] : 0; if (i) low += shapeCost(null, P[j], C[k], on[i - 1], o); } else for (let h = 0; h < Q.length; h++) {
@@ -300,7 +305,7 @@ function path(on) {
   return out;
 }
 
-const LOW = 65;
+const LOW = 63;
 const CLIMBS = 16; // places that are tried
 /** Places for the one high point, best first: a chord note or a leaning note above all other frames, a beat long and on a beat, near 70 per cent of the piece.
  *  Not in music that comes back later, since its return would reach as high; but a return may leave its model there and rise above it, after the first note of a harmony. */
@@ -308,10 +313,10 @@ function summits(on, frames, total, ending) {
   const models = new Set(frames.flatMap((f) => (f.like ? [f.like] : []))), out = [];
   for (const [i, o] of on.entries()) {
     const t = o.tick / total, after = on.find((x) => x.tick >= o.tick + SLOT);
-    if (t < 0.5 || t > 0.85 || o.tick % SLOT || o.rest || o.of.sung || ending(o.tick) || on[i - 1].rest || !after || after.rest || on.some((x) => x.tick > o.tick && x.tick < o.tick + SLOT && x.frame) || after.of.tick > o.tick + SLOT || (o.frame && o.of.like)) continue;
+    if (t < 0.5 || t > 0.85 || o.tick % SLOT || o.rest || o.of.sung || ending(o.tick) || on[i - 1].rest || !after || (after.rest && after.tick === o.tick + SLOT) || on.some((x) => x.tick > o.tick && x.tick < o.tick + SLOT && x.frame) || (o.frame && o.of.like)) continue;
     const high = Math.max(...frames.map((f) => (o.frame && f === o.of ? 0 : midi(f.pitch))));
     for (const c of o.cands) if (c && ('FC'.includes(c.type) ? !c.tense : c.type === 'A' && c.d > dia(o.of.pitch)) && c.m > high && c.m <= high + 7) {
-      out.push({ o, m: c.m, score: -4 * Math.max(0, Math.ceil((c.d - dia(o.of.pitch)) / 3) - on.filter((x) => x.tick > o.of.tick && x.tick <= o.tick).length) + 0.4 * Math.min(4, c.m - high) - 14 * Math.abs(t - 0.7) - (models.has(o.of) ? 5 : o.of.like ? 1 : 0) - 0.5 * Math.max(0, c.m - midi(o.of.pitch) - 3) + (o.strong ? 1.5 : 0) + (c.type === 'A' ? 1.5 : 0) });
+      out.push({ o, m: c.m, score: -4 * Math.max(0, Math.ceil((c.d - dia(o.of.pitch)) / 3) - on.filter((x) => x.tick > o.of.tick && x.tick <= o.tick).length) + 1.2 * Math.min(6, c.m - high) - 14 * Math.abs(t - 0.7) - (models.has(o.of) ? 5 : o.of.like ? 1 : 0) - 0.5 * Math.max(0, c.m - midi(o.of.pitch) - 3) + (o.strong ? 1.5 : 0) + (c.type === 'A' ? 1.5 : 0) });
     }
   }
   return out.sort((a, b) => b.score - a.score).slice(0, CLIMBS);
@@ -348,36 +353,40 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
   };
   on.forEach(prepare);
   let top = null;
-  const places = summits(on, frames, total, (t) => phrases.some((p) => t >= (p.from + p.bars - 1) * spb * SLOT && t < (p.from + p.bars) * spb * SLOT)), arch = archOf(phrases, total / (spb * SLOT), { next: () => 0.5 }), banned = new Set(), whole = on;
+  const places = summits(on, frames, total, (t) => phrases.some((p) => t >= (p.from + p.bars - 1) * spb * SLOT && t < (p.from + p.bars) * spb * SLOT)), arch = archOf(phrases, total / (spb * SLOT), { next: () => 0.5 }), banned = new Set(), whole = on, roof = Math.max(...frames.map((f) => midi(f.pitch))) + 3;
   /** The attacks with room for this high point: it lasts a beat, and the way up and down is marked. */
   const climbing = (x) => {
-    const list = whole.filter((o) => !(o.tick > x.o.tick && o.tick < x.o.tick + SLOT)).map((o) => ({ ...o, climb: undefined })), i = list.findIndex((o) => o.tick === x.o.tick);
-    if (list.length < whole.length) for (const k of [i, i + 1]) { list[k].steps = undefined; prepare(list[k], k, list); }
+    const down = x.o.tick + SLOT, list = whole.filter((o) => !(o.tick > x.o.tick && o.tick < down)).map((o) => ({ ...o, climb: undefined })), i = list.findIndex((o) => o.tick === x.o.tick);
+    if (list[i + 1].tick > down) list.splice(i + 1, 0, { tick: down, want: -1, rest: false, lean: false, soft: false }); // room for the step down
+    for (const k of [i, i + 1, i + 2]) if (list[k]) { list[k].steps = undefined; prepare(list[k], k, list); }
     for (const [k, want] of [[0, 2], [-1, 2], [-2, 1], [1, -1]]) { const o = list[i + k]; if (o && !o.rest && !o.of.sung && !o.of.like) { o.want = want; o.leap = false; o.steps = undefined; } }
     ['to', 'from', 'on'].forEach((c, k) => { if (list[i + k]) list[i + k].climb = c; });
     return { list, top: { o: list[i], m: x.m } };
   };
   let place = null;
-  const price = (wishes) => on.forEach((o, i) => o.cands.forEach((c) => {
+  const price = (wishes, list = on) => list.forEach((o, i) => o.cands.forEach((c) => {
     if (!c) return;
     c.price = c.cost + 0.05 * Math.max(0, Math.abs(c.m - arch(o.tick / (spb * SLOT))) - 4) + (c.type === 'A' && banned.has(o.of) ? NO : 0);
-    if (top) { if (o === top.o && c.m === top.m) c.price -= 25; else if ((c.type !== 'F' || top.o.of === o.of) && c.m >= top.m) c.price += 12; else if (c.type !== 'F' && c.m === top.m - 1) c.price += 0.6; }
+    if (top) { if (o === top.o && c.m === top.m) c.price -= 25; else if ((c.type !== 'F' || top.o.of === o.of) && c.m >= top.m) c.price += 12; else if (c.type !== 'F' && c.m === top.m - 1) c.price += 0.6; } else c.price += 4 * Math.max(0, c.m - roof); // rather no high point than one that sticks out
     if (top && o.tick < top.o.tick && o.tick >= top.o.tick - 6 * SLOT) c.price += 0.12 * Math.max(0, Math.abs(c.m - top.m + 2 + (1.2 * (top.o.tick - o.tick)) / SLOT) - 3); // the way up
     c.price += 0.3 * Math.max(0, LOW - c.m); // below that the tune drowns in its chords
     if (wishes?.[i] !== undefined) c.price += c.d === wishes[i] ? -4 : 0;
   }));
   let line = null;
-  let spare = null; // a high point left by a third, if none is left by step
-  for (const x of [...places, null]) { // the first place that the line can reach
-    if (!x && spare) { ({ on, top, line } = spare); price(null); break; }
-    ({ list: on, top } = x ? climbing(x) : { list: whole, top: null }); price(null); line = path(on);
-    if (!x || !line) continue;
-    const i = on.indexOf(top.o), up = line[i].d - line[i - 1].d, down = line[i].d - line[i + 1].d;
-    if (line[i].m !== top.m || up > 3) continue;
-    if (down === 1) break;
-    if (down === 2) spare ??= { on, top, line };
-  }
+  const reached = (list, l) => { // 3 left by step, 2 by a third, 1 reached or left by a leap, 0 not at all
+    const i = l ? list.indexOf(top.o) : -1, up = i > 0 && l[i - 1] ? l[i].d - l[i - 1].d : 9, down = l?.[i + 1] ? l[i].d - l[i + 1].d : 9;
+    return i < 1 || l[i].m !== top.m ? 0 : up < 4 && down < 3 ? 4 - down : up < 6 && down < 5 ? 1 : 0;
+  };
+  const whether = (x) => { const c = climbing(x), i = c.list.indexOf(c.top.o), near = c.list.slice(Math.max(0, i - 10), i + 6); top = c.top; price(null, near); return { ...c, good: reached(near, path(near)) }; };
+  const sung = (c) => { ({ list: on, top } = c); price(null); line = path(on); return line && reached(on, line) >= Math.min(2, c.good); };
+  // the first place that the line can reach: the bars around it are tried, then the whole line
+  const others = [];
+  let found = false;
+  for (const x of places) { const c = whether(x); if (c.good === 3 && sung(c)) { found = true; break; } if (c.good) others.push(c); }
+  if (!found) found = others.sort((a, b) => b.good - a.good).slice(0, 4).some(sung);
+  if (!found) { on = whole; top = null; price(null); line = path(on); }
   if (!line) return null;
+  const mild = top && reached(on, line) > 1;
   place = new Map(on.map((o, i) => [o.tick, i]));
   for (let round = 0; round < 8; round++) {
     if (round) { price(null); line = path(on); }
@@ -397,7 +406,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
     if (!bad.length) break;
     for (const f of bad) { banned.add(f); banned.add(frames[frames.indexOf(f) - 1]); }
   }
-  const out = [], peak = top && Math.max(...line.map((c) => c?.m ?? 0)) === top.m && line.filter((c) => c?.m === top.m).length === 1 ? on.indexOf(top.o) : -1;
+  const out = [], peak = top && Math.max(...line.map((c) => c?.m ?? 0)) === top.m && line.filter((c) => c?.m === top.m).length === 1 && mild ? on.indexOf(top.o) : -1;
   on.forEach((o, i) => {
     const c = line[i], f = o.of, last = out.at(-1), was = line[i - 1];
     if (!c) { out.push({ tick: o.tick, ticks: o.ticks, p: null, role: 'rest', event: f.event, join: false, frame: false }); return; }
@@ -410,6 +419,11 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
   const bars = (p) => ({ from: p.from * spb * SLOT, to: (p.from + p.bars) * spb * SLOT, close: (p.from + p.bars - 1) * spb * SLOT });
   const spans = phrases.map((p) => ({ ...bars(p), richer: p.richer, fresh: !frames.some((f) => f.like && f.tick >= bars(p).from && f.tick < bars(p).to) }));
   return Object.assign(ornament(out, { frames, lower, phrases: spans, unit: METRES[settings.metre].slot[1] === 2 ? 2 : 3, second, rich, random }), { plain: out }); // `plain`: without ornaments, if they get in the way of another voice
+}
+/** What a romantic melody lacks, from 0 (nothing) up: a high point that is climbed to, a wide range, now and then a wide leap. For comparing versions. */
+export function flatness(notes) {
+  const m = notes.filter((n) => n.p && !n.join).map((n) => midi(n.p)), leaps = m.filter((x, i) => i && Math.abs(x - m[i - 1]) >= 8).length;
+  return (notes.some((n) => n.summit) ? 0 : 3) + 0.2 * Math.max(0, 18 - Math.max(...m) + Math.min(...m)) + 0.3 * Math.max(0, 4 - (100 * leaps) / m.length);
 }
 /** Chord of a frame for `sing`: its tones and the bass; tense = a leading note or a seventh, doubled = another voice has it already. */
 export function chordOf(key, bass, degrees, lowerPitches) {

@@ -31,7 +31,7 @@ const text = (voices) => voices.map((v) => v.map((p) => (p ? pitchName(p) : '-')
 
 /** Different realisations by starting position. Where the top voice is prescribed, the inner voices or the register differ.
  *  @returns {{label: string, voices: object[][], cost: number}[]} best first */
-export function alternatives(events, bass, settings, { count = 3, keepFigure = true, free = false, given = null, returns = null } = {}) {
+export function alternatives(events, bass, settings, { count = 3, keepFigure = true, free = false, given = null, returns = null, tops = null } = {}) {
   const list = withDefaults(events, free ? { ...settings, texture: { ...settings.texture, position: 'auto' } } : settings);
   const found = [], seen = new Set();
   // The figures stay as they are in the best realisation. In two voices the figures name more than one note can show.
@@ -53,7 +53,12 @@ export function alternatives(events, bass, settings, { count = 3, keepFigure = t
         const again = solve(list, bass, settings, { rules: like, numbers });
         if (again.voices && other(again) < other(r)) r = again;
       }
-      if (other(r) > 0.25 * returns.filter((k) => k !== null).length) return; // the listener would not know it again
+      const most = Math.max(0.25 * returns.filter((k) => k !== null).length, tops ? returns.filter((k, i) => k !== null && tops[k] !== tops[i]).length : 0); // no stricter than the piece itself, whose refrain may come back an octave lower
+      if (tops && other(r) > most) { // the composed top voice knows a way: keep it, and change what lies below
+        const again = solve(list, bass, settings, { rules: Object.fromEntries(list.map((_, i) => [i, { ...rules[i], like: tops[i] === null ? undefined : [tops[i]] }])), numbers });
+        if (again.voices && other(again) < other(r)) r = again;
+      }
+      if (other(r) > most) return; // the listener would not know it again
     }
     if (!r.voices || seen.has(text(r.voices))) return;
     if (mustDiffer && found.some((f) => f.voices[mustDiffer.at].every((p, k) => (p && pitchName(p)) === (r.voices[mustDiffer.at][k] && pitchName(r.voices[mustDiffer.at][k]))))) return;

@@ -28,6 +28,29 @@ test('one note is the highest, once, in the second half, also where the beginnin
   assert.ok(mid >= 0.6 && mid <= 0.8, `on average at ${mid}`);
   assert.ok(tops.filter((t) => t.length === 1 && t[0] >= 0.5 && t[0] <= 0.85).length >= 0.9 * tops.length, JSON.stringify(tops.filter((t) => t.length > 1)));
 });
+test('the marked high point is climbed to and left gently, a beat long and on a beat', () => {
+  let marked = 0;
+  for (const { g, x } of pieces) {
+    const line = sung(x).filter((o) => o.pitch), i = line.findIndex((o) => o.summit), top = line[i], beat = n(METRES[x.metre].beat), up = i > 0 && dia(top.pitch) - dia(line[i - 1].pitch), down = i > 0 && dia(top.pitch) - dia(line[i + 1].pitch);
+    if (i < 0) continue;
+    marked++;
+    assert.ok(line.every((o) => o === top || midi(o.pitch) < midi(top.pitch)), `${g.id} is not the highest`);
+    assert.ok(up >= 1 && up <= 3 && down >= 1 && down <= 2, `${g.id}: up ${up}, down ${down}`);
+    assert.ok(top.dur >= beat - 1e-9 && Math.abs(top.at / beat - Math.round(top.at / beat)) < 1e-9, `${g.id} length or place`);
+  }
+  assert.ok(marked >= 0.7 * pieces.length, `${marked} of ${pieces.length}`);
+});
+test('the variations of a berceuse grow, and the last one is calm', () => {
+  for (const seed of [1, 2]) {
+    const x = generate(genreSettings('berceuse', { key: { tonic: 'Db', mode: 'major' }, seed })).exercise, count = x.form.sections.map((q) => sung(x).filter((o) => o.pitch && o.at >= n(q.start) && o.at < n(q.end)).length);
+    for (let i = 1; i < count.length - 1; i++) assert.ok(count[i] > 1.2 * count[i - 1], count.join());
+    assert.ok(count.at(-1) < 0.7 * count.at(-2), count.join());
+  }
+});
+test('ornaments bring notes from outside the scale', () => {
+  const foreign = (x) => sung(x).filter((o) => { const h = x.harmonies.find((q) => q.id === o.harmony); return o.pitch && h && ['neighbour', 'passing'].includes(o.role) && !['1', '2', '3', '4', '5', '6', '7', '#6', '#7'].some((d) => pcKey(degreePc(h.key, d)) === pcKey(o.pitch)); }).length;
+  assert.ok(mean(foreign) >= 1.5, `${mean(foreign)} in a piece`);
+});
 test('a phrase that returns unvaried has its rhythm and its notes again', () => {
   let all = 0, same = 0;
   for (const { x } of pieces.filter((p) => p.x.settings.form.returns === 'same')) for (const p of (x.form?.phrases ?? []).filter((q) => q.like !== null && x.form.id !== 'ground')) {
@@ -54,7 +77,8 @@ test('a varied return has more notes than the first time', () => {
   let more = 0, all = 0;
   for (const seed of [1, 2, 3, 4, 5]) {
     const x = generate(genreSettings('nocturne', { key: { tonic: 'Eb', mode: 'major' }, seed })).exercise, p = x.form.phrases.findLast((q) => q.like !== null), inside = (q) => sung(x).filter((o) => o.pitch && o.at >= n(q.start) && o.at < n(q.end) - n(METRES[x.metre].bar)).length;
-    all++; if (inside(p) > inside(x.form.phrases[p.like])) more++;
+    let first = p; while (first.like !== null) first = x.form.phrases[first.like]; // the model of a return may be a varied one itself
+    all++; if (inside(p) > inside(first)) more++;
   }
   assert.ok(more >= all - 1, `${more} of ${all}`);
 });
@@ -71,7 +95,7 @@ test('other voicings of a romantic piece sing as well', () => {
 });
 test('the checker allows the liberties of the melody to this language only, and only where they resolve', () => {
   const errors = (x) => check(x).findings.filter((f) => f.severity === 'error').map((f) => f.rule), scale = (h) => ['1', '2', '3', '4', '5', '6', '7', '#6', '#7', h.bass, ...h.tones].map((d) => pcKey(degreePc(h.key, d)));
-  const found = pieces.map(({ x }) => ({ x, i: x.notes.S.findIndex((o) => { const h = x.harmonies.find((q) => q.id === o.harmony); return o.pitch && h && ['neighbour', 'passing'].includes(o.role) && !scale(h).includes(pcKey(o.pitch)); }) })).find((q) => q.i > 0);
+  const found = pieces.map(({ x }) => ({ x, i: x.notes.S.findIndex((o, k) => { const h = x.harmonies.find((q) => q.id === o.harmony); return o.pitch && h && !x.notes.S[k + 1]?.tieStart && ['neighbour', 'passing'].includes(o.role) && !scale(h).includes(pcKey(o.pitch)) && check({ ...x, settings: { ...x.settings, language: 'baroque' } }).findings.some((f) => f.rule === 'accidentals' && f.notes.includes(o.id)); }) })).find((q) => q.i > 0);
   assert.ok(found, 'no chromatic note in any piece');
   assert.deepEqual(errors(found.x), []);
   const other = structuredClone(found.x); other.settings.language = 'baroque';

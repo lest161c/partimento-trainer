@@ -11,7 +11,8 @@ The hand position (`voicing.js`) or the fixed guide of a block gives the top voi
 | File | Task |
 |---|---|
 | `src/shared/cantilena.js` | rhythm from motifs, pitches as the cheapest path, arch of the piece. Knows neither engine nor realiser |
-| `src/engine/top-line.js` | hands it the harmonies of a plan; keeps the plain voice if the result breaks a rule. `engine/index.js` compares six realisations by their frames and lets only the best two sing |
+| `src/shared/ornaments.js` | turns, neighbours, chromatic steps, a trill |
+| `src/engine/top-line.js` | hands it the harmonies of a plan; keeps the plain voice if the result breaks a rule. `engine/index.js` compares six realisations by their frames and lets only the best three sing |
 | `src/realise/top-line.js` | the same line over the other voicings of an exercise |
 
 `planDiminutions` still divides the bass, but no longer the top voice of this language.
@@ -22,7 +23,9 @@ The hand position (`voicing.js`) or the fixed guide of a block gives the top voi
 - The **last bar** holds the goal, breathes and has an upbeat into the next phrase (`CLOSE`). The upbeat lies below its goal.
 - **Tempo** decides: a motif is likelier the nearer it is to 2 notes a second (3.4 when rich); nothing shorter than 0.17 seconds (0.12). So a waltz at 152 has quarters and eighths, a nocturne at 52 has groups of six sixteenths.
 - Harmonies that begin between two attacks add one, or are bridged by a tie if the note stays.
-- What returns has the rhythm and notes of the first time. With `returns: 'varied'` its longer notes are divided. Over a ground each variation has its own motif, up to the fourth ever livelier.
+- What returns has the rhythm and notes of the first time. With `returns: 'varied'` its longer notes are divided. From the third time on the second half of a phrase goes its own way, so that the same close is not heard again and again.
+- Over a ground each variation has a **density** (`GROW`): 3, 5, 8, 11 notes in a bar of 6/8, spread over the variations there are, in waves of steps; the last variation is calm again.
+- The **mazurka** and the **funeral march** (`settings.genre`) have rhythms of their own (`GENRE`): a dotted beat with the weight on the second or third; a dotted stride without runs of sixteenths.
 - One or two **wide leaps** per phrase, up to three when rich, are asked for in a harmony that stands long enough.
 
 Triplets against eighths are not written: the notation of an exercise has no tuplets **[D]**. Groups of three and six occur in 6/8 and 12/8.
@@ -37,13 +40,21 @@ For each attack all possible notes are listed: frame, chord notes, scale, semito
 - a held note that has become foreign to the new chord is a suspension of the line; its role is `appoggiatura`, tied. `suspension` stays the word for suspensions of the pattern;
 - no parallel fifths or octaves with any voice at any attack, no leading note doubled, as far as there is another note;
 - the last step from a dominant into 1 stays a step, and the goal of the closing cadence has no appoggiatura;
-- **one high point** between 50 and 85 per cent, best near 70: a chord note above every frame, struck once; all other notes stay below it. The five best places are tried until the line reaches one. Music that comes back later is avoided, since its return would reach as high. A return may carry the high point itself: in that one harmony it leaves its model and rises above it, after its first note, so that it is still recognised.
+- **one high point** between 50 and 85 per cent, best near 70: above every other note, struck once, on a beat and a beat long. It is reached by a fourth at most, over notes that rise through the two bars before it, and left by step, or by a third where no place offers a step. A frame, a chord note or a leaning note can carry it. The best places are tried until the line reaches one; it carries `summit: true` (`types.d.ts`) for the marks of expression. If none can be reached, the line stays near its frames instead of leaping to a top that sticks out. Music that comes back later is avoided, since its return would reach as high. A return may carry the high point itself: in that one harmony it leaves its model, after its first note, so that it is still recognised;
+- notes below E flat 4 cost more, because they drown in the chords of the left hand;
+- a raised 6 in minor leads to the raised 7, unless the chord holds it.
+
+`flatness` weighs what a melody lacks: the high point, a range of 18 semitones, wide leaps. `compose` uses it to choose among three sung realisations, `generate` among attempts.
 
 The hand position follows an arch as well (`archOf`): it rises to about two thirds of the piece, with a small arch per phrase, and keeps the melody apart from the alto.
 
 `upperDiminution`: `none` leaves the plain frame; `light` is simple; `florid`, or `style` from difficulty 4, is rich. `style` at difficulty 1 is plain.
 
-## 5. What the checker allows
+## 5. Ornaments
+
+`src/shared/ornaments.js` divides notes of the finished line into the smallest value the tempo allows: **turn**, **lower neighbour** a semitone below (at the beginning or the end of the note), a **chromatic step** between two notes a whole tone apart, and, when rich, a **trill** on the last long note before the goal. The first and last pitch of a note stay, no other voice moves meanwhile, and a foreign note always leads by a semitone into a note that sounds. Two in a phrase when it is a varied return or the line is rich, otherwise at most one; what returns unvaried has the ornaments of its model. The way down from the high point is chromatic where whole tones allow it. If an ornament gets in the way of another voice, the line is used without ornaments.
+
+## 6. What the checker allows
 
 Only for the soprano of this language; everything else is judged as before.
 
@@ -60,7 +71,7 @@ Only for the soprano of this language; everything else is judged as before.
 
 In the realiser a leading note may slide down a semitone inside chromatic blocks (`search.js`). Before, a piece with `rom_dominants` had no other voicing at all.
 
-## 6. For later layers
+## 7. For later layers
 
 - Take the frame, not the first note, as the top note of a chord: the first may be an appoggiatura.
 - Within a harmony the line can dip below its frame, down to the alto. An accompaniment that uses the space of the alto has to stay below the **lowest** note of the soprano in that harmony.

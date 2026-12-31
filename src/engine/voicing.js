@@ -9,6 +9,14 @@ const num = (bass, pc) => (((dia({ ...pc, octave: 6 }) - dia({ ...bass, octave: 
 
 /** Behaviour of each tone of a harmony: must fall, must have been prepared, must rise, may be missing (cost). */
 export function analyse(e, next) {
+  const known = read.get(e);
+  if (known && known.next === next) return known; // the second round, with the hand positions of the first hearing, asks the same again
+  const out = { ...analyseOnce(e, next), next };
+  read.set(e, out);
+  return out;
+}
+const read = new WeakMap();
+function analyseOnce(e, next) {
   const bass = degreePc(e.key, e.bass), ln = e.key.mode === 'major' ? '7' : '#7';
   const tones = e.tones.map((t) => ({ ...t, pc: degreePc(e.key, t.degree) })).map((t) => ({ ...t, id: pcKey(t.pc), n: num(bass, t.pc) }));
   const S = new Set(tones.map((t) => t.n)), deg = new Set([...tones.map((t) => t.degree), e.bass]);
@@ -92,6 +100,7 @@ function candidates(step, nUpper, bass, span, top) {
     if (step.soft && set[0].t.id !== step.soft) cost += step.softCost;
     if (step.like) for (let k = 0; k < set.length; k++) if (step.like[k] !== undefined && set[k].m !== step.like[k]) cost += k ? 1.5 : 9; // what comes back is recognised by its top voice
     if (step.hint && set[0].t.id !== step.hint) cost += 4;
+    if (step.apart) cost += 1.5 * Math.max(0, 64 - set[0].m); // nor does it lie among the chords of the left hand
     if (step.apart && set[1]) cost += 0.22 * Math.max(0, 7 - (set[0].m - set[1].m)); // a melody stands off from its accompaniment
     if (nUpper === 1 && step.info.S.size > 0 && set[0].t.n === 5 && !step.fixed) cost += 7;
     cost += step.pull * Math.max(0, Math.abs(set[0].m - step.aim) - 2);

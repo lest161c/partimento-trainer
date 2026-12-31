@@ -43,13 +43,14 @@ export function ornament(line, { frames, lower, phrases, unit, second, rich, ran
   const put = (i, kind) => { const x = fit(i, kind); if (x && !chosen.has(i)) chosen.set(i, { kind, ...x }); return Boolean(x); };
   for (let i = summit + 1, n = 0; summit >= 0 && i < Math.min(line.length, summit + 5) && n < 2; i++) if (put(i, 'slide')) n++; // the way down from the high point is chromatic
   const inside = (p) => line.flatMap((n, i) => (n.tick >= p.from && n.tick < p.to ? [i] : []));
+  const saving = phrases.some((q) => q.richer); // what is to return with ornaments begins without many
   const model = new Map(); // tick of a note -> its figure
   for (const p of phrases) {
     if (!p.fresh && !p.richer) {
       for (const i of inside(p)) { const f = frameAt(line[i].tick), m = f.like && model.get(f.like.tick + line[i].tick - f.tick); if (m) put(i, m); }
     } else {
       const free = shuffled(inside({ from: p.from, to: p.close }).filter((i) => !chosen.has(i) && !chosen.has(i - 1)));
-      let n = p.richer || rich > 1 ? 2 : random.next() < 0.6 ? 1 : 0;
+      let n = p.richer ? 1 + rich : rich > 1 && !saving ? 2 : random.next() < 0.6 ? 1 : 0;
       for (const i of free) {
         if (!n) break;
         if (chosen.has(i - 1) || chosen.has(i + 1)) continue;
