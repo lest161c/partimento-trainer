@@ -2,7 +2,8 @@
 import { METRES } from '../shared/constants.js';
 import { add, sub, cmp, mul, div, frac, toNumber } from '../shared/fraction.js';
 import { degreePc, fifths, members, samePitch, signatureAlter, STEPS, dia } from '../shared/pitch.js';
-import { CHURCH_MODES, motetLabel } from '../shared/motet.js';
+import { CHORALE_BY_ID } from '../shared/chorales.js';
+import { CHURCH_MODES, choraleText, motetLabel } from '../shared/motet.js';
 import { modeDegree } from './degrees.js';
 export { parseMusicXml } from './read.js';
 
@@ -209,7 +210,8 @@ export function toMusicXml(exercise, options = {}) {
   line(0, '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">');
   line(0, '<score-partwise version="4.0">');
   line(1, `<work><work-title>${escapeXml(o.say(ex.title))}</work-title></work>`);
-  line(1, '<identification><encoding><software>partimento-trainer</software></encoding></identification>');
+  const chorale = choraleText(ex); if (chorale) line(1, `<movement-title>${escapeXml(o.say(chorale))}</movement-title>`);
+  line(1, `<identification><encoding><software>partimento-trainer</software></encoding>${chorale ? `<source>${escapeXml(o.say(`Melody: J. Zahn, Die Melodien der deutschen evangelischen Kirchenlieder, no. ${CHORALE_BY_ID[ex.motet.tune.chorale].zahn}`))}</source>` : ''}</identification>`);
   line(1, '<part-list><score-part id="P1"><part-name print-object="no">Partimento</part-name></score-part></part-list>');
   line(1, '<part id="P1">');
   for (let b = 0; b < ex.bars; b++) {

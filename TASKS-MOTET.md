@@ -64,6 +64,7 @@ Coverage: Palestrina good (masses; one motet), Praetorius good, Monteverdi madri
 | 9 Second review, all four manners | | | done, see below |
 | 10 Corrections after it: closes (Palestrina), openings and calls (Schütz), one declaimed point (Monteverdi), accidents and time (Praetorius) | `composer`, `manners`, `chorale` | src/motet/ | merged |
 | 11 `main` merged, German for all texts, guide picture, last full test run | `main` | src/ui/lang/, tests/language.test.js | done |
+| 12 Real chorales for the manner Praetorius: 11 melodies with sources, choice, checker against the catalogue | `chorale`, `motet-chorale` | src/shared/chorales.js, src/motet/given.js, src/check/motet/tune.js, page, German | done; 256 of 256 without error |
 
 ## Conditions
 

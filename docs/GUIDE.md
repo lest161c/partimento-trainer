@@ -199,7 +199,7 @@ Choose the Renaissance language and the kind of piece "Motet", or the form "Poin
   - *Palestrina:* imitative counterpoint after the habits of his masses, long points, calm lines.
   - *Early Monteverdi:* many short points, after two motets of 1582. This is not the composer of the madrigals.
   - *Schütz:* speaking motifs with repeated notes and groups that answer each other, after two motets and his small concertos. The continuo is missing.
-  - *Praetorius:* the program first makes a tune of its own, like a chorale, and treats it line by line. It is simpler than his own settings.
+  - *Praetorius:* the program first makes a tune of its own, like a chorale, and treats it line by line. It is simpler than his own settings. Under **Tune** you can take a real chorale of his time instead, for example "Vom Himmel hoch"; it sets the church mode, and the line under the title names its first print and the lines that are used.
 - **Length:** 12, 16, 24 or 32 bars of 2/2 or 4/4, with three or four voices.
 - Related keys, building blocks, style, difficulty, pace, last cadence, hands and ornaments on the Compose page have no effect on a motet.
 

@@ -2,7 +2,7 @@
 // that leave the polyphony whole. Voice "L" is the lowest sounding voice: a view of the music, never a fifth part of it.
 import { figurate, FIGURATION_BY_ID } from '../figuration/index.js';
 import { pcAt } from '../shared/chord.js';
-import { mannerName } from '../shared/motet.js';
+import { choraleText, lineName, mannerName } from '../shared/motet.js';
 import { degreePc, pcDegree } from '../shared/pitch.js';
 import { toNumber } from '../shared/fraction.js';
 
@@ -27,12 +27,12 @@ const CLAUSULA = { cantizans: 'cantizans, 8 7 8', tenorizans: 'tenorizans, 2 1',
 const CADENCE = { authentic: 'Full cadence', phrygian: 'Phrygian cadence', plagal: 'Plagal cadence', evaded: 'Evaded cadence' };
 /** A motet over a tune: which line it is, what is done with it, and who has it in long notes. */
 function lineHint(ex, p) {
-  const t = toNumber(p.start), to = toNumber(p.end), long = (ex.motet.cantus ?? []).find((c) => c.line === p.line && toNumber(c.start) >= t - 1e-6 && toNumber(c.start) < to), who = long && VOICE[long.voice].toLowerCase(), line = `Line ${p.line + 1} of the tune`;
+  const t = toNumber(p.start), to = toNumber(p.end), long = (ex.motet.cantus ?? []).find((c) => c.line === p.line && toNumber(c.start) >= t - 1e-6 && toNumber(c.start) < to), who = long && VOICE[long.voice].toLowerCase(), line = `Line ${lineName(ex, p.line)} of the tune`;
   const text = {
     points: `${line} is imitated. The ${who} sings all of it.`,
     before: `${line}: first its beginning in the other voices, then the whole line in long notes in the ${who}.`,
     firmus: `${line} in long notes in the ${who}. The other voices enter with its beginning.`,
-    rise: `The beginning of line ${p.line + 1} ${p.rise > 0 ? 'rises' : 'falls'} step by step in close imitation.${long ? ` The ${who} sings ${long.from ? 'the end of the line' : 'the whole line'}.` : ''}`,
+    rise: `The beginning of line ${lineName(ex, p.line)} ${p.rise > 0 ? 'rises' : 'falls'} step by step in close imitation.${long ? ` The ${who} sings ${long.from ? 'the end of the line' : 'the whole line'}.` : ''}`,
     chords: `${line} in the soprano, all voices move together.`,
   }[p.treatment];
   return p.entries.length ? `${text} Entries: ${p.entries.map((e) => VOICE[e.voice].toLowerCase()).join(', ')}.` : text;
@@ -48,6 +48,7 @@ export function motetHint(ex, block) {
 /** One line under the title. */
 export function motetLine(ex) {
   const n = ex.motet?.points.length ?? 0, lines = ex.motet?.tune?.lines.length;
+  if (choraleText(ex)) return `${choraleText(ex)}, ${ex.bars} bars of ${ex.metre}, in the manner of ${mannerName(ex.motet.manner)}`;
   if (lines) return `${ex.bars} bars of ${ex.metre}, a new tune of ${lines} lines, in the manner of ${mannerName(ex.motet.manner)}`;
   return `${ex.bars} bars of ${ex.metre}, ${n} ${n === 1 ? 'point' : 'points'} of imitation, in the manner of ${mannerName(ex.motet?.manner)}`;
 }

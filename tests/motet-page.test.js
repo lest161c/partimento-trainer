@@ -50,6 +50,8 @@ test('links and saved settings keep the choices of a motet; an old link still gi
   assert.deepEqual(completeSettings(settings).motet, settings.motet); assert.equal('motet' in completeSettings({}), false);
   const back = readHash(makeHash({ settings, view: completeView({}), shown: { settings, tonic: 'A', voicing: 0 }, open: true }));
   assert.deepEqual([back.settings.motet, back.shown.settings.motet, back.shown.tonic], [settings.motet, settings.motet, 'A']);
+  const over = { ...settings, motet: { churchMode: 'auto', manner: 'praetorius', tune: 'gelobet' } }; assert.deepEqual(completeSettings(over).motet, over.motet); // the chorale that was chosen
+  assert.deepEqual(readHash(makeHash({ settings: over, view: completeView({}), shown: { settings: over, tonic: 'A', voicing: 0 }, open: true })).shown.settings.motet, over.motet);
   // Settings as the genre Motet made them before there were points of imitation, and the notes of that time.
   const old = { version: 1, key: key('D', 'minor'), language: 'renaissance', metre: '2/2', bars: 24, style: 'ren_motet', difficulty: 3, blocks: ['ren_fauxbourdon', 'seq_step76', 'ren_basis'].map((id) => ({ id, weight: 2 })), modulation: { enabled: true, targets: ['III', 'iv', 'VII'], count: 'auto', means: 'auto' },
     texture: { voices: 4, position: 'auto', handSpan: 'ninth' }, bassDiminution: 'style', upperDiminution: 'style', pace: 'auto', closing: 'auto', tempo: 63, seed: 3, genre: 'motet', form: { id: 'period', returns: 'same' } };

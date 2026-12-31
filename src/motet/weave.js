@@ -33,7 +33,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
   function line(a, v, t, p, dur, fixed) {
     if (!a.p) return 0;
     const iv = dOf(p) - dOf(a.p), size = Math.abs(iv), old = a.prev?.p ? dOf(a.p) - dOf(a.prev.p) : 0, was = a.e - a.s;
-    if (!singable(a.p, p, T) || (a.prev?.p && !smooth(a.prev.p, a.p, p, T))) return NONE;
+    if (!singable(a.p, p, T) || (a.prev?.p && !smooth(a.prev.p, a.p, p, T) && !(fixed && plan.tune?.given))) return NONE; // the leaps of a real chorale stay as they are
     let c = [manner.repeat, 0, 1.2, 1.7, 2.3, 4, 9, 4][size]; if (size > 1) c *= manner.leap; if (plan.tune && t === last && size > 2 && v < N - 1) c += 9;
     if (size !== 1 && (dur === 1 || was === 1) && !fixed) { if (!(size === 0 && was === 1 && dur > 1) && !(manner.speech && (size === 0 || (was === 1 && t % 2 === 0) || inBlock(t)))) return NONE; }
     if (Math.abs(old) >= 4) { if (iv * old > 0) c += 3; else if (size === 0) c += 1.5; }
@@ -67,8 +67,9 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
   };
   /** Does a free note survive what the fixed parts will strike against it? */
   const survives = (p, v, t, dur) => { for (let w = 0; w < N; w++) if (w !== v) for (let u = t + 1; u < t + dur; u++) { const q = struck[w][u]; if (!q) continue; const r = REL[p * SIZE + q]; if (r === 5) return false; if (r === 4 && !(u % 4 === 0 && u - t >= 2 && (t + dur - u === 2 || t + dur - u === 1)) && u % 2 === 0) return false; } return !plan.tune || clean(p, v, t, t + dur); };
+  const apart = plan.tune?.given ? 3 : 4; // the notes of a real tune cannot give way, so half a beat less must do
   /** Over a tune: no fixed note of another voice has the same letter with another sign, up to two quarters away. */
-  const clean = (p, v, s, e) => { for (let w = 0; w < N; w++) if (w !== v) for (let u = Math.max(0, s - 4); u <= Math.min(L, e + 4); u++) { const q = struck[w][u]; if (q && q % 3 !== p % 3 && dOf(q) % 7 === dOf(p) % 7) return false; } return true; };
+  const clean = (p, v, s, e) => { for (let w = 0; w < N; w++) if (w !== v) for (let u = Math.max(0, s - apart); u <= Math.min(L, e + apart); u++) { const q = struck[w][u]; if (q && q % 3 !== p % 3 && dOf(q) % 7 === dOf(p) % 7) return false; } return true; };
 
   /** Would the fixed notes k and k + 1 make two leaps on with p before them? (Only over a tune; other plans keep what they are used to.) */
   const blocked = (v, k, p) => { const a = F[v][k], b = F[v][k + 1]; return Boolean(b?.p) && b.s === a.e && !smooth(p, a.p, b.p, T); };
@@ -134,7 +135,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
 
   const altered = (p, q) => p > 0 && q > 0 && p % 3 !== q % 3 && dOf(p) % 7 === dOf(q) % 7;
   /** Over a tune: no false relation with what sounded up to two quarters ago; in one voice only c, d, c sharp and the like. */
-  const related = (st, v, t, p) => { if (p > 0) for (let w = 0; w < N; w++) for (let q = st.n[w]; q && q.e >= t - 4; q = q.prev) if (altered(p, q.p) && (w !== v || !(q.p % 3 && p % 3))) return true; return false; };
+  const related = (st, v, t, p) => { if (p > 0) for (let w = 0; w < N; w++) for (let q = st.n[w]; q && q.e >= t - apart; q = q.prev) if (altered(p, q.p) && (w !== v || !(q.p % 3 && p % 3))) return true; return false; };
 
   /** Judges the sound at time t; sets what the voices owe. Returns the cost, or NONE. */
   function judge(st, t) {

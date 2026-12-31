@@ -79,12 +79,12 @@ export function assemble({ settings, attempt, plan, lines, T, church, manner }) 
     cadences: cadences.map((c) => {
       const sound = lines.map((l) => at(l, c.at)), low = sound.filter((n) => n?.p).sort((a, b) => T.M[a.p] - T.M[b.p])[0];
       return { start: time(c.at), degree: degree(c.x.notes[2].p), kind: c.phrygian ? 'phrygian' : dOf(low.p) % 7 === T.degreeAt(c.i) ? 'authentic' : 'evaded',
-        roles: { [names[c.x.v]]: 'cantizans', [names[c.y.v]]: 'tenorizans', ...(c.z ? { [names[c.z.v]]: 'bassizans' } : {}) },
+        roles: { [names[c.x.v]]: 'cantizans', ...(c.y ? { [names[c.y.v]]: 'tenorizans' } : {}), ...(c.z ? { [names[c.z.v]]: 'bassizans' } : {}) },
         stops: names.filter((_, v) => { const i = lines[v].indexOf(sound[v]); return sound[v]?.p && lines[v][i + 1] && !lines[v][i + 1].p; }) };
     }),
   };
   if (plan.tune) {
-    facts.tune = { lines: plan.tune.lines.map((l) => ({ steps: l.degrees, lengths: l.rhythm, close: degree(3 * (28 + T.degreeAt(l.goal)) + 1) })) };
+    facts.tune = { ...(plan.tune.given ? { chorale: plan.tune.given, names: plan.tune.lines.map((l) => l.name) } : {}), lines: plan.tune.lines.map((l) => ({ steps: l.degrees, lengths: l.rhythm, close: degree(3 * (28 + T.degreeAt(l.goal)) + 1) })) };
     facts.cantus = points.filter((p) => p.own).map(({ own }) => ({ voice: names[own.v], line: own.line, factor: own.factor, ...(own.from ? { from: own.from } : {}), start: time(own.s), notes: own.notes.map((n) => attack(own.v, n.s)) }));
   }
   if (manner === 'schuetz') facts.liberties = lines.flatMap((l, v) => l.map((n) => ({ s: n.s, kind: n.liberty ?? n.item?.liberty })).filter((n) => n.kind).map((n) => ({ ...n, note: attack(v, n.s) }))).sort((a, b) => a.s - b.s).map(({ note, kind }) => ({ note, kind }));
