@@ -7,18 +7,18 @@ import { composeMotet } from '../../src/motet/index.js';
 import { settingsOf } from './pieces.js';
 
 const CASES = [ // mode, final, third, voices, bars, seed, hash of notes, harmonies, lowest line and facts
-  ['dorian', 'D', 'minor', 4, 12, 1, 2145263760],
-  ['phrygian', 'E', 'minor', 4, 12, 2, 1071852020],
-  ['mixolydian', 'G', 'major', 3, 12, 3, 2551075199],
-  ['ionian', 'C', 'major', 4, 16, 4, 37465689],
-  ['aeolian', 'A', 'minor', 4, 16, 5, 3204980308],
-  ['lydian', 'F', 'major', 3, 16, 6, 1924318821],
-  ['dorian', 'G', 'minor', 4, 24, 7, 1596102721],
-  ['phrygian', 'A', 'minor', 3, 24, 8, 2053311515],
-  ['ionian', 'F', 'major', 4, 24, 9, 1796105003],
-  ['mixolydian', 'D', 'major', 4, 32, 10, 4099717489],
-  ['aeolian', 'E', 'minor', 3, 32, 11, 997729840],
-  ['dorian', 'D', 'minor', 4, 32, 12, 1085976170],
+  ['dorian', 'D', 'minor', 4, 12, 1, 1453579088],
+  ['phrygian', 'E', 'minor', 4, 12, 2, 3229172458],
+  ['mixolydian', 'G', 'major', 3, 12, 3, 2539961457],
+  ['ionian', 'C', 'major', 4, 16, 4, 3942186456],
+  ['aeolian', 'A', 'minor', 4, 16, 5, 2971356959],
+  ['lydian', 'F', 'major', 3, 16, 6, 1556616765],
+  ['dorian', 'G', 'minor', 4, 24, 7, 1434132426],
+  ['phrygian', 'A', 'minor', 3, 24, 8, 145228951],
+  ['ionian', 'F', 'major', 4, 24, 9, 1969304743],
+  ['mixolydian', 'D', 'major', 4, 32, 10, 478829326],
+  ['aeolian', 'E', 'minor', 3, 32, 11, 2602317938],
+  ['dorian', 'D', 'minor', 4, 32, 12, 766972819],
 ];
 const of = ([churchMode, tonic, mode, voices, bars, seed]) => { let x; try { x = composeMotet(settingsOf({ bars, metre: seed % 2 ? '2/2' : '4/4', texture: { voices }, key: { tonic, mode }, motet: { churchMode, manner: 'palestrina' }, seed })); } catch (e) { return e.code; } return hash32(JSON.stringify([x.notes, x.harmonies, x.lowest, x.motet])); };
 for (const half of [0, 1]) test(`Palestrina keeps his notes, part ${half + 1}`, () => { const own = CASES.filter((_, i) => i % 2 === half); assert.deepEqual(own.map((c) => [...c.slice(0, 6), of(c)]), own); });
