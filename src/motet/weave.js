@@ -29,7 +29,7 @@ export function weave(plan, T, manner, rng, { width = 70, caps = [24, 9, 6, 5], 
     if (!a.p) return 0;
     const iv = dOf(p) - dOf(a.p), size = Math.abs(iv), old = a.prev?.p ? dOf(a.p) - dOf(a.prev.p) : 0, was = a.e - a.s;
     if (!singable(a.p, p, T) || (a.prev?.p && !smooth(a.prev.p, a.p, p, T))) return NONE;
-    let c = [manner.repeat, 0, 1.2, 1.7, 2.3, 4, 9, 4][size]; if (size > 1) c *= manner.leap;
+    let c = [manner.repeat, 0, 1.2, 1.7, 2.3, 4, 9, 4][size]; if (size > 1) c *= manner.leap; if (plan.tune && t === last && size > 2 && v < N - 1) c += 9;
     if (size !== 1 && (dur === 1 || was === 1) && !fixed) { if (!(size === 0 && was === 1 && dur > 1) && !(manner.speech && (size === 0 || (was === 1 && t % 2 === 0) || inBlock(t)))) return NONE; }
     if (Math.abs(old) >= 4) { if (iv * old > 0) c += 3; else if (size === 0) c += 1.5; }
     else if (Math.abs(old) >= 2 && size >= 2) { if (iv * old > 0) c += 2.5; else c += 1.2; }
@@ -175,6 +175,7 @@ export function weave(plan, T, manner, rng, { width = 70, caps = [24, 9, 6, 5], 
         if (!hits) c += still(t); else if (hits === sounding && sounding > 1 && !closing.has(t)) c += sounding > 2 ? manner.together : 0.35 * manner.together;
         if (entryAt.has(t) && sounding > 1 && hits === sounding) c += 2.4;
       }
+      if (plan.tune && sounding > 2 && !(third && !sixth && !other) && plan.points.some((p) => p.kind === 'block' && p.start === t)) c += 9; // chords open on a root
       const g = goal.get(t); if (g && lowD % 7 !== g.letter) c += g.weight; // a close on another bass is evaded: seldom, and not the first
       if (susp) { const wait = t - st.sus; c -= wait >= 12 ? manner.suspension * Math.min(1.6, wait / 24) : 0; if (wait < 8) c += 1.6; st.sus = t; }
       if (sounding === 1 && t > 24 && t < last) c += manner.alone;
