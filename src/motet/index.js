@@ -11,7 +11,7 @@ import { adorn } from './ficta.js';
 import { strikeAgain } from './liberty.js';
 import { assemble } from './assemble.js';
 
-const PLANS = 360, WEAVES = 12, PATIENCE = 2, NODES = 9e5; // limits by number, never by time: the same settings give the same piece everywhere
+const PLANS = 360, WEAVES = 20, PATIENCE = 2, NODES = 1.2e6; // limits by number, never by time: the same settings give the same piece everywhere
 const pitchClass = (name) => ({ step: name[0], alter: { '#': 1, b: -1 }[name[1]] ?? 0 });
 
 /** Palestrina's points grow from their motifs (points.js); the other manners are planned by plan.js. */

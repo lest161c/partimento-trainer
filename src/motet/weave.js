@@ -173,13 +173,13 @@ export function weave(plan, T, manner, rng, { width = manner.width, returns = ma
       let third = 0, fifth = 0, sixth = 0, other = 0; const lowD = dOf(n[low].p);
       for (let v = 0; v < N; v++) if (n[v].p) { const g = mod7(dOf(n[v].p) - lowD); if (g === 2) third++; else if (g === 4) fifth++; else if (g === 5) sixth++; else if (g) other++; }
       if (sounding > 2 && !other) st.six = sixth && !fifth ? st.six + 1 : 0;
-      if (sounding > 2) { if (!other) c += third && fifth && !sixth ? -0.6 : sixth && third ? (N === 3 ? 1.9 : 1.2) * manner.sixth + 0.6 * (st.six - 1) : third || sixth ? 1.6 : 2.6; if (third > 2) c += 1; if (fifth > 2 || sixth > 2 || sounding - third - fifth - sixth - other > 2) c += 3; if (!third && !fifth && !sixth && !other) c += 4; else if (N > 3 && !other && (third > 0) + (fifth > 0) + (sixth > 0) < 2) c += 0.6; if (t === last && !third) c += fifth ? manner.openEnd : 20; }
+      if (sounding > 2) { if (!other) c += third && fifth && !sixth ? -0.6 : sixth && third ? (N === 3 ? 1.5 : 1.2) * manner.sixth + 0.6 * (st.six - 1) : third || sixth ? (N === 3 ? 2.1 : 1.6) : N === 3 ? 3.4 : 2.6; if (third > 2) c += 1; if (fifth > 2 || sixth > 2 || sounding - third - fifth - sixth - other > 2) c += 3; if (!third && !fifth && !sixth && !other) c += 4; else if (N > 3 && !other && (third > 0) + (fifth > 0) + (sixth > 0) < 2) c += 0.6; if (t === last && !third) c += fifth ? manner.openEnd : 20; }
       else if (sounding === 2 && !third && !sixth && !other) c += t === last ? 0 : 0.7;
       if (full.has(t) && !third) c += 6;
       if (inBlock(t)) {
         c += (N - hits) * 0.7; const want = under.get(t); if (want !== undefined && lowD % 7 !== want) c += 1.5; if (want !== undefined && sixth) c += 1.2;
         if (want !== undefined) for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) if (n[i].p && n[j].p && Math.abs(M[n[i].p] - M[n[j].p]) % 12 === 6) c += 6;
-        if (opens.has(t) && (sixth || !third)) c += 8;
+        if (opens.has(t) && (sixth || !third)) c += 60;
       }
       else {
         if (!hits) c += still(t); else if (hits === sounding && sounding > 1 && !closing.has(t)) c += sounding > 2 ? manner.together : 0.35 * manner.together;

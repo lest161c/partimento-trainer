@@ -9,7 +9,7 @@ import { RANGES } from '../shared/constants.js';
 const VOICES = { 3: ['S', 'A', 'B'], 4: ['S', 'A', 'T', 'B'] };
 /** Compass of a voice as diatonic numbers (28 = middle C). */
 const COMPASS = { S: [28, 39], A: [24, 35], T: [21, 32], B: [17, 29] }, WIDEST = 16, DEAD = 7; // semitones used by one voice
-const CANTIZANS = { S: 37, A: 29, T: 24, B: 10 }, TENORIZANS = { S: 23, A: 21, T: 33, B: 10 }; // who sings which clausula, per cent; the bass falls by step of itself often enough
+const CANTIZANS = { S: 37, A: 29, T: 24, B: 8 }, TENORIZANS = { S: 23, A: 21, T: 33, B: 6 }; // who sings which clausula, per cent; the bass falls by step of itself often enough
 /** How often phrases close on a degree inside a piece, measured in Palestrina (reports/measure.md): the fifth as often as the final. */
 const INNER = { 1: 40, 5: 71, 4: 45, 3: 20, 7: 16, 6: 22 }; // the final less often than measured (67), since every short piece ends on it
 const between = ([a, b], rng) => a + rng.int(b - a + 1);
@@ -156,10 +156,11 @@ export function planPoints({ bars, count, T, manner, rng, brief = drawBrief({ ba
     }
     if (!all.length) return false;
     if (block) { for (let n = 0; n < 6; n++) { const c = { ...rng.weighted(all.map((c) => ({ ...c, weight: c.weight * voiced(c) }))) }; if (rng.next() < manner.bassizansStop) c.z = underpin(c); if (c.z || n > 2) if (halt(c, block)) return true; } return false; }
-    // the pair of voices first, so that the pair with the most places does not always win
-    const pairs = new Map(); for (const c of all) { const k = `${c.x.v}${c.y.v}`; if (!pairs.has(k)) pairs.set(k, []); pairs.get(k).push(c); }
-    const draw = () => rng.weighted(rng.weighted([...pairs.values()].map((l) => ({ l, weight: voiced(l[0]) }))).l), firm = (c) => c.phrygian || c.evades || [c.x.v, c.y.v].includes(bass) || first[bass] >= c.at || (c.z = rng.next() < manner.bassizans * share ? underpin(c) : null);
-    let c = draw(), sure = firm(c); for (let n = 0; n < 4 && !sure; n++) { c = draw(); sure = firm(c); } c.unsure = !sure; // a free bass may well go elsewhere: rather a close that it carries
+    // a close that the bass carries, with its pair of voices drawn first: neither the pair with the most places nor the one that is easiest to carry always wins
+    const alone = (c) => c.phrygian || c.evades || [c.x.v, c.y.v].includes(bass) || first[bass] >= c.at, carried = [];
+    for (const c of all) if (alone(c)) carried.push(c); else { const z = underpin(c); if (z) carried.push({ ...c, z }); }
+    const pairs = new Map(); for (const c of carried.length ? carried : all) { const k = `${c.x.v}${c.y.v}`; if (!pairs.has(k)) pairs.set(k, []); pairs.get(k).push(c); }
+    const c = rng.weighted(rng.weighted([...pairs.values()].map((l) => ({ l, weight: voiced(l[0]) }))).l); c.unsure = !carried.length; // a free bass may well go elsewhere
     if (cadences.length > 1 && ![c.x.v, c.y.v].includes(bass) && !c.phrygian && !c.evades && rng.next() < manner.evaded && !F[bass].some((n) => n.s <= c.at && n.e > c.at)) { c.z = null; c.aside = c.evades = true; commit(c); return true; }
     commit(c); return true;
   };

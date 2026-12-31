@@ -5,7 +5,7 @@ const PALESTRINA = {
   rhythms: [[[4, 2, 1, 1, 2], 3], [[4, 1, 1, 1, 1, 2], 3], [[4, 2, 2, 1, 1, 2], 3], [[4, 3, 1, 1, 2], 3], [[4, 2, 1.5, 0.5, 1, 2], 2], [[4, 2, 1, 1, 1, 1, 2], 2], [[4, 1.5, 0.5, 1, 1, 2], 2], [[4, 2, 2, 2, 2], 1], [[6, 2, 1, 1, 2], 0.5],
     [[2, 1.5, 0.5, 1, 1, 2], 2], [[2, 1, 1, 1, 1, 2], 2], [[2, 2, 3, 1, 2], 2], [[2, 2, 1, 1, 2], 1], [[2, 2, 2, 1, 1, 2], 2], [[2, 2, 1.5, 0.5, 1, 1, 2], 2], [[2, 1, 1, 2, 1, 1, 2], 2], [[2, 1, 1, 1.5, 0.5, 1, 2], 2],
     [[3, 1, 1, 1, 2], 1], [[3, 1, 2, 2, 2], 2], [[3, 1, 2, 1, 1, 2], 2], [[3, 1, 1.5, 0.5, 1, 1, 2], 2], [[3, 1, 2, 1, 0.5, 0.5, 2], 2], [[2, 3, 1, 1, 1, 2], 2]],
-  longFirst: 0.36, // share of the motifs that begin with a whole note or a longer one (Palestrina: 29 to 45 per cent)
+  longFirst: 0.32, // share of the motifs that begin with a whole note or a longer one (Palestrina: 29 to 45 per cent)
   motifLeaps: [1, 2], // leaps of a third or more in a motif
   motifRepeat: 0.06, // chance that a note of the motif repeats the one before
   // distance from entry to entry in quarters
@@ -40,7 +40,7 @@ const PALESTRINA = {
   openEnd: 1.5, // what an open fifth costs in the last chord
   sixth: 1, // factor on the cost of a sixth chord
   suspension: 1.5, // how much the search likes a suspension
-  lowSuspended: 4.5, // what it costs when the lowest voice itself is suspended
+  lowSuspended: 9, // what it costs when the lowest voice itself is suspended
   fourth: 1.3, // how much the search likes a suspended fourth more than another suspension
   tritone: 2.5, // what a tritone in the sound of a strong beat costs
   evaded: 0.12, // chance that an inner close is turned aside by the bass
