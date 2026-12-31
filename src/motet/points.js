@@ -204,7 +204,7 @@ export function planPoints({ bars, count, T, manner, rng, brief = drawBrief({ ba
   const wide = (v, notes, done) => span(v, [...notes, ...done.filter((e) => e.v === v).flatMap((e) => e.notes)]) < WIDEST && notes.every((n) => T.M[n.p] >= RANGES[names[v]][0] && T.M[n.p] <= RANGES[names[v]][1]);
   /** Once more all fixed lines against each other: only now it is known when the deeper voices rest. */
   const agree = () => F.every((a, v) => F.every((b, w) => w <= v || together(a, b, T, (t) => carried(t, v, w)))) || (why('~agree'), false);
-  const present = () => ({ L, count, names, bass, comp, limits: names.map((n) => RANGES[n]), points, cadences, F, last, four, Tf, holder: ended?.holder, first, chord });
+  const present = () => ({ L, count, names, bass, comp, limits: names.map((n) => RANGES[n]), points, cadences, F, last, four, Tf, holder: ended?.holder, first, chord, silent: new Set() });
   // The free lines are woven as far as the plan is known. A point that does not come alive is grown again, and what stands before it stays.
   let beam = null, lines = null, dead = 0; // dead: how often this point has failed so far
   const lives = (i, before) => {

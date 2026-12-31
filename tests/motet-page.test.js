@@ -43,7 +43,7 @@ test('the church mode decides the third before the key is spelled; blocks, style
   assert.equal(normaliseSettings({ ...genreSettings('pavane'), motet: { churchMode: 'dorian' } }).settings.motet, undefined);
   for (const g of GENRES) if (g.id !== 'motet') assert.equal('motet' in genreSettings(g.id), false);
 });
-test('only manners that can be composed are on offer', () => assert.ok(MANNERS_READY.palestrina));
+test('only manners that can be composed are on offer', () => assert.deepEqual(Object.keys(MANNERS_READY).filter((m) => MANNERS_READY[m]), ['palestrina', 'monteverdi', 'schuetz']));
 
 test('links and saved settings keep the choices of a motet; an old link still gives the old piece', () => {
   const settings = { ...genreSettings('motet', { key: key('G', 'minor') }), motet: { churchMode: 'dorian', manner: 'palestrina' } };

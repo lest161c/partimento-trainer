@@ -4,7 +4,7 @@ import { div, frac, mod, toNumber } from '../shared/fraction.js';
 import { VOICE_NAME } from './context.js';
 import { linesOf, makeView, num } from './motet/lines.js';
 import { COUNTERPOINT, dissonances, ficta, suspension } from './motet/counterpoint.js';
-import { SHAPE, shape } from './motet/shape.js';
+import { LIBERTIES, SHAPE, shape } from './motet/shape.js';
 import { CLAIMS } from './motet/claims.js';
 import { STYLE } from './motet/style.js';
 import { FINISH } from './motet/finish.js';
@@ -17,7 +17,7 @@ const WRONG = {
   unresolved: 'The suspended note does not fall by step', 'late resolution': 'The suspended note resolves too late', restruck: 'The suspended note is struck again instead of held',
 };
 function roles({ view }, say) {
-  const all = dissonances(view), real = new Set(all.filter((d) => d.kind === 'suspension').map((d) => d.note));
+  const all = dissonances(view), real = new Set(all.filter((d) => d.kind === 'suspension' || (!view.old && d.fault === 'restruck')).map((d) => d.note));
   for (const v of view.voices) for (const n of view.lines[v]) {
     if (!n.roles.includes('suspension') || real.has(n)) continue;
     const mine = all.filter((d) => d.x === n || d.y === n), held = mine.find((d) => d.t > n.start), fault = mine.find((d) => d.note === n && WRONG[d.fault])?.fault ?? (mine.some((d) => d.t === n.start) ? 'unprepared' : held && suspension(view, n, held.t).fault);
@@ -25,7 +25,7 @@ function roles({ view }, say) {
   }
 }
 const RULES = [...SHAPE, ...COUNTERPOINT.map(([ids, test]) => [ids, ({ view }, say) => test(view, say)]), [['ficta'], accidentals], [['role'], roles], ...CLAIMS, ...STYLE, ...FINISH];
-export const MOTET_RULE_IDS = ['structure', ...RULES.flatMap(([ids]) => ids)];
+export const MOTET_RULE_IDS = ['structure', ...RULES.flatMap(([ids]) => ids), 'liberty'];
 const RANK = { error: 0, warning: 1, info: 2 };
 
 /** @param {import('../shared/types').Exercise} ex @returns {import('../shared/types').CheckReport} */
@@ -59,6 +59,12 @@ function rules(ex, rulesRun, broken) {
     try { test({ ex, view }, say); } catch (e) { findings.push(broken(ids[0], e)); }
     rulesRun.push(...ids);
   }
+  // what is marked must be there, and what is there must be marked
+  const marked = ex.motet.liberties ?? [], of = (l) => liberties.find((f) => f.rule === LIBERTIES[l.kind] && f.notes.includes(l.note));
+  if (marked.length && manner !== 'schuetz') say('liberty', 'error', 'Liberties belong to the manner of Schütz only', 0);
+  else for (const l of marked) if (!of(l)) say('liberty', 'error', `A liberty is marked on ${l.note}, but the notes do not show it`, 0);
+  for (const f of liberties) if (!marked.some((l) => of(l) === f)) say('liberty', 'error', 'A liberty that is not marked', num(f.start), f.voices, []);
+  rulesRun.push('liberty');
   // Schütz may take up to three liberties: a falling diminished fourth, a chromatic step, a suspension struck again
   liberties.sort((a, b) => num(a.start) - num(b.start)).forEach((f, i) => { f.severity = i < 3 ? 'info' : 'error'; });
   return findings;
