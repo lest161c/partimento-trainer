@@ -44,8 +44,8 @@ export function suspension(view, e, t) {
   while (first.prev?.midi === e.midi && !whole(first.start)) first = first.prev; // the note may be struck again before it falls: A. A G
   while (r?.midi === e.midi && r.dur <= 0.5) r = r.next;
   if (since === first.start) return { fault: 'unprepared' };
-  if (since - first.start < (view.manner === 'palestrina' ? 1 : 0.5)) return { fault: 'late' };
-  if (!whole(since, view.manner === 'palestrina' ? 2 : 1)) return { fault: 'weak', since };
+  if (since - first.start < (view.old ? 1 : 0.5)) return { fault: 'late' };
+  if (!whole(since, view.old ? 2 : 1)) return { fault: 'weak', since };
   if (!r) return { fault: 'unresolved', since };
   if (step(e, r) === -2 && r.dur <= 0.5 && step(r, r.next) === 1) r = r.next; // leap to the third below, then the resolution
   if (step(e, r) !== -1) return { fault: 'unresolved', since };
@@ -98,7 +98,7 @@ export function dissonance(view, say) {
     const text = d.fault === 'restruck' ? 'Suspension struck again instead of held' : d.fault === 'short' ? 'Dissonant short note that is not reached and left by step' : FAULT[d.fault] ? (d.fault === 'unprepared' ? 'Dissonance held from a dissonance' : `${what}: the held note ${FAULT[d.fault]}`) : `${what} on two notes struck together`;
     say('dissonance', d.fault === 'restruck' ? 'warning' : 'error', text, d.t, two.map((n) => n.v), two, { liberty: d.fault === 'restruck' });
   }
-  if (view.manner === 'palestrina') for (const d of list) if (d.kind === 'upper neighbour' && d.note.start === d.t && !told.has(d.note)) { told.add(d.note); say('dissonance', 'warning', 'Dissonant upper neighbour, which was avoided', d.t, [d.note.v], [d.note]); }
+  if (view.old) for (const d of list) if (d.kind === 'upper neighbour' && d.note.start === d.t && !told.has(d.note)) { told.add(d.note); say('dissonance', 'warning', 'Dissonant upper neighbour, which was avoided', d.t, [d.note.v], [d.note]); }
   const bars = view.length / view.bar, n = new Set(rare.map((d) => d.note)).size;
   if (n > Math.max(3, bars * 0.6)) say('dissonance', 'warning', 'Many dissonant passing quarters, which should be rare', rare[0].t, [], rare.map((d) => d.note));
 }
@@ -120,7 +120,7 @@ export function parallels(view, say) {
       return true;
     };
     if (from(a.prev, b.prev, 'Parallel')) continue;
-    if (view.manner === 'palestrina' && whole(t) && t >= 1) from(near(view, a, t), near(view, b, t), 'Hardly hidden parallel', true); // from beat to beat, an eighth between
+    if (view.old && whole(t) && t >= 1) from(near(view, a, t), near(view, b, t), 'Hardly hidden parallel', true); // from beat to beat, an eighth between
   }
 }
 /** The note on the beat before, if only eighths lie between it and t. */
@@ -128,7 +128,7 @@ const near = (view, n, t) => { const o = view.at(n.v, t - 1); return o && o.star
 
 const LEAP = { '3/4': 'diminished fourth', '3/6': 'tritone', '4/6': 'diminished fifth', '4/8': 'augmented fifth', '1/3': 'augmented second' };
 export function melody(view, say) {
-  const free = view.manner !== 'palestrina';
+  const free = !view.old;
   for (const v of view.voices) for (const n of view.lines[v]) {
     const p = n.prev, q = n.next;
     if (!p) continue;
@@ -145,7 +145,7 @@ export function melody(view, say) {
 }
 /** Eighths move by step; the leap up from an eighth on the beat is the one that was avoided. */
 export function eighths(view, say) {
-  if (view.manner !== 'palestrina') return; // speech in eighths leaps as it likes
+  if (!view.old) return; // speech in eighths leaps as it likes
   for (const v of view.voices) for (const n of view.lines[v]) {
     const { prev: p, next: q } = n, out = step(n, q), into = step(p, n);
     if (n.dur === 0.5 && whole(n.start) && out >= 2) say('eighth_leap', 'error', 'Leap up from an eighth on the beat', q.start, [v], [n, q]);

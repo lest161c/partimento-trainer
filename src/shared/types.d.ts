@@ -117,7 +117,7 @@ export interface MotetFacts {
     start: Frac; end: Frac; // may overlap the next point
     subject: { step: number; dur: Frac }[]; // steps against the first note, in the scale of the mode; durations as written
     exact: number; // so many first notes are imitated by every entry (rhythm, and steps but for one tonal alteration)
-    entries: { voice: VoiceId; start: Frac; notes: string[] }[]; // in order of time; notes = ids of the imitated notes
+    entries: { voice: VoiceId; start: Frac; notes: string[] }[]; // in order of time; notes = ids of the imitated notes; Schütz: two at the same moment = a pair in thirds, sixths or tenths
   }[];
   cadences: {
     start: Frac; // the arrival
@@ -125,4 +125,5 @@ export interface MotetFacts {
     roles: Partial<Record<VoiceId, 'cantizans' | 'tenorizans' | 'bassizans' | 'altizans'>>;
     stops: VoiceId[]; // voices that rest after the arrival
   }[];
+  liberties?: { note: string; kind: 'diminished_fourth' | 'chromatic_step' | 'restruck_suspension' }[]; // Schütz only, at most three, in order of time; note = id of the attack that takes the liberty
 }

@@ -27,7 +27,7 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
     const iv = dOf(p) - dOf(a.p), size = Math.abs(iv), old = a.prev?.p ? dOf(a.p) - dOf(a.prev.p) : 0, was = a.e - a.s;
     if (!singable(a.p, p, T) || (a.prev?.p && !smooth(a.prev.p, a.p, p, T))) return NONE;
     let c = [manner.repeat, 0, 1.2, 1.7, 2.3, 4, 9, 4][size];
-    if (size !== 1 && (dur === 1 || was === 1) && !fixed) { if (!(size === 0 && was === 1 && dur > 1)) return NONE; }
+    if (size !== 1 && (dur === 1 || was === 1) && !fixed) { if (!(size === 0 && was === 1 && dur > 1) && !(manner.speech && (size === 0 || (was === 1 && t % 2 === 0) || inBlock(t)))) return NONE; }
     if (Math.abs(old) >= 4) { if (iv * old > 0) c += 3; else if (size === 0) c += 1.5; }
     else if (Math.abs(old) >= 2 && size >= 2) { if (iv * old > 0) c += 2.5; else c += 1.2; }
     else if (size >= 2 && iv * old > 0) c += 0.8;
@@ -65,12 +65,14 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
     const a = st.n[v], item = F[v][st.next[v]], owed = st.owed[v], out = [];
     const push = (p, dur, cost, it, step) => { const n = make(a, v, t, p, dur, it); if (n.hi - n.lo > 16 || M[p] < plan.limits[v][0] || M[p] > plan.limits[v][1]) return; out.push({ n, cost: cost + rng.next() * 0.7, step, owed: owed === 2 ? 3 : owed === 5 && p && a.p && dOf(p) - dOf(a.p) === -2 ? 6 : 0 }); };
     if (item && item.s === t) {
+      if (item.rest) return owed || a.p % 3 === 2 ? out : [{ n: { p: 0, s: t, e: item.e, b: 0, prev: a, r: 0, q: 0, k: 0, from: 0, lo: a.lo, hi: a.hi, fixed: false, item }, cost: 0, step: 1, owed: 0 }];
       const durs = item.arrival ? [4, 6, 8, 2].filter((d) => { const nx = F[v][st.next[v] + 1]; return !nx || t + d <= (nx.first ? nx.s - 2 : nx.s); }) : [item.e - item.s];
       const ps = item.p ? [item.p] : []; if (!item.p) for (let d = wide[v][0]; d <= wide[v][1]; d++) for (const q of item.set ? [natural(d) - 1, natural(d), natural(d) + 1] : [natural(d)]) if (!item.set || item.set.has(q % 21)) ps.push(q);
       for (const p of ps) {
-        if (a.p && !pays(owed, dOf(p) - dOf(a.p))) continue; if (!a.p && owed) continue;
-        const c = line(a, v, t, p, durs[0], item.p > 0 && F[v][st.next[v] - 1]?.e === t); if (c >= NONE) continue;
-        for (const d of durs) push(p, d, (item.p ? 0 : c) + (item.arrival ? { 2: 0.4, 4: 0, 6: 0.6, 8: 0.9 }[d] : 0) + (item.p || a.p ? 0 : Math.abs(d ? dOf(p) - (comp[v][0] + comp[v][1]) / 2 : 0) * 0.3), item, 1);
+        if (a.p && !pays(owed, dOf(p) - dOf(a.p))) continue; if (!a.p && owed) continue; if (manner.cleanEnd && item.kind === 'last' && owed && Math.abs(dOf(p) - dOf(a.p)) !== 1) continue;
+        if (manner.speech && a.p % 3 === 2 && dOf(p) - dOf(a.p) !== 1 && dOf(p) !== dOf(a.p)) continue;
+        const c = item.liberty ? 0 : line(a, v, t, p, durs[0], item.p > 0 && F[v][st.next[v] - 1]?.e === t); if (c >= NONE) continue;
+        for (const d of durs) push(p, d, (item.p ? 0 : c) + (item.arrival ? { 2: 0.4, 4: 0, 6: 0.6, 8: 0.9 }[d] : 0) + (item.p || a.p ? 0 : (manner.speech && a.prev?.p ? Math.abs(dOf(p) - dOf(a.prev.p)) : Math.abs(d ? dOf(p) - (comp[v][0] + comp[v][1]) / 2 : 0)) * 0.3), item, 1);
       }
       return out;
     }
@@ -80,11 +82,11 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
       return out;
     }
     const end = item ? item.s : L, room = end - t - (item?.first ? 2 : 0), was = a.e - a.s;
-    if (item?.first && end - t <= 2 * manner.rest[1] && end - t >= 2 && !owed && was >= 4 && t % 2 === 0 && a.c > 2) { // the phrase is over: rest until the entry
+    if (item?.first && end - t <= 2 * manner.rest[1] && end - t >= 2 && !owed && (was >= manner.close || (a.item?.arrival && was >= manner.arrival)) && t % 2 === 0 && a.c > 2) { // the phrase is over: rest until the entry
       const old = a.prev?.p ? Math.abs(dOf(a.p) - dOf(a.prev.p)) : 0, rest = { p: 0, s: t, e: end, b: 0, prev: a, r: 0, q: 0, k: 0, from: 0, lo: a.lo, hi: a.hi, fixed: false };
-      out.push({ n: rest, cost: (old > 1 ? 1.5 : 0) + [0, 0, 0.2, 0.2, 0, 0, 0.3, 0.3, 0.9, 0.9, 1.6, 1.6, 2.2][end - t], step: 0, owed: 0 });
+      out.push({ n: rest, cost: (old > 1 ? 1.5 : 0) + manner.restCost[end - t], step: 0, owed: 0 });
     }
-    if (manner.breath && !owed && t % 2 === 0 && was >= 4 && end - t >= 24 && a.c > 2 && t - a.b >= manner.breath && !inBlock(t)) out.push({ n: { p: 0, s: t, e: t + 2, b: 0, prev: a, r: 0, q: 0, k: 0, from: 0, lo: a.lo, hi: a.hi, fixed: false }, cost: 1.2 - Math.min(3, (t - a.b - manner.breath) * 0.08), step: 0, owed: 0 });
+    if (manner.breath && !owed && t % 2 === 0 && was >= manner.close && end - t >= manner.breathRoom && a.c > 2 && t - a.b >= manner.breath && !inBlock(t)) for (const pause of manner.pauses) out.push({ n: { p: 0, s: t, e: t + pause, b: 0, prev: a, r: 0, q: 0, k: 0, from: 0, lo: a.lo, hi: a.hi, fixed: false }, cost: 1.2 - Math.min(3, (t - a.b - manner.breath) * 0.08), step: 0, owed: 0 });
     if (room <= 0) return out;
     if (item?.first && room < 1) return out;
     const odd = t % 2, low = Math.max(wide[v][0], dOf(a.p) - 7), high = Math.min(wide[v][1], dOf(a.p) + 7), mid = (comp[v][0] + comp[v][1]) / 2;
@@ -101,7 +103,7 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
         c += cr + Math.max(0, Math.abs(d - mid) - 4) * 0.35;
         if (item?.p && !item.first) { // on the way to a fixed note
           const dd = Math.abs(dOf(item.p) - d); if (left === 0) { if (!singable(p, item.p, T) || (dur === 1 && dd !== 1)) continue; if (dd === 0) c += 1.5; } else c += Math.max(0, dd - left / 2 - 1) * 1.2;
-        } else if (item?.first && left === 2 && dur < 4) continue; // a phrase ends on a long note
+        } else if (item?.first && left === 2 && dur < manner.close) continue; // a phrase ends on a long note
         if (!survives(p, v, t, dur)) continue;
         push(p, dur, c, null, 0);
       }
@@ -114,8 +116,10 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
   function judge(st, t) {
     const n = st.n; let low = -1, sounding = 0, hits = 0, c = 0, lowWas = -1, lowM = 999;
     for (let v = 0; v < N; v++) { if (n[v].p) { sounding++; if (n[v].s === t) hits++; if (low < 0 || M[n[v].p] <= M[n[low].p]) low = v; } const w = n[v].s === t ? n[v].prev?.p ?? 0 : n[v].p; if (w && M[w] <= lowM) { lowM = M[w]; lowWas = v; } }
+    if (!sounding && plan.silent.has(t)) return 0;
+    if (manner.speech) { let raised = 0; for (const x of n) if (x.p % 3 === 2) raised++; if (raised > 1) return NONE; }
     if (!sounding) return plan.points.some((p) => p.kind === 'block' && p.start > t && p.start - t <= 12) ? 1 : NONE; // a full stop only before a passage in chords
-    if (t > 24 && !inBlock(t) && !n.some((x) => x.p && (x.s < t || x.prev?.p))) return NONE; // nor does everybody else end where a voice enters
+    if (t > manner.unbroken && !inBlock(t) && !n.some((x) => x.p && (x.s < t || x.prev?.p))) return NONE; // nor does everybody else end where a voice enters
     if (t === last && low !== N - 1) return NONE; // the last chord stands on the bass
     const base = low >= 0 ? M[n[low].p] : 0, strong = t % 4 === 0; let susp = false;
     for (let i = 0; i < N; i++) if (n[i].p) for (let j = i + 1; j < N; j++) if (n[j].p) {
@@ -157,7 +161,7 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
       let third = 0, fifth = 0, sixth = 0, other = 0; const lowD = dOf(n[low].p);
       for (let v = 0; v < N; v++) if (n[v].p) { const g = mod7(dOf(n[v].p) - lowD); if (g === 2) third++; else if (g === 4) fifth++; else if (g === 5) sixth++; else if (g) other++; }
       if (sounding > 2 && !other) st.six = sixth && !fifth ? st.six + 1 : 0;
-      if (sounding > 2) { if (!other) c += third && fifth && !sixth ? -0.6 : sixth && third ? (N === 3 ? 1.3 : 0.9) + 0.6 * (st.six - 1) : third || sixth ? 1.6 : 2.6; if (third > 2) c += 1; if (t === last && !third) c += fifth ? 1.5 : 20; }
+      if (sounding > 2) { if (!other) c += third && fifth && !sixth ? -0.6 : sixth && third ? (N === 3 ? 1.3 : 0.9) * manner.sixth + 0.6 * (st.six - 1) : third || sixth ? 1.6 : 2.6; if (third > 2) c += 1; if (t === last && !third) c += fifth ? manner.openEnd : 20; }
       else if (sounding === 2 && !third && !sixth && !other) c += t === last ? 0 : 0.7;
       if (inBlock(t)) c += (N - hits) * 0.7;
       else {
@@ -166,7 +170,7 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
       }
       const g = goal.get(t); if (g && lowD % 7 !== g.letter) c += g.weight; // a close on another bass is evaded: seldom, and not the first
       if (susp) { const wait = t - st.sus; c -= wait >= 12 ? manner.suspension * Math.min(1.6, wait / 24) : 0; if (wait < 8) c += 1.6; st.sus = t; }
-      if (sounding === 1 && t > 24 && t < last) c += 1.5;
+      if (sounding === 1 && t > 24 && t < last) c += manner.alone;
     } else if (hits > 2) c += 0.5;
     return c;
   }
@@ -176,7 +180,7 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
   for (let t = 0; t <= L; t++) {
     const list = buckets[t];
     if (!list.length) { // a dead end: go back three bars and look around more widely
-      if (t < L || turns >= 3) continue;
+      if (t < L || turns >= manner.turns) continue;
       const from = Math.max(0, stuck - 16 - 8 * turns); turns++; room = width * 2.5; wideUntil = stuck + 4;
       for (let u = from; u <= L; u++) buckets[u] = buckets[u].filter((st) => st.born < from);
       t = from - 1; continue;
