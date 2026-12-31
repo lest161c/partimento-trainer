@@ -19,7 +19,7 @@ const FIGURES = {
  *  @param {{frames, lower, phrases: {from, to, close, richer, fresh}[], unit, second, rich, random}} x  phrases in ticks, `close` where the last bar begins
  *  `fresh`: heard for the first time; what returns unvaried has the ornaments of its model */
 export function ornament(line, { frames, lower, phrases, unit, second, rich, random }) {
-  const u = second >= 0.1 ? unit : 2 * unit, voices = Object.values(lower), summit = line.findIndex((n) => n.summit), high = summit < 0 ? Infinity : midi(line[summit].p);
+  const u = second >= 0.1 ? unit : 2 * unit, voices = Object.values(lower), summit = line.findIndex((n) => n.summit), high = Math.max(...line.map((n) => (n.p ? midi(n.p) : 0)));
   const frameAt = (t) => frames.findLast((f) => f.tick <= t), sounds = (n) => n.p && frameAt(n.tick).named?.has(pcKey(n.p)) !== false && (pcKey(n.p) === pcKey(frameAt(n.tick).pitch) || voices.some((v) => v.some((o) => o.p && o.tick <= n.tick && o.tick + o.ticks > n.tick && pcKey(o.p) === pcKey(n.p))));
   const shuffled = (list) => list.map((x) => ({ x, at: random.next() })).sort((a, b) => a.at - b.at).map(({ x }) => x);
   const chosen = new Map();
@@ -50,7 +50,7 @@ export function ornament(line, { frames, lower, phrases, unit, second, rich, ran
       for (const i of inside(p)) { const f = frameAt(line[i].tick), m = f.like && model.get(f.like.tick + line[i].tick - f.tick); if (m) put(i, m); }
     } else {
       const free = shuffled(inside({ from: p.from, to: p.close }).filter((i) => !chosen.has(i) && !chosen.has(i - 1)));
-      let n = p.richer ? 1 + rich : rich > 1 && !saving ? 2 : random.next() < 0.6 ? 1 : 0;
+      let n = p.richer ? 1 + rich : rich > 1 ? (saving ? 1 : 2) : random.next() < 0.6 ? 1 : 0;
       for (const i of free) {
         if (!n) break;
         if (chosen.has(i - 1) || chosen.has(i + 1)) continue;

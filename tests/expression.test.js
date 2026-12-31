@@ -116,7 +116,8 @@ test('marks: sparse, in order, one high point on the notes that are there', () =
   }
 });
 test('the high point follows the melody; a leaning note is held', () => {
-  const ex = structuredClone(song), beat = toNumber(METRES[ex.metre].beat), size = toNumber(ex.length), on = (n) => Math.abs((toNumber(n.start) / beat) % 1) < 1e-6;
+  const ex = structuredClone(song); for (const q of ex.notes.S) delete q.summit; // first a line without a marked note
+  const beat = toNumber(METRES[ex.metre].beat), size = toNumber(ex.length), on = (n) => Math.abs((toNumber(n.start) / beat) % 1) < 1e-6;
   const middle = ex.notes.S.filter((q) => q.pitch && !q.tieStop && !q.tieStart && q.role === 'chord' && toNumber(q.start) > 0.5 * size && toNumber(q.start) < 0.8 * size);
   const n = middle.find((q) => on(q) && toNumber(q.dur) >= beat), small1 = middle.find((q) => q !== n && toNumber(q.dur) < beat);
   assert.ok(n && small1, 'the sample has no such notes');
@@ -175,7 +176,7 @@ test('other voicings have marks of their own line', () => {
 });
 test('a piece can be heard in other voicings, also with split chords, a return and a dominant ninth on the way home', () => {
   const seen = { ninth: 0, returns: 0 };
-  for (const [id, tonic, seed] of [['song', 'A', 42], ['nocturne', 'F', 41], ['nocturne', 'A', 42], ['waltz', 'F', 41], ['mazurka', 'A', 42]]) {
+  for (const [id, tonic, seed] of [['nocturne', 'F', 49], ['song', 'A', 42], ['nocturne', 'F', 41], ['nocturne', 'A', 42], ['waltz', 'F', 41], ['mazurka', 'A', 42]]) {
     const { exercise: ex, voicings } = generateWithVoicings(genreSettings(id, { key: { tonic, mode: seed % 2 ? 'major' : 'minor' }, seed }));
     assert.ok(voicings.length, `${id} ${seed}`);
     if (ex.blocks.some((b) => /retransition_ninth/.test(b.variant))) seen.ninth++;

@@ -54,11 +54,11 @@ function flowing(kind, count, random) {
 const parse = (text) => text.split(' ').map((w) => { const m = /^(\d+)(\*|r|[+-]\d)(a)?$/.exec(w); return { len: +m[1], want: /\d/.test(m[2]) ? +m[2] : null, rest: m[2] === 'r', lean: Boolean(m[3]) }; });
 
 /** A motif that suits the tempo: near the wanted number of notes in a second, no note shorter than the hand can sing. */
-function choose(list, { second, target, shortest }, random, not = []) {
+function choose(list, { second, target, shortest, strict }, random, not = []) {
   const all = list.map((text) => ({ text, cell: parse(text) })), fits = all.filter(({ cell }) => cell.every((x) => x.len * second >= shortest));
   const pool = (fits.length ? fits : [all.toSorted((a, b) => a.cell.length - b.cell.length)[0]]).map((x) => {
     const rate = x.cell.filter((n) => !n.rest).length / (x.cell.reduce((a, n) => a + n.len, 0) * second);
-    return { ...x, weight: Math.exp(-1.3 * Math.abs(rate - target)) * (not.includes(x.text) ? 0.05 : 1) };
+    return { ...x, weight: Math.exp(-strict * Math.abs(rate - target)) * (not.includes(x.text) ? 0.05 : 1) };
   });
   return random.weighted(pool);
 }
@@ -83,7 +83,7 @@ export function richness(settings, level) {
 /** Attacks of the line: a sorted list of {tick, want, lean, rest, soft}. */
 function rhythm({ frames, phrases, settings, second, rich, random, total }) {
   const spb = METRES[settings.metre].frame === 'd' ? 4 : 3, compound = METRES[settings.metre].slot[1] === 2, bar = spb * SLOT, unit = compound ? 2 : 3, kind = compound ? 6 : spb;
-  const tempo = (more) => ({ second, target: (rich > 1 ? 3.4 : 2) + more, shortest: rich > 1 ? 0.12 : 0.17 }), motifs = new Map(), on = new Map();
+  const tempo = (more) => ({ second, target: (rich > 1 ? 4 : 2) + more, shortest: rich > 1 ? 0.12 : 0.17, strict: rich > 1 ? 2.6 : 1.3 }), motifs = new Map(), on = new Map();
   const cells = (list, more, not) => { const n = compound ? 2 : 1, out = []; for (let i = 0; i < n; i++) out.push(choose(list[kind], tempo(more), random, [...not, ...out.map((x) => x.text)])); return out; };
   const own = GENRE[settings.genre]?.[kind], runs = own ? own.answer : RUN[kind], last = Math.max(0, ...phrases.map((p) => p.variation ?? 0));
   const ownCell = (list, not) => { const text = random.weighted(list.map((x) => ({ x, weight: not.includes(x) ? 0.05 : 1 }))).x; return [{ text, cell: parse(text) }]; };
@@ -231,7 +231,7 @@ function stepCost(a, b, o) {
       if (v.id === 'B' && similar && n >= 2) { if (n > 2 && !frames) return NO; cost += 1.5; }
     }
   }
-  if (o.leap) cost += dd >= 5 && b.type !== 'N' && b.type !== 'X' ? -7 : dd === 4 ? -2 : 0; else if (o.want !== null) cost += dd === o.want ? (n >= 4 ? -2.4 : -1.5) : Math.sign(dd) === Math.sign(o.want) ? (Math.abs(dd - o.want) === 1 ? (n >= 4 ? -1.7 : -0.8) : -0.2) : 0.5;
+  if (o.leap) cost += dd >= 5 && b.type !== 'N' && b.type !== 'X' ? -10 : dd === 4 ? -2 : 0; else if (o.want !== null) cost += dd === o.want ? (n >= 4 ? -2.4 : -1.5) : Math.sign(dd) === Math.sign(o.want) ? (Math.abs(dd - o.want) === 1 ? (n >= 4 ? -1.7 : -0.8) : -0.2) : 0.5;
   return cost;
 }
 
@@ -335,7 +335,7 @@ export function archOf(phrases, frameBars, random) {
  *  frames: {tick, ticks, pitch, key, chord: [{pc, tense, doubled}], prepared, heavy, bare, goal: key of the cadence that ends there or null, named: the tones the harmony names, if some are not, sung: null|{tick,ticks,p,role}[], like: frame|null, event}
  *  @returns {null | {tick, ticks, p, role, event, join, frame}[]} notes and rests without gaps */
 export function sing({ frames, lower, phrases, settings, rich, second, random, total }) {
-  const M = METRES[settings.metre], spb = M.frame === 'd' ? 4 : 3, [lo, hi] = rangesFor(settings.language).S, limits = { lo, hi, span: HAND_SPANS[settings.texture.handSpan], chromatic: settings.difficulty > 1 || rich > 1 };
+  const M = METRES[settings.metre], spb = M.frame === 'd' ? 4 : 3, [lo, most] = rangesFor(settings.language).S, hi = most - 2, limits = { lo, hi, span: HAND_SPANS[settings.texture.handSpan], chromatic: settings.difficulty > 1 || rich > 1 };
   for (const list of Object.values(lower)) for (const n of list) if (n.p) Object.assign(n, { m: midi(n.p), d: dia(n.p) });
   let on = rhythm({ frames, phrases, settings, second, rich, random, total });
   const frameAt = (t) => frames.findLastIndex((f) => f.tick <= t);

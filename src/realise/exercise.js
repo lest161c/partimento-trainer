@@ -147,9 +147,9 @@ export function* eachRealisation(exercise, options = {}) {
   yield* out;
   const returns = returnsOf(exercise, events);
   const tops = exercise.settings.language === 'romantic' && given ? events.map((e) => { const n = inside(exercise.notes.S, e.harmony).find((x) => x.frame && cmp(x.start, e.at) >= 0) ?? noteAt(exercise.notes.S, e.at); return n?.pitch ? midi(n.pitch) : null; }) : null;
-  for (const count of [4, 12]) { // look further only if too few pass the last test
+  for (const count of [4, 12]) { // look further, and allow inner voices a sixth, only if too few pass the last test
     if (out.length > 3) break;
-    for (const a of alternatives(events, bass, exercise.settings, { free: true, count, returns, tops, given: given ? events.map((e) => (e.split ? null : e.harmony.tones)) : null })) {
+    for (const a of alternatives(events, bass, { ...exercise.settings, near: exercise.settings.language === 'romantic' && (count === 4 || options.near) }, { free: true, count, returns, tops, given: given ? events.map((e) => (e.split ? null : e.harmony.tones)) : null })) {
       const simpler = versions(exercise, events, bass, a.voices, options, shifts), e = simpler.next().value;
       if (e && !out.some((o) => text(o.exercise) === text(e))) { out.push({ label: labelOf(a.label, exercise), exercise: e }); yield { ...out.at(-1), simpler }; }
     }

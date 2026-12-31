@@ -35,9 +35,9 @@ const errorRules = (report) => [...new Set(report.findings.filter((f) => f.sever
 
 /** Other upper voices over the same bass that pass the checker: [{label, exercise, report}] */
 export const otherVoicings = (exercise) => [...goodVoicings(exercise)];
-function* goodVoicings(exercise) {
+function* goodVoicings(exercise, options) {
   if (!exercise.harmonies?.length) return;
-  for (const r of eachRealisation(exercise)) {
+  for (const r of eachRealisation(exercise, options)) {
     if (r.exercise === exercise) continue;
     for (let e = r.exercise; e; e = r.simpler.next().value) { // a melody that breaks a rule gives way to a plainer one
       const other = withExpression(e), report = check(other);
@@ -82,7 +82,7 @@ function search({ settings, issues }) {
     let found = { exercise, report: check(exercise), repaired: false };
     if (!found.report.ok) {
       rejected.push({ attempt, rules: errorRules(found.report) });
-      const { value: better } = goodVoicings(exercise).next();
+      const { value: better } = goodVoicings(exercise, { near: true }).next();
       if (!better) continue;
       found = { exercise: better.exercise, report: better.report, repaired: true };
     }
