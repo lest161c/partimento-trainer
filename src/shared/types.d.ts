@@ -130,5 +130,5 @@ export interface MotetFacts {
   /** The tune: steps against the final in the scale of the mode, lengths in units (a quarter when sung in the values of the other voices). */
   tune?: { lines: { steps: number[]; lengths: number[]; close: Degree }[] };
   /** Whole lines of the tune in one voice, every length times `factor`; the last two or three notes may give way to the clausula. factor 2 and more = cantus firmus. */
-  cantus?: { voice: VoiceId; line: number; factor: number; start: Frac; notes: string[] }[];
+  cantus?: { voice: VoiceId; line: number; factor: number; from?: number; start: Frac; notes: string[] }[]; // from: only the end of the line, from this note on
 }

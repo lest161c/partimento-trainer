@@ -85,7 +85,7 @@ export function assemble({ settings, attempt, plan, lines, T, church, manner }) 
   };
   if (plan.tune) {
     facts.tune = { lines: plan.tune.lines.map((l) => ({ steps: l.degrees, lengths: l.rhythm, close: degree(3 * (28 + T.degreeAt(l.goal)) + 1) })) };
-    facts.cantus = points.filter((p) => p.own).map(({ own }) => ({ voice: names[own.v], line: own.line, factor: own.factor, start: time(own.s), notes: own.notes.map((n) => attack(own.v, n.s)) }));
+    facts.cantus = points.filter((p) => p.own).map(({ own }) => ({ voice: names[own.v], line: own.line, factor: own.factor, ...(own.from ? { from: own.from } : {}), start: time(own.s), notes: own.notes.map((n) => attack(own.v, n.s)) }));
   }
   const sections = points.map((p, i) => ({ letter: String(i + 1), start: time(p.start0), end: points[i + 1] ? time(points[i + 1].start0) : whole }));
   return {

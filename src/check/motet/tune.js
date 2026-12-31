@@ -30,8 +30,8 @@ function cantus({ ex, view }, say) {
   if (!overTune(ex)) return;
   const L = ex.motet.tune?.lines ?? [], C = ex.motet.cantus ?? [], bad = (t, at, v = [], n = []) => say('cantus_firmus', 'error', t, at, v, n);
   for (const c of C) {
-    const t = num(c.start), l = L[c.line], line = view.lines[c.voice] ?? [], i = line.findIndex((n) => n.start === t), own = i < 0 ? [] : line.slice(i, i + c.notes.length);
-    if (!l || own.length !== l?.steps.length || own.some((n, k) => n.id !== c.notes[k] || (k && !n.prev))) { bad('The tune is announced, but its notes are not there', t, [c.voice], own); continue; }
+    const t = num(c.start), whole = L[c.line], l = whole && { steps: whole.steps.slice(c.from ?? 0), lengths: whole.lengths.slice(c.from ?? 0) }, line = view.lines[c.voice] ?? [], i = line.findIndex((n) => n.start === t), own = i < 0 ? [] : line.slice(i, i + c.notes.length);
+    if (!l || l.steps.length < 4 || own.length !== l.steps.length || own.some((n, k) => n.id !== c.notes[k] || (k && !n.prev))) { bad('The tune is announced, but its notes are not there', t, [c.voice], own); continue; }
     const base = own[0].dia - l.steps[0], final = LETTERS.indexOf(ex.key.tonic.step); if (mod7(base - final) !== 0) bad('The tune is not at its own pitch', t, [c.voice], [own[0]]);
     const wrong = own.find((n, k) => n.dia - base !== l.steps[k]); if (wrong) { bad('The long notes are not those of the tune', wrong.start, [c.voice], [wrong]); continue; }
     const want = l.lengths.map((x) => x * c.factor), last = want.length - 1, rise = own.at(-1).dia > own.at(-2).dia, from = last - (rise ? 2 : 1), off = own.findIndex((n, k) => k < from && n.dur !== want[k]);
