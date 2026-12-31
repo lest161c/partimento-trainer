@@ -1,11 +1,12 @@
 // The harmony of quick romantic pieces moves by the bar, closes have room, openings take turns: read from the finished notes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generate } from '../../src/generate.js';
+import { generate, otherVoicings } from '../../src/generate.js';
 import { buildContext } from '../../src/check/context.js';
 import { modulation_confirmed } from '../../src/check/rules/form.js';
 import { genreSettings } from '../../src/shared/genres.js';
 import { broadRhythms, byTheBar } from '../../src/engine/breadth.js';
+import { eventsOf } from '../../src/realise/exercise.js';
 import { movesFor } from '../../src/engine/library.js';
 import { normaliseSettings } from '../../src/shared/settings.js';
 import { METRES } from '../../src/shared/constants.js';
@@ -76,4 +77,13 @@ test('eight bars until the new key is confirmed: only romantic forms in three', 
     modulation_confirmed({ ...buildContext(y), report: (rule) => said.push(rule) }); return said.length > 0;
   };
   assert.deepEqual([late('romantic', 8), late('romantic', 9), late('baroque', 6), late('baroque', 7)], [false, true, false, true]);
+});
+test('a piece whose tune returns has other voicings, also when a chord with two tops stands before the return', () => {
+  let split = 0;
+  for (const seed of SEEDS) {
+    const x = piece('song', seed), at = eventsOf(x).events.findIndex((e) => e.split);
+    if (at >= 0 && x.returns?.some((k, i) => k !== null && i >= at)) split++;
+    assert.ok(otherVoicings(x).length, `song ${seed}`);
+  }
+  assert.ok(split, 'no such chord in these pieces');
 });

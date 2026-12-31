@@ -120,6 +120,15 @@ function labelOf(text, exercise) {
   return `degree ${m[1]} ${m[2]}${m[3] ? ` from bar ${bar}` : ' at the beginning'}`;
 }
 
+/** For every event the earlier one it repeats, or null. The exercise counts harmonies; a chord with two prescribed tops makes two events here. */
+function returnsOf({ returns, harmonies }, events) {
+  if (!returns) return undefined;
+  const first = new Map(), key = (i) => JSON.stringify(harmonies[i].key);
+  events.forEach((e, i) => { if (!first.has(e.harmony)) first.set(e.harmony, i); });
+  const out = events.map(() => null);
+  returns.forEach((k, i) => { if (k !== null && key(k) === key(i)) out[first.get(harmonies[i])] = first.get(harmonies[k]); });
+  return out;
+}
 /** All realisations worth showing: the given one first (if it has upper voices), then others by starting position.
  *  Same bass, same figures. @returns {{label: string, exercise: object}[]} */
 export function realisations(exercise, options = {}) {
@@ -129,7 +138,7 @@ export function realisations(exercise, options = {}) {
   const out = given ? [{ label: 'as composed', exercise }] : [];
   for (const count of [4, 12]) { // look further only if too few pass the last test
     if (out.length > 3) break;
-    for (const a of alternatives(events, bass, exercise.settings, { free: true, count, returns: exercise.returns?.map((k, i) => (k !== null && JSON.stringify(exercise.harmonies[k].key) === JSON.stringify(exercise.harmonies[i].key) ? k : null)), given: given ? events.map((e) => (e.split ? null : e.harmony.tones)) : null })) {
+    for (const a of alternatives(events, bass, exercise.settings, { free: true, count, returns: returnsOf(exercise, events), given: given ? events.map((e) => (e.split ? null : e.harmony.tones)) : null })) {
       let e = rebuild(exercise, events, bass, a.voices, options);
       if (!tidy(e, shifts)) e = rebuild(exercise, events, bass, a.voices, { ...options, diminution: false });
       if (tidy(e, shifts) && !out.some((o) => text(o.exercise) === text(e))) out.push({ label: labelOf(a.label, exercise), exercise: e });
