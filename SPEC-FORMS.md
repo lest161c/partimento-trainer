@@ -44,14 +44,14 @@ Phrases have 2, 3, 4, 6 or 8 frame bars and begin on a new bar. Where a language
 - **Choice:** among the plans found, those win that open calmly and have most colour (chromatic patterns, remote keys) between 40 and 90 % of the length. Remote keys are chosen a little more often.
 
 - **Long phrases:** in pieces that move by the bar (SPEC-LANGUAGES.md, Breadth) two phrases of four become one of eight. Sections keep their lengths.
-- **Quick rondo of 32 bars:** refrains of four bars, couplets of eight. A little more than half of the mazurkas end with a coda, the others play the last refrain twice, the second time with another close.
+- **Quick rondo of 32 bars:** refrains of four bars, couplets of eight. About half of the mazurkas end with a coda, the others play the last refrain twice, the second time with another close where it fits. If one plan cannot be voiced, the other one is taken.
 - **Fresh close:** if the opening part has already come back complete, its last return begins alike and closes with another cadence.
 
 The ground keeps its one plan.
 
 ## 4. Returns
 
-A motif heard before returns whole if length and close are the same. Otherwise at least its first two bars return (half of a shorter phrase). Before the last close of a romantic piece one and a half bars are enough, so that the dominant gets a bar of its own. A pattern that shares its last bar with the next one counts one bar less; a phrase that will return with another close is planned so that its beginning can stand alone.
+A motif heard before returns whole if length and close are the same. Otherwise at least its first two bars return (half of a shorter phrase). A pattern that shares its last bar with the next one counts one bar less; a phrase that will return with another close is planned so that its beginning can stand alone.
 
 - Bass: the same moves; octaves follow the first time (cost 8 per note).
 - Upper voices: a second round of the search with the first result as target (top 9, inner voices 1.5 per note). In another key the target moves by steps. So a return may differ where its new neighbours forbid the old position.

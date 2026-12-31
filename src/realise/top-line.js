@@ -3,6 +3,7 @@ import { METRES } from '../shared/constants.js';
 import { chordOf, phrasesOf, richness, sing, SLOT } from '../shared/cantilena.js';
 import { add, cmp, div, frac, mul, toNumber } from '../shared/fraction.js';
 import { closesOnTonic } from '../shared/catalogue.js';
+import { degreePc, pcKey } from '../shared/pitch.js';
 import { rng } from '../shared/random.js';
 import { analyse } from './chord.js';
 import { topKind } from './diminish.js';
@@ -23,6 +24,7 @@ export function singOver(exercise, events, bass, voices, { ornaments = true } = 
   const frames = events.map((e, i) => {
     const tone = analyse(e, bass[i], events[i + 1]).tones.find((t) => t.pc.step === voices[i][0].step && t.pc.alter === voices[i][0].alter), at = plain(e.at);
     const f = { tick: tick(e.at), ticks: tick(e.dur), event: e.harmony, pitch: voices[i][0], key: e.key, chord: chordOf(e.key, e.bass, e.tones.map((t) => t.degree), [bass[i], ...voices[i].slice(1).filter(Boolean)]),
+      named: new Set([e.harmony.bass, ...e.harmony.tones].map((d) => pcKey(degreePc(e.harmony.key, d)))), // nothing chromatic leads to a tone that only the second hand position brings
       prepared: Boolean(at.role === 'suspension' && (at.tieStop || cmp(at.start, e.at) < 0)), heavy: tone?.down === 2, bare: !i || tone?.down === 2 || e.plain || Boolean(e.split) || e.harmony.id === goal?.id, goal: e.split ? null : goals.get(e.harmony.id) ?? null, sung: null, like: null };
     if (!e.split) first.set(e.harmony.id, events[i + 1]?.split ? null : f);
     return f;

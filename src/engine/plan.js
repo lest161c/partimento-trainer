@@ -77,7 +77,7 @@ function opensKey(m, voices) {
 
 /** Broad layouts are for closes. Where one chord fills a bar, only wide patterns stay, and chosen blocks that have no wide one. */
 function layouts(list, quick, chosen) {
-  if (!quick) return list.filter((m) => !m.layout || m.cadence || m.block.startsWith('cad_'));
+  if (!quick) return list.filter((m) => !m.layout || (m.layout !== 'full' && (m.cadence || m.block.startsWith('cad_'))));
   const calm = (m) => isWide(m) || isLight(m) || isShortLead(m), wide = new Set(list.filter(calm).map((m) => m.block)), kept = new Set(chosen.map((b) => b.id).filter((id) => !wide.has(id)));
   return list.filter((m) => calm(m) || (kept.has(m.block) && !m.layout));
 }
@@ -162,7 +162,7 @@ export function context(settings, relax, loosen = 0, quick = !relax && byTheBar(
     .map((m) => ({ m, w: basic(m) * (weightOf[m.block] ? 5 : only || style.closing.includes(m.block) ? 1 : 0.1), sel: Boolean(weightOf[m.block]) }));
   if (!closing.length && L !== LANGUAGES.baroque) closing.push(...all.filter((m) => L.closings.includes(m.block) && m.start !== 'S6').map((m) => ({ m, w: basic(m), sel: Boolean(weightOf[m.block]) })));
   if (!closing.length) closing.push(...all.filter((m) => m.block === 'cad_compound' && m.start !== 'S6').map((m) => ({ m, w: basic(m), sel: Boolean(weightOf[m.block]) })));
-  if (romantic) for (const o of closing) o.w *= closeWeight(o.m, true);
+  if (romantic) for (const o of closing) o.w *= closeWeight(o.m, true, quick);
   // Several blocks could open the piece: the seed names one, so that each has its turn.
   const starts = romantic ? [...new Set(opening.map((o) => o.m.block))].filter((id) => weightOf[id] && (BLOCK_BY_ID[id].use === 'opening' || style.opening.includes(id))) : [];
   const opener = starts.length > 1 ? makeRng(settings.seed, 'opener').pick(starts) : null;

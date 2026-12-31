@@ -2,8 +2,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generate, otherVoicings } from '../../src/generate.js';
-import { check } from '../../src/check/index.js';
-import { form_sections } from '../../src/check/rules/sections.js';
 import { buildContext } from '../../src/check/context.js';
 import { modulation_confirmed } from '../../src/check/rules/form.js';
 import { genreSettings } from '../../src/shared/genres.js';
@@ -89,21 +87,17 @@ test('a piece whose tune returns has other voicings, also when a chord with two 
   }
   assert.ok(split, 'no such chord in these pieces');
 });
-test('the last dominant fills a bar, and the tonic of the tune before it keeps half of its own', () => {
-  for (const genre of ['song', 'nocturne', 'funeral_march', 'mazurka', 'fantasia', 'waltz']) for (const seed of SEEDS) {
-    const x = piece(genre, seed), H = lastClose(x), goal = H.findLastIndex((h, i) => i && h.bass === '1' && H[i - 1].bass === '5');
+test('in quick pieces the last dominant fills a bar, and two bars of a returning tune before it stay as they were', () => {
+  for (const genre of ['waltz', 'mazurka', 'impromptu']) for (const seed of SEEDS) {
+    const x = piece(genre, seed), H = lastClose(x), goal = H.findLastIndex((h, i) => i && h.bass === '1' && H[i - 1].bass === '5'), bar = n(METRES[x.settings.metre].bar);
     let from = goal; while (from > 0 && H[from - 1].bass === '5') from--;
-    assert.ok(n(H[goal].start) - n(H[from].start) >= n(METRES[x.settings.metre].bar) - 1e-9, `${genre} ${seed}`);
+    assert.ok(n(H[goal].start) - n(H[from].start) >= bar - 1e-9, `${genre} ${seed}`);
+    const p = x.form.phrases.findLast((q) => q.close !== 'coda'), head = (q) => x.harmonies.filter((h) => n(h.start) >= n(q.start) - 1e-9 && n(h.start) < n(q.start) + 2 * bar - 1e-9).map((h) => `${h.bass}@${(n(h.start) - n(q.start)).toFixed(3)}`).join(' ');
+    if (p.like !== null) assert.equal(head(p), head(x.form.phrases[p.like]), `${genre} ${seed}`);
   }
 });
 test('some mazurkas have a coda, the others play the last refrain twice; the refrain always returns', () => {
   const list = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => piece('mazurka', seed)), codas = list.filter((x) => x.form.phrases.at(-1).close === 'coda').length;
   assert.ok(codas >= 2 && codas <= 7, `${codas} of 8`);
   for (const x of list) { assert.equal(x.form.id, 'rondo'); assert.ok(x.form.phrases.filter((p) => p.motif === 'a').length >= 3); }
-});
-test('a tune may be left in the middle of its second bar only before the last close of a romantic piece', () => {
-  const cut = (x) => { const p = x.form.phrases.findLast((q) => q.close !== 'coda'), late = n(p.start) + 1.5 * n(METRES['4/4'].bar); return { p, h: x.harmonies.find((q) => Math.abs(n(q.start) - late) < 1e-9) }; };
-  const x = [...SEEDS, 5, 6, 7, 8].map((seed) => piece('song', seed)).find((q) => { const { p, h } = cut(q); return p.like !== null && !p.whole && h && check(q).ok && said(q, 'baroque'); });
-  function said(q, language) { const y = structuredClone(q), out = []; y.settings.language = language; form_sections({ ...buildContext(y), report: (_, severity) => { if (severity === 'error') out.push(1); } }); return out.length > 0; }
-  assert.ok(x, 'no such piece'); assert.ok(!said(x, 'romantic'));
 });

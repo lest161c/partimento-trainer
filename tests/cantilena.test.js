@@ -1,6 +1,7 @@
 // The romantic top line (SPEC-ROMANTIC-MELODY.md): a tune with a rhythm that returns, wide leaps that fall back, leaning notes that resolve, a breath, one high point.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { verify } from './engine/verify.js';
 import { generate, otherVoicings } from '../src/generate.js';
 import { check } from '../src/check/index.js';
 import { genresFor, genreSettings } from '../src/shared/genres.js';
@@ -140,6 +141,11 @@ test('a chromatic note may lead to a tone that the harmony names, though the pat
   assert.ok(wrong(), 'the harmony does not name the goal');
   h.tones.push(free);
   assert.ok(!wrong(), 'now it does');
+});
+test('in another voicing, too, a chromatic note leads only to a tone that the harmony names', () => {
+  const list = otherVoicings(generate(genreSettings('waltz', { key: { tonic: 'G', mode: 'minor' }, seed: 4 })).exercise);
+  assert.ok(list.length);
+  for (const v of list) assert.deepEqual(verify(v.exercise).filter((f) => f.rule === 'foreign_note'), [], v.label);
 });
 test('the checker allows the liberties of the melody to this language only, and only where they resolve', () => {
   const errors = (x) => check(x).findings.filter((f) => f.severity === 'error').map((f) => f.rule), scale = (h) => ['1', '2', '3', '4', '5', '6', '7', '#6', '#7', h.bass, ...h.tones].map((d) => pcKey(degreePc(h.key, d)));

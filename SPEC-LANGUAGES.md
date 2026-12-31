@@ -100,10 +100,10 @@ Every pattern is written with one short rhythm. `src/engine/breadth.js` derives 
 | `broad` | the last dominant has a bar of its own (six-four and seventh share it); in three, every other chord has a bar as well | cadences everywhere, all patterns in quick pieces |
 | `roomy` | the first chord rests a whole bar, then preparation and dominant share the next one | cadences that fill a phrase of four bars; half cadences |
 | `light` | two chords in the first bar, then one each | turns of four chords in three |
-| `full` | in three: tonic and preparation share a bar, the dominant with its six-four has the next one | last closes in phrases of four bars |
+| `full` | in three: tonic and preparation share a bar, the dominant with its six-four has the next one | last closes of quick pieces |
 
 - **By the bar:** a romantic piece in three with bars of up to 1.7 seconds moves about one chord a bar; up to 2 seconds, three of four seeds do. The pace `broad` asks for it at any tempo, `flowing` forbids it. Patterns over a held bass keep their rhythm, since only an inner voice moves.
-- **Last close:** a cadence with tonic, preparation and dominant in one bar ends a piece only if nothing else fits. The last dominant with its six-four fills a bar; to make room, the preparation enters in the middle of the bar before, and a pattern between tune and close may go. If the last phrase repeats an earlier one, the tune is the same and the close broader. The ground is the exception: its four bars hold the chosen blocks only with the short close. One piece in four puts the close off first (`rom_evaded`, `rom_deceptive`).
+- **Last close:** a cadence with tonic, preparation and dominant in one bar ends a piece only if nothing else fits. In quick pieces the last dominant with its six-four fills a bar: if the last phrase repeats an earlier one, its close is broadened, but only where the first two bars of the tune stay as they were. In 4/4 a phrase of four bars has no room for that, and the dominant stays shorter. The ground is the exception: its four bars hold the chosen blocks only with the short close. One piece in four puts the close off first (`rom_evaded`, `rom_deceptive`).
 - **Openings:** if several chosen blocks can open a piece, the seed names one.
 
 **[D]** The mediants of this section colour a key; they do not lead to a new one. The ways into other keys, also remote ones, are in SPEC-MODULATIONS.md.

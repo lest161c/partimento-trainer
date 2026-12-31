@@ -17,7 +17,6 @@ export function broadRhythms(events, usual, spb, cadence) {
   const goals = events.length - 1 - last5, closes = last5 >= 0 && from > 0 && goals > 0 && events[last5 + 1].bass === '1', dominants = last5 - from + 1;
   if (goals === 0 && cadence && events[0].bass === '1' && events.length < 6) out.push(['roomy', [spb, ...fill(events.length - 2, spb), spb]]); // a half cadence
   else if (closes && goals <= 2) out.push(['broad', [...fill(from, spb), ...over5(dominants, spb), ...Array(goals).fill(spb)]]);
-  else if (closes && cadence) out.push(['broad', [...fill(from, spb), ...over5(dominants, spb), ...usual.slice(last5 + 1)]]); // drawn out over the last 1
   else if (spb === 3) out.push(['broad', Array(events.length).fill(3)]);
   if (spb === 3 && !cadence && events.length === 4) out.push(['light', [2, 1, 3, 3]]);
   const bar = closes && cadence && goals === 1 && events[0].bass === '1' && ROOMY[spb][[from - 1, dominants]];
@@ -53,14 +52,14 @@ export const isFull = (m) => (dominantOf(m)?.over ?? 0) >= m.spb;
 export const isShortLead = (m) => Boolean(m.cadence) && isFull(m) && dominantOf(m).lead === m.spb && m.events[0].bass === '1';
 /** The same with half of its first bar on the tonic: the head of a returning tune, which ends there, stays recognisable. */
 export const keepsHead = (m) => isShortLead(m) && 2 * m.slots[0] >= m.spb;
-/** Weight of a cadence as the end of a phrase. Tonic, preparation and dominant pressed into one bar are the last resort; the last dominant wants a bar of its own. */
-export function closeWeight(m, last) {
+/** Weight of a cadence as the end of a phrase. Tonic, preparation and dominant pressed into one bar are the last resort; in a quick piece the last dominant wants a bar of its own. */
+export function closeWeight(m, last, quick = false) {
   const d = dominantOf(m);
   if (!d) return 1;
   if (d.lead + d.over <= m.spb && d.goal > 2) return last ? 0.02 : 0.3;
-  return (d.over >= m.spb ? (last ? 6 : 1.5) : last ? 0.4 : 1) * (last && m.idiom !== 'chromatic' ? 0.3 : 1);
+  return (d.over >= m.spb ? (last ? 6 : 1.5) : last ? (quick ? 0.4 : 1.5) : 1) * (last && m.idiom !== 'chromatic' ? 0.3 : 1);
 }
-export const isTight = (m) => closeWeight(m, true) <= 0.02;
+export const isTight = (m) => closeWeight(m, true) < 0.1;
 const sizes = (plan, parse) => plan.map(([, text]) => text.split(' ').reduce((a, t) => a + parse(t).bars, 0)).join();
 /** The phrases of a quick piece: the form of half its length in bars twice as long if the parts keep their sizes, else joined in pairs. */
 export function longPhrases(plan, half, parse) {
