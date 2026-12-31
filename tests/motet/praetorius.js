@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { checkMotet } from '../../src/check/motet.js';
 import { CHURCH_MODES, motetLabel } from '../../src/shared/motet.js';
 import { motetHint } from '../../src/ui/motet.js';
+import { blockTitle } from '../../src/ui/form-map.js';
 import { TONICS } from '../../src/shared/constants.js';
 import { settingsOf, compose } from './pieces.js';
 import { faults } from './helper.js';
@@ -23,7 +24,7 @@ export function chorales(bars, voices) {
       }
       assert.ok(M.points.every((p, k) => !k || p.treatment !== M.points[k - 1].treatment), 'no treatment twice in a row');
       for (const l of M.tune.lines.keys()) assert.ok(M.cantus.some((c) => c.line === l), `line ${l + 1} is heard`);
-      for (const b of x.blocks.filter((y) => /^Point/.test(y.label))) { assert.match(motetHint(x, b), /line \d/i); assert.match(motetLabel(x, b.label), /^Line \d, /); assert.doesNotMatch(motetHint(x, b) + motetLabel(x, b.label), /undefined/); }
+      for (const b of x.blocks.filter((y) => /^Point/.test(y.label))) { assert.match(motetHint(x, b), /line \d/i); assert.match(motetLabel(x, b.label), /^Line \d, /); assert.equal(blockTitle(x, b), motetLabel(x, b.label)); assert.doesNotMatch(motetHint(x, b) + motetLabel(x, b.label), /undefined/); }
     });
   }
 }
