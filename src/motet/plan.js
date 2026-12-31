@@ -3,6 +3,7 @@
 import { dOf, mod7, natural, singable, smooth, together } from './tuning.js';
 import { makeSubject } from './subject.js';
 import { castGroups, beside } from './groups.js';
+import { runs } from './amen.js';
 import { planCalls, CALLS, CALL } from './calls.js';
 import { MOST, boldCantizans } from './liberty.js';
 import { RANGES } from '../shared/constants.js';
@@ -62,7 +63,7 @@ export function planMotet({ bars, count, T, manner, rng, why = () => null }) {
   let F = names.map(() => []), last0 = Array(count).fill(-99); const first = names.map(() => Infinity), entryTimes = names.map(() => []);
   const stops = points.filter((p) => p.kind === 'block').map((p) => p.start), restsSoon = (w, t) => entryTimes[w].some((x) => x > t && x <= t + 5);
   const carried = (t, i, j) => { for (let w = Math.max(i, j) + 1; w < count; w++) if (first[w] <= t && !restsSoon(w, t)) return true; return false; };
-  const span = (v, notes) => { let lo = 999, hi = 0; for (const n of [...F[v], ...notes]) { lo = Math.min(lo, T.M[n.p]); hi = Math.max(hi, T.M[n.p]); } return hi - lo; };
+  const span = (v, notes) => { let lo = 999, hi = 0; for (const n of [...F[v], ...notes]) { if (!n.p && manner.allClose) continue; lo = Math.min(lo, T.M[n.p]); hi = Math.max(hi, T.M[n.p]); } return hi - lo; };
   const add = (v, notes) => { F[v].push(...notes); F[v].sort((a, b) => a.s - b.s); };
 
   // motifs with their entries
@@ -153,6 +154,9 @@ export function planMotet({ bars, count, T, manner, rng, why = () => null }) {
   add(bass, turn.notes);
   const third = natural(T.degreeAt(2)) % 21 + (T.step(0) + T.step(1) === 3 ? 1 : 0), chord = new Set([natural(T.degreeAt(0)) % 21, third, natural(T.degreeAt(4)) % 21]);
   for (let v = 0; v < bass; v++) if (v !== holder) add(v, [{ s: last, e: L, set: chord, kind: 'last', p: 0 }]);
+
+  if (manner.amen && rng.next() < manner.amen) for (const { v, notes } of runs({ four, last, rng, fourth: T.degreeAt(3), voices: names.map((_, v) => ({ v, r: rng.next() })).filter(({ v }) => v !== bass && v !== holder).sort((a, b) => a.r - b.r).map((x) => x.v),
+    place: (v, letter) => octaves(v, letter).filter((d) => d + 4 <= comp[v][1]), fits: (v, notes) => !F[v].some((n) => n.e > notes[0].s && n.s < notes.at(-1).e) && span(v, notes) <= WIDEST && fits(v, notes) })) add(v, notes);
 
   // inner cadences: one near every join, more where the way is long
   const degrees = T.cadences.map((d) => ({ i: T.index(d), weight: INNER[T.index(d) + 1] ?? 10 })), entriesAt = points.flatMap((p) => p.times);

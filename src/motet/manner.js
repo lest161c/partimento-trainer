@@ -11,6 +11,8 @@ const PALESTRINA = {
   later: { 2: 12, 3: 3, 4: 24, 5: 3, 6: 22, 8: 18, 10: 6 },
   phrase: 15, // the least distance between two entries of one voice
   rest: [1, 6], // rest before an entry
+  allClose: false, // true: every voice can take part in an inner clausula. Without it the last chord, still without pitch (p = 0), counts as the lowest
+  // note of its voice, the compass looks too wide, and only the bass and the voice that holds the final ever close
   cleanEnd: false, // true: no cambiata into the last chord
   ends: [[16, 12, 8], [16, 12, 8], [12, 8, 4], [16, 8, 4]], // eighths before the end: final close, bass on the fourth, last chord
   stopAt: [12, 8], // the close before a passage in chords lies so many eighths before it
@@ -50,7 +52,7 @@ const MONTEVERDI = {
     [[2, 1, 1, 1, 1, 2], 2], [[1, 1, 1.5, 0.5, 1, 2], 3], [[2, 1, 0.5, 0.5, 1, 2], 2], [[1, 1, 1, 0.5, 0.5, 2], 2]],
   motifRepeat: 0.28, span: [2, 5], distinct: 3,
   opening: { 3: 1, 4: 10, 5: 2, 6: 9 }, later: { 2: 2, 3: 2, 4: 10, 5: 3, 6: 7 },
-  phrase: 12, rest: [1, 8], restCost: [0, 0, 0, 0, 0, 0, 0, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.3, 1.6, 1.9, 2.2], breath: 18, unbroken: 0, cleanEnd: true,
+  phrase: 12, rest: [1, 8], restCost: [0, 0, 0, 0, 0, 0, 0, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.3, 1.6, 1.9, 2.2], breath: 18, unbroken: 0, cleanEnd: true, allClose: true,
   least: 3, forms: { ...FORMS([3, 4]), '12/3': [times(2, [3, 4]), times(3, [3, 3])], '16/3': [times(3, [3, 4]), times(4, [3, 3])], '24/3': [times(5, [3, 3]), times(6, [3, 3])], '32/3': [times(6, [3, 4]), times(7, [3, 3])] },
   lastPoint: 44, clear: 18, // from the start of the last point to the final close
   joins: 0.4, arrival: 2, lastEntry: { end: [36, 14], block: [40, 24], point: [20, 2] },
@@ -64,11 +66,12 @@ const SCHUETZ = {
     [[1, 1, 0.5, 0.5, 1.5, 0.5, 2], 3, 4], [[0.5, 0.5, 0.5, 0.5, 1, 1], 2, 4], [[1.5, 0.5, 1, 1], 1, 2], [[1.5, 0.5, 1, 0.5, 0.5, 2], 3, 2], [[1, 0.5, 0.5, 1, 1, 2], 3, 3], [[1, 1, 1.5, 0.5, 2], 2, 2], [[1, 0.5, 0.5, 1.5, 0.5, 1, 1], 3, 3],
     [[2, 1.5, 0.5, 1, 1], 2, 1], [[0.5, 0.5, 1.5, 0.5, 1, 2], 3, 2], [[1.5, 0.5, 0.5, 0.5, 1, 1, 1], 2, 4], [[1, 0.5, 0.5, 0.5, 0.5, 1, 1], 3, 5], [[2, 1, 1, 1.5, 0.5, 2], 2, 3], [[1, 1, 2, 1, 1], 1, 2]],
   groups: { pairsFirst: 0.75, pairs: 0.6, opening: { 4: 4, 6: 4, 8: 2 }, apart: { 2: 5, 3: 2, 4: 3 }, close: { 1: 3, 2: 6, 3: 1 }, final: { 1: 3, 2: 4 }, finalApart: { 1: 2, 2: 6 } },
-  phrase: 9, rest: [1, 14], restCost: Array.from({ length: 30 }, (_, n) => (n < 10 ? 0 : (n - 9) * 0.15)), close: 2, breath: 8, breathRoom: 12, pauses: [2, 4], turns: 1, unbroken: 0, cleanEnd: true, alone: 0.3, clear: 16, arrival: 2,
+  phrase: 9, rest: [1, 14], restCost: Array.from({ length: 30 }, (_, n) => (n < 10 ? 0 : (n - 9) * 0.15)), close: 2, breath: 8, breathRoom: 12, pauses: [2, 4], turns: 1, unbroken: 0, cleanEnd: true, allClose: true, alone: 0.3, clear: 16, arrival: 2,
   forms: { 12: [[[4, 5], [4, 5]]], 16: [[[4, 5], 'calls', [4, 5]]], 24: [[[4, 5], [4, 5], 'calls', [4, 5]], [[4, 5], 'calls', [4, 5], [4, 5]]], 32: [[[4, 5], [4, 5], 'calls', [4, 5], [4, 5]], [[4, 5], [4, 5], [4, 5], 'calls', [4, 5]]] },
   ends: [[24, 20, 8], [20, 16, 8], [24, 16, 8]], lastPoint: 36, stopAt: [12, 8, 4], lastEntry: { end: [30, 10], block: [30, 16], point: [22, 2] }, joins: 0.7,
   blockBars: [5, 5], blockRhythms: [[1, 1, 0.5, 0.5, 1, 1], [1.5, 0.5, 1, 1], [1, 0.5, 0.5, 1, 1], [0.5, 0.5, 1, 1, 1]],
   cadenceGap: [2.5, 9.5], firstCadence: 2.5, cadenceAim: 6,
+  amen: 0.75, // chance of runs through the scale over the last held bass
   adorned: 0.1, liberties: 3, bold: 1.5, boldness: 0.35, // most in one piece; weight of a clausula with a bold step; chance that a suspension is struck again
   sixth: 1.4, suspension: 0.6, repeat: 0.3, together: 0.1, still: 1.6, short: 1.5,
 };
