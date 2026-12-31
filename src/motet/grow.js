@@ -3,14 +3,14 @@
 import { dOf, mod7, together } from './tuning.js';
 import { entryNotes, tune } from './subject.js';
 
-const TUNES = 160, BEST = 24, STEPS = 160, OFFERS = 40; // tries for tunes, tunes used, entries tried for one tune, points offered to `accept`
+const TUNES = 160, BEST = 24, STEPS = 160, OFFERS = 40, ENTERED = 40; // ENTERED: by then (ticks) all voices are in; tries for tunes, tunes used, entries tried for one tune, points offered to `accept`
 
 /** In random order, the heavy ones mostly first. */
 export const shuffled = (list, rng) => list.filter(([, w]) => w > 0).map(([x, w]) => ({ x, k: rng.next() ** (1 / w) })).sort((a, b) => b.k - a.k).map((o) => o.x);
 
 /** The same note natural in one line and altered in the other, one right after the other or together? */
 const altered = (l) => l.some((n) => n.p && n.p % 3 !== 1);
-export const crossed = (a, b) => (altered(a) || altered(b)) && a.some((x) => x.p && b.some((y) => y.p && x.s <= y.e && y.s <= x.e && x.p !== y.p && dOf(x.p) % 7 === dOf(y.p) % 7 && x.p % 3 !== y.p % 3));
+export const crossed = (a, b) => (altered(a) || altered(b)) && a.some((x) => x.p && b.some((y) => y.p && x.s <= y.e + 1 && y.s <= x.e + 1 && x.p !== y.p && dOf(x.p) % 7 === dOf(y.p) % 7 && x.p % 3 !== y.p % 3));
 
 /** What a rhythm asks of the point it is used in: ticks from the first note to the last one that has to be sung. */
 export const lengthOf = (rhythm) => 2 * rhythm.reduce((a, b) => a + b, 0);
@@ -56,7 +56,7 @@ export function growPoint({ p, song, state, T, manner, rng, count, comp, carried
       if (k >= p.n[1]) return false;
       const need = Math.max(p.n[0] - k - 1, count - seen.size - 1);
       for (const gap of k ? shuffled(k < count ? near : later, rng).slice(0, 4) : [0]) {
-        const t = at + gap; if (t + need * 4 > p.hi || t + (p.n[1] - k - 1) * 20 < p.lo) continue;
+        const t = at + gap; if ((opening && k < count && t + (count - k - 1) * 4 > ENTERED) || t + need * 4 > p.hi || t + (p.n[1] - k - 1) * 20 < p.lo) continue;
         const able = [...latest.keys()].filter((v) => (latest[v] < 0 || t - latest[v] >= Math.max(2 * manner.phrase, quarters + 4)) && (seen.size >= count || !seen.has(v)));
         for (const v of shuffled(able.map((v) => [v, 1 + Math.max(0, Math.min(60, latest[v] < 0 ? 30 : t - latest[v] - 24)) / 12]), rng)) {
           for (const off of !k ? [0] : shuffled(prev === 0 ? [...answers, [0, 2]] : [[0, 6], [prev, 1.5]], rng)) {
