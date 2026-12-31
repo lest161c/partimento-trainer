@@ -113,7 +113,7 @@ The same four bars by Fenaroli (Book 1, No. 1), first plain:
 
 ![Wide arpeggio in the left hand](images/figure-lh_wide.png)
 
-**Romantic piano.** Wide arpeggios of a nocturne, a broken chord between bass and melody, soft repeated chords, a low bass with chords for waltz and mazurka, a melody in octaves or in thirds and sixths. The notes that you see together are meant with the pedal.
+**Romantic piano.** Wide arpeggios of a nocturne, a broken chord between bass and melody, soft repeated chords, a low bass with chords for waltz and mazurka, a tolling bass for the march, a melody in octaves or in thirds and sixths. In most romantic pieces the texture changes with the form: the middle part has another one, and now and then the first part comes back loud, in octaves. The notes that you see together are meant with the pedal.
 
 **Dance rhythms.** The inner voices strike the chord again in the rhythm of a waltz, a sarabande, a polonaise and so on. The melody and the bass stay.
 

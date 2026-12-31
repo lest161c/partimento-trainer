@@ -32,12 +32,12 @@ What the numbers mean:
 | Track | Worktree | State |
 |---|---|---|
 | A Harmony, cadences, openings | `harmony` | merged: 17 new blocks, 6 kinds of opening, new genre recipes and combinations |
-| B Accompaniment, arpeggios | `texture` | merged: 11 textures; genre defaults and pedal still to come |
-| C Melody | `melody` | merged: motif per phrase, leaps, appoggiaturas, breath; high point still too early |
+| B Accompaniment, arpeggios | `texture` | merged: 12 textures, nine genres change them with the form |
+| C Melody | `melody` | merged: motif, leaps, appoggiaturas, prepared high point, ornamented returns |
 | D Changes of key, form, expression | `drama` | merged: 4 new ways home or away, dominant pedal, coda, dynamics that are played, pedal |
 | E Melodies by Mendelssohn, Chopin, Schumann | `library` | merged: 21 tunes from fetched scores; credits in SPEC-LIBRARY.md section 4 |
-| Review: code, and music | `review` | in work |
-| Speed of the melody search, later high point | `melody` | in work |
+| Review: code, and music | `review` | done twice (music); second verdict below |
+| Speed of the melody search | `melody` | not met: 2 to 3 times the engine before the project per bar (goal was 1.3); a piece takes about 1 to 3 s of processor time |
 | Merge, genre recipes, documents, build, all tests | `main` | in work |
 
 ## Round 2, from the musical review
@@ -47,13 +47,13 @@ Verdict (1 to 5): harmony 3.5, cadences 2.5, melody 2.5, accompaniment 3, modula
 | Fault | Track | State |
 |---|---|---|
 | 1 Chords change every beat in waltz and mazurka | A, B | done: waltz 2.0 chords a bar, now 1.0; mazurka 2.0, now 1.3 |
-| 2 The climax is an isolated leap | C | in work |
+| 2 The climax is an isolated leap | C | done: reached by a fifth or more 69 of 88, now 0 of 33; one highest note, on average at 0.67 of the piece |
 | 3 ff and accents fall on short notes | D | done: of 66 high points 23 were shorter than a beat and 20 off the beat, now none |
 | 4 Final cadences squeezed into one bar | A | done: 85 of 88, now 13 (8 of them berceuses over a four-bar ground) |
-| 5 Berceuse variations do not grow | C | in work |
+| 5 Berceuse variations do not grow | C | done: about 3.4, 6, 9, then 4 notes a bar |
 | 6 Middle part without contrast | B | done: textures change with the form in nine genres |
 | 7 Minor pieces avoid the relative major | D | done: 33 minor pieces go to III 20 times (before 11), to flat II never (14) |
-| 8 Too little ornament and chromaticism | C | in work |
+| 8 Too little ornament and chromaticism | C | done: chromatic share of the foreign notes 1 %, now 10 % |
 | 9 Close thirds in the depth | B | done: intermezzo 75 of 185 chords, now 0 |
 | 10 One formula for every return home | D | done: five shapes of the pedal, two thirds go home without one |
 | Four spots in the library | lead | done: three fixed with tests, label shortened; the fourth (Träumerei bar 3) was no fault, the source has C in the bass |
@@ -66,9 +66,26 @@ Verdict (1 to 5): harmony 3.5, cadences 2.5, melody 2.5, accompaniment 3, modula
 | Stricter `risingfour` rule changed baroque pieces (own mistake of the lead, commit fbc2beb) | lead | corrected; fingerprints of the other languages as before |
 | Barcarolle lists more blocks than it holds | lead | done |
 | Ties and pedal where the texture changes, ties in "Two model bars" | B | done, with tests |
-| Codas rarer than documented, "poco rit." twice, high point computed twice | D | done; the shared high point needs the marks of C |
-| Pieces without another voicing, debug hook, mapping written twice | C | in work |
+| Codas rarer than documented, "poco rit." twice, high point computed twice | D | done |
+| Pieces without another voicing, debug hook, mapping written twice | C | done: none of 56 pieces is without |
 | Chord tables written twice (`harmonise.js`, `romantic-harmony.js`) | - | left: hymns and romantic tunes price chords differently on purpose |
+
+## Result
+
+22 pieces (11 genres, 2 seeds) by the same tool:
+
+| | Before | Round 1 | Now | Real |
+|---|---|---|---|---|
+| Range in semitones | 12.7 | 19.0 | 16.3 | 19 to 38 |
+| Repeated notes, % | 16.5 | 6.2 | 6.8 | 2 to 12 |
+| Semitone steps, % | 37.5 | 27.2 | 34.8 | 10 to 31 |
+| Thirds to fifths, % | 13.6 | 22.2 | 20.3 | 21 to 48 |
+| Sixths and wider, % | 0.0 | 4.2 | 3.5 | 5 to 14 |
+| Notes per bar | 2.8 | 4.2 | 4.8 | 2.4 to 11.5 |
+| Different note lengths | 4.7 | 6.8 | 7.5 | 7 to 18 |
+| Left-hand attacks per bar | 5.7 | 6.9 | 7.4 | 3.4 to 11.8 |
+
+The second round gave up some range and leaps for a climax that is prepared. Full test run at 25af7f7: 289 pass, 1 fail (known, see below).
 
 ## Conditions
 

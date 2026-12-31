@@ -2510,7 +2510,7 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 **aug6_twice**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
 
 - major: bass 7 5 #4 5 1; top #2 2 #2 2 1
-  B [#5/#] F#.B.D# · G [#6/5] E#.B.D · F# [#6/4] B.D# · G [7] F.B.D · C E.G.C
+  B [#5/#] F#.B.D# · G [#6/5] E#.B.D · F# [#6/4/3] A.B.D# · G [7] F.B.D · C E.G.C
 
 **thirds**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
 
@@ -2532,7 +2532,7 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 **aug6_twice**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
 
 - major: bass 7 5 #4 5 1; top 2 2 2 2 1
-  B [#5] F#.B.D · G [#6/5] E#.B.D · F# [6/4] B.D · G [7] F.B.D · C E.G.C
+  B [#5] F#.B.D · G [#6/5] E#.B.D · F# [4/3] A.B.D · G [7] F.B.D · C E.G.C
 
 **thirds**  d: 2 1 1 | 4  ·  t: 1 1 1 | 3
 
