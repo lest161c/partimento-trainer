@@ -16,7 +16,7 @@ export const LANGUAGES = {
   },
   romantic: {
     label: 'Romantic', period: 'about 1820 to 1890', hint: 'Songful openings, coloured and delayed cadences, chromatic lines, augmented sixths and mediants',
-    targets: { major: ['fVI', 'fIII', 'xIII', 'vi', 'V'], minor: ['III', 'maj', 'fII', 'VI'] },
+    targets: { major: ['fVI', 'fIII', 'xIII', 'vi', 'V'], minor: ['III', 'VI', 'maj', 'fII'] },
     shares: ['ro_up', 'ro_down', 'cad_simple', 'cad_compound', 'cad_double', 'cad_deceptive', 'cad_half', 'cad_phrygian', 'cad_evaded', 'seq_fifths', 'seq_down3_up2', 'seq_chromatic', 'seq_romanesca',
       'sch_fonte', 'sch_monte', 'sch_indugio', 'sch_quiescenza', 'sus_43', 'sus_76', 'sus_98', 'ped_tonic', 'ped_dominant', 'dim_bass'],
     defaultBlocks: ['rom_round', 'rom_creep', 'rom_supertonic'],

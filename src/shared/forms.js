@@ -64,17 +64,21 @@ export function schemePlan(scheme, F) {
 export const SCHEME = /^A[A-E]{1,7}$/;
 /** Sections of a form at a number of frame bars, or null. */
 export const planOf = (form, F) => (form.id === 'custom' ? schemePlan(form.scheme ?? '', F) : FORM_BY_ID[form.id]?.plans[F] ?? null);
-/** The same form as a romantic piece tells it, richest first; every plan keeps its parts and its length. Before the last return the middle part
- *  opens onto the dominant instead of closing abroad, and the last part gives up a phrase for a coda ("z4c": afterthoughts over the tonic). */
-export function dramaticPlans(form, F) {
+/** The same form as a romantic piece tells it, richest first; every plan keeps its parts and its length. Before the last return the middle part opens
+ *  onto the dominant (`pedal`) or closes abroad, so that a link leads straight home. With `coda` the last part gives up a phrase for afterthoughts over
+ *  the tonic ("z4c"); if it has only one, the middle part gives up its last. */
+export function dramaticPlans(form, F, { coda = F >= 24, pedal = true } = {}) {
   const plan = planOf(form, F);
   if (!plan || FORM_BY_ID[form.id]?.still) return plan ? [plan] : [];
-  const last = plan.length - 1, open = plan.map(([l, t], i) => [l, i === last - 1 && / \S+$/.test(t) && plan[last][1][0] === plan[0][1][0] ? t.replace(/(\d)f@[nop]$/, '$1h!') : t]);
-  const end = plan[last][1].split(' '), gone = parsePhrase(end.at(-2) ?? 'a4f'), rest = end.length < 2 || gone.bars !== 4 || gone.close === 'f' || gone.key !== 'home' || gone.turn || !/^[a-z]+4f/.test(end.at(-1)) || F < 24 ? null
+  const last = plan.length - 1, back = plan[last][1][0] === plan[0][1][0], [head, ...more] = plan[last - 1]?.[1].split(' ') ?? [];
+  const way = plan.map(([l, t], i) => [l, i !== last - 1 || !back || !more.length ? t : pedal ? t.replace(/(\d)f@[nop]$/, '$1h!') : t.replace(/(\d)h!$/, `$1${/f@[nop]$/.exec(more.at(-2) ?? head)?.[0] ?? 'h!'}`)]);
+  const end = plan[last][1].split(' '), gone = parsePhrase(end.at(-2) ?? 'a4f');
+  const rest = end.length < 2 || gone.bars !== 4 || gone.close === 'f' || gone.key !== 'home' || gone.turn || !/^[a-z]+4f/.test(end.at(-1)) ? null
     // the tune that opened the piece must come back, even if it is the phrase before the close
     : gone.motif === parsePhrase(plan[0][1].split(' ')[0]).motif && end.length === 2 ? [`${gone.motif}4f${/~.*/.exec(end.at(-1))?.[0] ?? ''}`] : [...end.slice(0, -2), end.at(-1)];
-  const coda = rest && open.map(([l, t], i) => [l, i === last ? [...rest, 'z4c'].join(' ') : t]);
-  return [...(coda ? [coda] : []), open, plan].filter((p, i, all) => all.findIndex((q) => String(q) === String(p)) === i);
+  const short = end.length === 1 && back && more.length && /4f/.test(end[0]) && /^[a-z]+4f@[nop]!?$/.test(more.at(-2) ?? head) && /^[a-z]+4/.test(more.at(-1));
+  const late = !coda ? null : rest ? way.map(([l, t], i) => [l, i === last ? [...rest, 'z4c'].join(' ') : t]) : short ? plan.map(([l, t], i) => [l, i === last ? `${t} z4c` : i === last - 1 ? t.split(' ').slice(0, -1).join(' ') : t]) : null;
+  return [...(late ? [late] : []), way, plan].filter((p, i, all) => all.findIndex((q) => String(q) === String(p)) === i);
 }
 /** Written lengths that a form can have in a metre. */
 export const lengthsOf = (form, metre) => LENGTHS.filter((n) => planOf(form, n / METRES[metre].barsPerFrame));

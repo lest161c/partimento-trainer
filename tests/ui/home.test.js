@@ -27,6 +27,12 @@ test('home: start, drills, books, going on', { timeout: 240000 }, async (t) => {
       assert.ok(await p.eval('document.getElementById("way-card-aug6").hidden && !document.getElementById("way-card-tenorclausula").hidden'));
       assert.ok(await p.eval('partimento.state.settings.modulation.targets.every((r) => ["V", "vi", "IV", "ii", "iii", "III", "v", "iv", "VI", "VII"].includes(r))'));
     });
+    await t.test('a romantic piece changed to minor gets the usual keys of minor, and back', async () => {
+      await p.click('language-romantic'); await p.click('mode-major'); await p.click('mode-minor');
+      assert.deepEqual(await p.eval('partimento.state.settings.modulation.targets'), ['III', 'VI', 'maj', 'fII']);
+      await p.click('mode-major'); assert.deepEqual(await p.eval('partimento.state.settings.modulation.targets'), ['fVI', 'fIII', 'xIII', 'vi', 'V']);
+      await p.click('language-renaissance');
+    });
     await t.test('a new piece, and going on after loading again', async () => {
       await p.click('tab-home'); await p.click('home-new'); await drawn(p);
       const notes = await p.eval('JSON.stringify(partimento.practice.exercise.notes)');
