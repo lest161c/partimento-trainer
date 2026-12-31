@@ -18,15 +18,18 @@ const FIGURES = {
 /** @param {{tick, ticks, p, role, event, join, frame, summit}[]} line notes without gaps
  *  @param {{frames, lower, phrases: {from, to, close, richer, fresh}[], unit, second, rich, random}} x  phrases in ticks, `close` where the last bar begins
  *  `fresh`: heard for the first time; what returns unvaried has the ornaments of its model */
-export function ornament(line, { frames, lower, phrases, unit, second, rich, random }) {
+export function ornament(line, { frames, lower, phrases, unit, second, rich, random, bar = 0 }) {
   const u = second >= 0.1 ? unit : 2 * unit, voices = Object.values(lower), summit = line.findIndex((n) => n.summit), high = Math.max(...line.map((n) => (n.p ? midi(n.p) : 0)));
   const frameAt = (t) => frames.findLast((f) => f.tick <= t), sounds = (n) => n.p && frameAt(n.tick).named?.has(pcKey(n.p)) !== false && (pcKey(n.p) === pcKey(frameAt(n.tick).pitch) || voices.some((v) => v.some((o) => o.p && o.tick <= n.tick && o.tick + o.ticks > n.tick && pcKey(o.p) === pcKey(n.p))));
   const shuffled = (list) => list.map((x) => ({ x, at: random.next() })).sort((a, b) => a.at - b.at).map(({ x }) => x);
   const chosen = new Map();
+  /** Has the bar of this note a group of short notes already? Only asked where the piece sings (`bar`: ticks of one). */
+  const full = (t) => { const b = Math.floor(t / bar), count = new Map(); line.forEach((n, i) => { if (Math.floor(n.tick / bar) === b) { const k = Math.floor(n.tick / 12); count.set(k, (count.get(k) ?? 0) + (n.p && n.ticks <= unit) + (chosen.has(i) && chosen.get(i).kind !== 'slide' ? 2 : 0)); } }); return [...count.values()].some((x) => x > 1); };
   /** The pitches of a figure on note i, or null if it does not fit there. */
   const fit = (i, kind) => {
     const n = line[i], next = line[i + 1], f = frameAt(n.tick);
     if (!n.p || !next?.p || n.join || next.join || n.role !== 'chord' || n.summit || f.sung || n.ticks < FIGURES[kind].least * u || n.ticks % u) return null;
+    if (n.hold && n.ticks - FIGURES[kind].cut.reduce((a, [k]) => a + k * u, 0) < n.hold || bar && kind !== 'slide' && full(n.tick)) return null;
     if (voices.some((v) => v.some((o) => o.tick > n.tick && o.tick < n.tick + n.ticks))) return null; // no other voice moves meanwhile
     if (kind !== 'neighbour' && line[i - 1]?.p && Math.abs(dia(n.p) - dia(line[i - 1].p)) === 6) return null; // a seventh falls back at once
     if (kind === 'slide') {
@@ -38,7 +41,7 @@ export function ornament(line, { frames, lower, phrases, unit, second, rich, ran
     if (!sounds(n)) return null;
     const below = near(n.p, -1, -1), up = ['1', '2', '3', '4', '5', '6', '7'].map((d) => degreePc(f.key, d)).find((pc) => pc.step === near(n.p, 1, 1)?.step || pc.step === near(n.p, 1, 2)?.step);
     const above = up && { ...near(n.p, 1, 1) ?? near(n.p, 1, 2), alter: up.alter }, foreign = above && f.chord.some((c) => c.pc.step === above.step && c.pc.alter !== above.alter);
-    if (!below || f.chord.some((c) => c.pc.step === below.step && c.pc.alter !== below.alter)) return null;
+    if (!below || midi(below) < 60 || f.chord.some((c) => c.pc.step === below.step && c.pc.alter !== below.alter)) return null;
     return kind !== 'turn' || (above && !foreign && [1, 2].includes(midi(above) - midi(n.p)) && midi(above) < high) ? { below, above } : null;
   };
   const put = (i, kind) => { const x = fit(i, kind); if (x && !chosen.has(i)) chosen.set(i, { kind, ...x }); return Boolean(x); };

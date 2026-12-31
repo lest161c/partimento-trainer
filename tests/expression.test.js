@@ -13,7 +13,7 @@ import { formCandidates } from '../src/engine/form-plan.js';
 import { normaliseSettings } from '../src/shared/settings.js';
 import { loudReturn } from '../src/shared/returns.js';
 import { rng } from '../src/shared/random.js';
-import { degreePc, midi } from '../src/shared/pitch.js';
+import { degreePc, midi, pcKey } from '../src/shared/pitch.js';
 import { cmp, toNumber } from '../src/shared/fraction.js';
 import { expressionFor, loudness, pacing } from '../src/shared/expression.js';
 import { parseMusicXml, toMusicXml } from '../src/xml/index.js';
@@ -119,7 +119,8 @@ test('marks: sparse, in order, one high point on the notes that are there', () =
 test('the high point follows the melody; a leaning note is held', () => {
   const ex = structuredClone(song); for (const q of ex.notes.S) delete q.summit; // first a line without a marked note
   const beat = toNumber(METRES[ex.metre].beat), size = toNumber(ex.length), on = (n) => Math.abs((toNumber(n.start) / beat) % 1) < 1e-6;
-  const middle = ex.notes.S.filter((q) => q.pitch && !q.tieStop && !q.tieStart && q.role === 'chord' && toNumber(q.start) > 0.5 * size && toNumber(q.start) < 0.8 * size);
+  const named = (q) => { const h = ex.harmonies.find((x) => x.id === q.harmony); return [h.bass, ...h.tones].some((d) => pcKey(degreePc(h.key, d)) === pcKey(q.pitch)); }; // not a tone that the harmony leaves out
+  const middle = ex.notes.S.filter((q) => q.pitch && !q.tieStop && !q.tieStart && q.role === 'chord' && named(q) && toNumber(q.start) > 0.5 * size && toNumber(q.start) < 0.8 * size);
   const n = middle.find((q) => on(q) && toNumber(q.dur) >= beat), small1 = middle.find((q) => q !== n && toNumber(q.dur) < beat);
   assert.ok(n && small1, 'the sample has no such notes');
   n.pitch = { ...n.pitch, octave: 6 };
