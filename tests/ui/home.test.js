@@ -44,7 +44,7 @@ test('home: start, drills, books, going on', { timeout: 240000 }, async (t) => {
     await t.test('a dance as one choice; its parts can be looped; blocks refine it', async () => {
       await p.click('tab-home'); await p.click('home-language-romantic'); await p.click('home-genre-waltz'); await p.click('home-new'); await drawn(p);
       assert.ok((await p.eval('document.getElementById("exercise-title").textContent')).startsWith('Waltz in '));
-      assert.equal(await p.eval('partimento.state.view.figuration.kind'), 'waltz_low');
+      assert.equal(await p.eval('partimento.state.view.figuration.kind'), 'scenes');
       assert.equal(await p.eval('[...document.querySelectorAll(".map-form button")].map((b) => b.textContent).join("")'), 'AABA');
       assert.ok(await p.eval('document.querySelectorAll(".sheet-over .part-letter, .part-letter").length >= 4'));
       await p.eval('document.querySelectorAll(".map-form button")[2].click()');
