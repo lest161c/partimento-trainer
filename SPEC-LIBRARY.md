@@ -30,7 +30,29 @@ G. F. Handel's figured bass exercises from his composition lessons (Fitzwilliam 
 - The four groups and their names are ours. **[D]**
 - Left out: the six fugue exercises, which need several written voices, and the solutions by D. Ledbetter in the same file, which are under copyright.
 
-## 3. From bass to exercise (`src/library/build.js`) **[D]**
+## 3. Bach (`src/library/bach.js`)
+
+28 melodies with Bach's own harmony. Task record with all findings: `tasks/BACH-1/`.
+
+| Pieces | Source | Licence |
+|---|---|---|
+| 23 chorales: BWV 36/4, 36/8, 64/8, 93/7, 104/6, 137/5, 140/7, 244 (7), 245 (3), 248 (4), 250, 252 | [Bach Chorales Figured Bass dataset](https://github.com/juyaolongpaul/Bach_chorale_FB) by Y. Ju, S. Margot, C. McKay, L. Dahn and I. Fujinaga, after the Neue Bach-Ausgabe | CC BY 4.0 |
+| BWV 269 | [Mutopia](https://www.mutopiaproject.org), typeset by L. Ducos | CC0 1.0 |
+| Largo, BWV 1043/2, bars 1 to 16 | Mutopia | CC0 1.0 |
+| Air, BWV 1068/2 | Mutopia, typeset by J. Covey | CC BY-SA 4.0 |
+| "Komm, süßer Tod", BWV 478 | Wikipedia's score, notes and figures compared with the print of 1736 | CC BY-SA 4.0 |
+| "Dir, dir, Jehova", BWV 452 | read by eye from the print of 1736 | public domain |
+
+- **Origin of the chorale notes.** The authors of the dataset say that they took 109 of their 139 chorales from KernScores and corrected them after the Neue Bach-Ausgabe. A later edition of those files by C. Sapp is under CC BY-NC-SA. We rely on the CC BY 4.0 licence that the authors of the dataset give.
+- **Made by** `tools/extract-bach.py` (dataset and Mutopia file to JSON) and `tools/make-bach.mjs` (JSON to `bach.js`). Only the sung voices are taken, not the continuo. Repeats are written once.
+- **Checked** against one or two other encodings where they have the same setting: 21 of the 24 chorales. What is left are octaves in the bass (sung bass or continuo) and one tenor note in BWV 248/59, where the two others disagree. BWV 93/7, 137/5 and 245/5 rest on the dataset alone. The other encodings may not be passed on and are not in this repository.
+- **Corrected:** BWV 140/7, two bass notes, after the Bach-Gesellschaft edition; BWV 269, one tenor note, on which two other editions agree.
+- **Figures.** Under the chorales the figures are computed from what sounds. Under the two songs they are Bach's.
+- **Songs.** Bach left tune, bass and figures. Alto and tenor are ours, and the page says so. In BWV 452 the bass and figures have no second source, and the rests at its opening are our reading. In BWV 478, bar 9, the print has F; F sharp may be meant.
+- **Air and Largo:** the voices are the string parts; in the Largo the choice of parts is ours. **[D]** Appoggiaturas are left out.
+- **Left out:** "Jesus bleibet meine Freude", BWV 147/10 (no encoding with a free licence; BWV 244/40 has the same tune), "Erbarme dich", "Mache dich", "Wir setzen uns" and "Zion hört" (no licence stated), the Goldberg aria (only melody and bass encoded). Not by Bach: Minuet in G, "Bist du bei mir".
+
+## 4. From bass to exercise (`src/library/build.js`) **[D]**
 
 - Home key: the last bass note, and the mode closest to the signature. The written signature is kept, also when it has one flat less than today.
 - Chords: one at each figure, and one at each longer note or beat that is not part of the chord before. Shorter notes pass. Without a figure the chord is 5/3, or 6 if the fifth would be diminished.

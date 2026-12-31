@@ -34,6 +34,15 @@ test('B is H in pictures, letters of a form stay, and the library understands Ge
     assert.ok(await search('händel') >= 20); assert.ok(await search('#kadenz') > 10); assert.deepEqual(page.problems, []);
   } finally { await page.close(); }
 });
+test('a Bach melody is German throughout', async () => {
+  const page = await openPage(URL_, { width: 1366, height: 950, language: 'de-DE' });
+  try {
+    await page.click('home-bach'); await wait(200); assert.match(await words(page), /Bachs Melodien[\s\S]*Choräle aus den Passionen/); await page.shot('bach-book-de');
+    await page.click('piece-melody-o-haupt'); await page.until('document.querySelector("#exercise-title").textContent.startsWith("O Haupt")'); await drawn(page); await wait(300);
+    const german = await words(page); assert.match(german, /Die Lösung ist von Bach, BWV 244\/54/); assert.match(german, /Was Bach schrieb/); assert.doesNotMatch(german, /\b(solution|wrote|major|bars)\b/);
+    assert.deepEqual(page.problems, []);
+  } finally { await page.close(); }
+});
 test('the header fits on phones in both languages', async () => {
   const page = await openPage(URL_, { width: 390, height: 800, touch: true, language: 'de-DE' });
   try {

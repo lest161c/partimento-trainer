@@ -71,6 +71,8 @@ Each scale opens as a small piece in the manner of the composer, with a metre, a
 2. Find a bass and chords at the keyboard.
 3. "With bass" adds a bass, "Shown" adds everything. Under **Harmony** you choose between three suggestions and the setting from the hymn book.
 
+**Bach's melodies** have a book of their own, also on **Home**: 24 chorales, the Air, the Largo for two violins and two songs. Under **Harmony** the first entry is what Bach wrote. Under the two songs, bass and figures are Bach's; he left the inner voices to the player, so those are a suggestion. Eight of the chorales are also in the schema puzzle.
+
 ## The practice page
 
 ![The practice page, with letters on its parts](images/practice.png)

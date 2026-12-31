@@ -51,7 +51,9 @@ export function parsePiece(p) {
 /** From this height on the written line is an entry of an upper voice: nothing is added above it. */
 const SOLO = 69;
 const SIGN = { '#': 1, b: -1, n: 0, '': null };
-const parseFigure = (text) => text.split('/').map((t) => { const [, a, n] = /^([#bn]?)(\d*)$/.exec(t); return { n: n ? Number(n) : 3, alter: SIGN[a] }; });
+export const parseFigure = (text) => text.split('/').map((t) => { const [, a, n] = /^([#bn]?)(\d*)$/.exec(t); return { n: n ? Number(n) : 3, alter: SIGN[a] }; });
+/** Printed figures as they stand in the score. */
+export const figuresOf = (text) => parseFigure(text).map((f, k) => ({ number: f.n === 3 && f.alter !== null && !/3/.test(text.split('/')[k]) ? null : f.n, accidental: f.alter }));
 /** Which intervals a player adds to the printed ones. */
 function complete(ns, tritone) {
   const has = (...x) => x.every((n) => ns.has(n));
@@ -71,7 +73,7 @@ const semis = (bass, pc) => (((midi({ ...pc, octave: 4 }) - midi({ ...bass, octa
 const above = (bass, n, fifthsOf) => { const step = STEPS[(STEPS.indexOf(bass.step) + n - 1) % 7]; return { step, alter: step === bass.step ? bass.alter : signatureAlter(fifthsOf, step) }; };
 
 /** Chord over a bass note: {tones: [{pc, n, printed}]}. */
-function chordOf(bass, text, sig) {
+export function chordOf(bass, text, sig) {
   const marks = text === null ? [] : parseFigure(text), given = new Map(marks.map((m) => [m.n, m]));
   const pcOf = (n) => { const pc = above(bass, n, sig), m = given.get(n) ?? (n === 9 ? given.get(2) : n === 3 ? given.get(10) : undefined); return m && m.alter !== null && m.alter !== undefined ? { ...pc, alter: m.alter } : pc; };
   const tritone = given.has(4) && !given.has(5) && !given.has(6) && !given.has(3) && semis(bass, pcOf(4)) === 6;
@@ -225,7 +227,7 @@ export function buildPiece(id, { voicing = 0 } = {}) {
   harmoniesOut.forEach((h, i) => {
     const text = printed.get(i);
     h.figures = text === null ? (p.figures ? [] : figuresFor(h.key, h, harmoniesOut[i - 1], harmoniesOut[i + 1], home))
-      : parseFigure(text).map((f, k) => ({ number: f.n === 3 && f.alter !== null && !/3/.test(text.split('/')[k]) ? null : f.n, accidental: f.alter }));
+      : figuresOf(text);
   });
   const events = list.map((h, i) => ({ key: h.key, bass: harmoniesOut[i].bass, held: h.held, strength: strength[Math.floor(h.start / slot) % strength.length] ?? 1, start: false, block: 0,
     at: time(h.start), dur: time(h.dur), harmony: harmoniesOut[i], voicesMax: midi(h.pitch) >= 64 ? 3 : undefined,

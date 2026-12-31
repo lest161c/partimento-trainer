@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { FIGURATIONS, FIGURATION_BY_ID, MANNERS, figurate, mannerChoice } from '../src/figuration/index.js';
 import { generate } from '../src/generate.js';
 import { buildPiece } from '../src/library/build.js';
+import { MELODY_IDS, buildMelody } from '../src/library/melody.js';
 import { check } from '../src/check/index.js';
 import { METRES } from '../src/shared/constants.js';
 import { add, cmp, eq, mod, toNumber } from '../src/shared/fraction.js';
@@ -118,4 +119,14 @@ test('chords are named from their notes', () => {
 test('ornaments bring no new parallel fifths or octaves', () => {
   const count = (e) => check(e).findings.filter((f) => /parallel/.test(f.rule)).length;
   for (const ex of sources.slice(0, 3)) for (const f of kinds.filter((k) => k.group === 'ornament')) assert.ok(count(figurate(ex, { kind: f.id })) <= count(ex), `${ex.title} ${f.id}`);
+});
+
+test('melodies that begin before their first chord take every manner: full bars, no chord moved', () => {
+  const upbeats = MELODY_IDS.map((id) => buildMelody(id, 3).exercise).filter((ex) => cmp(ex.harmonies[0].start, [0, 1]) > 0), chords = (ex) => ex.harmonies.map((h) => [h.start, h.dur, h.bass]);
+  assert.ok(upbeats.length > 5);
+  for (const ex of upbeats) for (const m of MANNERS) for (const amount of ['some', 'all']) {
+    const out = figurate(ex, { ...mannerChoice(m.id), amount });
+    assert.deepEqual(chords(out), chords(ex), `${ex.piece?.id} ${m.id}`);
+    for (const v of out.voices) assert.deepEqual(out.notes[v.id].reduce((a, n) => add(a, n.dur), [0, 1]), ex.notes[v.id].reduce((a, n) => add(a, n.dur), [0, 1]), `${ex.piece?.id} ${m.id} ${v.id}`);
+  }
 });

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openPage, wait } from './browser.mjs';
+import { BACH } from '../../src/library/bach.js';
 
 const FILE = new URL('../../dist/partimento-trainer.html', import.meta.url).href;
 const drawn = (p) => p.until('document.body.dataset.page==="practice" && !document.body.classList.contains("busy") && document.querySelectorAll(".sheet g.note").length>0');
@@ -12,7 +13,7 @@ test('a Fenaroli piece can be opened, marked, moved, kept over a reload and dril
   try {
     await p.click('tab-pieces');
     const shown = () => p.eval('document.querySelectorAll("#pieces-page .piece").length');
-    assert.equal(await shown(), 16); assert.match(await p.eval('document.getElementById("library-found").textContent'), /^134 pieces/);
+    assert.equal(await shown(), 16); assert.match(await p.eval('document.getElementById("library-found").textContent'), /^162 pieces/);
     await p.click('learned-1-3');
     assert.match(await p.eval('document.querySelector("#pieces-page section[aria-label=\'Fenaroli, Book 1\']").textContent'), /1 of 16 learned/);
     await p.click('piece-1-3'); await drawn(p);
@@ -56,7 +57,7 @@ test('the shelf is searched by words and tags', async () => {
     await type('A♭ major #figured nothing-of-the-kind'); assert.deepEqual(await ids(), []);
     assert.match(await p.eval('document.querySelector(".nothing").textContent'), /Nothing on the shelf/);
     await type(''); await p.click('tag-minor'); await p.click('tag-3-4');
-    assert.deepEqual(await ids(), ['piece-2-12']);
+    assert.deepEqual(await ids(), ['piece-2-12', 'piece-melody-komm-suesser-tod']);
     await p.click('library-clear'); await p.click('book-fenaroli-4'); assert.equal((await ids()).length, 40);
     assert.deepEqual(p.problems, []);
   } finally { await p.close(); }
@@ -130,6 +131,24 @@ test('a melody appears alone, and its harmony only when asked for', async () => 
     assert.equal(await p.eval('document.querySelectorAll("#voicing option").length'), 4); assert.equal(await p.eval('document.getElementById("figuration").hidden'), true);
     await p.click('tab-pieces'); await p.click('book-fenaroli-1'); await p.click('piece-1-1'); await wait(400); await drawn(p);
     assert.equal(await checked(), usual); assert.equal(await p.eval('document.getElementById("figuration").hidden'), false);
+    assert.deepEqual(p.problems, []);
+  } finally { await p.close(); }
+});
+
+test('a Bach melody: the tune alone, then what Bach wrote as the first solution', async () => {
+  const p = await openPage(FILE, { width: 1366, height: 950 });
+  const notes = () => p.eval('document.querySelectorAll(".sheet g.note").length'), text = (sel) => p.eval(`document.querySelector(${JSON.stringify(sel)}).textContent`);
+  try {
+    await p.click('home-bach'); assert.equal(await p.eval('document.querySelectorAll("#pieces-page .piece").length'), BACH.length); await p.shot('bach-book');
+    await p.click('piece-melody-o-haupt'); await p.until('document.querySelector("#exercise-title").textContent.startsWith("O Haupt")'); await wait(500); await drawn(p);
+    const alone = await notes(); assert.equal(alone, BACH.find((h) => h.id === 'o-haupt').S.split(' ').length); await p.shot('bach-alone');
+    assert.match(await text('.exercise-sub'), /The solution is Bach's, BWV 244\/54/); assert.equal(await text('#voicing option:checked'), 'What Bach wrote');
+    await p.click('practice-view-realisation-full'); await wait(500); assert.ok(await notes() > 3 * alone); await p.shot('bach-solution');
+    await p.click('new-variant'); await wait(500); await drawn(p); assert.match(await text('.exercise-sub'), /The solution is Bach's/);
+    for (const id of ['air', 'komm-suesser-tod', 'largo-doppelkonzert', 'wachet-auf']) {
+      await p.click('tab-pieces'); await p.click('book-bach'); await p.click(`piece-melody-${id}`); await wait(700); await drawn(p);
+      await p.click('practice-view-realisation-full'); await wait(500); await p.shot(`bach-${id}`); assert.ok(await notes() > 60, id);
+    }
     assert.deepEqual(p.problems, []);
   } finally { await p.close(); }
 });

@@ -135,7 +135,7 @@ function composed(source, c, levels, avoid) {
   const under = {};
   for (const x of regions) for (const h of ex.harmonies) if (cmp(h.start, x.from) >= 0 && cmp(h.start, x.to) < 0) { const low = ex.notes.S.filter((n) => n.pitch && cmp(n.start, end(h)) < 0 && cmp(end(n), h.start) > 0).map((n) => n.pitch).sort((a, b) => midi(a) - midi(b))[0]; if (low) under[h.id] = low; }
   // A held note that was cut at the edge of a region belongs to the chord that sounds there now.
-  const place = new Map(ex.harmonies.map((h) => [h.id, h])), named = (n) => { const h = place.get(n.harmony); return !h || (cmp(n.start, h.start) >= 0 && cmp(n.start, end(h)) < 0) ? n : { ...n, harmony: harmonyAt(ex.harmonies, n.start).id }; };
+  const place = new Map(ex.harmonies.map((h) => [h.id, h])), named = (n) => { const h = place.get(n.harmony), now = harmonyAt(ex.harmonies, n.start); return !h || !now || (cmp(n.start, h.start) >= 0 && cmp(n.start, end(h)) < 0) ? n : { ...n, harmony: now.id }; };
   const notes = Object.fromEntries(Object.entries(ex.notes).map(([v, l]) => [v, v === 'B' && fixed ? l : l.map(named)]));
   return { ex: { ...ex, notes, under }, regions, report: { missed, plain }, levels: used };
 }
@@ -203,6 +203,7 @@ function* written(ex, close, parts, tails, o) {
     const after = filled(read(tail.text)[0], length, most), line = after && sung(ex, [...parts.flat(), ...after], { from, tonic, home, next, to: close.to, wide: o.wide, arrive: H[a].start });
     if (!line) continue;
     const arrival = line.findIndex((x) => eq(x.start, H[a].start));
+    if (arrival < 0) continue; // the melody holds a note over the arrival
     if (o.fresh && arrival && line[arrival].pitch && samePitch(line[arrival].pitch, line[arrival - 1].pitch) && !isTone(H[a], line[arrival].pitch)) continue; // a sigh is struck, not repeated
     const mine = notated(() => splice('S', S, [{ from, to: close.to, notes: writeVoice('S', line, metre) }], metre)), first = line[arrival];
     if (!mine) continue;
