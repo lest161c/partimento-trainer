@@ -1,4 +1,5 @@
 // The whole exercise as one line: bars, key areas and building blocks, with the current place and the loop.
+import { motetLabel } from '../shared/motet.js';
 import { el } from './dom.js';
 import { standaloneLabel } from '../shared/catalogue.js';
 import { MEANS_BY_ID, meansOf } from '../shared/modulations.js';
@@ -6,7 +7,7 @@ import { huesOf } from './form-picture.js';
 import { keyText, pcText } from './text.js';
 
 export function blockTitle(exercise, b) {
-  if (exercise?.motet) return b.label.replace(/ ([A-G])(b+|#+)$/, (_, step, signs) => ` ${step}${signs.replaceAll('b', '♭').replaceAll('#', '♯')}`);
+  if (exercise?.motet) return motetLabel(exercise, b.label).replace(/ ([A-G])(b+|#+)$/, (_, step, signs) => ` ${step}${signs.replaceAll('b', '♭').replaceAll('#', '♯')}`);
   if (b.role !== 'modulation') return b.label ?? standaloneLabel(b.id, b.variant);
   const way = meansOf(b.variant);
   return `${b.id === 'mod_back' ? 'Back to' : 'To'} ${keyText(b.key)}${way === 'pivot' ? '' : `: ${MEANS_BY_ID[way].label}`}`;

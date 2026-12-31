@@ -210,7 +210,7 @@ export function planPoints({ bars, count, T, manner, rng, brief = drawBrief({ ba
   let beam = null, lines = null, dead = 0; // dead: how often this point has failed so far
   const lives = (i, before) => {
     const news = Math.min(...F.flatMap((l, v) => { const old = new Set(before[v]); return l.filter((n) => !old.has(n)).map((n) => n.s); })), t = Math.max(0, news - 14), next = points[i + 1];
-    const out = weave(present(), T, manner, rng, { from: beam && t > 0 ? { t, buckets: beam } : null, until: next ? next.start - (next.kind === 'block' ? 1 : 8) : null }); budget.nodes -= out.nodes;
+    const out = weave(present(), T, manner, rng, { resume: beam && t > 0 ? { cut: t, states: beam.slice(t).flat().filter((st) => st.born < t) } : null, until: next ? next.start - (next.kind === 'block' ? 1 : 8) : -1 }); budget.nodes -= out.nodes;
     if (!out.lines && !out.reached) { dead++; return why('~weave') ?? false; }
     beam = out.buckets; lines = out.lines; return true;
   };

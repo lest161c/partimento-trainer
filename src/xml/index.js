@@ -2,7 +2,7 @@
 import { METRES } from '../shared/constants.js';
 import { add, sub, cmp, mul, div, frac, toNumber } from '../shared/fraction.js';
 import { degreePc, fifths, members, samePitch, signatureAlter, STEPS, dia } from '../shared/pitch.js';
-import { CHURCH_MODES } from '../shared/motet.js';
+import { CHURCH_MODES, motetLabel } from '../shared/motet.js';
 import { modeDegree } from './degrees.js';
 export { parseMusicXml } from './read.js';
 
@@ -135,7 +135,7 @@ export function toMusicXml(exercise, options = {}) {
     if (two) line(4, `<staff>${staff}</staff>`);
     line(3, '</direction>');
   };
-  const labels = o.blockLabels ? ex.blocks.filter((b) => b.drilled || b.label === 'Subject in the bass' || ex.motet).map((b) => ({ at: b.start, text: b.label })) : [];
+  const labels = o.blockLabels ? ex.blocks.filter((b) => b.drilled || b.label === 'Subject in the bass' || ex.motet).map((b) => ({ at: b.start, text: motetLabel(ex, b.label) })) : [];
   const keyMarks = o.keyLabels ? ex.keys.map((k) => ({ at: k.start, text: keyText(k.key, church) })) : [];
   const within = (list, n) => list.filter((x) => cmp(x.at, n.start) >= 0 && cmp(x.at, endOf(n)) < 0);
 

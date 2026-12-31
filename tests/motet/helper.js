@@ -46,7 +46,7 @@ export function faults(x) {
   for (const p of F.points) for (const e of p.entries) {
     const v = names.indexOf(e.voice), k = V[v].findIndex((n) => n.id === e.notes[0]), l = V[v].slice(k, k + e.notes.length); let off = 0, shift = 0;
     if (l[0]?.s !== num(e.start) || String(l.map((n) => n.id)) !== String(e.notes)) { bad('entry not found', num(e.start), e.voice); continue; }
-    l.forEach((n, i) => { if (Math.abs(n.e - n.s - num(p.subject[i].dur)) > 1e-9) bad('entry in another rhythm', n.s, e.voice); const d = n.d - l[0].d - p.subject[i].step - shift; if (d) { off++; shift += d; if (Math.abs(d) > 1) off += 9; } });
+    l.forEach((n, i) => { if (!(F.tune && i === l.length - 1) && Math.abs(n.e - n.s - num(p.subject[i].dur)) > 1e-9) bad('entry in another rhythm', n.s, e.voice); const d = n.d - l[0].d - p.subject[i].step - shift; if (d) { off++; shift += d; if (Math.abs(d) > 1) off += 9; } });
     if (off > 1) bad('entry with other steps', l[0].s, e.voice); if (k && V[v][k - 1].e > l[0].s - 1) bad('no rest before an entry', l[0].s, e.voice);
   }
   for (const c of F.cadences) {

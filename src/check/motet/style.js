@@ -113,7 +113,7 @@ export function style(cx, say) {
   for (const r of S.runs) if (r.n > (strict ? 4 : 5)) say('sixth_chords', 'warning', 'Long chain of sixth chords', Math.max(0, r.t - r.n));
   if (S.six > 5 && S.six > (S.six + S.triads) * 0.45) say('sixth_chords', 'warning', 'Too many sixth chords against triads', 0);
   const M = V.flatMap((v) => view.lines[v].filter((n) => n.prev).map((n) => Math.abs(n.dia - n.prev.dia))), part = (f) => M.filter(f).length / (M.length || 1), rep = part((d) => d === 0), steps = part((d) => d === 1);
-  if (rep > { palestrina: 0.25, monteverdi: 0.35, schuetz: 0.55 }[view.manner]) say('line', 'warning', 'Too many repeated notes', 0);
+  if (rep > { palestrina: 0.25, monteverdi: 0.35, schuetz: 0.55, praetorius: 0.4 }[view.manner]) say('line', 'warning', 'Too many repeated notes', 0);
   if (speech && rep < 0.1) say('line', 'warning', 'Hardly any repeated notes, which carry the speech in this manner', 0);
   if (strict && steps < 0.5) say('line', 'warning', 'The lines leap more than they step', 0);
 
