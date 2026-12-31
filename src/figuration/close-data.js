@@ -56,7 +56,7 @@ const waltz = { // running eighths with leaps over a whole bar of dominant, one 
   3: {
     full: [line(5, 0, '6/.5 4/.5 | 3/1 2/1'), line(2, 0, '6/.5 4/.5 | 2/1'), line(5, 0, '1/.5 3/.5 | 4/.5 6/.5 | 5/.5 2/.5'), line(5, 0, '3/.5 5/.5 | 4/1 | 2/.5 7,/.5'), line(5, 0, '5/.5 #4/.5 | 6/.5 4/.5 | 2/1'), line(5, 0, "1'/.5 5/.5 | 6/.5 4/.5 | 5/.5 2/.5"), line(5, 0, '3/.5 1/.5 | 6,/.5 1/.5 | 7,/.5 2/.5'), line(2, 0, '5/.5 3/.5 | 6/1 | 5/1'), line(4, 0, '5/.5 3/.5 | 4/1 | 2/1'), line(4, 0, '3/1 | 4/.5 6/.5 | 5/.25 4/.25 2/.5'), line(4, 0, '4/.5 6/.5 | 5/.5 2/.5'), line(2, 0, '6/1 | 5/.5 2/.5'), line(1, 0, '4/1 | 2/.5 5/.5'), line(4, 0, '1/.5 6,/.5 | 7,/.5 2/.5'), line(4, 0, '4/.5 5/.5 | 7,/.5 2/.5'), line(5, 0, '4/1 | 2/.5 5/.5 4/.5 2/.5'), line(5, 0, '6/1 | 5/.5 4/.5 3/.5 2/.5'), line(5, 0, '4/.5 6/.5 | 5/1.5 2/.5'), line(5, 0, '2/.5 4/.5 | 7,/.5 2/.5 4/.5 2/.5'), line(4, 0, '6/.5 4/.5 | 5/.5 #4/.5 5/.5 2/.5'), line(5, 0, '3/1 | 7,/.5 2/.5 5/.5 4/.5 2/.5 7,/.5'), line(4, 0, '5/1 3/1 | 6/.5 5/.5 4/.5 2/.5 3/.5 2/.5'), line(4, 0, '5/2 | 5,/.5 4/.5 3/.5 2/.5'), line(3, 0, '3/1 | 4/.5 3/.5 #4/.5 5/.5 2/1'), line(4, 0, '3/1 | 5/2 2/1'),
       line(1, 0, '1/.5 3/.5 5/.5 3/.5 | 2/1'), line(1, 0, '3/1 | 3/2 2/1'), line(4, 0, '3/1 | 5/.5 6/.5 #4/.5 5/.5 4/.5 2/.5', 'rich')],
-    half: [line(6, 0, '6/2 4/1'), line(6, 0, '4/.5 6/.5 5/.5 4/.5 3/.5 4/.5'), line(5, 0, '4/1 6/1 4/1'), line(5, 0, '6/.5 #5/.5 6/.5 5/.5 4/.5 6/.5', 'major'), line(4, 0, '6/1.5 5/.5 4/1'), line(3, 0, '6/.5 4/.5'), line(2, 0, '6/.5 #5/.5 6/.5 4/.5', 'major'), line(1, 0, '1/.5 2/.5'), line(1, 0, '4/.5 5/.5'), line(1, 0, '1/.5 6,/.5'), line(1, 0, '6/1'), line(1, 0, '4/1'), line(1, 0, '1/1')],
+    half: [line(6, 0, '6/2 4/1'), line(6, 0, '4/.5 6/.5 5/.5 4/.5 3/.5 4/.5'), line(6, 0, "6/1 1'/1 6/1"), line(5, 0, "4/.5 6/.5 1'/.5 6/.5 5/.5 6/.5"), line(4, 0, "1'/1.5 7/.5 6/1"), line(4, 0, '1/1 4/1 6/1'), line(2, 0, "6/.5 1'/.5"), line(5, 0, '4/1 6/1 4/1'), line(5, 0, '6/.5 #5/.5 6/.5 5/.5 4/.5 6/.5', 'major'), line(4, 0, '6/1.5 5/.5 4/1'), line(3, 0, '6/.5 4/.5'), line(2, 0, '6/.5 #5/.5 6/.5 4/.5', 'major'), line(1, 0, '1/.5 2/.5'), line(1, 0, '4/.5 5/.5'), line(1, 0, '1/.5 6,/.5'), line(1, 0, '6/1'), line(1, 0, '4/1'), line(1, 0, '1/1')],
     after: [tail(4, '1/1 r/1 n-1/*'), tail(4, '1/1 r/1 n+1/*'), tail(3, '1/1 r/1 5/*'), tail(2, '1/2 n-2/.5 n-1/.5'), tail(1, '1/1 r/*')],
     stay: [tail(4, '5/1 r/1 n+1/*'), tail(3, '1/1 7,/1 r/*'), tail(3, '6/.5 5/1.5 r/*'), tail(2, '3/1 2/1 r/*')],
     last: [tail(3, "1/1 5/1 1'/*"), tail(3, '1/1 r/*'), tail(2, '1/1 3/1 1/*')], hand: 'gap', fresh: true,
@@ -66,10 +66,10 @@ const mazurka = { // the dotted beat, stress and in a third of the closes the ar
   3: {
     full: [line(12, 1, '3/.75 4/.25 5/1 3/1 | 2/1'), line(12, 1, '6/.75 4/.25 | 5/.75 2/.25'), line(10, 1, '1/.75 2/.25 3/1 | 4/.75 2/.25'), line(6, 0, '6/.75 4/.25 | 2/.75 5/.25'), line(6, 0, '3/.75 1/.25 | 4/.75 2/.25'), line(5, 0, '4/.75 6/.25 | 5/.75 2/.25'), line(12, 1, '5/.75 4/.25 3/1 1/1 | 4/.75 2/.25'), line(12, 1, '6/.75 5/.25 4/1 6/1 | 5/.75 2/.25'), line(12, 1, '4/.75 3/.25 4/1 6/1 | 2/1'), line(12, 1, '4/1 | 5/.75 4/.25'), line(12, 1, '6/1 4/1 | 2/.75 5/.25'),
       line(2, 0, '3/.75 4/.25 3/1 | 2/1'), line(5, 0, '5/1 | 5/.75 4/.25 2/1 3/1'), line(1, 0, '3/1 | 5/.5 4/.5 3/.5 5,/.5 4/.5 2/.5'), line(2, 0, '1/.5 3/.5 5/1 | 4/.75 2/.25'), line(3, 0, '3/.75 4/.25 | 5/2 2/1'), line(4, 0, '3/.5 1/.5 | 4/.75 3/.25 2/1 5,/1'), line(3, 0, '3/1 | 5/.75 6/.25 4/.5 #4/.5 5/.5 2/.5', 'rich')],
-    half: [line(3, 0, '6/.75 4/.25'), line(2, 0, '4/.5 6/.5'), line(2, 0, '1/.75 2/.25'), line(2, 0, '6/.75 5/.25 4/1')],
-    after: [tail(4, '2/1 1/2'), tail(4, '2/1 1/1 n-1/*'), tail(3, '3/.5 2/.5 1/*'), tail(2, '1/1 5/.75 n-1/*'), tail(2, '2/.5 7,/.5 1/1 r/*')],
+    half: [line(3, 0, '6/.75 4/.25'), line(3, 0, "6/.75 1'/.25"), line(2, 0, '6/.75 5/.25'), line(2, 0, '4/.75 6/.25'), line(2, 0, '4/.5 6/.5'), line(2, 0, '1/.75 2/.25'), line(2, 0, '6/.75 5/.25 4/1')],
+    after: [tail(4, '1/2 n-1/*'), tail(4, '1/1 r/1 n-1/*'), tail(3, '1/*'), tail(3, '1/1 5/.75 n-1/*'), tail(2, '1/.75 3/.25 5/1 r/*'), tail(1, '2/1 1/2'), tail(1, '2/1 1/1 n-1/*'), tail(1, '3/.5 2/.5 1/*'), tail(1, '2/.5 7,/.5 1/1 r/*')],
     stay: [tail(4, '1/1 7,/*'), tail(3, '6/.5 5/.5 5/*'), tail(3, '3/1 2/1 r/*'), tail(1, '5/1 7,/*')],
-    last: [tail(4, '2/1 1/*'), tail(3, '3/.5 2/.5 1/*'), tail(1, '1/.75 5,/.25 1/*')], hand: 'gap', fresh: true,
+    last: [tail(4, '1/*'), tail(3, '1/.75 3/.25 1/*'), tail(2, '1/.75 5,/.25 1/*'), tail(2, '2/1 1/*'), tail(1, '3/.5 2/.5 1/*')], hand: 'gap', fresh: true,
   },
 };
 
@@ -156,6 +156,10 @@ for (const set of Object.values(suite)) set.ops = ['dot', 'even', 'turn', 'below
 for (const set of Object.values(italian)) set.ops = ['dot', 'even', 'turn', 'pass', 'swap'];
 for (const set of Object.values(galant)) set.ops = ['pass', 'third', 'swap', 'turn', 'below'];
 for (const set of Object.values(old)) set.ops = ['pass', 'swap'];
+/** How often the melody takes which last step into the tonic; counted in Chopin and in Grieg, with fewer leaps from the fifth than the waltzes have. */
+const ends = (seven, two, three, one, five) => [{ step: 6, weight: seven }, { step: 1, weight: two }, { step: 2, weight: three }, { step: 0, weight: one }, { step: 4, weight: five }];
+for (const [set, list] of [[nocturne, ends(30, 26, 14, 6, 30)], [song, ends(18, 24, 12, 22, 30)], [waltz, ends(38, 18, 18, 4, 22)], [mazurka, ends(28, 24, 26, 8, 14)]]) for (const m of Object.values(set)) m.ends = list;
+waltz[3].roomy = true;
 /** Which closes belong to a manner. A prelude in broken chords closes in its own figure and has none. */
 export const CLOSES = {
   chopin: nocturne, chopin_waltz: waltz, chopin_mazurka: mazurka, mendelssohn: song, french: suite, bach: suite, corelli: italian, naples: italian, galant, ortiz, diruta: ortiz, ren_dance: old, debussy: quiet, satie: quiet, ravel: quiet, bach_prelude: null,

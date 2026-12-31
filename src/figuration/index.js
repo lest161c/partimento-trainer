@@ -27,13 +27,13 @@ export function figurate(exercise, choice = {}, reserved = null) {
   if (!reserved) {
     const source = MANNER_BY_ID[c.manner]?.returns === 'sung' ? singReturn(exercise, c) : exercise; // the tune comes back plain, with few changes
     let best = null;
-    for (let n = 0, avoid = new Set(); n < 4; n++) { // closes that clash with the broken chords of the left hand are written once more
+    for (let n = 0, avoid = new Set(); n < 6; n++) { // closes that clash with the broken chords of the left hand are written once more
       const { ex, regions } = writeCloses(source, c, avoid);
       if (!regions.length && !source.sung) return best?.out ?? figurate(exercise, c, []);
       const out = withCloses(ex, c, regions), bad = clashes(out, regions, exercise.settings?.language === 'romantic');
       if (!best || bad.length < best.bad) best = { out, bad: bad.length };
-      if (!bad.length) break;
-      for (const x of bad) avoid.add(x.sign);
+      if (bad.every((x) => avoid.has(x.sign))) break; // clean, or nothing left to try
+      for (const x of bad) for (const t of [null, ...x.clash]) avoid.add(!t ? x.sign : eq(t, x.from) ? x.joints.begin : eq(t, x.arrival) ? x.joints.arrive : eq(t, x.to) ? x.joints.leave : x.sign);
     }
     return best.out;
   }

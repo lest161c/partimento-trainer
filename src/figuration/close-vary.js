@@ -24,11 +24,14 @@ export function varied(parts, ops, r) {
   }
   return out;
 }
-/** The end of the melody over the dominant leaps from its fifth degree, above or below, into the tonic: romantic. */
-export function leaping(parts, up) {
-  const last = parts.at(-1), x = last.at(-1);
-  if (!plainTone(x) || cmp(x.len, len(1, 4)) < 0 || [4, -3].includes(x.step)) return null;
-  const five = { ...x, step: up ? 4 : -3 }, short = cmp(x.len, len(1, 2)) <= 0;
-  return [...parts.slice(0, -1), short ? [...last.slice(0, -1), five] : [...last.slice(0, -1), { ...x, len: sub(x.len, half(x)) }, { ...five, len: half(x) }]];
+/** Degree of the last note over the dominant, 0 to 6. */
+export const lastOf = (parts) => { const x = parts.at(-1)?.at(-1); return plainTone(x) ? ((x.step % 7) + 7) % 7 : null; };
+/** The formula with another last note before the tonic, `goal` 0 to 6: a short one is replaced, a long one gives it its second half. The fifth degree lies above (`up`) or below, the others near the note they follow. */
+export function ending(parts, goal, up) {
+  const last = parts.at(-1), x = last?.at(-1);
+  if (!plainTone(x) || cmp(x.len, len(1, 4)) < 0) return null;
+  const step = goal === 4 ? (up ? 4 : -3) : goal === 6 ? -1 : goal, short = cmp(x.len, len(1, 2)) <= 0, note = { ...x, step }, before = short ? last.at(-2) : x;
+  if (plainTone(before) && (before.step === step || (goal !== 4 && Math.abs(before.step - step) > 3))) return null; // neither struck twice nor reached from afar
+  return [...parts.slice(0, -1), short ? [...last.slice(0, -1), note] : [...last.slice(0, -1), { ...x, len: sub(x.len, half(x)) }, { ...note, len: half(x) }]];
 }
 export const textOf = (parts) => parts.map((p) => p.map((x) => `${x.rest ? 'r' : x.next !== null ? `n${x.next < 0 ? '' : '+'}${x.next}` : (x.alter > 0 ? '#' : x.alter < 0 ? 'b' : '') + (((x.step % 7) + 7) % 7 + 1) + (x.step < 0 ? ','.repeat(Math.ceil(-x.step / 7)) : "'".repeat(Math.floor(x.step / 7)))}/${x.len ? String(+(x.len[0] / x.len[1]).toFixed(3)).replace(/^0/, '') : '*'}`).join(' ')).join(' | ');

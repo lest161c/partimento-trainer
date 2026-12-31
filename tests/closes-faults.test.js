@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { buildContext } from '../src/check/context.js';
 import { parallels, voice_crossing } from '../src/check/rules/counterpoint.js';
 import { chord_incomplete, dissonance_resolution } from '../src/check/rules/harmony.js';
-import { strangers } from '../src/figuration/close-judge.js';
+import { clashes, strangers } from '../src/figuration/close-judge.js';
 import { figurate, mannerChoice, writeCloses } from '../src/figuration/index.js';
 import { generate } from '../src/generate.js';
 import { METRES } from '../src/shared/constants.js';
@@ -54,4 +54,37 @@ test('inside a dance the bar of a close does not stand still', () => {
     const list = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((seed) => { const out = played(id, seed), { bar } = METRES[out.metre], all = Object.values(out.notes).flat().filter((n) => n.pitch && !n.tieStop); return out.form.phrases.slice(0, -1).map((p) => all.some((n) => cmp(add(n.start, bar), p.end) > 0 && cmp(n.start, p.end) < 0)); });
     assert.ok(share(list, (moves) => !moves) <= 0.12, `${id}: ${share(list, (moves) => !moves)}`);
   }
+});
+// Third round. The shares in the comments were counted in the works, see docs/FIGURATION-SOURCES.md.
+test('a candidate that cannot be written in notes is passed over', () => {
+  for (const [id, seed] of [['impromptu', 27], ['impromptu', 33], ['concerto', 25]]) assert.ok(played(id, seed).figuration.closes.length, `${id} ${seed}`);
+});
+const TWELVE = Array.from({ length: 12 }, (_, i) => i + 31), full = (id, from = TWELVE) => from.flatMap((seed) => { const { ex, regions } = written(id, seed); return regions.filter((x) => x.kind === 'full').map((x) => {
+  const { key } = ex.harmonies[x.arrive - 1], S = ex.notes.S, last = S.findLast((n) => n.pitch && cmp(n.start, x.arrival) < 0), first = S.find((n) => n.pitch && cmp(n.start, x.arrival) >= 0);
+  let dominant = 0; for (let i = x.arrive - 1; i >= 0 && ex.harmonies[i].bass === '5'; i--) dominant += toNumber(ex.harmonies[i].dur);
+  return { last: last && pcDegree(key, last.pitch).replace('#', ''), on: first && pcDegree(key, first.pitch), dominant };
+}); });
+test('the last step into the tonic: the leading note as well as the second degree, seldom the fifth', () => { // 7-1 and 5-1: nocturnes 25 and 12 %, waltzes 35 and 35 %
+  for (const [id, seventh, fifth] of [['nocturne', 0.12, 0.2], ['waltz', 0.15, 0.2], ['mazurka', 0.08, 0.2]]) { const list = full(id); assert.ok(share(list, (c) => c.last === '7') >= seventh, `${id}: 7-1 ${share(list, (c) => c.last === '7')}`); assert.ok(share(list, (c) => c.last === '5') <= fifth, `${id}: 5-1 ${share(list, (c) => c.last === '5')}`); }
+  assert.ok(share(full('mazurka'), (c) => c.on === '1') >= 0.7, 'a mazurka arrives on the tonic'); // 86 %
+});
+test('half of the waltz closes have a dominant of two beats or more', () => { const list = full('waltz'); assert.ok(share(list, (c) => c.dominant >= 2) >= 0.5, `${share(list, (c) => c.dominant >= 2)}`); });
+test('the run in a returning nocturne is another one from piece to piece', () => {
+  const runs = TWELVE.flatMap((seed) => { const out = played('nocturne', seed); return out.figuration.spans.filter((x) => x.pattern === 'fioritura' && x.place === 'return').map((x) => out.notes.S.filter((n) => n.pitch && cmp(n.start, x.from) >= 0 && cmp(n.start, x.to) < 0).map((n, _, l) => midi(n.pitch) - midi(l[0].pitch)).join(' ')); }), n = {};
+  for (const x of runs) n[x] = (n[x] ?? 0) + 1;
+  assert.ok(runs.length >= 6 && Math.max(...Object.values(n)) <= 0.25 * runs.length, JSON.stringify(n));
+});
+test('the right hand reaches what a rewritten close gives it', () => {
+  for (const id of ['galliard', 'almain', 'saltarello', 'pavane']) for (const seed of [31, 32, 33, 34]) {
+    const wide = (ex) => ex.notes.S.filter((s) => s.pitch && ['A', 'T'].some((v) => ex.notes[v]?.some((n) => n.pitch && cmp(n.start, add(s.start, s.dur)) < 0 && cmp(add(n.start, n.dur), s.start) > 0 && midi(s.pitch) - midi(n.pitch) > 14))).length;
+    assert.ok(wide(written(id, seed).ex) <= wide(source(id, seed)), `${id} ${seed}`);
+  }
+});
+test('few closes as played have octaves or fifths between melody and bass; the seventh of the dominant goes down', () => {
+  let all = 0, bad = 0;
+  for (const id of ['mazurka', 'bourree', 'waltz', 'minuet', 'nocturne']) for (const seed of [31, 32, 33, 34]) { const out = played(id, seed), { closes } = out.figuration; all += closes.length; bad += clashes(out, closes, out.settings.language === 'romantic').length; }
+  assert.ok(bad <= 0.03 * all, `${bad} of ${all}`);
+  assert.deepEqual(['mazurka 33', 'bourree 34'].flatMap((x) => { const [id, seed] = x.split(' '), out = played(id, +seed); return clashes(out, out.figuration.closes, id === 'mazurka'); }), []);
+  const { ex, regions } = written('mazurka', 32), x = regions.at(-1), V = ex.harmonies[x.arrive - 1], S = ex.notes.S, k = S.findLastIndex((n) => n.pitch && cmp(n.start, x.arrival) < 0);
+  if (pcDegree(V.key, S[k].pitch) === '4') assert.equal(pcDegree(V.key, S[k + 1].pitch), '3');
 });

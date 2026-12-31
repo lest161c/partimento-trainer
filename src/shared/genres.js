@@ -40,7 +40,7 @@ export const GENRES = [
   g(M, 'mazurka', 'Mazurka', 'Polish dance in three, weight on the later beats', '3/4', 24, 'rondo', 126, 'rom_song', 'rom_ctdim rom_dominants cad_compound', { manner: 'chopin_mazurka' }),
   g(M, 'barcarolle', 'Barcarolle', 'Boat song, rocking in groups of three', '6/8', 24, 'ternary', 56, 'rom_nocturne', 'ped_tonic rom_ctdim rom_neapolitan', { manner: 'chopin', patterns: ['barcarolle'] }),
   g(M, 'fantasia', 'Fantasia', 'Restless: several ideas, far keys, enharmonic turns', '4/4', 32, 'custom', 72, 'rom_nocturne', 'rom_ctdim rom_aug6 rom_neapolitan rom_dominants', { scheme: 'ABCA', far: true, difficulty: 5, manner: 'chopin', patterns: ['etude'] }),
-  g(M, 'intermezzo', 'Intermezzo', 'Dense chords, a quiet return', '4/4', 24, 'rounded', 63, 'rom_song', 'rom_ctdim rom_dominants rom_aug6'),
+  g(M, 'intermezzo', 'Intermezzo', 'Dense chords, a quiet return', '4/4', 24, 'rounded', 63, 'rom_song', 'rom_ctdim rom_dominants rom_aug6', { manner: 'mendelssohn', patterns: ['scenes'] }),
   g(M, 'romance', 'Romance', 'A tender refrain that keeps returning', '4/4', 24, 'rondo', 60, 'rom_song', 'rom_ctdim sus_43 rom_thirteenth', { manner: 'mendelssohn' }),
   g(M, 'impromptu', 'Impromptu', 'Quick broken chords over long notes', '3/4', 24, 'ternary', 112, 'rom_song', 'rom_ctdim cad_compound rom_neapolitan', { manner: 'chopin', patterns: ['etude'] }),
   g(M, 'berceuse', 'Berceuse', 'Cradle song: ever finer variations over one bass', '6/8', 32, 'ground', 48, 'rom_nocturne', 'ped_tonic cad_simple', { mode: 'major', manner: 'chopin' }),

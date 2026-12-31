@@ -77,13 +77,24 @@ export function dressReturn(ex, c, regions) {
     };
     const parts = (n, list) => { let t = n.start; return list.map(([dur, pitch, role], k) => { const h = chord(t), y = { start: t, dur, pitch, harmony: h.id, role: role ?? (pitch ? (member(h, pitch) ? 'chord' : 'passing') : 'rest'), join: !k && n.tieStop }; t = add(t, dur); return y; }); };
     const clean = (list, next) => { const low = (t) => at(ex.notes.B, t)?.pitch, all = [...list, next]; return all.every((y, k) => !k || !y.pitch || !all[k - 1].pitch || !parallel(all[k - 1].pitch, low(all[k - 1].start), y.pitch, low(y.start))); };
-    // the run: from a note of the chord above, down in semitones into the next note, in the last part of a long note
-    put('fioritura', spots.filter(({ n }) => toNumber(n.dur) >= beat && !n.tieStart && place(n) + toNumber(n.dur) > toNumber(bar) / 2), ({ n, next }) => {
-      const goal = midi(next.pitch), quick = speedOf(ex) * 8 > 14 ? frac(1, 4) : frac(1, 8), rest = (count) => sub(n.dur, mul(quick, frac(count))), h = chord(sub(end(n), quick));
-      for (const count of [12, 8, 6, 4]) {
-        const top = goal + count, high = spelled(top, h);
-        if (toNumber(rest(count)) < 0.5 || (count * toNumber(quick)) % 0.5 || top <= midi(n.pitch) || top - midi(n.pitch) > 12 || top - midi(n.pitch) === 6 || top > RANGES.S[1] + 3 || !member(h, high)) continue;
-        const list = parts(n, [[rest(count), n.pitch, n.role], ...Array.from({ length: count }, (_, k) => [quick, spelled(top - k, h)])]);
+    // the run: falls into the next note, or early in the bar back into its own note; in semitones, in the scale, in broken steps or thirds, through the chord, or with a turn at the top
+    const still = (n) => sub(n.dur, frac(1, 2)), SHAPES = {
+      semitones: (goal, count, h) => Array.from({ length: count }, (_, k) => spelled(midi(goal) + count - k, h)),
+      scale: (goal, count, h) => Array.from({ length: count }, (_, k) => scaleNote(goal, count - k, h, false)),
+      steps: (goal, count, h) => Array.from({ length: count }, (_, k) => scaleNote(goal, count / 2 - (k >> 1) + (k % 2 ? 1 : 0), h, false)), // down one, back a step
+      thirds: (goal, count, h) => Array.from({ length: count }, (_, k) => scaleNote(goal, count / 2 + 1 - (k >> 1) - (k % 2 ? 2 : 0), h, false)), // down a third, up a step
+      chord: (goal, count, h) => { const above = Array.from({ length: 3 * count }, (_, k) => scaleNote(goal, k + 1, h, false)).filter((p) => member(h, p)); return above.slice(0, count).reverse(); },
+      turned: (goal, count, h) => [1, 2, 1, 0].map((k) => scaleNote(spelled(midi(goal) + count - 3, h), k - 1, h, false)).slice(0, 3).concat(Array.from({ length: count - 3 }, (_, k) => spelled(midi(goal) + count - 3 - k, h))),
+    };
+    put('fioritura', spots.filter(({ n }) => toNumber(n.dur) >= beat && !n.tieStart), ({ n, next }) => {
+      const quick = speedOf(ex) * 8 > 14 ? frac(1, 4) : frac(1, 8), mixed = (list) => list.map((x) => [r.next(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+      const ways = mixed(Object.keys(SHAPES).flatMap((kind) => [false, false, true].flatMap((early) => [12, 8, 6, 4].map((count) => ({ kind, early, count })))));
+      for (const { kind, early, count } of [...ways.filter((x) => x.count > 4), ...ways.filter((x) => x.count === 4)]) { // four notes fit nearly everywhere: only where no longer run does
+        const goal = early ? n.pitch : next.pitch, size = mul(quick, frac(count)), lead = early ? frac(1, 2) : sub(n.dur, size), tail = sub(sub(n.dur, lead), size);
+        if (cmp(size, still(n)) > 0 || (count * toNumber(quick)) % 0.5 || (early && toNumber(tail) < 0.5) || (!early && place(n) + toNumber(n.dur) <= toNumber(bar) / 2)) continue;
+        const h = chord(add(n.start, lead)), run = SHAPES[kind](goal, count, h), top = run[0], jump = midi(top) - midi(n.pitch);
+        if (jump <= 0 || jump > 12 || jump === 6 || !member(h, top) || run.some((p) => midi(p) > RANGES.S[1] + 3) || run.some((p, k) => k && (samePitch(p, run[k - 1]) || (Math.abs(dia(p) - dia(run[k - 1])) === 1 && Math.abs(midi(p) - midi(run[k - 1])) > 2)))) continue;
+        const list = parts(n, [[lead, n.pitch, n.role], ...run.map((p) => [quick, p]), ...(early ? [[tail, n.pitch]] : [])]);
         if (clean(list, next)) return list;
       }
       return null;

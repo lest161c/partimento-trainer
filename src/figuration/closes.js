@@ -8,7 +8,7 @@ import { writeVoice } from '../realise/rhythm.js';
 import { CLOSES, NEUTRAL } from './close-data.js';
 import { changes, findCloses, moved, timing } from './close-time.js';
 import { judge, strangers } from './close-judge.js';
-import { leaping, textOf, varied } from './close-vary.js';
+import { ending, lastOf, textOf, varied } from './close-vary.js';
 import { decorate, parallel, quickOf } from './ornaments.js';
 import { MANNER_BY_ID } from './manners.js';
 import { FIGURATION_BY_ID } from './patterns.js';
@@ -23,6 +23,8 @@ function read(text) {
   })));
   return parsed.get(text);
 }
+/** A candidate that cannot be written in notes is none. */
+const notated = (fn) => { try { return fn(); } catch (e) { if (/no printable value/.test(e.message)) return null; throw e; } };
 const total = (part) => part.reduce((a, x) => add(a, x.len ?? [0, 1]), [0, 1]), scaled = (part, k) => part.map((x) => ({ ...x, len: mul(x.len, k) }));
 /** Fills `*` so that the part lasts `length`; null if it does not fit. `most`: the longest upbeat and the longest silence. */
 function filled(part, length, most) {
@@ -60,14 +62,31 @@ function apart(one, two, from, to, starts, open = null, far = [2, 1]) {
 }
 
 /** @returns {{ex: object, regions: object[], report: {missed: number, plain: number}}} the exercise with its closes written into chords and voices; `regions` for the painter and for `finishCloses` */
-export function writeCloses(source, c, avoid = new Set()) {
-  const levels = new Map();
+export function writeCloses(composedAs, c, avoid = new Set()) {
+  const { ex: source, levels } = roomy(composedAs, c);
   for (let n = 0; ; n++) { // a phrase that comes back brings its bass back in the same places: where that fails, its chords may move less, at last not at all
     const w = composed(source, c, levels, avoid), bad = n < 5 && w.regions.length && !source.piece ? strangers(source, w.ex) : [];
     if (!bad.length) return w;
     const family = new Set(bad.flatMap((i) => { const all = []; for (let k = i; k !== null && k !== undefined; k = source.form.phrases[k].like) all.push(k); return all; }));
     for (const k of family) { const x = levels.get(k) ?? w.levels.get(k) ?? 0; levels.set(k, x === 0 ? 3 : x + 1); }
   }
+}
+/** A waltz needs a dominant of two beats. Where the last bar but one opens with the bass of the bar before, that chord moves one beat forward, in all phrases that return to one another alike, so that they still match. */
+function roomy(ex, c) {
+  const P = ex.form?.phrases, bar = METRES[ex.metre].bar, beat = [1, 1];
+  if (ex.piece || !P || c.model || !CLOSES[c.manner]?.[3]?.roomy || !eq(bar, [3, 1])) return { ex, levels: new Map() };
+  const rootOf = (i) => (P[i].like === null ? i : rootOf(P[i].like)), spot = (e, p) => { const t = sub(p.end, mul(bar, [2, 1])), k = e.harmonies.findIndex((h) => eq(h.start, t)), [a, h, n] = [e.harmonies[k - 1], e.harmonies[k], e.harmonies[k + 1]]; return k > 0 && n && cmp(a.start, p.start) >= 0 && cmp(n.start, add(t, bar)) < 0 && a.bass === h.bass && cmp(a.dur, [2, 1]) >= 0 ? k : -1; };
+  const levels = new Map(); // these phrases have made their room: their first half stays
+  let out = ex;
+  for (const root of new Set(P.map((_, i) => rootOf(i)))) {
+    const family = P.map((_, i) => i).filter((i) => rootOf(i) === root);
+    if (family.some((i) => spot(ex, P[i]) < 0)) continue;
+    const next = notated(() => family.reduce((e, i) => { const k = spot(e, e.form.phrases[i]), H = e.harmonies, t = H[k].start, V = H[k + 2], early = P[i].close === 'full' && V.bass === '5' && cmp(V.start, add(t, beat)) > 0 && cmp(V.start, add(t, bar)) < 0; // the dominant takes the time that is free now
+      return moved(e, { arrive: k + (early ? 2 : 1) }, { first: k - 1, starts: [H[k - 1].start, sub(t, beat), t, ...(early ? [add(t, beat)] : [])] });
+    }, out));
+    if (next && !strangers(ex, next).length) { out = next; for (const i of family) levels.set(i, 2); }
+  }
+  return { ex: out, levels };
 }
 function composed(source, c, levels, avoid) {
   const none = { ex: source, regions: [], report: { missed: 0, plain: 0 } }, language = source.settings?.language ?? 'baroque';
@@ -79,7 +98,7 @@ function composed(source, c, levels, avoid) {
   const singable = (parts) => parts.flat().every((t) => !t.len || pace / toNumber(t.len) <= 13), ops = data.ops ?? [];
   /** A formula in the shape it has in this piece, then as it stands in the data. */
   const shaped = (list) => list.flatMap((x) => { const parts = read(x.text), new1 = ops.length && r.int(4) ? varied(parts, ops, r) : parts; return [...(new1 !== parts && singable(new1) ? [{ x, parts: new1 }] : []), { x, parts }]; });
-  const order = { full: shaped(drawn(data.full)), half: shaped(drawn(data.half)), after: drawn(data.after), stay: drawn(data.stay), last: drawn(data.last) }, offset = r.int(2), leaps = [0, 1, 2, 3, 4, 5].map(() => [r.int(5) < (data === manner[3] ? 1 : 2), r.int(3) > 0]), first = new Map(), span = language !== 'baroque' && c.patterns.some((id) => ['left', 'rhythm', 'romantic'].includes(FIGURATION_BY_ID[id].group));
+  const order = { full: shaped(drawn(data.full)), half: shaped(drawn(data.half)), after: drawn(data.after), stay: drawn(data.stay), last: drawn(data.last) }, offset = r.int(2), goals = [0, 1, 2, 3, 4, 5].map(() => [data.ends ? r.weighted(data.ends).step : null, r.int(3) > 0, r.int(7) > 0]), first = new Map(), span = !['baroque', 'renaissance'].includes(language) && c.patterns.some((id) => ['left', 'rhythm', 'romantic'].includes(FIGURATION_BY_ID[id].group));
   const { list, missed } = findCloses(source), regions = [], roots = [], used = new Map();
   let ex = source, plain = 0;
   for (const close of list) {
@@ -93,22 +112,23 @@ function composed(source, c, levels, avoid) {
     // A close that gets a trill has a note that can carry it.
     const crown = close.kind === 'full' ? crownOf(source, c, close.root)[0] : null, long = crown?.id === 'groppo' && toNumber(quickOf(source, c.pace)) > 0.125 ? 2 : 1;
     if (crown) lines.sort((a, b) => carries(b.parts, long) - carries(a.parts, long));
-    const [leap, up] = leaps[own % leaps.length];
-    if (wide && leap && close.kind === 'full') lines = [...lines.map(({ x, parts }) => ({ x, parts: leaping(parts, up) })).filter((y) => y.parts), ...lines];
+    // The last step into the tonic is drawn first, as often as the style has it; formulas that end otherwise are bent to it, but an arrival after the first beat keeps its own end if it must. Where the step cannot be sung, the anticipation of the tonic comes last: it would win too often.
+    const [goal, up, onTonic] = goals[own % goals.length];
+    if (goal !== null && close.kind === 'full') lines = [...lines.map(({ x, parts }) => ({ x, parts: lastOf(parts) === goal ? parts : ending(parts, goal, up) ?? (x.late ? parts : null) })).filter((y) => y.parts), ...lines.filter((y) => lastOf(y.parts)), ...lines.filter((y) => !lastOf(y.parts))];
     // The romantic dances live on few rhythms: a new formula in a piece takes the rhythm of the first one if it can; phrases that are not bound to another keep their long dominant.
     const pulse = wide && data === manner[3] && close.kind === 'full' && source.form?.phrases[close.phrase]?.like != null ? [...first.values()].find((y) => y.kind === 'full' && y.parts.length) : null;
-    const P = source.form?.phrases ?? [], broad = ({ parts }) => toNumber(total(parts.at(-1))) >= 2;
-    if (wide && data === manner[3] && close.kind === 'full' && P[close.phrase]?.like == null && !P.some((p) => p.like === close.phrase)) lines.sort((a, b) => broad(b) - broad(a)); // nothing holds these chords in place: room for a broad dominant
+    const P = source.form?.phrases ?? [], broad = ({ x, parts }) => Boolean(x.late) || toNumber(total(parts.at(-1))) >= 2; // an arrival on the second beat makes room as well
+    if (wide && data === manner[3] && close.kind === 'full' && ((data.roomy && levels.get(close.phrase) === 2) || (P[close.phrase]?.like == null && !P.some((p) => p.like === close.phrase)))) lines.sort((a, b) => broad(b) - broad(a)); // nothing holds these chords in place: room for a broad dominant
     if (pulse) lines.sort((a, b) => (beats(b.parts) === beats(pulse.parts)) - (beats(a.parts) === beats(pulse.parts)));
     if (model?.parts.length && !again) lines = [{ x: model.x, parts: model.parts }, ...lines];
     const tails = [...(model && !close.final && !again ? [{ text: model.after }] : []), ...turn(close.final ? order.last : close.kind === 'half' ? order.stay : order.after), ...(close.kind === 'half' ? ['5/*', '7,/*', '2/*'] : ['1/*', '3/*', '5/*']).map((text) => ({ text }))]; // at the least one long note
     const level = levels.get(close.phrase) ?? (changes(source, close) ? 1 : 0); used.set(close.phrase, level);
-    const made = attempt(ex, close, lines, tails, { fixed, still: fixed || level === 3, level, places: model && placesIn(source, close.phrase) === placesIn(source, model.phrase) ? model.places : null, avoid, wide, floor, bar, compound, span, fresh: data.fresh && close.kind === 'full' });
+    const made = attempt(ex, close, lines, tails, { fixed, still: fixed || level === 3, level, places: model && placesIn(source, close.phrase) === placesIn(source, model.phrase) ? model.places : null, avoid, wide, floor, bar, compound, span, fresh: data.fresh && close.kind === 'full', onTonic: onTonic && close.kind === 'full' });
     if (!made) { plain++; continue; }
     ex = made.ex;
     if (!made.line) plain++;
     if (!first.has(id)) first.set(id, { ...made, kind: close.kind, phrase: close.phrase, places: placesIn(ex, close.phrase) });
-    regions.push({ ...close, from: made.from, arrival: ex.harmonies[close.arrive].start, to: close.to, line: made.line, after: made.after, sign: made.sign, data, own: own + offset, plainBass: (list) => list.every((n) => n.pitch && samePitch(n.pitch, list[0].pitch) && (n === list[0] || n.tieStop)) });
+    regions.push({ ...close, from: made.from, arrival: ex.harmonies[close.arrive].start, to: close.to, line: made.line, after: made.after, sign: made.sign, joints: joints(ex, close, made.from), data, own: own + offset, plainBass: (list) => list.every((n) => n.pitch && samePitch(n.pitch, list[0].pitch) && (n === list[0] || n.tieStop)) });
   }
   if (!regions.length) return { ...none, report: { missed, plain }, levels: used };
   // How low the melody goes over each of these chords: an accompaniment stays below that.
@@ -131,13 +151,15 @@ const placesIn = (ex, i) => { const p = ex.form?.phrases[i]; return p ? ex.harmo
 function attempt(ex, close, lines, tails, o) {
   const last = ex.harmonies.findLastIndex((h) => cmp(h.start, close.to) < 0), judges = new Map(), free = { span: o.span, arrival: o.wide ? ex.harmonies[close.arrive].start : null };
   let best = null, n = 0;
-  for (const y of candidates(ex, close, lines, tails, o)) {
+  const home = o.onTonic ? tails.filter((x) => /^1\//.test(x.text)) : [];
+  const all = function* () { if (home.length) yield* candidates(ex, close, lines, home, { ...o, formulas: true }); yield* candidates(ex, close, lines, tails, o); }; // most closes meet the bass on the tonic
+  for (const y of all()) {
     if (o.places && placesIn(y.ex, close.phrase) !== o.places) continue; // ornaments may be new when a phrase returns, its chords stand where they stood
     if (!judges.has(y.first)) judges.set(y.first, judge(ex, y.first, last, free));
     if (o.wide) free.arrival = y.ex.harmonies[close.arrive].start;
-    const sign = signOf(y.ex, close, y.from), cost = judges.get(y.first)(y.ex) + (y.parts.length ? 0 : 1) + (o.avoid.has(sign) ? 3 : 0);
+    const sign = signOf(y.ex, close, y.from), cost = judges.get(y.first)(y.ex) + (y.parts.length ? 0 : 1) + ([sign, ...Object.values(joints(y.ex, close, y.from))].some((x) => o.avoid.has(x)) ? 3 : 0);
     if (!best || cost < best.cost) best = { ...y, cost, sign };
-    if (!cost || ++n > 40) break;
+    if (!cost || ++n > 60) break;
   }
   return best && best.cost < 4 ? { ...best, line: best.parts.length ? textOf(best.parts) : null } : null;
 }
@@ -149,16 +171,27 @@ function* candidates(ex, close, lines, tails, o) {
   if (!o.still && (close.kind === 'full' || o.level === 1)) for (const { x, parts } of shorter(lines)) {
     if (cmp(frac(x.late), o.bar) >= 0) continue;
     const plan = timing(ex, close, parts.map(total), frac(x.late), least, o.floor, o.level);
-    if (plan) for (const y of written(moved(ex, close, plan), close, parts, tails, o)) yield { ...y, x, parts, first: Math.min(plan.first, close.arrive - parts.length) };
+    const made = plan && notated(() => moved(ex, close, plan));
+    if (made) for (const y of written(made, close, parts, tails, o)) yield { ...y, x, parts, first: Math.min(plan.first, close.arrive - parts.length) };
   }
   for (const { x, parts: whole } of shorter(lines)) for (const k of [[1, 1], [1, 2], [2, 1]]) {
     const parts = whole.map((p) => scaled(p, k)), first = close.arrive - parts.length;
     if (first < close.from || cmp(H[first].start, o.floor) < 0 || !parts.every((p, i) => eq(H[first + i].dur, total(p))) || (k[0] === 1 && k[1] === 2 && parts.flat().some((t) => toNumber(t.len) < 0.125))) continue;
     if (!x.late || !late[0] || o.still) for (const y of written(ex, close, parts, tails, o)) yield { ...y, x, parts, first };
   }
-  for (const y of written(ex, close, [], tails, o)) yield { ...y, x: null, parts: [], first: close.arrive };
+  if (!o.formulas) for (const y of written(ex, close, [], tails, o)) yield { ...y, x: null, parts: [], first: close.arrive };
 }
 
+/** The three places where a close can clash with the bass: how it begins, how it reaches the last chord, how it leads on. */
+export function joints(ex, close, from) {
+  const S = ex.notes.S.filter((n) => n.pitch), t = ex.harmonies[close.arrive].start, name = (n) => (n ? midi(n.pitch) : ''), id = close.phrase;
+  return { begin: `${id} from ${key(from)} ${name(S.find((n) => cmp(n.start, from) >= 0))}`, arrive: `${id} over ${name(S.findLast((n) => cmp(n.start, t) < 0))} ${name(S.find((n) => cmp(n.start, t) >= 0))}`, leave: `${id} on ${name(S.findLast((n) => cmp(n.start, close.to) < 0))}` };
+}
+/** Notes of the melody that the right hand cannot reach together with its lowest inner voice. */
+function stretches(ex, from, to) {
+  const hand = HAND_SPANS[ex.settings?.texture?.handSpan] ?? HAND_SPANS.ninth, mine = ex.voices.filter((v) => v.id !== 'S' && v.id !== 'B' && v.staff !== 2).map((v) => ex.notes[v.id]), S = ex.notes.S.filter((n) => n.pitch && cmp(end(n), from) > 0 && cmp(n.start, to) < 0);
+  return S.filter((s) => mine.some((list) => list.some((n) => n.pitch && cmp(n.start, end(s)) < 0 && cmp(end(n), s.start) > 0 && midi(s.pitch) - midi(n.pitch) > hand))).length;
+}
 /** Melody and inner voices for one formula: at most four ways that differ in the register, the arrival or the inner voices. */
 function* written(ex, close, parts, tails, o) {
   const { harmonies: H, notes, metre } = ex, a = close.arrive, from = H[a - parts.length].start, home = (close.kind === 'full' ? H[a - 1] : H[a]).key, S = notes.S, next = at(S, close.to), length = sub(close.to, H[a].start), aim = at(S, H[a].start)?.pitch;
@@ -171,7 +204,8 @@ function* written(ex, close, parts, tails, o) {
     if (!line) continue;
     const arrival = line.findIndex((x) => eq(x.start, H[a].start));
     if (o.fresh && arrival && line[arrival].pitch && samePitch(line[arrival].pitch, line[arrival - 1].pitch) && !isTone(H[a], line[arrival].pitch)) continue; // a sigh is struck, not repeated
-    const mine = splice('S', S, [{ from, to: close.to, notes: writeVoice('S', line, metre) }], metre), first = line[arrival];
+    const mine = notated(() => splice('S', S, [{ from, to: close.to, notes: writeVoice('S', line, metre) }], metre)), first = line[arrival];
+    if (!mine) continue;
     for (const lower of inner(ex, close, a - parts.length, mine, first.pitch && !isTone(H[a], first.pitch) && cmp(end(first), end(H[a])) < 0 ? end(first) : null, o)) {
       yield { ex: { ...ex, notes: { ...notes, ...lower, S: mine } }, from, after: tail.text };
       if (++n > 3) return;
@@ -203,6 +237,7 @@ function sung(ex, toks, { from, tonic, home, next, to, wide, arrive }) {
     const following = H.filter((h) => cmp(h.start, x.start) > 0 && cmp(h.start, end(x)) < 0);
     if (following.length && (!tone || following.some((h) => !isTone(h, x.pitch) && !rich(h, x.pitch, wide)))) return null; // it may last only as long as the chords agree with it
     if (midi(x.pitch) < RANGES.S[0] - 1 || midi(x.pitch) > top || Math.abs(x.pitch.alter) > 2) return null;
+    if (y?.pitch && y.h !== x.h && x.h.bass === '5' && sharpens(x.h) && y.h.bass !== '5' && isDegree(x.h.key, x.pitch, '4') && dia(y.pitch) - dia(x.pitch) !== -1) return null; // the seventh of the dominant goes down
     if (y?.pitch && !sings(x.pitch, y.pitch, { wide, chromatic: x.chromatic || y.chromatic })) return null;
     if (!i && last?.pitch && !sings(last.pitch, x.pitch, { wide: true, chromatic: true })) return null;
     if (x.upbeat && last?.pitch && Math.abs(dia(x.pitch) - dia(last.pitch)) > 3) return null; // a wide leap into an upbeat needs a breath before it
@@ -223,6 +258,7 @@ function sung(ex, toks, { from, tonic, home, next, to, wide, arrive }) {
   if (V && after?.pitch && harmonyAt(H, after.start) !== V.h && dia(after.pitch) - dia(V.pitch) !== 1) return null; // the leading note goes up
   return line.map(({ h, chromatic, upbeat, ...x }) => ({ ...x, join: false }));
 }
+const sharpens = (h) => h.tones.includes(h.key.mode === 'minor' ? '#7' : '7'), isDegree = (key, p, d) => { const pc = degreePc(key, d); return pc.step === p.step && pc.alter === p.alter; };
 const sharp = (h, p) => { const pc = degreePc(h.key, h.key.mode === 'minor' ? '#7' : '7'); return h.bass !== '7' && h.tones.includes(h.key.mode === 'minor' ? '#7' : '7') && pc.step === p.step && pc.alter === p.alter; };
 
 /** The voices between melody and bass over the chords of a close: as they were if that is clean, else placed anew from the same chords with the shortest ways.
@@ -241,7 +277,7 @@ function inner(ex, close, first, S, held, o) {
       const N = new Set(uppers.map((p) => over(h, p))), claimed = new Set(h.tones.map((d) => over(h, degreePc(h.key, d)))), bare = [3, 6, 4, 2].some((k) => N.has(k)) ? 0 : 40, gone = claimed.size > uppers.length ? [7, 2, 4].filter((k) => claimed.has(k) && !N.has(k) && !(k === 4 && claimed.has(3)) && !(k === 2 && claimed.has(4))).length : 0;
       const wideHand = o.span || !f.high || !ps.at(-1) ? 0 : Math.max(0, midi(f.high) - midi(ps.at(-1)) - hand) + Math.max(0, midi(f.high) - midi(ps[0] ?? f.high) - 12);
       const leads = [...S.filter((n) => n.pitch && cmp(n.start, h.start) >= 0 && cmp(n.start, end(h)) < 0 && cmp(n.dur, [1, 2]) >= 0).map((n) => n.pitch), ...ps.filter(Boolean)].filter((p) => sharp(h, p));
-      return bare + 25 * gone + Math.min(24, 4 * wideHand) + miss.reduce((a, d) => a + (d === '5' && h.bass !== '5' ? 2 : 7), 0) + (ps.some((p) => p && sharp(h, p)) && leads.length > 1 ? 40 : 0);
+      return bare + 25 * gone + Math.min(24, 4 * wideHand) + miss.reduce((a, d) => a + (d === '5' && h.bass !== '5' ? 2 : 7), 0) + (!o.span && ps.some((p) => p && sharp(h, p)) && leads.length > 1 ? 40 : 0);
     };
     const options = fine(old) ? [{ ps: old, own: true, cost: cost(old) }] : [];
     if (old.every(Boolean) && f.bass && f.low) {
@@ -266,8 +302,8 @@ function inner(ex, close, first, S, held, o) {
   };
   let best = chain[0].options.map((x) => [{ cost: x.cost, path: [x] }]);
   for (let i = 1; i < chain.length; i++) best = chain[i].options.map((y) => best.flatMap((list) => { const way = list.length ? move(chain[i - 1], list[0].path.at(-1), chain[i], y) + y.cost : Infinity; return way < Infinity ? list.map((p) => ({ cost: p.cost + way, path: [...p.path, y] })) : []; }).sort((a, b) => a.cost - b.cost).slice(0, 5));
-  const wins = best.flat().sort((a, b) => a.cost - b.cost).slice(0, 8), found = [];
-  for (const win of wins) { const x = found.length < 2 && voiced(win); if (x) found.push(x); }
+  const wins = best.flat().sort((a, b) => a.cost - b.cost).slice(0, o.span ? 8 : 16), found = [];
+  for (const win of wins) { const x = found.length < 2 && notated(() => voiced(win)); if (x && (o.span || stretches({ ...ex, notes: { ...notes, ...x, S } }, from, close.to) <= stretches(ex, from, close.to))) found.push(x); } // one hand has to reach them
   return found;
 
   function voiced(win) {
@@ -288,7 +324,7 @@ function inner(ex, close, first, S, held, o) {
     out[v] = splice(v, notes[v], [{ from, to: close.to, notes: writeVoice(v, list, ex.metre) }], ex.metre);
   }
   const all = { ...notes, ...out }, lead = before1 ? starts[0] : from;
-  return ids.every((v, k) => apart(S, all[v], lead, close.to, starts) && apart(all[v], notes.B, lead, close.to, starts) && (!k || apart(all[ids[0]], all[v], lead, close.to, starts))) ? out : null;
+  return ids.every((v, k) => apart(S, all[v], lead, close.to, starts, o.span ? arrival.start : null) && apart(all[v], notes.B, lead, close.to, starts) && (!k || apart(all[ids[0]], all[v], lead, close.to, starts))) ? out : null;
   }
 }
 /** Over a dominant the seventh is at home in the melody even if the chord below is a plain triad, in romantic music the ninth as well. */

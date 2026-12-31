@@ -73,6 +73,19 @@ Here the textures are painted by span like every other accompaniment: one textur
 Group `suite`. A piece draws two bar rhythms for the melody and two motifs, turned upside down in the second part. Where the melody holds a note, another voice goes on in the motion of the dance. The sarabande rests on the second beat or dots the first. Basses of library pieces are not touched. The seven dances have their own diminutions switched off, so that motion is not written twice.
 
 
+### 1.3 Closes (`src/figuration/closes.js`) **[D]**
+
+A manner also writes the closes: ornaments alone cannot give a Chopin close its rhythm, because the composer sets the last chords in equal lengths.
+
+- **When:** every close of a composed exercise, if a manner is chosen. With `own` every close stays as composed. In library pieces (`exercise.piece`) no bass note and no chord moves.
+- **What:** `close-time.js` gives the last chords new lengths; their order, bass and figures stay. `closes.js` writes the melody, the arrival, the breath and the upbeat after it, and the inner voices. The left hand goes on or closes.
+- **Formulas:** `close-data.js`, per manner, with weights. The last step of the melody (7-1, 2-1, 3-1, 5-1, 1-1) is drawn first. `close-vary.js` changes a formula from piece to piece.
+- **Refused:** a candidate that cannot be notated, makes parallels, crosses, or lies beyond the hand (`close-judge.js`). The next one is tried. If none is left, the close stays as composed. Closes that clash with the left hand are written again, at most six times; the best attempt is kept.
+- **Returns:** phrases that return close alike. In the manners with a sung return the melody comes back with few changes (`sung-return.js`).
+- **Bass:** the last dominant before a full close has its root as the lowest note, also under the romantic textures.
+- **Trills:** the ornaments a manner plays at cadences stand on the last long note over the dominant.
+- `figuration.closes` lists what was written. Counts from the literature and our own decisions: `docs/FIGURATION-SOURCES.md`, "Closes".
+
 ## 2. Pictures (`src/ui/pictures.js`, `src/shared/chord.js`)
 
 Five: Tonnetz, circle of fifths, chromatic circle, bass steps, lines of the voices. They get only what the reader may see. The chord is shown where the figures are shown or where all voices are shown. In a covered bar only the bass is shown. **[D]**

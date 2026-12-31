@@ -103,8 +103,12 @@ You can use several figures at once. They are painted into places that suit them
 - **Tick single figures** to change the palette, or to make your own mixture.
 - **How much is painted** goes from "At cadences only" to "Wherever it fits".
 - **Other places** distributes the same figures anew.
-- **Where they stand** lists the bars.
+- **Where they stand** lists the bars, and names the chosen figures that found no place in this piece.
 - **Plain chords** takes everything away.
+
+A manner also writes the cadences of composed pieces in its own rhythm: broad and late in a nocturne, with a trill in a baroque dance. Your own mixture leaves the cadences as composed. The basses of the library are never changed.
+
+![Fenaroli, Book 1, No. 1, in the manner of Quantz and C. P. E. Bach](images/figure-manner.png)
 
 To drill one figure through a whole piece, press F: it plays the next one alone, wherever it fits.
 
