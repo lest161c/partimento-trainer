@@ -33,7 +33,7 @@ export function composeMotet(settings, { attempt = 0, trace } = {}) {
     return assemble({ settings, attempt, plan, lines, T, church, manner: name });
   };
   if (manner.tune) { const found = overTune({ bars: settings.bars, count, T, manner, rng, trace }); if (!found) throw none(); return finish(found); }
-  const own = grows(name), budget = { nodes: NODES }; let brief = null, reserve = null;
+  const own = grows(name), budget = { nodes: NODES }; let brief = manner.callShare ? { calls: settings.bars > 12 && rng.next() < manner.callShare } : null, reserve = null;
   for (let n = 0, woven = 0; n < PLANS && woven < WEAVES && budget.nodes > 0; n++) {
     if (own && n % PATIENCE === 0) brief = drawBrief({ bars: settings.bars, manner, rng });
     const plan = (own ? planPoints : planMotet)({ bars: settings.bars, count, T, manner, rng, brief, budget }); if (!plan) continue;

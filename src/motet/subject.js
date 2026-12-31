@@ -42,7 +42,7 @@ export function entryNotes(at, d0, subject, T, bend = null) {
 }
 /** entries: [{v, at, level}]; place(v, d class, low, high) -> diatonic number of the first note. others: fixed notes per voice already there.
  *  @returns {{rhythm:number[], steps:number[], entries:object[]} | null} */
-export function makeSubject({ entries, T, manner, rng, place, beside, others, carried, tries = 450, keep = 8, used = [], count = 4 }) {
+export function makeSubject({ entries, T, manner, rng, place, beside, others, carried, tries = 450, keep = 8, used = [], count = 4, sound = () => true }) {
   // a few rhythms only, so that other seeds bring other motifs and not always the ones that fit most easily
   const found = [], pool = []; while (pool.length < Math.min(4, manner.rhythms.length)) { const [r, weight] = rng.weighted(manner.rhythms.map((x) => ({ x, weight: pool.some((q) => q.x === x) ? 0 : x[1] }))).x; pool.push({ x: manner.rhythms.find((x) => x[0] === r), r, weight }); }
   const wish = { at: 1 + rng.int(4), leap: rng.pick([-4, -3, -2, 2, 3, 4]) }; // the leap this motif would like to have
@@ -62,7 +62,7 @@ export function makeSubject({ entries, T, manner, rng, place, beside, others, ca
       if (!notes) break;
       done.push({ ...e, d0, notes, bend });
     }
-    if (done.length === entries.length) found.push({ ...subject, entries: done, score: line.score - bends * 0.5 + (line.steps[wish.at] - line.steps[wish.at - 1] === wish.leap ? 2.5 : 0), exact: Math.min(...done.map((e) => e.notes.length)) });
+    if (done.length === entries.length && sound(done)) found.push({ ...subject, entries: done, score: line.score - bends * 0.5 + (line.steps[wish.at] - line.steps[wish.at - 1] === wish.leap ? 2.5 : 0), exact: Math.min(...done.map((e) => e.notes.length)) });
   }
   return found.sort((a, b) => b.score - a.score)[0] ?? null;
 }

@@ -15,6 +15,7 @@ const PALESTRINA = {
   rest: [1, 6], // rest before an entry
   ends: [[16, 12, 8], [16, 12, 8], [12, 8, 4], [16, 8, 4]], // eighths before the end: final close, bass on the fourth, last chord
   stopAt: [12, 8], // the close before a passage in chords lies so many eighths before it
+  hush: 12, // the longest common silence before a passage in chords, in eighths
   alone: 1.5, // what it costs when one voice sings alone
   close: 4, // eighths: the least length of the last note of a phrase
   restCost: [0, 0, 0.2, 0.2, 0, 0, 0.3, 0.3, 0.9, 0.9, 1.6, 1.6, 2.2], // what a rest of so many eighths costs before an entry
@@ -42,6 +43,7 @@ const PALESTRINA = {
   suspension: 1.5, // how much the search likes a suspension
   lowSuspended: 9, // what it costs when the lowest voice itself is suspended
   fourth: 1.3, // how much the search likes a suspended fourth more than another suspension
+  empty: 0.6, // what a sound of only two different notes costs in four voices
   tritone: 2.5, // what a tritone in the sound of a strong beat costs
   evaded: 0.12, // chance that an inner close is turned aside by the bass
   repeat: 1.7, // what a repeated note costs in a free line
@@ -51,6 +53,8 @@ const PALESTRINA = {
   leap: 1, syncope: 0, chords: 1, // factor on the cost of leaps; what a note held across a beat costs; how much full chords in root position count
 };
 const times = (n, entries) => Array(n).fill(entries), FORMS = (entries) => ({ 12: [times(2, entries)], 16: [times(3, entries)], 24: [times(4, entries), times(5, entries)], 32: [times(5, entries), times(6, entries)] });
+/** The same forms and, from 16 bars on, those with an inner point turned into a phrase that all declaim together. */
+const chanted = (forms) => Object.fromEntries(Object.entries(forms).map(([k, l]) => [k, parseInt(k) < 16 ? l : l.flatMap((f) => [f, ...f.slice(2).map((_, i) => f.map((x, j) => (j === i + 1 ? 'block' : x)))])]));
 /** Early Monteverdi, the three-voice motets of 1582: every phrase of the text has a short motif of its own, three voices take it quickly, and the
  *  next one follows, often without a formal close. The counterpoint stays that of Palestrina. */
 const MONTEVERDI = {
@@ -60,7 +64,11 @@ const MONTEVERDI = {
   motifRepeat: 0.28, span: [2, 5], distinct: 3,
   opening: { 3: 1, 4: 10, 5: 2, 6: 9 }, later: { 2: 2, 3: 2, 4: 10, 5: 3, 6: 7 },
   phrase: 12, rest: [1, 8], restCost: [0, 0, 0, 0, 0, 0, 0, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.3, 1.6, 1.9, 2.2], breath: 18,
-  least: 3, forms: { ...FORMS([3, 4]), '12/3': [times(2, [3, 4]), times(3, [3, 3])], '16/3': [times(3, [3, 4]), times(4, [3, 3])], '24/3': [times(5, [3, 3]), times(6, [3, 3])], '32/3': [times(6, [3, 4]), times(7, [3, 3])] },
+  least: 3, calmEnd: true, lone: 8, hush: 4, // no wide leap in an upper voice after the last close; nobody alone for a bar
+  // one point in every piece for two voices against one (or pair against pair); most longer pieces have a phrase that all declaim together
+  paired: { pairsFirst: 1, pairs: 1, opening: { 4: 3, 5: 1, 6: 3 }, apart: { 4: 4, 5: 1, 6: 3 }, close: { 4: 1 }, final: { 4: 1 }, finalApart: { 3: 1, 4: 4, 5: 1, 6: 1 } },
+  blockBars: [3, 4], blockRhythms: [[1, 1, 1, 1, 2], [1.5, 0.5, 1, 1, 2], [2, 1, 1, 2], [1, 1, 2, 1, 1, 2]],
+  forms: chanted({ ...FORMS([3, 4]), '12/3': [times(2, [3, 4]), times(3, [3, 3])], '16/3': [times(3, [3, 4]), times(4, [3, 3])], '24/3': [times(5, [3, 3]), times(6, [3, 3])], '32/3': [times(6, [3, 4]), times(7, [3, 3])] }),
   lastPoint: 44, clear: 18, // from the start of the last point to the final close
   joins: 0.4, arrival: 2, lastEntry: { end: [36, 14], block: [40, 24], point: [20, 2] },
   cadenceGap: [3, 9.5], firstCadence: 3.5, cadenceAim: 7,
@@ -68,15 +76,19 @@ const MONTEVERDI = {
 };
 /** Schütz, motets of 1648: speech gives the rhythm, groups answer each other, one passage of calls. Written quarter = his crotchet (his values are not halved). */
 const SCHUETZ = {
-  ...PALESTRINA, speech: true,
+  ...PALESTRINA, speech: true, ground: true, calmEnd: true, // the first two voices stand on the final
   rhythms: [ // lengths, weight, index of the accent
     [[1, 1, 0.5, 0.5, 1.5, 0.5, 2], 3, 4], [[0.5, 0.5, 0.5, 0.5, 1, 1], 2, 4], [[1.5, 0.5, 1, 1], 1, 2], [[1.5, 0.5, 1, 0.5, 0.5, 2], 3, 2], [[1, 0.5, 0.5, 1, 1, 2], 3, 3], [[1, 1, 1.5, 0.5, 2], 2, 2], [[1, 0.5, 0.5, 1.5, 0.5, 1, 1], 3, 3],
     [[2, 1.5, 0.5, 1, 1], 2, 1], [[0.5, 0.5, 1.5, 0.5, 1, 2], 3, 2], [[1.5, 0.5, 0.5, 0.5, 1, 1, 1], 2, 4], [[1, 0.5, 0.5, 0.5, 0.5, 1, 1], 3, 5], [[2, 1, 1, 1.5, 0.5, 2], 2, 3], [[1, 1, 2, 1, 1], 1, 2]],
-  groups: { pairsFirst: 0.75, pairs: 0.6, opening: { 4: 4, 6: 4, 8: 2 }, apart: { 2: 5, 3: 2, 4: 3 }, close: { 1: 3, 2: 6, 3: 1 }, final: { 1: 3, 2: 4 }, finalApart: { 1: 2, 2: 6 } },
+  groups: { pairsFirst: 0.75, pairs: 0.6, opening: { 2: 1, 3: 2, 4: 4, 6: 3 }, apart: { 2: 5, 3: 2, 4: 3 }, close: { 1: 3, 2: 6, 3: 1 }, final: { 1: 3, 2: 4 }, finalApart: { 1: 2, 2: 6 } },
   phrase: 9, rest: [1, 14], restCost: Array.from({ length: 30 }, (_, n) => (n < 10 ? 0 : (n - 9) * 0.15)), close: 2, breath: 8, breathRoom: 12, pauses: [2, 4], width: 70, bassizans: 0.4, alone: 0.3, clear: 16, arrival: 2,
-  forms: { 12: [[[4, 5], [4, 5]]], 16: [[[4, 5], 'calls', [4, 5]]], 24: [[[4, 5], [4, 5], 'calls', [4, 5]], [[4, 5], 'calls', [4, 5], [4, 5]]], 32: [[[4, 5], [4, 5], 'calls', [4, 5], [4, 5]], [[4, 5], [4, 5], [4, 5], 'calls', [4, 5]]] },
+  forms: { 12: [[[4, 5], [4, 5]]], 16: [[[4, 5], 'calls', [4, 5]], [[4, 5], [4, 5]], [[4, 5], [4, 5], [4, 5]]],
+    24: [[[4, 5], [4, 5], 'calls', [4, 5]], [[4, 5], 'calls', [4, 5], [4, 5]], [[4, 5], [4, 5], [4, 5], [4, 5]], [[4, 5], [4, 5], 'block', [4, 5]]],
+    32: [[[4, 5], [4, 5], 'calls', [4, 5], [4, 5]], [[4, 5], [4, 5], [4, 5], 'calls', [4, 5]], [[4, 5], [4, 5], [4, 5], [4, 5], [4, 5]], [[4, 5], [4, 5], 'block', [4, 5], [4, 5]]] },
+  callShare: 0.6, calls: { short: [2, 3], long: [2, 4] }, // share of the pieces from 16 bars on that have calls; how many
+  company: 3, lone: 8, empty: 5, fullCalls: 10, // two voices from the third statement of a point on; one voice alone for so many eighths never; empty chords, and those in calls
   ends: [[24, 20, 8], [20, 16, 8], [24, 16, 8]], lastPoint: 36, stopAt: [12, 8, 4], lastEntry: { end: [30, 10], block: [30, 16], point: [22, 2] }, joins: 0.7,
-  blockBars: [5, 5], blockRhythms: [[1, 1, 0.5, 0.5, 1, 1], [1.5, 0.5, 1, 1], [1, 0.5, 0.5, 1, 1], [0.5, 0.5, 1, 1, 1]],
+  blockBars: [4, 5], blockRhythms: [[1, 1, 0.5, 0.5, 1, 1], [1.5, 0.5, 1, 1], [1, 0.5, 0.5, 1, 1], [0.5, 0.5, 1, 1, 1]],
   cadenceGap: [2.5, 9.5], firstCadence: 2.5, cadenceAim: 6,
   openEnd: 8, amen: 0.75, // chance of runs through the scale over the last held bass
   adorned: 0.1, liberties: 3, bold: 1.5, boldness: 0.35, // most in one piece; weight of a clausula with a bold step; chance that a suspension is struck again
