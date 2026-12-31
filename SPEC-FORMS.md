@@ -42,6 +42,9 @@ Phrases have 2, 3, 4, 6 or 8 frame bars and begin on a new bar. Where a language
 - **Coda:** from 24 frame bars, the last part gives up one inner phrase and ends with `z4c`: four bars of afterthoughts over the tonic (blocks marked `coda` in the catalogue). About two thirds of the pieces with room for one have it. The last non-coda cadence stays the final cadence of the piece. The tune that opened the piece still comes back.
 - **Choice:** among the plans found, those win that open calmly and have most colour (chromatic patterns, remote keys) between 40 and 90 % of the length. Remote keys are chosen a little more often.
 
+- **Long phrases:** in pieces that move by the bar (SPEC-LANGUAGES.md, Breadth) two phrases of four become one of eight. Sections keep their lengths.
+- **Fresh close:** if the opening part has already come back complete, its last return begins alike and closes with another cadence.
+
 The ground keeps its one plan.
 
 ## 4. Returns
