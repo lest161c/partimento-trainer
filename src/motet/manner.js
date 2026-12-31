@@ -35,6 +35,7 @@ const PALESTRINA = {
   bassizansStop: 0.75, // chance of 5-1 in the bass where everybody stops
   cadenceGap: [3.5, 10], firstCadence: 4, // bars
   cadenceAim: 5.5, // usual distance in bars
+  bassSings: { cantizans: 2, tenorizans: 18, bassizans: 62, free: 18 }, // what the bass does in an inner close
   bassizans: 0.8, bassizansFinal: 0.7, // chance that the bass adds 5-1
   adorned: 0.4, // chance of the small ornament at the resolution of a clausula
   openEnd: 1.5, // what an open fifth costs in the last chord
