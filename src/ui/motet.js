@@ -25,15 +25,29 @@ export function ornamentMotet(ex, choice) {
 const VOICE = { S: 'Soprano', A: 'Alto', T: 'Tenor', B: 'Bass' };
 const CLAUSULA = { cantizans: 'cantizans, 8 7 8', tenorizans: 'tenorizans, 2 1', bassizans: 'bassizans, 5 1', altizans: 'altizans' };
 const CADENCE = { authentic: 'Full cadence', phrygian: 'Phrygian cadence', plagal: 'Plagal cadence', evaded: 'Evaded cadence' };
+/** A motet over a tune: which line it is, what is done with it, and who has it in long notes. */
+function lineHint(ex, p) {
+  const t = toNumber(p.start), to = toNumber(p.end), long = (ex.motet.cantus ?? []).find((c) => c.line === p.line && toNumber(c.start) >= t - 1e-6 && toNumber(c.start) < to), who = long && VOICE[long.voice].toLowerCase(), line = `Line ${p.line + 1} of the tune`;
+  const text = {
+    points: `${line} is imitated. The ${who} sings all of it.`,
+    before: `${line}: first its beginning in the other voices, then the whole line in long notes in the ${who}.`,
+    firmus: `${line} in long notes in the ${who}. The other voices enter with its beginning.`,
+    rise: `The beginning of line ${p.line + 1} ${p.rise > 0 ? 'rises' : 'falls'} step by step in close imitation.${long ? ` The ${who} sings ${long.from ? 'the end of the line' : 'the whole line'}.` : ''}`,
+    chords: `${line} in the soprano, all voices move together.`,
+  }[p.treatment];
+  return p.entries.length ? `${text} Entries: ${p.entries.map((e) => VOICE[e.voice].toLowerCase()).join(', ')}.` : text;
+}
 /** For the panel "Now": who sings the motif, or which voice has which clausula. */
 export function motetHint(ex, block) {
   const number = /^Point (\d+)$/.exec(block.label)?.[1], p = number && ex.motet.points[number - 1];
+  if (p && ex.motet.tune) return lineHint(ex, p);
   if (p) return p.kind === 'block' ? 'All voices move together.' : `The motif enters in: ${p.entries.map((e) => VOICE[e.voice].toLowerCase()).join(', ')}.`;
   const c = ex.motet.cadences.findLast((x) => toNumber(x.start) >= toNumber(block.start) - 1e-6 && toNumber(x.start) <= toNumber(block.end) + 1e-6);
   return c && !number ? `${CADENCE[c.kind]}. ${Object.entries(c.roles).map(([v, role]) => `${VOICE[v]}: ${CLAUSULA[role]}`).join('. ')}.` : '';
 }
 /** One line under the title. */
 export function motetLine(ex) {
-  const n = ex.motet?.points.length ?? 0;
+  const n = ex.motet?.points.length ?? 0, lines = ex.motet?.tune?.lines.length;
+  if (lines) return `${ex.bars} bars of ${ex.metre}, a new tune of ${lines} lines, in the manner of ${MANNERS[ex.motet.manner].label}`;
   return `${ex.bars} bars of ${ex.metre}, ${n} ${n === 1 ? 'point' : 'points'} of imitation, in the manner of ${MANNERS[ex.motet?.manner]?.label ?? MANNERS.palestrina.label}`;
 }

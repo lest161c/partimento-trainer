@@ -57,7 +57,7 @@ Coverage: Palestrina good (masses; one motet), Praetorius good, Monteverdi madri
 | 2 Checker, tried on real scores | `checker`, `motet-checker` | src/check/motet.js, src/check/motet/, tests/check.motet.test.js | merged; no error on Sicut cervus, 1.7 per 100 bars on 26 masses it was tuned on |
 | 3 Choice, score, practice page, guide | `page`, `motet-page` | shared/{forms,genres,combinations,settings}.js, xml, ui, their tests and documents | merged; seen only with a sample piece |
 | 4 Manners: early Monteverdi, Schütz | `manners`, `motet-manners` | src/motet/{speech,groups,calls,amen,liberty}.js, rows in manner.js, rules by manner | merged; 288 of 288 without error |
-| 5 Praetorius: chorale motet over a tune of its own | `chorale`, `motet-chorale` | src/motet/ | running |
+| 5 Praetorius: chorale motet over a tune of its own | `chorale`, `motet-chorale` | src/motet/ | done, ready to merge |
 | 6 Review by an independent reader | | | done, see below |
 | 7 Corrections of the composer after the review | `composer` | src/motet/ | running |
 | 8 Missing rules as warnings | `checker` | src/check/motet/finish.js | merged |

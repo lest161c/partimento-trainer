@@ -15,7 +15,7 @@ test('motet: choice, score, practice', { timeout: 200000 }, async (t) => {
     await t.test('the controls are there for motets only', async () => {
       await p.click('tab-settings'); await p.click('language-renaissance'); assert.ok(!await shown(p, 'church-mode'));
       await p.click('genre-motet'); assert.ok(await shown(p, 'church-mode') && await shown(p, 'manner'));
-      assert.deepEqual(await p.eval('[...document.getElementById("manner").options].filter((o) => !o.disabled).map((o) => o.text)'), ['Palestrina', 'Early Monteverdi', 'Schütz']);
+      assert.deepEqual(await p.eval('[...document.getElementById("manner").options].filter((o) => !o.disabled).map((o) => o.text)'), ['Palestrina', 'Early Monteverdi', 'Schütz', 'Praetorius']);
       assert.ok(await p.eval('document.querySelectorAll("#form-points ~ span .points-voice").length === 4')); assert.equal(await text(p, 'issues'), 'Motet: metre, tempo, form and voices are set. You can change all of them.');
       await set(p, 'church-mode', 'phrygian'); assert.deepEqual(await p.eval(`[${S}.motet.churchMode, ${S}.key.mode]`), ['phrygian', 'minor']); assert.match(await text(p, 'summary'), / Phrygian, motet, points of imitation, .*Palestrina\.$/);
       await p.click('mode-major'); assert.equal(await p.eval(`${S}.motet.churchMode`), 'auto'); assert.doesNotMatch(await text(p, 'summary'), /major|minor/);

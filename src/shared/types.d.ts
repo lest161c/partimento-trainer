@@ -26,7 +26,7 @@ export interface Settings {
   closing: 'auto' | 'cad_simple' | 'cad_compound' | 'cad_double' | 'sch_cudworth';
   tempo: 'auto' | number; // beats per minute, beat = METRES[metre].beat
   seed: number; // uint32
-  motet?: { churchMode: 'auto' | ChurchMode; manner: 'palestrina' | 'monteverdi' | 'schuetz' }; // only with form.id 'points' (SPEC-MOTET.md)
+  motet?: { churchMode: 'auto' | ChurchMode; manner: 'palestrina' | 'monteverdi' | 'schuetz' | 'praetorius' }; // only with form.id 'points' (SPEC-MOTET.md)
   surplus?: 'draw'; // more blocks than fit are a pool to draw from; without it the heaviest are kept (settings from before there was a pool)
 }
 export type BlockRole = 'opening' | 'drill' | 'link' | 'modulation' | 'confirm' | 'closing' | 'coda';
@@ -118,6 +118,8 @@ export interface MotetFacts {
     subject: { step: number; dur: Frac }[]; // steps against the first note, in the scale of the mode; durations as written
     exact: number; // so many first notes are imitated by every entry (rhythm, and steps but for one tonal alteration)
     entries: { voice: VoiceId; start: Frac; notes: string[] }[]; // in order of time; notes = ids of the imitated notes; Schütz: two at the same moment = a pair in thirds, sixths or tenths
+    // only over a tune (manner praetorius): the line it comes from (from 0), what is done with it, and by how many steps a repeated motif moves
+    line?: number; treatment?: 'points' | 'before' | 'firmus' | 'rise' | 'chords'; rise?: 1 | -1;
   }[];
   cadences: {
     start: Frac; // the arrival
@@ -125,5 +127,9 @@ export interface MotetFacts {
     roles: Partial<Record<VoiceId, 'cantizans' | 'tenorizans' | 'bassizans' | 'altizans'>>;
     stops: VoiceId[]; // voices that rest after the arrival
   }[];
+  /** The tune: steps against the final in the scale of the mode, lengths in units (a quarter when sung in the values of the other voices). */
+  tune?: { lines: { steps: number[]; lengths: number[]; close: Degree }[] };
+  /** Whole lines of the tune in one voice, every length times `factor`; the last two or three notes may give way to the clausula. factor 2 and more = cantus firmus. */
+  cantus?: { voice: VoiceId; line: number; factor: number; from?: number; start: Frac; notes: string[] }[]; // from: only the end of the line, from this note on
   liberties?: { note: string; kind: 'diminished_fourth' | 'chromatic_step' | 'restruck_suspension' }[]; // Schütz only, at most three, in order of time; note = id of the attack that takes the liberty
 }

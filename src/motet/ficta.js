@@ -5,6 +5,7 @@ import { dOf } from './tuning.js';
 /** On some clausulae the resolution becomes an eighth and two sixteenths (b, a b): only where no other voice moves at that moment. */
 export function adorn(lines, plan, T, rng, share = 0.4) {
   for (const c of plan.cadences) {
+    if (c.x.shared) continue; // the tune in long notes stays plain
     if (rng.next() >= share) continue;
     const line = lines[c.x.v], i = line.findIndex((n) => n.p && n.s === c.at - 2), n = line[i]; if (!n || n.e !== c.at) continue;
     const low = 3 * (dOf(n.p) - 1) + 1; if (T.M[n.p] - T.M[low] > 2 || dOf(low) < plan.comp[c.x.v][0]) continue; // no augmented second

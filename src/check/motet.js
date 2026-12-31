@@ -7,6 +7,7 @@ import { COUNTERPOINT, dissonances, ficta, suspension } from './motet/counterpoi
 import { LIBERTIES, SHAPE, shape } from './motet/shape.js';
 import { CLAIMS } from './motet/claims.js';
 import { STYLE } from './motet/style.js';
+import { TUNE } from './motet/tune.js';
 import { FINISH } from './motet/finish.js';
 
 /** Accidentals are at home near a cadence and in the last chord. */
@@ -24,7 +25,7 @@ function roles({ view }, say) {
     say('role', 'warning', WRONG[fault] ?? 'Marked as a suspension, but it is not dissonant with any voice', n.start, [v], [n]);
   }
 }
-const RULES = [...SHAPE, ...COUNTERPOINT.map(([ids, test]) => [ids, ({ view }, say) => test(view, say)]), [['ficta'], accidentals], [['role'], roles], ...CLAIMS, ...STYLE, ...FINISH];
+const RULES = [...SHAPE, ...COUNTERPOINT.map(([ids, test]) => [ids, ({ view }, say) => test(view, say)]), [['ficta'], accidentals], [['role'], roles], ...CLAIMS, ...STYLE, ...FINISH, ...TUNE];
 export const MOTET_RULE_IDS = ['structure', ...RULES.flatMap(([ids]) => ids), 'liberty'];
 const RANK = { error: 0, warning: 1, info: 2 };
 

@@ -47,8 +47,9 @@ export function tritoneFree(list, T) {
   }
   return true;
 }
-/** Two fixed lines [{s, e, p}] in ticks of an eighth: do they go together? `lower(t)`: may a deeper voice carry a fourth? */
-export function together(a, b, T, lower) {
+/** Two fixed lines [{s, e, p}] in ticks of an eighth: do they go together? `lower(t)`: may a deeper voice carry a fourth?
+ *  `close(t)`: is this an arrival, where the bass may leap into the octave while the other voice steps? */
+export function together(a, b, T, lower, close = null) {
   if (!a.length || !b.length) return true;
   let i = 0, j = 0, t = Math.max(a[0].s, b[0].s); const end = Math.min(a[a.length - 1].e, b[b.length - 1].e);
   const at = (l, k, u) => { while (k > 0 && l[k].s > u) k--; return l[k].s <= u && l[k].e > u ? k : -1; };
@@ -67,7 +68,7 @@ export function together(a, b, T, lower) {
     const pa = a[i - 1], pb = b[j - 1];
     if (X && Y && pa && pb && pa.e === t && pb.e === t && pa.p !== x.p && pb.p !== y.p) {
       if ((r === 1 || r === 2) && T.rel(pa.p, pb.p) === r) return false;
-      if ((r === 1 || r === 2) && (dOf(x.p) - dOf(pa.p)) * (dOf(y.p) - dOf(pb.p)) > 0 && Math.max(Math.abs(dOf(x.p) - dOf(pa.p)), Math.abs(dOf(y.p) - dOf(pb.p))) > 1) return false; // leaping into it together
+      if ((r === 1 || r === 2) && (dOf(x.p) - dOf(pa.p)) * (dOf(y.p) - dOf(pb.p)) > 0 && Math.max(Math.abs(dOf(x.p) - dOf(pa.p)), Math.abs(dOf(y.p) - dOf(pb.p))) > 1 && !(close?.(t) && x.p !== y.p && Math.min(Math.abs(dOf(x.p) - dOf(pa.p)), Math.abs(dOf(y.p) - dOf(pb.p))) === 1)) return false; // leaping into it together
     }
     if (t % 2 === 0 && (r === 1 || r === 2)) { const i2 = at(a, i, t - 2), j2 = at(b, j, t - 2); if (i2 >= 0 && j2 >= 0 && i2 !== i && j2 !== j && T.rel(a[i2].p, b[j2].p) === r && a[i2].p !== x.p && b[j2].p !== y.p) return false; }
   }
