@@ -5,7 +5,7 @@ const PALESTRINA = {
   rhythms: [[[4, 2, 1, 1, 2], 3], [[4, 1, 1, 1, 1, 2], 3], [[4, 2, 2, 1, 1, 2], 3], [[4, 3, 1, 1, 2], 3], [[4, 2, 1.5, 0.5, 1, 2], 2], [[4, 2, 1, 1, 1, 1, 2], 2], [[4, 1.5, 0.5, 1, 1, 2], 2], [[4, 2, 2, 2, 2], 1], [[6, 2, 1, 1, 2], 0.5],
     [[2, 1.5, 0.5, 1, 1, 2], 2], [[2, 1, 1, 1, 1, 2], 2], [[2, 2, 3, 1, 2], 2], [[2, 2, 1, 1, 2], 1], [[2, 2, 2, 1, 1, 2], 2], [[2, 2, 1.5, 0.5, 1, 1, 2], 2], [[2, 1, 1, 2, 1, 1, 2], 2], [[2, 1, 1, 1.5, 0.5, 1, 2], 2],
     [[3, 1, 1, 1, 2], 1], [[3, 1, 2, 2, 2], 2], [[3, 1, 2, 1, 1, 2], 2], [[3, 1, 1.5, 0.5, 1, 1, 2], 2], [[3, 1, 2, 1, 0.5, 0.5, 2], 2], [[2, 3, 1, 1, 1, 2], 2]],
-  longFirst: 0.27, // share of the motifs that begin with a whole note or a longer one (Palestrina: 29 to 45 per cent)
+  longFirst: 0.36, // share of the motifs that begin with a whole note or a longer one (Palestrina: 29 to 45 per cent)
   motifLeaps: [1, 2], // leaps of a third or more in a motif
   motifRepeat: 0.06, // chance that a note of the motif repeats the one before
   // distance from entry to entry in quarters
@@ -15,7 +15,7 @@ const PALESTRINA = {
   rest: [1, 6], // rest before an entry
   breath: 22, // after so many eighths a voice may take breath at the end of a phrase (a quarter rest)
   // points by length of the piece: number of entries of each point, 'block' = a chordal passage
-  forms: { 12: [[[6, 7]]], 16: [[[8, 8]], [[4, 5], [4, 5]]], 24: [[[5, 6], [4, 5]], [[5, 6], 'block', [4, 5]]], 32: [[[5, 6], [4, 5], [4, 5]], [[5, 6], 'block', [5, 6]], [[4, 5], [4, 5], 'block', [4, 5]]] },
+  forms: { 12: [[[6, 7]]], 16: [[[8, 8]], [[4, 5], [4, 5]]], 24: [[[5, 6], [4, 5]], [[5, 6], 'block', [4, 5]]], 32: [[[5, 6], [4, 5], [4, 5]], [[5, 6], 'block', [5, 6]]] },
   blockBars: [4, 5],
   blockRhythms: [[2, 1, 1, 2, 2], [3, 1, 2, 2], [2, 1, 1, 1, 1, 2], [2, 2, 1, 1, 2], [3, 1, 1, 1, 2]],
   blockBass: [[3, 2], [4, 2], [1, 2.5], [6, 2.5], [5, 1.5], [2, 1], [0, 2]], // steps up from bass note to bass note
