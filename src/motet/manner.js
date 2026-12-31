@@ -36,6 +36,7 @@ const PALESTRINA = {
   cadenceAim: 5.5, // usual distance in bars
   bassizans: 0.4, bassizansFinal: 0.7, // chance that the bass adds 5-1
   adorned: 0.4, // chance of the small ornament at the resolution of a clausula
+  openEnd: 1.5, // what an open fifth costs in the last chord
   sixth: 1, // factor on the cost of a sixth chord
   suspension: 1.5, // how much the search likes a suspension
   repeat: 1.7, // what a repeated note costs in a free line
@@ -71,7 +72,7 @@ const SCHUETZ = {
   ends: [[24, 20, 8], [20, 16, 8], [24, 16, 8]], lastPoint: 36, stopAt: [12, 8, 4], lastEntry: { end: [30, 10], block: [30, 16], point: [22, 2] }, joins: 0.7,
   blockBars: [5, 5], blockRhythms: [[1, 1, 0.5, 0.5, 1, 1], [1.5, 0.5, 1, 1], [1, 0.5, 0.5, 1, 1], [0.5, 0.5, 1, 1, 1]],
   cadenceGap: [2.5, 9.5], firstCadence: 2.5, cadenceAim: 6,
-  amen: 0.75, // chance of runs through the scale over the last held bass
+  openEnd: 8, amen: 0.75, // chance of runs through the scale over the last held bass
   adorned: 0.1, liberties: 3, bold: 1.5, boldness: 0.35, // most in one piece; weight of a clausula with a bold step; chance that a suspension is struck again
   sixth: 1.4, suspension: 0.6, repeat: 0.3, together: 0.1, still: 1.6, short: 1.5,
 };
