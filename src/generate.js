@@ -3,6 +3,8 @@ import { compose } from './engine/index.js';
 import { check } from './check/index.js';
 import { realisations } from './realise/index.js';
 import { normaliseSettings } from './shared/settings.js';
+import { isMotet } from './shared/motet.js';
+import { composeMotet } from './motet/index.js';
 
 import { lineShape, linePenalty } from './shared/line.js';
 import { midi } from './shared/pitch.js';
@@ -28,7 +30,7 @@ const errorRules = (report) => [...new Set(report.findings.filter((f) => f.sever
 
 /** Other upper voices over the same bass that pass the checker: [{label, exercise, report}] */
 export function otherVoicings(exercise) {
-  if (!exercise.harmonies?.length) return [];
+  if (!exercise.harmonies?.length || isMotet(exercise.settings)) return []; // the voices of a motet are the piece itself
   return realisations(exercise).filter((r) => r.exercise !== exercise).map((r) => ({ ...r, report: check(r.exercise) })).filter((r) => r.report.ok);
 }
 
@@ -59,7 +61,7 @@ function search({ settings, issues }) {
   let best = null, accepted = 0;
   for (let attempt = 0; attempt < MAX_ATTEMPTS && accepted < CANDIDATES; attempt++) {
     let exercise;
-    try { exercise = compose(settings, { attempt }); } catch (e) {
+    try { exercise = isMotet(settings) ? composeMotet(settings, { attempt }) : compose(settings, { attempt }); } catch (e) {
       if (e.code !== 'NO_SOLUTION') throw e;
       rejected.push({ attempt, rules: ['no_solution'] });
       if (rejected.length === HOPELESS && rejected.every((r) => r.rules[0] === 'no_solution') && !best) break;
@@ -73,7 +75,7 @@ function search({ settings, issues }) {
       found = { exercise: better.exercise, report: better.report, repaired: true };
     }
     accepted++;
-    const rough = roughness(found.report, found.exercise);
+    const rough = isMotet(settings) ? found.report.warnings : roughness(found.report, found.exercise);
     if (!best || rough < best.rough) best = { ...found, rough, attempts: attempt + 1 };
     if (rough < 0.2) break;
   }

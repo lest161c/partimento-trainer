@@ -5,16 +5,22 @@ import { FORMS, FORM_BY_ID, RETURNS, lengthsOf, planOf, schemeOf } from '../shar
 import { CATEGORIES, COMBINATION_BY_ID, combinationSettings, combinationsFor, drawCombination, figurationOf, modesOf, rolesOf } from '../shared/combinations.js';
 import { GENRES, GENRE_BY_ID, genreFiguration, genreSettings } from '../shared/genres.js';
 import { figurationLine, plainChoice } from './figure-menu.js';
-import { formPicture } from './form-picture.js';
+import { MANNERS, CHURCH_MODES, DEFAULT_MOTET, MOTET_METRES, MOTET_VOICES, churchSignature, churchModeOf, isMotet, mannerName } from '../shared/motet.js';
+import { formPicture, pointsPicture } from './form-picture.js';
 import { LANGUAGES } from '../shared/languages.js';
 import { MEANS, MEANS_BY_ID, relationLabel, relationsFor, writable } from '../shared/modulations.js';
 import { normaliseSettings, frameBarsOf } from '../shared/settings.js';
 import { el, select, radios, setRadio, check, download } from './dom.js';
 import { circlePicker } from './circle.js';
 import { blockPicture } from './block-picture.js';
-import { allKeys, blockName, keyFromSettings, keyText, listText, relatedKey, tonicText } from './text.js';
+import { allKeys, blockName, keyFromSettings, keyOfSettings, keyText, signatureText, listText, relatedKey, tonicText } from './text.js';
 import { completeSettings } from './storage.js';
 
+/** Manners that src/motet can compose. Set one to true as soon as it does, and it is on offer (work packets 4 and 5). */
+export const MANNERS_READY = { palestrina: true, monteverdi: true, schuetz: true, praetorius: true };
+/** Beats of a motet when the tempo is left to the program: a half note is a semibreve. */
+const MOTET_TEMPO = { '2/2': 54, '4/4': 108 };
+const autoTempo = (n) => (isMotet(n) ? MOTET_TEMPO[n.metre] : STYLES[n.style].tempo[n.metre] ?? 72);
 const STYLE_NOTE = {
   strict: 'Even motion, scales and plain cadences',
   galant: 'Fixed schemata, three voices, an ornamented top line',
@@ -98,7 +104,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
         const was = s.key.mode;
         if (x.mode) setMode(s, x.mode);
         Object.assign(s, genreSettings(x.id, { key: s.key, seed: s.seed }));
-        note = `${x.label}: metre, tempo, form, style and building blocks are set${s.key.mode !== was ? `, and the key is now ${keyText(keyFromSettings(s.key))}` : ''}. You can change all of them.`;
+        note = `${x.label}: ${x.form === 'points' ? 'metre, tempo, form and voices' : 'metre, tempo, form, style and building blocks'} are set${s.key.mode !== was ? `, and the key is now ${keyText(keyFromSettings(s.key))}` : ''}. You can change all of them.`;
       });
       forced = null; touched.clear();
       return onFigure(genreFiguration(x.id, state.view.figuration));
@@ -121,12 +127,31 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
   }));
   const scheme = el('input', { type: 'text', id: 'form-scheme', maxlength: 8, autocomplete: 'off', spellcheck: 'false', onchange: (e) => { const v = e.target.value; change((s) => { s.form = { returns: 'same', ...(s.form ?? {}), id: 'custom', scheme: v }; }); } });
   const returns = radios('form-returns', RETURNS, (v) => change((s) => { s.form = { id: 'auto', ...(s.form ?? {}), returns: v }; }), { label: 'What comes back' });
+  // Only for motets
+  const manners = Object.entries(MANNERS).map(([id, x]) => [id, x]), motetOf = (s) => ({ ...DEFAULT_MOTET, ...s.motet });
+  const churchMode = select('church-mode', [['auto', 'Automatic'], ...Object.entries(CHURCH_MODES).map(([id, x]) => [id, x.label])], (v) => { forced = null; change((s) => { s.motet = { ...motetOf(s), churchMode: v }; if (v !== 'auto') setMode(s, CHURCH_MODES[v].key); }); });
+  const manner = select('manner', manners.map(([id, x]) => [id, x.label]), (v) => change((s) => { s.motet = { ...motetOf(s), manner: v }; }));
+  const modeHint = el('small', { id: 'church-mode-hint' }), mannerHint = el('small', { id: 'manner-hint' });
+  /** Major or minor was chosen by hand: a church mode with the other third gives way. */
+  const freeMode = (s, mode) => { if (s.motet && CHURCH_MODES[s.motet.churchMode] && CHURCH_MODES[s.motet.churchMode].key !== mode) s.motet = { ...s.motet, churchMode: 'auto' }; };
+  let motetBox = null; // built below, where the fields are
+  syncs.push((n) => {
+    const on = isMotet(n); motetBox.hidden = !on;
+    for (const o of metre.options) o.disabled = on && !MOTET_METRES.includes(o.value);
+    for (const i of voices.querySelectorAll('input')) i.disabled = on && !MOTET_VOICES.includes(+i.value);
+    if (!on) return;
+    const name = churchModeOf(n), key = keyOfSettings(n);
+    churchMode.value = n.motet.churchMode; manner.value = n.motet.manner;
+    for (const o of manner.options) o.hidden = o.disabled = !MANNERS_READY[o.value] && o.value !== n.motet.manner;
+    modeHint.textContent = `${keyText(key)}, ${signatureText(churchSignature(name, key.tonic))}`; mannerHint.textContent = MANNERS[n.motet.manner].hint;
+  });
   syncs.push((n) => {
     const id = n.form?.id ?? 'free', F = frameBarsOf(n);
     setRadio(form, id); setRadio(returns, n.form?.returns ?? 'same');
-    for (const i of returns.querySelectorAll('input')) i.disabled = ['free', 'ground'].includes(id);
+    for (const i of returns.querySelectorAll('input')) i.disabled = ['free', 'ground', 'points'].includes(id);
     for (const l of form.children) { const f = FORM_BY_ID[l.firstElementChild.value]; l.hidden = Boolean(f) && !f.languages.includes(n.language) && f.id !== id; }
     for (const [k, place] of pictures) {
+      if (k === 'points') { if (!place.firstChild) place.append(pointsPicture()); continue; }
       const own = k === 'custom' ? { id: k, scheme: n.form?.scheme ?? 'ABACA' } : { id: k }, fit = ['auto', 'free'].includes(k) ? null : planOf(own, F) ?? planOf(own, (lengthsOf(own, n.metre).at(-1) ?? 0) / METRES[n.metre].barsPerFrame);
       const text = JSON.stringify(fit); if (place.dataset.plan !== text) { place.dataset.plan = text; place.replaceChildren(...(fit ? [formPicture(fit)] : [])); }
     }
@@ -143,19 +168,19 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
     s.key = { ...normaliseSettings({ key: { tonic: s.key.tonic, mode } }).settings.key };
     if (keyText(keyFromSettings(s.key)) !== before) note = `${before} is written as ${keyText(keyFromSettings(s.key))}.`;
   }
-  const circle = circlePicker((tonic, mode) => { forced = null; change((s) => { s.key = { tonic, mode }; }); });
+  const circle = circlePicker((tonic, mode) => { forced = null; change((s) => { freeMode(s, mode); s.key = { tonic, mode }; }); });
   const tonic = select('tonic', [], (v) => change((s) => { s.key.tonic = v; }));
-  const mode = radios('mode', [['major', 'Major'], ['minor', 'Minor']], (v) => { forced = null; change((s) => setMode(s, v)); }, { label: 'Mode' });
+  const mode = radios('mode', [['major', 'Major'], ['minor', 'Minor']], (v) => { forced = null; change((s) => { freeMode(s, v); setMode(s, v); }); }, { label: 'Mode' });
   const randomKey = el('button', { type: 'button', id: 'random-key', text: 'Draw a random key', onclick: () => change((s) => {
     const others = allKeys().filter((k) => k.tonic !== s.key.tonic || k.mode !== s.key.mode);
-    s.key = others[draw32() % others.length];
+    s.key = others[draw32() % others.length]; freeMode(s, s.key.mode);
   }) });
   let tonicMode = '';
   syncs.push((n) => {
     if (tonicMode !== n.key.mode) { tonicMode = n.key.mode; tonic.replaceChildren(...TONICS[n.key.mode].map((t) => el('option', { value: t, text: tonicText(t) }))); }
     tonic.value = n.key.tonic; setRadio(mode, n.key.mode);
     const home = keyFromSettings(n.key);
-    circle.set(n.key, n.modulation.enabled ? n.modulation.targets.map((t) => relatedKey(home, t)) : []);
+    circle.set(n.key, n.modulation.enabled ? n.modulation.targets.map((t) => relatedKey(home, t)) : [], keyOfSettings(n).church);
   });
 
   // Modulation
@@ -189,10 +214,10 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
   const language = el('div', { class: 'styles', role: 'radiogroup', 'aria-label': 'Harmonic language', id: 'language' }, Object.entries(LANGUAGES).map(([id, x]) => el('label', { class: 'style' },
     el('input', { type: 'radio', name: 'language', value: id, id: `language-${id}`, onchange: () => change((s) => {
       const from = s.language ?? 'baroque';
-      idea = null; own[from] = structuredClone({ genre: s.genre, form: s.form, tempo: s.tempo, bars: s.bars, modulation: s.modulation, mode: s.key.mode, blocks: s.blocks, style: s.style, closing: s.closing, metre: s.metre, voices: s.texture.voices });
+      idea = null; own[from] = structuredClone({ genre: s.genre, form: s.form, motet: s.motet, tempo: s.tempo, bars: s.bars, modulation: s.modulation, mode: s.key.mode, blocks: s.blocks, style: s.style, closing: s.closing, metre: s.metre, voices: s.texture.voices });
       const st = STYLES[stylesOf(id)[0]], back = own[id] ?? { blocks: x.defaultBlocks.map((b) => ({ id: b, weight: 2 })), style: stylesOf(id)[0], closing: 'auto', metre: st.metres[0], voices: st.voices };
       s.modulation = back.modulation && back.mode === s.key.mode ? structuredClone(back.modulation) : { ...s.modulation, targets: [...x.targets[s.key.mode]], means: 'auto' };
-      for (const k of ['genre', 'form', 'tempo', 'bars']) if (back[k] !== undefined) s[k] = structuredClone(back[k]); else if (k === 'genre') delete s.genre; else if (k === 'form' && s.form && FORM_BY_ID[s.form.id] && !FORM_BY_ID[s.form.id].languages.includes(id)) s.form = { ...s.form, id: 'auto' }; else if (k === 'tempo') s.tempo = 'auto';
+      for (const k of ['genre', 'form', 'motet', 'tempo', 'bars']) if (back[k] !== undefined) s[k] = structuredClone(back[k]); else if (k === 'genre') delete s.genre; else if (k === 'form' && s.form && FORM_BY_ID[s.form.id] && !FORM_BY_ID[s.form.id].languages.includes(id)) s.form = { ...s.form, id: 'auto' }; else if (k === 'tempo') s.tempo = 'auto';
       s.language = id; s.blocks = structuredClone(back.blocks); s.style = back.style; s.closing = back.closing;
       if (!touched.has('metre')) s.metre = back.metre;
       if (!touched.has('voices')) s.texture.voices = back.voices;
@@ -242,14 +267,14 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
       const mine = s.blocks.find((x) => x.id === c.b.id), used = n.blocks.some((x) => x.id === c.b.id), ok = reachable(c.b, n);
       if (c.mode !== n.key.mode) { c.mode = n.key.mode; c.picture.replaceChildren(blockPicture(c.b, n.key.mode)); }
       c.box.checked = !!mine; c.box.disabled = !ok && !mine;
-      c.root.classList.toggle('on', !!mine); c.root.classList.toggle('out', !!mine && !used && !pool); c.root.classList.toggle('off', !ok);
+      c.root.classList.toggle('on', !!mine); c.root.classList.toggle('out', !!mine && !used && !pool && !isMotet(n)); c.root.classList.toggle('off', !ok);
       if (c.weight) setRadio(c.weight, mine?.weight ?? 2);
       c.state.textContent = !ok ? `Exists only in ${c.b.modes[0]}. Choose a ${c.b.modes[0]} key or allow related keys.`
-        : pool ? '' : mine && !used ? 'Left out: the exercise is too short.'
+        : pool ? '' : mine && !used ? isMotet(n) ? '' : 'Left out: the exercise is too short.'
           : mine && !c.b.modes.includes(n.key.mode) ? `Will appear in a related ${c.b.modes[0]} key.` : '';
     }
     const max = formFor(frameBarsOf(n)).maxBlocks, chosen = s.blocks.filter((x) => BLOCK_BY_ID[x.id]?.kind === 'pattern').length;
-    tally.textContent = pool ? `${chosen} to draw from` : `${chosen} of at most ${max} for ${n.bars} bars of ${n.metre}`;
+    tally.textContent = isMotet(n) ? 'Not used in a motet' : pool ? `${chosen} to draw from` : `${chosen} of at most ${max} for ${n.bars} bars of ${n.metre}`;
   });
 
   // Style
@@ -268,7 +293,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
   // Length, metre, tempo
   const bars = radios('bars', LENGTHS.map((n) => [n, String(n)]), (v) => change((s) => { s.bars = +v; }), { label: 'Bars' });
   const metre = select('metre', Object.keys(METRES).map((m) => [m, m]), (v) => { touched.add('metre'); change((s) => { s.metre = v; }); });
-  const tempoAuto = check('tempo-auto', 'As the style suggests', (v) => change((s) => { s.tempo = v ? 'auto' : STYLES[s.style].tempo[s.metre] ?? 72; }));
+  const tempoAuto = check('tempo-auto', 'As the style suggests', (v) => change((s) => { s.tempo = v ? 'auto' : autoTempo(norm()); }));
   const tempo = el('input', { type: 'number', id: 'tempo', min: 30, max: 200, inputmode: 'numeric', onchange: (e) => { const v = e.target.value.trim() === '' ? 'empty' : Number(e.target.value); change((s) => { s.tempo = v; }); } });
   const pace = select('pace', [['auto', 'Automatic'], ['flowing', 'Flowing'], ['broad', 'Broad']], (v) => change((s) => { s.pace = v; }));
   const closing = select('closing', closingOptions('baroque'), (v) => change((s) => { s.closing = v; }));
@@ -276,7 +301,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
     setRadio(bars, n.bars);
     metre.value = n.metre; pace.value = n.pace; closing.value = n.closing;
     const auto = n.tempo === 'auto';
-    tempoAuto.firstChild.checked = auto; tempo.disabled = auto; tempo.value = auto ? STYLES[n.style].tempo[n.metre] ?? 72 : n.tempo;
+    tempoAuto.firstChild.checked = auto; tempo.disabled = auto; tempo.value = auto ? autoTempo(n) : n.tempo;
   });
 
   // Hands
@@ -307,12 +332,16 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
   const summary = el('p', { class: 'summary', id: 'summary' }), notes = el('div', { class: 'summary-notes', id: 'issues', 'aria-live': 'polite' });
   const compose = el('button', { type: 'button', id: 'generate', class: 'primary', text: 'Compose', title: 'Ctrl+Enter', 'aria-keyshortcuts': 'Control+Enter', onclick: () => onCompose(false) });
   const fresh = el('button', { type: 'button', id: 'new-exercise', text: 'Compose with a new seed', onclick: () => onCompose(true) });
+  motetBox = el('div', { class: 'stack', id: 'motet-choice', hidden: true }, el('div', { class: 'row' },
+    el('div', { class: 'field' }, el('label', { for: 'church-mode', text: 'Church mode' }), churchMode, modeHint, slot('church-mode')),
+    el('div', { class: 'field' }, el('label', { for: 'manner', text: 'Manner' }), manner, mannerHint, slot('manner'))),
+  el('p', { class: 'help', id: 'motet-unused', text: 'A motet has no building blocks and stays in one mode: related keys, blocks, style, difficulty, pace, last cadence, hands and ornaments have no effect on it.' }));
   const root = el('main', { class: 'settings', id: 'settings-page' },
     part('ideas', 'Let the program choose', 'Combinations of blocks that work well together. One draw fills in everything below, from the period to the last cadence.', periods, kinds,
       el('div', { class: 'row end' }, draw, field('Or choose one yourself', preset, ['preset']), el('button', { type: 'button', class: 'quiet', id: 'ideas-book', text: 'See all of them in the Library', onclick: () => onBook('combi') })), about),
     part('language', 'Harmonic language', 'Each language has its own clichés to train, its own styles and its own rules for the check.', language, slot('language')),
     part('genre', 'Dance or kind of piece', 'The quick way: one choice fills in everything below, in the usual manner of that piece.', genre, genreHint, slot('genre')),
-    part('form', 'Form', 'Which parts there are, where they close and what comes back. Equal letters are the same music.', form, slot('form'),
+    part('form', 'Form', 'Which parts there are, where they close and what comes back. Equal letters are the same music.', form, slot('form'), motetBox,
       el('div', { class: 'row' }, field('Your own form', scheme, ['form-scheme']), field('What comes back', returns, ['form-returns']))),
     part('key', 'Key and modulation', 'Major keys outside, their relative minors inside. A dot marks the keys the exercise may visit.',
       el('div', { class: 'key-grid' }, circle.root, el('div', { class: 'stack' },
@@ -349,9 +378,9 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
     for (const i of issues) { const p = slots.get(i.control); if (p) bySlot.get(p).push(i); }
     for (const [p, list] of bySlot) p.replaceChildren(...list.flatMap((i) => [`${i.message}. `, remedy(i, s)]).filter(Boolean));
     const home = keyFromSettings(n.key), names = n.blocks.map((b) => blockName(BLOCK_BY_ID[b.id]));
-    summary.replaceChildren(el('b', { text: `${n.bars} bars of ${n.metre} in ${keyText(home)}` }), `, ${n.genre ? `${GENRE_BY_ID[n.genre].label.toLowerCase()}, ` : ''}${n.form && !['auto', 'free'].includes(n.form.id) ? `${(FORM_BY_ID[n.form.id]?.label ?? schemeOf(n.form)).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}, ` : ''}${n.language === 'baroque' ? '' : `${LANGUAGES[n.language].label}, `}${STYLES[n.style].label.toLowerCase()}, `,
-      n.modulation.enabled ? `may visit ${n.modulation.targets.map((t) => keyText(relatedKey(home, t))).join(', ')}` : 'without modulation', n.modulation.enabled && Array.isArray(n.modulation.means) ? ` by ${issues.some((i) => i.id === 'means_drawn') ? 'ways drawn from your choice' : listText(n.modulation.means.map((id) => MEANS_BY_ID[id].label.toLowerCase()))}` : '',
-      issues.some((i) => i.id === 'blocks_drawn') ? `. Draws a few of your ${s.blocks.filter((x) => BLOCK_BY_ID[x.id]?.kind === 'pattern').length} blocks that go well together.` : `. Drills ${listText(names)}.`);
+    summary.replaceChildren(el('b', { text: `${n.bars} bars of ${n.metre} in ${keyText(keyOfSettings(n))}` }), `, ${n.genre ? `${GENRE_BY_ID[n.genre].label.toLowerCase()}, ` : ''}${n.form && !isMotet(n) && !['auto', 'free'].includes(n.form.id) ? `${(FORM_BY_ID[n.form.id]?.label ?? schemeOf(n.form)).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}, ` : ''}${n.language === 'baroque' ? '' : `${LANGUAGES[n.language].label}, `}${isMotet(n) ? `in the manner of ${mannerName(n.motet.manner)}` : `${STYLES[n.style].label.toLowerCase()}, `}`,
+      isMotet(n) ? '' : n.modulation.enabled ? `may visit ${n.modulation.targets.map((t) => keyText(relatedKey(home, t))).join(', ')}` : 'without modulation', n.modulation.enabled && Array.isArray(n.modulation.means) ? ` by ${issues.some((i) => i.id === 'means_drawn') ? 'ways drawn from your choice' : listText(n.modulation.means.map((id) => MEANS_BY_ID[id].label.toLowerCase()))}` : '',
+      isMotet(n) ? '.' : issues.some((i) => i.id === 'blocks_drawn') ? `. Draws a few of your ${s.blocks.filter((x) => BLOCK_BY_ID[x.id]?.kind === 'pattern').length} blocks that go well together.` : `. Drills ${listText(names)}.`);
     const important = issues.filter((i) => i.severity !== 'info').map((i) => `${i.message}.`);
     const text = [note, ...important].filter(Boolean).join(' ');
     if (notes.said !== text || !notes.textContent) { notes.textContent = text; notes.said = text; } // compared with what was written: the page may show it in another language

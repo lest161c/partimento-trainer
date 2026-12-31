@@ -1,13 +1,13 @@
 // Turns the English of the interface into another language. The program is written in English throughout; a language is one file of
 // words, rules and note names (see de.js). A text is looked up whole, then by rule, then sentence by sentence, then as a list of names.
 /** "A major chord" is no key. */
-const KEY = /\b([A-G])(♭|♯|-flat|-sharp|b|#)? (major|minor)\b(?! (?:chord|third|sixth|scale|key|triad|seventh))/g;
+const KEY = /\b([A-G])(♭|♯|-flat|-sharp|b|#)? (major|minor|Dorian|Phrygian|Lydian|Mixolydian|Aeolian|Ionian)\b(?! (?:chord|third|sixth|scale|key|triad|seventh|cadence|clausula|half))/g;
 /** A note or the root of a chord; only looked for where a rule says that there is one. */
 const NOTE = /\b([A-G])(♭♭|bb|##|\u{1D12B}|\u{1D12A}|♭|♯|b|#)?(?=m\b|m\d|maj|sus|ø|[^A-Za-z♭♯#]|$)/gu;
 const SIGN = { '-flat': '♭', b: '♭', '-sharp': '♯', '#': '♯', '♭♭': '\u{1D12B}', bb: '\u{1D12B}', '##': '\u{1D12A}' };
 const HOLE = /\{k\}|#/g;
 const QUOTED = /^"([^"]+)"$/;
-const MARK = /\b[A-G](?:♭|♯|-flat|-sharp|b|#)? (?:major|minor)\b(?! (?:chord|third|sixth|scale|key|triad|seventh))|\d+(?:\/\d+)?/g;
+const MARK = /\b[A-G](?:♭|♯|-flat|-sharp|b|#)? (?:major|minor|Dorian|Phrygian|Lydian|Mixolydian|Aeolian|Ionian)\b(?! (?:chord|third|sixth|scale|key|triad|seventh|cadence|clausula|half))|\d+(?:\/\d+)?/g;
 /** "12 bars in G major" -> "# bars in {k}"; the parts taken out go back in the same order. */
 export const maskOf = (text) => text.replace(MARK, (m) => (/^\d/.test(m) ? '#' : '{k}'));
 

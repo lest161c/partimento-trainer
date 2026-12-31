@@ -83,7 +83,7 @@ test('a phrase that returns has the same figures', () => {
 });
 test('the legs of a sequence have the same figure', () => {
   let seen = 0;
-  const list = [...['motet', 'bourree'].flatMap((id) => [1, 2, 3, 4, 5, 6].map((seed) => [`${id} ${seed}`, genre(id, seed)])), ...['2-5', 'handel-17'].map((id) => [id, buildPiece(id).exercise])];
+  const list = [...['prelude', 'concerto', 'bourree'].flatMap((id) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((seed) => [`${id} ${seed}`, genre(id, seed)])), ...['2-5', 'handel-17'].map((id) => [id, buildPiece(id).exercise])];
   for (const [id, ex] of list) for (const set of [{ patterns: ['mordent', 'division', 'passing', 'neighbour'] }, mannerChoice('naples')]) {
     const { spans } = figurate(ex, { ...set, amount: 'some' }, []).figuration;
     for (const { legs: q } of placesOf(ex).sequences) if (q) {

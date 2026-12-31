@@ -14,6 +14,11 @@ import { figurationLine, figurationName, paintedLine } from '../src/ui/figure-me
 import { BACH } from '../src/library/bach.js';
 import { OCTAVES, PART_NAMES } from '../src/library/octaves.js';
 import { BY_BACH, HIS_BASS, MELODY_IDS, buildMelody } from '../src/library/melody.js';
+import { CHURCH_MODES, MANNERS as MOTET_MANNERS } from '../src/shared/motet.js';
+import { motetHint, motetLine } from '../src/ui/motet.js';
+import { blockTitle } from '../src/ui/form-map.js';
+import { generate } from '../src/generate.js';
+import { genreSettings } from '../src/shared/genres.js';
 import { PUZZLES } from '../src/library/puzzles.js';
 
 const say = translator(de);
@@ -78,7 +83,7 @@ test('the texts about the figurations that are put together at run time are Germ
   // every manner and every figure in each of these places
   for (const m of MANNERS) { const all = choice(m.id, m.patterns.map((p) => p.id)); german(figurationLine(all)); german(`${paintedLine(all, all)}. 16 bars of 3/4.`); german(`Slow waltz. Played as: ${figurationLine(all)}`); }
   for (const id of many) { german(figurationLine(choice('own', [id, 'trill']))); german(`${FIGURATION_BY_ID[id].label}: no place for it here`); }
-  for (const text of ['In the manner of', 'My own mixture', 'Plain chords', 'Take all figures away', 'Other places', 'The same figures, distributed anew over the same harmony', 'How much is painted', 'At cadences only', 'A few places', 'Mixed in', 'Wherever it fits', 'Where they stand',
+  for (const text of ['In a motet only the top voice is divided, as singers did it. Its cadences stay as composed.', 'In the manner of', 'My own mixture', 'Plain chords', 'Take all figures away', 'Other places', 'The same figures, distributed anew over the same harmony', 'How much is painted', 'At cadences only', 'A few places', 'Mixed in', 'Wherever it fits', 'Where they stand',
     'Choose a manner as a ready palette, or tick single figures below. They are painted into places that suit them; the rest stays as composed.', 'Figurations and ornaments in the manner of',
     'Broken chords, dance rhythms and ornaments, one or several (F: drills the next one alone)', 'An easy piece in plain harmony, with one figure wherever it fits: a drill. On the practice page you can mix several, or take the manner of a composer.']) german(text);
   assert.deepEqual([...missing], []);
@@ -95,4 +100,30 @@ test('every message of the checker has German', () => {
     }
   }
   assert.deepEqual(missing, []);
+});
+test('a motet: modes, manners, names of its parts and what the panel says have German', () => {
+  const missing = new Set(), look = (text) => { const list = [], out = say(text, list); for (const m of list) missing.add(m); return out; };
+  for (const x of [...Object.values(CHURCH_MODES), ...Object.values(MOTET_MANNERS)]) { look(x.label); if (x.hint) look(x.hint); }
+  for (const manner of Object.keys(MOTET_MANNERS)) for (const [seed, churchMode] of [[3, 'dorian'], [4, 'mixolydian']]) {
+    const ex = generate({ ...genreSettings('motet', { key: { tonic: 'G', mode: CHURCH_MODES[churchMode].key }, seed }), motet: { churchMode, manner }, bars: 16 }).exercise;
+    look(motetLine(ex)); for (const b of ex.blocks) { look(blockTitle(ex, b)); look(motetHint(ex, b)); }
+  }
+  look('Loop Line 1, tune: tenor, C Dorian'); look('Loop: Line 2, long notes: bass');
+  assert.deepEqual([...missing], []);
+  assert.equal(say('Motet in B♭ Dorian'), 'Motette in B-Dorisch'); assert.equal(say('Cadence on B'), 'Kadenz auf H');
+  assert.equal(say('24 bars of 2/2, 4 points of imitation, in the manner of early Monteverdi'), '24 Takte im 2/2-Takt, 4 Imitationsabschnitte, in der Manier des frühen Monteverdi');
+});
+test('every message of the checker of motets has German', () => {
+  // Texts that the checker puts together from parts are written out here.
+  const PARTS = /^(Note too|Fourth against the lowest voice|Hardly hidden parallel|Leap of|Fewer than \$|The (upper line|falling line|bass) of the cadence$)/, WHOLE = ['Note too low', 'Note too high', ...['fifths', 'octaves', 'unisons'].map((x) => `Hardly hidden parallel ${x}`),
+    ...['a diminished fourth', 'a tritone', 'a diminished fifth', 'an augmented fifth', 'an augmented second', 'more than an octave', 'a major sixth', 'a seventh'].map((x) => `Leap of ${x}`), 'Fewer than four notes are imitated', 'Fewer than three notes are imitated',
+    ...['on two notes struck together', ': the held note was not prepared long enough', ': the held note falls on a weak beat', ': the held note does not resolve down by step', ': the held note is held too long before it resolves'].map((x) => `Fourth against the lowest voice${x[0] === ':' ? x : ` ${x}`}`),
+    ...['upper line', 'falling line', 'bass'].map((x) => `The ${x} of the cadence without a note before the arrival`), 'The upper line of the cadence does not go from the leading note to the goal', 'The falling line of the cadence does not go down by step to the goal', 'The bass of the cadence does not go from the fifth to the goal'];
+  const missing = new Set(), files = ['motet.js', ...['lines', 'shape', 'counterpoint', 'claims', 'style', 'finish', 'tune'].map((x) => `motet/${x}.js`)];
+  for (const file of files) for (const line of readFileSync(new URL(`../src/check/${file}`, import.meta.url), 'utf8').split('\n')) for (const m of line.replace(/\/\/ .*$|^\s*\/?\*.*$/, '').matchAll(/'([A-Z](?:[^'\\]|\\.)*)'|`([A-Z][^`]*)`/g)) {
+    const text = (m[1] ?? m[2]).replaceAll("\\'", "'"); if (!/[a-z]+ [a-z]+/.test(text) || PARTS.test(text)) continue;
+    const said = text.replace(/\$\{[^}]*(?:\+ 1|bar|\bn\b)[^}]*\}/g, '3').replace(/\$\{[^}]*\}/g, 'G#'), list = []; say(`${said}, bar 4, beat 1`, list); if (list.length) missing.add(said);
+  }
+  for (const text of WHOLE) { const list = []; say(`${text} in the tenor, bar 4, beat 1`, list); if (list.length) missing.add(text); }
+  assert.deepEqual([...missing], []);
 });

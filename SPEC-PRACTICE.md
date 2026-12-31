@@ -84,6 +84,7 @@ A manner also writes the closes: ornaments alone cannot give a Chopin close its 
 - **Returns:** phrases that return close alike. In the manners with a sung return the melody comes back with few changes (`sung-return.js`).
 - **Bass:** the last dominant before a full close has its root as the lowest note, also under the romantic textures.
 - **Trills:** the ornaments a manner plays at cadences stand on the last long note over the dominant.
+- **Motets** (`src/ui/motet.js`): only divisions of the top voice (`motetChoice`), by hand or from a manner. Their cadences are never rewritten.
 - `figuration.closes` lists what was written. Counts from the literature and our own decisions: `docs/FIGURATION-SOURCES.md`, "Closes".
 
 ## 2. Pictures (`src/ui/pictures.js`, `src/shared/chord.js`)

@@ -1,5 +1,6 @@
 // Choice of figurations and ornaments: a historical manner as a palette, single patterns with a small picture of each contour, and how much is painted.
 import { check, el, radios, setRadio, svg } from './dom.js';
+import { figureFits, motetChoice } from './motet.js';
 import { cleanChoice, FIGURATIONS, FIGURATION_BY_ID, FIGURATION_GROUPS, MANNER_BY_ID, mannerChoice, mannersFor } from '../figuration/index.js';
 import { LANGUAGES } from '../shared/languages.js';
 import { listText } from './text.js';
@@ -28,9 +29,9 @@ export const plainChoice = (now) => mannerChoice(null, kept(now));
 /** One pattern everywhere, as an exercise. */
 export const drillChoice = (id, now) => cleanChoice({ ...kept(now), patterns: [id], amount: 'all' });
 /** The next pattern as a drill; after the last one plain chords. From a mixture it starts at the first one (backwards: at the last). */
-export function nextFiguration(now, step = 1) {
-  const at = now.patterns.length > 1 ? 0 : Math.max(0, FIGURATIONS.findIndex((f) => f.id === now.patterns[0]));
-  return drillChoice(FIGURATIONS[(at + step + FIGURATIONS.length) % FIGURATIONS.length].id, now);
+export function nextFiguration(now, step = 1, motet = false) {
+  const list = FIGURATIONS.filter((f) => figureFits(f.id, motet) || (now.patterns.length === 1 && f.id === now.patterns[0])), at = now.patterns.length > 1 ? 0 : Math.max(0, list.findIndex((f) => f.id === now.patterns[0]));
+  return drillChoice(list[(at + step + list.length) % list.length].id, now);
 }
 const names = (ids) => ids.map((id) => FIGURATION_BY_ID[id].label);
 const few = (ids) => (ids.length > 4 ? `${names(ids.slice(0, 3)).join(', ')} and ${ids.length - 3} more` : listText(names(ids)));
@@ -64,8 +65,8 @@ export function mannerSelect(id, { language, choice, onPick }) {
   } };
 }
 
-/** @param {{view: () => object, exercise: () => object|null, barAt: (q: number) => number, onChange: () => void}} o */
-export function figureMenu({ view, exercise, barAt, onChange }) {
+/** @param {{view: () => object, exercise: () => object|null, barAt: (q: number) => number, onChange: () => void, motet?: () => boolean}} o */
+export function figureMenu({ view, exercise, barAt, onChange, motet = () => false }) {
   const now = () => view().figuration, put = (choice) => { view().figuration = choice; onChange(); }, set = (k) => (v) => put({ ...now(), [k]: v });
   const items = new Map(), hint = el('p', { class: 'help figure-hint', id: 'figure-hint' }), tell = (f) => { hint.textContent = `${f.label}: ${f.hint}`; };
   const tick = (id, on) => {
@@ -83,18 +84,23 @@ export function figureMenu({ view, exercise, barAt, onChange }) {
   const model = check('figure-model', 'Write out two bars only: you go on, "Uncover" shows the rest', set('model'));
   const again = el('button', { type: 'button', id: 'figure-again', text: 'Other places', title: 'The same figures, distributed anew over the same harmony', onclick: () => put({ ...now(), turn: now().turn + 1 }) });
   const clear = el('button', { type: 'button', id: 'figure-none', text: 'Plain chords', title: 'Take all figures away', onclick: () => put(plainChoice(now())) });
+  const mannerField = el('div', { class: 'field' }, el('label', { for: 'figure-manner', text: 'In the manner of' }), manner.root);
   const places = el('ul', {}), where = el('details', { class: 'figure-places', id: 'figure-places' }, el('summary', { text: 'Where they stand' }), places);
   return {
     root: el('div', { id: 'figure-menu', popover: 'auto', class: 'pop wide figures' }, el('h2', { text: 'Figurations and ornaments' }),
-      el('div', { class: 'figure-top' }, el('div', { class: 'field' }, el('label', { for: 'figure-manner', text: 'In the manner of' }), manner.root), el('div', { class: 'row' }, again, clear)), about, line,
+      el('div', { class: 'figure-top' }, mannerField, el('div', { class: 'row' }, again, clear)), about, line,
       el('div', { class: 'row' }, field('How much is painted', amount), field('Speed of the notes', pace)), model, where, groups, hint),
     sync() {
-      const c = now(), m = MANNER_BY_ID[c.manner], plain = !c.patterns.length, spans = exercise()?.figuration?.spans ?? [];
+      const voices = motet(), c = voices ? motetChoice(now()) : now(), m = MANNER_BY_ID[c.manner], plain = !c.patterns.length, spans = exercise()?.figuration?.spans ?? [];
       manner.sync(); about.textContent = m && !plain ? `${m.hint.replace(/\.$/, '')}. Source: ${m.source}` : 'Choose a manner as a ready palette, or tick single figures below. They are painted into places that suit them; the rest stays as composed.';
+      mannerField.hidden = voices; if (voices) about.textContent = 'In a motet only the top voice is divided, as singers did it. Its cadences stay as composed.';
       line.textContent = figurationLine(c);
+      for (const [id, input] of items) input.parentElement.hidden = !figureFits(id, voices);
+      for (const g of groups) g.hidden = [...g.querySelectorAll('.figure-item')].every((x) => x.hidden);
       for (const [id, input] of items) input.checked = c.patterns.includes(id);
       setRadio(amount, c.amount); setRadio(pace, c.pace); model.querySelector('input').checked = c.model;
       for (const i of [...amount.querySelectorAll('input'), ...pace.querySelectorAll('input'), model.querySelector('input'), again, clear]) i.disabled = plain;
+      if (voices) amount.querySelector('input[value=cadence]').disabled = true; // the voices of a motet close one after another
       const heard = new Set(spans.map((s) => s.pattern)), left = c.patterns.filter((id) => !heard.has(id)); // chosen, but not to be heard in this piece
       where.hidden = !spans.length && !(exercise() && left.length);
       const bars = (id) => { // "1 to 4, 9"

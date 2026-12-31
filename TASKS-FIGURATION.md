@@ -55,7 +55,7 @@ Musical rules of the planner:
 
 The numbers are a compass, not a target. A close may move the chords in time (order, bass and figures stay) in composed exercises, never in library pieces.
 
-## Merging later
+## Merging
 
-- `runs/romantic/texture` has unfinished work on the same module: 11 romantic piano textures and `piano.js`. Its rows belong in `patterns.js`; its renderer returns whole voices and can be painted by span like the others.
-- The checkout of `german` has uncommitted work in `src/ui` (translations). New texts need entries in `src/ui/lang/de.js`; that file is not on this branch.
+- Merged with `main` on 2026-12-31: Bach's melodies, corrected German terms, motets.
+- Open: the `romantic*` branches. `romantic-texture` works on the same module (`piano.js`); its melody and harmony work would remove what the reviews still found.

@@ -2,6 +2,7 @@
 import { svg } from './dom.js';
 import { CIRCLE, keyFromSettings, keyText, pcText, signatureText } from './text.js';
 import { fifths } from '../shared/pitch.js';
+import { churchSignature } from '../shared/motet.js';
 
 const C = 170, RINGS = { major: [112, 166], minor: [62, 110] };
 const polar = (r, a) => [C + r * Math.sin(a), C - r * Math.cos(a)].map((x) => x.toFixed(2));
@@ -37,8 +38,8 @@ export function circlePicker(onpick) {
   });
   return {
     root,
-    /** @param {{tonic:string, mode:string}} k @param {object[]} visited related keys that the exercise may reach */
-    set(k, visited) {
+    /** @param {{tonic:string, mode:string}} k @param {object[]} visited related keys that the exercise may reach @param {string} [church] church mode of a motet on this final */
+    set(k, visited, church) {
       for (const c of cells) {
         const on = c.tonic === k.tonic && c.mode === k.mode;
         if (on) current = c;
@@ -49,7 +50,8 @@ export function circlePicker(onpick) {
         const name = pcText((same ?? c.key).tonic); // spelled as in the list of related keys
         c.label.textContent = c.mode === 'minor' ? name.toLowerCase() : name;
       }
-      name.textContent = keyText(keyFromSettings(k)); sign.textContent = signatureText(fifths(keyFromSettings(k)));
+      const key = keyFromSettings(k);
+      name.textContent = keyText({ ...key, church }); name.classList.toggle('long', Boolean(church)); sign.textContent = signatureText(church ? churchSignature(church, key.tonic) : fifths(key));
     },
   };
 }
