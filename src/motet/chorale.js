@@ -33,7 +33,7 @@ function treatments(n, sections, rng) {
 const headRhythms = (r) => { const plain = r.map((x) => 2 * x); return [plain, [r[0] === 1 ? 4 : 2, ...plain.slice(1)]]; };
 
 const SEARCH = { width: 40, caps: [16, 7, 5, 4], again: 0 }, CHORDS = { width: 60, caps: [16, 8, 9, 7], again: 0 }; // narrow, because every line is tried at once and placed anew if it fails
-const LIMIT = { tunes: 40, plans: 5, places: 10, bad: 5, each: 40, weaves: 400 }; // by number, never by time
+const LIMIT = { tunes: 40, plans: 5, places: 10, bad: 5, each: 26, weaves: 400 }; // by number, never by time
 
 /** Tune, plan and weaving. Every line is woven as soon as it is placed, on top of what is there: a line that does not work is placed anew. */
 export function overTune(o) {
@@ -194,7 +194,9 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
     const p = plan[i];
     const final = i === n - 1, f = FACTOR[p.kind] === 2 ? 4 : 2, point = { kind: 'imitation', line: p.line, how: p.kind };
     if (p.kind === 'rise') {
-      const r = rise(p); if (!r) return why('rise'); const own = lineEnd(p); if (own) add(own.v, own.notes);
+      const start = [F.map((x) => x.slice()), first.slice()]; let r = null, own = null;
+      for (let k = 0; k < 6 && !own; k++) { restore(start); r = rise(p); if (!r) return why('rise'); own = lineEnd(p); }
+      if (own) add(own.v, own.notes); else why('rise without the end of its line');
       if (!close(p, own, false)) return why('close');
       const h = heads(p, i, { from: p.start + 6, to: p.at - 8, must: 1, want: count, fixed: { steps: r.steps, rhythm: r.rhythm, times: r.entries.map((e) => e.at), voices: r.entries.map((e) => e.v) }, any: true }); if (!h) return why('rise heads');
       const entries = [...r.entries, ...h.done].sort((a, b) => a.at - b.at);
