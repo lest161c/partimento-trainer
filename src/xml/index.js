@@ -212,7 +212,7 @@ export function toMusicXml(exercise, options = {}) {
       if (first) {
         line(4, `<time${ex.metre === '2/2' ? ' symbol="cut"' : ''}><beats>${M.beats}</beats><beat-type>${M.beatType}</beat-type></time>`);
         if (two) { line(4, '<staves>2</staves>'); line(4, '<clef number="1"><sign>G</sign><line>2</line></clef>'); line(4, '<clef number="2"><sign>F</sign><line>4</line></clef>'); }
-        else line(4, '<clef><sign>F</sign><line>4</line></clef>');
+        else line(4, o.treble ? '<clef><sign>G</sign><line>2</line></clef>' : '<clef><sign>F</sign><line>4</line></clef>');
       }
       line(3, '</attributes>');
     }

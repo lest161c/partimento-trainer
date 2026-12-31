@@ -1,4 +1,5 @@
 // The library: a shelf with books, a search with tags, and the reader's own pieces.
+import { shownText } from './language.js';
 import { COLLECTIONS, PIECES, homeKey, parsePiece, patternsOf } from '../library/build.js';
 import { OCTAVES } from '../library/octaves.js';
 import { buildOctave, octaveId, octaveRow, settingOf } from '../library/octave.js';
@@ -78,11 +79,11 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
   const tagsOf = (e) => (learned(e) ? [...e.tags, 'learned'] : e.tags);
 
   // Search: words are looked for in the name, the key and the tags; "#cadence" looks at tags only.
-  const plainText = (t) => t.toLowerCase().replaceAll('♯', '#').replaceAll('♭', 'b');
+  const plainText = (t) => t.toLowerCase().replaceAll('\u00ad', '').replaceAll('♯', '#').replaceAll('♭', 'b');
   function hit(e) {
-    const own2 = tagsOf(e), slugs = own2.map(slug);
+    const own2 = tagsOf(e), slugs = own2.flatMap((t) => [slug(t), slug(shownText(t))]);
     if (![...tags].every((t) => own2.includes(t))) return false;
-    const text = plainText(`${e.full} ${e.name} ${e.key} ${e.metre} ${own2.join(' ')}`);
+    const all = [e.full, e.name, e.key, e.metre, ...own2], text = plainText([...all, ...all.map(shownText)].join(' ')); // English and the language of the page
     return words.toLowerCase().split(/\s+/).filter(Boolean).every((w) => (w[0] === '#' && w.length > 1 ? slugs.some((s) => s.includes(slug(w.slice(1)))) : w === '#' || text.includes(plainText(w))));
   }
   const searching = () => Boolean(words.trim() || tags.size);
@@ -114,7 +115,7 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
   function card(e) {
     if (e.combi) return recipe(e);
     const open = el('button', { type: 'button', id: `piece-${e.id}`, class: 'sheet-cover', 'aria-label': `${e.full}, ${e.key}, ${e.bars} bars of ${e.metre}`, onclick: () => (e.saved ? onOpenSaved(e.saved) : onOpen(e.id)) },
-      el('b', { text: book === null && !e.saved ? e.full : e.name }), el('span', { class: 'sheet-key', text: e.key }), e.book === 'octave' && el('span', { class: 'sheet-kind', text: e.tags.includes('written rule') ? 'His own rule' : 'Our reading' }), incipit(e.incipit, e.treble), el('small', { text: `${e.bars} bars of ${e.metre}` }));
+      el('b', { text: book === null && !e.saved ? e.full : e.name, translate: e.saved && 'no' }), el('span', { class: 'sheet-key', text: e.key }), e.book === 'octave' && el('span', { class: 'sheet-kind', text: e.tags.includes('written rule') ? 'His own rule' : 'Our reading' }), incipit(e.incipit, e.treble), el('small', { text: `${e.bars} bars of ${e.metre}` }));
     const foot = e.saved
       ? el('div', { class: 'card-foot' }, el('span', { class: 'own-tags' }, e.saved.tags.map((t) => el('button', { type: 'button', class: 'tag', text: t, onclick: () => pickTag(t) }))),
         el('button', { type: 'button', class: 'quiet', id: `remove-${e.id}`, onclick: () => { if (asked !== e.id) { asked = e.id; draw(); return; } asked = null; removeSaved(e.id); own = saved(); draw(); say(`"${e.name}" was removed.`); }, text: asked === e.id ? 'Really remove?' : 'Remove' }))
@@ -187,6 +188,7 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
     /** Tags a composed exercise gets by itself. */
     tagsFor(ex) { return cleanTags([ex.key.mode, ex.metre, ex.settings.language, ...new Set(ex.blocks.filter((b) => b.drilled && BLOCK_BY_ID[b.id]).map((b) => patternTag(b.id)))]); },
     save(entry) { const ok = putSaved(entry); own = saved(); return ok; },
+    redraw: draw,
     open(id) { book = id; words = search.value = ''; tags = new Set(); draw(); },
   };
 }

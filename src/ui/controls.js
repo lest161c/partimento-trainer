@@ -354,13 +354,13 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
       issues.some((i) => i.id === 'blocks_drawn') ? `. Draws a few of your ${s.blocks.filter((x) => BLOCK_BY_ID[x.id]?.kind === 'pattern').length} blocks that go well together.` : `. Drills ${listText(names)}.`);
     const important = issues.filter((i) => i.severity !== 'info').map((i) => `${i.message}.`);
     const text = [note, ...important].filter(Boolean).join(' ');
-    if (notes.textContent !== text) notes.textContent = text;
+    if (notes.said !== text || !notes.textContent) { notes.textContent = text; notes.said = text; } // compared with what was written: the page may show it in another language
   }
   return {
     root, bar, sync,
     resetTouched() { touched.clear(); preset.value = 'custom'; idea = null; },
     /** The settings came from this combination: say so, with its hint for the next step. */
     from(id) { idea = id; filled = true; if (!offered().some((c) => c.id === id)) period = category = ''; },
-    busy(on, text) { compose.disabled = fresh.disabled = on; compose.textContent = on ? 'Composing' : 'Compose'; if (text !== undefined) notes.textContent = text; },
+    busy(on, text) { compose.disabled = fresh.disabled = on; compose.textContent = on ? 'Composing' : 'Compose'; if (text !== undefined) { notes.textContent = text; notes.said = text; } },
   };
 }

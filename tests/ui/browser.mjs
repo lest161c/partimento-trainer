@@ -6,10 +6,10 @@ import { fileURLToPath } from 'node:url';
 export const RUNS = fileURLToPath(new URL('../../runs/', import.meta.url));
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function openPage(url, { width = 1366, height = 768, dark = false, touch = false, args = [] } = {}) {
+export async function openPage(url, { width = 1366, height = 768, dark = false, touch = false, language = 'en-US', args = [] } = {}) {
   const profile = `${RUNS}chromium-${process.pid}-${openPage.count = (openPage.count ?? 0) + 1}`;
   mkdirSync(profile, { recursive: true });
-  const proc = spawn('chromium', ['--headless=new', '--no-first-run', '--disable-gpu', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${width},${height}`, ...args, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const proc = spawn('chromium', ['--headless=new', `--accept-lang=${language}`, '--no-first-run', '--disable-gpu', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${width},${height}`, ...args, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const port = await new Promise((resolve, reject) => {
     let text = '';
     const timer = setTimeout(() => reject(new Error(`Chromium did not start: ${text}`)), 30000);
