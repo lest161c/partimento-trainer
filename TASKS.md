@@ -80,7 +80,7 @@ Scores, first review to second: harmony 3.5 to 4, cadences 2.5 to 3, melody 2.5 
 | A broader dominant in the last close | A | in work |
 | Berceuse: one figure per variation, high point in the third | C | in work |
 | Waltz and mazurka tunes with a second rhythm; mazurka coda | C, A | in work |
-| March: leading note doubled in the octave bass | B | in work |
+| March: leading note doubled in the octave bass | B | done in all textures: march 13 of 18 cases, now 0 |
 | Op. 28/7, F natural under F sharp | lead | done; its F sharp seventh is in the third suggestion and in Chopin's own, not in the fourth |
 
 ## Result
