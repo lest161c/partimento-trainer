@@ -212,7 +212,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
       for (let u = from; u <= L; u++) buckets[u] = buckets[u].filter((st) => st.born < from);
       t = from - 1; continue;
     }
-    if (t > wideUntil) room = width; 
+    if (t > wideUntil) room = width;
     list.sort((a, b) => a.cost - b.cost || a.ticket - b.ticket);
     if (t === L) { done = list[0]; break; }
     // keep the best, but not many that differ only in the past

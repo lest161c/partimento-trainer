@@ -8,7 +8,7 @@ import { RANGES } from '../shared/constants.js';
 
 const VOICES = { 3: ['S', 'A', 'B'], 4: ['S', 'A', 'T', 'B'] };
 /** Compass of a voice as diatonic numbers (28 = middle C). */
-const COMPASS = { S: [28, 39], A: [24, 35], T: [21, 32], B: [17, 29] }, WIDEST = 16, DEAD = 7; // semitones used by one voice
+const COMPASS = { S: [28, 39], A: [24, 35], T: [21, 32], B: [17, 29] }, WIDEST = 16, DEAD = 3; // semitones used by one voice
 const CANTIZANS = { S: 37, A: 29, T: 24, B: 8 }, TENORIZANS = { S: 23, A: 21, T: 33, B: 6 }; // who sings which clausula, per cent; the bass falls by step of itself often enough
 /** How often phrases close on a degree inside a piece, measured in Palestrina (reports/measure.md): the fifth as often as the final. */
 const INNER = { 1: 40, 5: 71, 4: 45, 3: 20, 7: 16, 6: 22 }; // the final less often than measured (67), since every short piece ends on it
@@ -61,7 +61,9 @@ export function planPoints({ bars, count, T, manner, rng, brief = drawBrief({ ba
   const roomAfter = (v, t) => { const n = F[v].find((x) => x.s >= t - 4); return !n || (n.first && n.s >= t + 2 && !stops.some((b) => n.s === b)) || (!n.first && n.s >= t); };
   /** No other fixed voice may double a leading note. */
   const doubled = (l, notes) => notes[0].kind === 'cantizans' && l.some((n) => n.s < notes[1].e && n.e > notes[1].s && dOf(n.p) % 7 === dOf(notes[1].p) % 7);
-  const fits = (v, notes) => F.every((l, w) => w === v || !doubled(l, notes) && !crossed(l, notes) && together(l, notes, T, (t) => carried(t, v, w)));
+  /** Notes with the fixed ones that touch them: parallels arise at the joins too. */
+  const joined = (v, notes) => { const a = F[v].find((n) => n.p && n.e === notes[0].s), b = F[v].find((n) => n.p && n.s === notes.at(-1).e); return a || b ? [...(a ? [a] : []), ...notes, ...(b ? [b] : [])] : notes; };
+  const fits = (v, notes) => { const whole = joined(v, notes); return F.every((l, w) => w === v || !doubled(l, notes) && !crossed(l, notes) && together(l, whole, T, (t) => carried(t, v, w))); };
   /** Can the notes be sung in one breath with the fixed ones they touch? */
   const sings = (v, notes) => {
     const l = F[v].filter((n) => n.p && (n.e <= notes[0].s || n.s >= notes.at(-1).e)), i = l.findLastIndex((n) => n.e <= notes[0].s), run = notes.map((n) => n.p); let s = notes[0].s, e = notes.at(-1).e;
@@ -88,7 +90,7 @@ export function planPoints({ bars, count, T, manner, rng, brief = drawBrief({ ba
     for (let c = 0; c < count; c++) for (const x of able('cantizans', c, at - 6)) for (let t = 0; t < count; t++) if (t !== c) for (const y of [...able('tenorizans', t, at - 4), ...(final ? [] : inMotif(t))]) {
       if (final && c === bass) continue;
       const gap = x.d - y.d; if (![0, 7, 14, -7].includes(gap) || (gap <= 0 && c < t && gap < 0)) continue;
-      if (!together(x.notes, y.notes, T, () => true)) continue;
+      if (!together(joined(c, x.notes), joined(t, y.notes), T, () => true)) continue;
       const under = Math.min(T.M[natural(x.d)], T.M[natural(y.d)]), evades = F.some((l) => l.some((n) => n.p && n.s <= at && n.e > at && T.M[n.p] < under && dOf(n.p) % 7 !== letter)) || astray(at, letter, c, t, Math.min(x.d, y.d)); // an entry below turns the close aside
       found.push({ at, i, phrygian, x, y, evades, weight: (evades ? 0.25 : 1) * (gap === 7 || gap === 0 ? 1 : 0.5) * (gap < 0 ? 0.3 : 1) });
     }
@@ -97,10 +99,11 @@ export function planPoints({ bars, count, T, manner, rng, brief = drawBrief({ ba
   /** 5-1 in the bass under a clausula of two upper voices. */
   function underpin(c) {
     if (c.phrygian || [c.x.v, c.y.v].includes(bass) || first[bass] > c.at - 6 || !roomAfter(bass, c.at + 4) || F[bass].some((n) => n.e > c.at - 4 && n.s < c.at + 4)) return null;
+    const above = [c.x, c.y].map((r) => joined(r.v, r.notes));
     for (const d of octaves(bass, T.degreeAt(c.i)).sort((a, b) => Math.abs(a - 22) - Math.abs(b - 22))) for (const five of [d - 3, d + 4]) {
       if (d === c.x.d || five < comp[bass][0] || five > comp[bass][1]) continue;
       const notes = [{ s: c.at - 4, e: c.at, p: natural(five), kind: 'bassizans' }, { s: c.at, e: c.at + 4, p: natural(d), kind: 'bassizans' }];
-      if (singable(notes[0].p, notes[1].p, T) && reach(bass, c.at - 4, notes[0].p) && sings(bass, notes) && span(bass, notes) <= WIDEST && fits(bass, notes)) return { v: bass, d, notes };
+      if (singable(notes[0].p, notes[1].p, T) && reach(bass, c.at - 4, notes[0].p) && sings(bass, notes) && span(bass, notes) <= WIDEST && fits(bass, notes) && above.every((l) => together(l, joined(bass, notes), T, () => true))) return { v: bass, d, notes };
     }
     return null;
   }
@@ -167,6 +170,7 @@ export function planPoints({ bars, count, T, manner, rng, brief = drawBrief({ ba
   const range = (a, b) => { const out = []; for (let t = Math.ceil(a / 4) * 4; t <= b; t += 4) out.push(t); return out; };
   /** The closes that belong to point i: into it, out of the passage in chords before it, before the one after it, at the end. */
   const closes = (p, i) => {
+    budget.nodes -= 500; // the work of the plan counts as well: about what so many steps of the weaving take
     const before = points[i - 1], next = points[i + 1];
     if (before?.kind === 'block') { before.close = before.end - 12; if (!pick(range(before.end - 12, before.end + 4))) return false; before.close = cadences.find((c) => c.at >= before.end - 12).at; }
     else if (before && !pick(range(p.times[0] - 8, p.times[0] + 14)) && p.times[0] - (cadences.at(-1)?.at ?? 0) > 56) { why('~join'); return false; }
