@@ -201,6 +201,8 @@ Choose the Renaissance language and the kind of piece "Motet", or the form "Poin
 - **Length:** 12, 16, 24 or 32 bars of 2/2 or 4/4, with three or four voices.
 - Related keys, building blocks, style, difficulty, pace, last cadence, hands and ornaments on the Compose page have no effect on a motet.
 
+![A motet: small arrows mark the voices that enter with the motif](images/motet.png)
+
 On the practice page:
 
 - A small arrow marks each entry of the motif. Rests are written in all voices, so that you see who enters next.
