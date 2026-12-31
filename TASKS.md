@@ -70,6 +70,19 @@ Verdict (1 to 5): harmony 3.5, cadences 2.5, melody 2.5, accompaniment 3, modula
 | Pieces without another voicing, debug hook, mapping written twice | C | done: none of 56 pieces is without |
 | Chord tables written twice (`harmonise.js`, `romantic-harmony.js`) | - | left: hymns and romantic tunes price chords differently on purpose |
 
+## Round 3, from the second musical review
+
+Scores, first review to second: harmony 3.5 to 4, cadences 2.5 to 3, melody 2.5 to 3, accompaniment 3 to 4, modulation 3 to 4, form and drama 2.5 to 3.5, library 4 to 4. Of the ten faults seven are fixed, three better.
+
+| Remaining | Track | State |
+|---|---|---|
+| Long notes in the nocturne and the slow song | C | in work |
+| A broader dominant in the last close | A | in work |
+| Berceuse: one figure per variation, high point in the third | C | in work |
+| Waltz and mazurka tunes with a second rhythm; mazurka coda | C, A | in work |
+| March: leading note doubled in the octave bass | B | in work |
+| Op. 28/7, F natural under F sharp | lead | done; its F sharp seventh is in the third suggestion and in Chopin's own, not in the fourth |
+
 ## Result
 
 22 pieces (11 genres, 2 seeds) by the same tool:

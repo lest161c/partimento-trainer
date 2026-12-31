@@ -65,6 +65,7 @@ function foreign(slot, pcs, key) {
     const leaning = n.start <= slot.start;
     // a chromatic note may rub against the note it resolves to, but not against another note of the chord
     if (leaning && /[#b]/.test(pcDegree(key, n.pitch) ?? '#') && pcs.some((p) => [1, 11].includes(semis({ ...p, octave: 4 }, n.pitch)) && !(n.next && samePc(p, n.next)))) v += 6;
+    if (long >= 0.5 && !/[#b]/.test(pcDegree(key, n.pitch) ?? '#') && pcs.some((p) => p.step === n.pitch.step && /^b/.test(pcDegree(key, p) ?? ''))) v += 5; // a lowered note in the chord under the plain one in the tune
     v += out ? (leaning ? 0.6 : into ? 0.1 : 0.4) + 0.8 * long + (long >= 1.5 ? 1.5 : 0) : into ? 1.5 + 2 * long : 4 + 2 * long;
   }
   return v + (own || !slot.notes.length ? 0 : 1.2);
