@@ -44,9 +44,11 @@ export function points({ ex, view }, say) {
       if (wrong > (k ? 1 : 0)) bad('imitation', k ? 'The entry does not have the steps of the motif' : 'The first entry is not the motif that is announced', t, [e.voice], own);
       model ??= own[0];
       const gap = mod7(own[0].dia - model.dia), before = E[k - 1];
-      // Schütz: two voices may sing the motif together in thirds, sixths or tenths
-      const partner = manner === 'schuetz' && E.slice(0, k).find((o) => num(o.start) === t), apart = partner && heard(view, partner)?.[0], paired = Boolean(apart) && [2, 5].includes(mod7(own[0].dia - apart.dia));
-      if (!paired && !p.rise && ![0, 3, 4].includes(gap)) say('entry_pitch', i === 0 && k < V.length ? 'error' : 'warning', 'The entry is not on the unison, octave, fourth or fifth of the first', t, [e.voice], [own[0]]);
+      // Schütz and Monteverdi: two voices may sing the motif together in thirds, sixths or tenths
+      const partner = ['schuetz', 'monteverdi'].includes(manner) && E.slice(0, k).find((o) => num(o.start) === t), apart = partner && heard(view, partner)?.[0], paired = Boolean(apart) && [2, 5].includes(mod7(own[0].dia - apart.dia));
+      // Schütz: later statements may go on round the circle, each a fourth or a fifth from the one before
+      const former = manner === 'schuetz' && (i > 0 || k >= V.length) && E.slice(0, k).findLast((o) => num(o.start) < t), lead = former && heard(view, E.find((o) => o.start[0] === former.start[0] && o.start[1] === former.start[1]))?.[0], onward = Boolean(lead) && [3, 4].includes(mod7(own[0].dia - lead.dia));
+      if (!paired && !p.rise && !onward && ![0, 3, 4].includes(gap)) say('entry_pitch', i === 0 && k < V.length ? 'error' : 'warning', 'The entry is not on the unison, octave, fourth or fifth of the first', t, [e.voice], [own[0]]);
       if (before) {
         const d = t - num(before.start);
         if (d < 0) bad('imitation', 'The entries are not in order of time', t, [e.voice]);
@@ -68,10 +70,9 @@ export function points({ ex, view }, say) {
     for (const o of real.slice(0, real.indexOf(p))) if (o.subject.length === p.subject.length && o.subject.every((s, j) => s.step === p.subject[j].step && num(s.dur) === num(p.subject[j].dur)) && !(firmus.length && o.line === p.line && o.treatment !== p.treatment)) bad('new_motif', 'This point has the motif of an earlier one', from);
   });
   if (manner === 'monteverdi' && P.length < Math.floor(ex.bars / 8) + 1) say('entries_count', 'warning', 'Few points for this manner, in which every phrase has its own', 0);
-  if (manner === 'schuetz' && ex.bars > 12 && !blocks.length) say('entries_count', 'warning', 'No passage in chords, which this manner sets against the points', 0);
   const all = real.reduce((n, p) => n + p.entries.length, 0) + firmus.filter((c) => c.factor > 1).length, want = Math.ceil(({ 12: 6, 16: 8, 24: 8, 32: 10 }[ex.bars] ?? 6) * (V.length / 4));
   if (all < want) say('entries_count', all < V.length ? 'error' : 'warning', 'Too few entries for this length', 0);
-  const E = real.flatMap((p) => p.entries).filter((e) => num(e.start) > 0), hard = E.filter((e) => { const s = view.sounding(num(e.start)); return s.length > 2 && s.every((n) => n.start === num(e.start)); });
+  const E = real.flatMap((p) => p.entries).filter((e, i, all) => num(e.start) > 0 && num(e.start) !== num(all[i - 1]?.start ?? [-1, 1])), hard = E.filter((e) => { const s = view.sounding(num(e.start)); return s.length > 2 && s.every((n) => n.start === num(e.start)); });
   if (view.old && E.length > 3 && hard.length > E.length / 2) say('entry_texture', 'warning', 'The other voices mostly strike together with an entry instead of going on', num(hard[0].start));
 }
 /** Share of the attacks in which all sounding voices (three or more, or all there are) strike together. */
