@@ -32,7 +32,7 @@ function withRoles(lines, T, second) {
 
 export function assemble({ settings, attempt, plan, lines, T, church, manner }) {
   const { L, names, points, cadences } = plan, M = METRES[settings.metre], key = { tonic: church.final, mode: settings.key.mode }, whole = time(L), relation = key.mode === 'major' ? 'I' : 'i';
-  const order = points.flatMap((p) => p.times).sort((a, b) => a - b), second = order[1], cut = withRoles(lines, T, second), degree = (p) => pcDegree(key, T.pitch(p));
+  const order = points.flatMap((p) => p.times).sort((a, b) => a - b), second = plan.tune ? lines.map((l) => l.find((n) => n.p).s).sort((a, b) => a - b)[1] : order[1], cut = withRoles(lines, T, second), degree = (p) => pcDegree(key, T.pitch(p));
   const nameOf = (letter) => { const { step, alter } = T.pitch(3 * (28 + letter) + 1); return pitchName({ step, alter }); };
 
   // blocks: points and clausulae in order of time

@@ -8,8 +8,9 @@ const LENGTHS = [2, 1, 4, 3, 6, 8], NONE = 1e9;
 const pays = (owed, iv) => { switch (owed) { case 0: return true; case 1: case 2: case 7: return iv === -1; case 3: return iv === 0; case 4: return iv === 1; case 5: return iv === -1 || iv === 1 || iv === -2; case 6: return iv === 1; default: return false; } };
 
 /** A plan may be woven piece by piece (chorale.js): `cut` = keep the open states of that moment, `until` = stop there and hand them back,
+ *  `caps` = ways kept for one, two, three, four voices that move at once; `again` = how often to go back from a dead end;
  *  `resume` = go on from such states, with fixed notes that were added after the cut. */
-export function weave(plan, T, manner, rng, { width = 70, resume = null, cut = -1, until = -1 } = {}) {
+export function weave(plan, T, manner, rng, { width = 70, caps = [24, 9, 6, 5], again = 3, resume = null, cut = -1, until = -1 } = {}) {
   const { F, L, count, comp, bass, last } = plan, { M, REL } = T, N = count;
   const inBlock = (t) => plan.points.some((p) => p.kind === 'block' && t >= p.start && t < p.close), entryAt = new Set(plan.points.flatMap((p) => p.times));
   const goal = new Map(plan.cadences.map((c, i) => [c.at, { letter: dOf(c.x.notes[2].p) % 7, weight: c.last && !c.phrygian ? NONE : c.evades ? 0 : i ? 4 : 12 }])), closing = new Set(plan.cadences.flatMap((c) => [c.at, c.at - 2])), after = new Set(plan.cadences.filter((c) => !c.last).map((c) => c.at + 2));
@@ -144,7 +145,7 @@ export function weave(plan, T, manner, rng, { width = 70, resume = null, cut = -
           const same = (dOf(a.p) - dOf(pa.p)) * (dOf(b.p) - dOf(pb.p)) > 0;
           if (r === 1 || r === 2) {
             if (REL[pa.p * SIZE + pb.p] === r) return NONE;
-            if (same) { const la = Math.abs(dOf(a.p) - dOf(pa.p)), lb = Math.abs(dOf(b.p) - dOf(pb.p)); if (M[a.p] === M[b.p]) return NONE; if (la > 1 && (lb > 1 || i === 0 && j === N - 1)) return NONE; c += la > 1 || sounding < 3 ? 2 : 0.7; if (r === 1 && REL[pa.p * SIZE + pb.p] === 3) c += 2; }
+            if (same) { const la = Math.abs(dOf(a.p) - dOf(pa.p)), lb = Math.abs(dOf(b.p) - dOf(pb.p)); if (M[a.p] === M[b.p]) return NONE; if (la > 1 && (lb > 1 || i === 0 && j === N - 1 && !(plan.tune && goal.has(t)))) return NONE; c += la > 1 || sounding < 3 ? 2 : 0.7; if (r === 1 && REL[pa.p * SIZE + pb.p] === 3) c += 2; }
           } else if (same && Math.abs(dOf(a.p) - dOf(pa.p)) > 2 && Math.abs(dOf(b.p) - dOf(pb.p)) > 2) c += 1.5;
         }
       }
@@ -187,7 +188,7 @@ export function weave(plan, T, manner, rng, { width = 70, resume = null, cut = -
     if (t === until) { const all = buckets.slice(t).flat(); return { lines: null, open: all.length ? open : null, cost: all.reduce((a, st) => Math.min(a, st.cost), NONE), stuck, nodes }; }
     const list = buckets[t];
     if (!list.length) { // a dead end: go back three bars and look around more widely
-      if (t < L || turns >= (resume ? 1 : 3)) continue;
+      if (t < L || turns >= again) continue;
       const from = Math.max(resume?.cut ?? 0, stuck - 16 - 8 * turns); turns++; room = width * 2.5; wideUntil = stuck + 4;
       for (let u = from; u <= L; u++) buckets[u] = buckets[u].filter((st) => st.born < from);
       t = from - 1; continue;
@@ -203,7 +204,7 @@ export function weave(plan, T, manner, rng, { width = 70, resume = null, cut = -
     }
     for (const st of kept) {
       const due = []; for (let v = 0; v < N; v++) if (st.n[v].e === t) due.push(v);
-      const cap = due.length === 1 ? 24 : due.length === 2 ? 9 : due.length === 3 ? 6 : 5, options = due.map((v) => { const m = moves(st, v, t); m.sort((a, b) => a.cost - b.cost); return m.length > cap ? spread(m, cap) : m; });
+      const cap = caps[due.length - 1], options = due.map((v) => { const m = moves(st, v, t); m.sort((a, b) => a.cost - b.cost); return m.length > cap ? spread(m, cap) : m; });
       if (options.some((o) => !o.length)) continue;
       const order = due.map((_, i) => i).sort((a, b) => options[a].length - options[b].length || due[b] - due[a]), chosen = [];
       const go = (k, cost) => {

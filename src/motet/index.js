@@ -19,7 +19,7 @@ export function composeMotet(settings, { attempt = 0, trace } = {}) {
   const T = tuning(church.name, church.final), count = settings.texture.voices, rng = stream(settings.seed, 'motet', attempt);
   const found = (manner.tune ? overTune : points)({ bars: settings.bars, count, T, manner, rng, trace }); if (!found) throw Object.assign(new Error(`no motet found (attempt ${attempt})`), { code: 'NO_SOLUTION' });
   const { plan, lines } = found;
-  plan.points.forEach((p) => { p.start0 = p.kind === 'block' ? p.start : p.times[0]; });
+  plan.points.forEach((p) => { p.start0 = p.kind === 'block' || plan.tune ? p.start : p.times[0]; });
   plan.points.forEach((p, i) => { const next = plan.points[i + 1]; p.stop = p.kind === 'block' ? p.close : next ? Math.max(next.start0, plan.cadences.find((c) => c.at >= next.start0 - 8 && c.at <= next.start0 + 8)?.at ?? 0) : plan.L; });
   adorn(lines, plan, T, rng);
   return assemble({ settings, attempt, plan, lines, T, church, manner: settings.motet?.manner ?? 'palestrina' });

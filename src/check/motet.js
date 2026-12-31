@@ -7,6 +7,7 @@ import { COUNTERPOINT, dissonances, ficta } from './motet/counterpoint.js';
 import { SHAPE, shape } from './motet/shape.js';
 import { CLAIMS } from './motet/claims.js';
 import { STYLE } from './motet/style.js';
+import { TUNE } from './motet/tune.js';
 
 /** Accidentals are at home near a cadence and in the last chord. */
 const accidentals = ({ ex, view }, say) => ficta(view, say, (t) => t >= view.length - 8 || ex.motet.cadences.some((c) => Math.abs(num(c.start) - t) <= 4));
@@ -15,7 +16,7 @@ function roles({ view }, say) {
   const real = new Set(dissonances(view).filter((d) => d.kind === 'suspension').map((d) => d.note));
   for (const v of view.voices) for (const n of view.lines[v]) if (n.roles.includes('suspension') && !real.has(n)) say('role', 'warning', 'Marked as a suspension, but no dissonance is held there', n.start, [v], [n]);
 }
-const RULES = [...SHAPE, ...COUNTERPOINT.map(([ids, test]) => [ids, ({ view }, say) => test(view, say)]), [['ficta'], accidentals], [['role'], roles], ...CLAIMS, ...STYLE];
+const RULES = [...SHAPE, ...COUNTERPOINT.map(([ids, test]) => [ids, ({ view }, say) => test(view, say)]), [['ficta'], accidentals], [['role'], roles], ...CLAIMS, ...STYLE, ...TUNE];
 export const MOTET_RULE_IDS = ['structure', ...RULES.flatMap(([ids]) => ids)];
 const RANK = { error: 0, warning: 1, info: 2 };
 

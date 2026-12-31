@@ -44,7 +44,7 @@ function makeLine({ n, starts, goal, rise, lo, hi, T, from, rng, high }) {
   for (let k = 0; k < 900 && found.length < 60; k++) {
     const end = rise ? [goal, goal - 1, goal] : [goal + 1, goal], d = [rng.pick(starts)];
     while (d.length < n - end.length) d.push(d.at(-1) + rng.weighted(STEPS).n);
-    const gap = end[0] - d.at(-1); if (Math.abs(gap) > 2 || (rise && !gap)) continue;
+    const gap = end[0] - d.at(-1); if (rise ? !gap || Math.abs(gap) > 2 : ![1, -1, -2].includes(gap)) continue; // a clausula against the last three notes must be possible
     d.push(...end); if (d.some((x) => x < lo || x > hi)) continue;
     const s = judgeLine(d, T, from, rise); if (s === null) continue;
     const middle = d.reduce((a, b) => a + b, 0) / n; found.push({ degrees: d, score: s + rng.next() * 2 - Math.abs(middle - high) * 0.7 });

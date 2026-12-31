@@ -17,6 +17,7 @@ export function changes(steps, subject) {
 
 export function points({ ex, view }, say) {
   const P = ex.motet.points, manner = view.manner, V = view.voices, strict = manner === 'palestrina', bad = (rule, t, at, v = [], n = []) => say(rule, 'error', t, at, v, n);
+  const firmus = ex.motet.manner === 'praetorius' ? ex.motet.cantus ?? [] : []; // over a tune: a voice with the whole line takes part in the point without an entry
   const real = P.filter((p) => p.kind === 'imitation'), blocks = P.filter((p) => p.kind === 'block');
   if (!real.length) bad('imitation', 'No point of imitation at all', 0);
   if (ex.bars >= 24 && P.length < 2) bad('entries_count', 'A piece of this length needs at least two points', 0);
@@ -24,13 +25,13 @@ export function points({ ex, view }, say) {
   if (strict && blocks.length > 1) say('entries_count', 'warning', 'More than one passage in chords', num(blocks[1].start));
   P.forEach((p, i) => {
     if (i && num(p.start) < num(P[i - 1].start)) bad('imitation', 'The points are not in order of time', num(p.start));
-    if (p.kind === 'block') { if (chordal(view, num(p.start), num(p.end)) < 0.5) bad('imitation', 'A passage is announced in chords, but the voices do not move together', num(p.start)); return; }
+    if (p.kind === 'block') { if (chordal(view, num(p.start), num(p.end), firmus.length ? V[0] : null) < 0.5) bad('imitation', 'A passage is announced in chords, but the voices do not move together', num(p.start)); return; }
     const E = p.entries, from = num(p.start), to = num(p.end), min = strict ? 4 : 3;
     if (p.exact < min) bad('imitation', `Fewer than ${min === 4 ? 'four' : 'three'} notes are imitated`, from);
     if (p.exact > p.subject.length) bad('imitation', 'More notes are said to be imitated than the motif has', from);
     const [low, high] = { palestrina: [5, 9], monteverdi: [4, 7], schuetz: [3, 9] }[manner] ?? [4, 9];
     if (p.subject.length < low || p.subject.length > high) say('imitation', 'warning', p.subject.length < low ? 'The motif is very short' : 'The motif is very long', from);
-    if (num(E[0].start) !== from) bad('imitation', 'The point does not begin with its first entry', from);
+    if (num(E[0].start) !== from && !firmus.some((c) => c.line === p.line && num(c.start) === from)) bad('imitation', 'The point does not begin with its first entry', from);
     let model = null;
     E.forEach((e, k) => {
       const t = num(e.start), line = heard(view, e), n = Math.min(p.exact, p.subject.length);
@@ -43,7 +44,7 @@ export function points({ ex, view }, say) {
       if (wrong > (k ? 1 : 0)) bad('imitation', k ? 'The entry does not have the steps of the motif' : 'The first entry is not the motif that is announced', t, [e.voice], own);
       model ??= own[0];
       const gap = mod7(own[0].dia - model.dia), before = E[k - 1];
-      if (![0, 3, 4].includes(gap)) say('entry_pitch', i === 0 && k < V.length ? 'error' : 'warning', 'The entry is not on the unison, octave, fourth or fifth of the first', t, [e.voice], [own[0]]);
+      if (![0, 3, 4].includes(gap) && !p.rise) say('entry_pitch', i === 0 && k < V.length ? 'error' : 'warning', 'The entry is not on the unison, octave, fourth or fifth of the first', t, [e.voice], [own[0]]);
       if (before) {
         const d = t - num(before.start);
         if (d < 0) bad('imitation', 'The entries are not in order of time', t, [e.voice]);
@@ -58,20 +59,20 @@ export function points({ ex, view }, say) {
       const singing = V.filter((v) => v !== e.voice).map((v) => view.at(v, t - 0.25)).filter(Boolean);
       if (singing.length && singing.every((x) => x.end === t && !x.next) && !E.some((o) => o !== e && Math.abs(num(o.start) - t) <= 2)) bad('entry_texture', 'All voices stop where this one enters', t, [e.voice], [own[0]]);
     });
-    const missing = V.filter((v) => !E.some((e) => e.voice === v));
+    const long = firmus.filter((c) => c.line === p.line && num(c.start) >= from - 2 && num(c.start) < to).map((c) => c.voice).filter((v) => !E.some((e) => e.voice === v)), missing = V.filter((v) => !long.includes(v) && !E.some((e) => e.voice === v));
     if (missing.length && real[0] === p) bad('entries_count', 'The first motif does not pass through this voice', from, missing);
-    else if (E.length < Math.min(3, V.length)) bad('entries_count', 'Fewer than three entries in a point of imitation', from);
+    else if (E.length + long.length < Math.min(3, V.length)) bad('entries_count', 'Fewer than three entries in a point of imitation', from);
     else if (missing.length) say('entries_count', 'warning', 'The motif does not pass through this voice', from, missing);
-    for (const o of real.slice(0, real.indexOf(p))) if (o.subject.length === p.subject.length && o.subject.every((s, j) => s.step === p.subject[j].step && num(s.dur) === num(p.subject[j].dur))) bad('new_motif', 'This point has the motif of an earlier one', from);
+    for (const o of real.slice(0, real.indexOf(p))) if (o.subject.length === p.subject.length && o.subject.every((s, j) => s.step === p.subject[j].step && num(s.dur) === num(p.subject[j].dur)) && !(firmus.length && o.line === p.line && o.treatment !== p.treatment)) bad('new_motif', 'This point has the motif of an earlier one', from);
   });
-  const all = real.reduce((n, p) => n + p.entries.length, 0), want = Math.ceil(({ 12: 6, 16: 8, 24: 8, 32: 10 }[ex.bars] ?? 6) * (V.length / 4));
+  const all = real.reduce((n, p) => n + p.entries.length, 0) + firmus.filter((c) => c.factor > 1).length, want = Math.ceil(({ 12: 6, 16: 8, 24: 8, 32: 10 }[ex.bars] ?? 6) * (V.length / 4));
   if (all < want) say('entries_count', all < V.length ? 'error' : 'warning', 'Too few entries for this length', 0);
   const E = real.flatMap((p) => p.entries).filter((e) => num(e.start) > 0), hard = E.filter((e) => { const s = view.sounding(num(e.start)); return s.length > 2 && s.every((n) => n.start === num(e.start)); });
   if (E.length > 3 && hard.length > E.length / 2) say('entry_texture', 'warning', 'The other voices mostly strike together with an entry instead of going on', num(hard[0].start));
 }
 /** Share of the attacks in which all sounding voices (three or more, or all there are) strike together. */
-export function chordal(view, from, to) {
-  const T = view.attacks.filter((t) => t >= from && t < to);
+export function chordal(view, from, to, top = null) { // top: only where this voice strikes, passing notes between its chords do not count
+  const T = view.attacks.filter((t) => t >= from && t < to && (!top || view.at(top, t)?.start === t));
   return T.length ? T.filter((t) => { const s = view.sounding(t); return s.length > 2 && s.filter((n) => n.start === t).length >= s.length - (s.length > 3 ? 1 : 0); }).length / T.length : 0;
 }
 
