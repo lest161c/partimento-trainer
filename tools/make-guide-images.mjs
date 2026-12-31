@@ -80,10 +80,17 @@ async function dances() {
     await dance('romantic', 'waltz'); await p.click('practice-view-realisation-full'); await wait(500); await take(p, 'figure-waltz', '.score-frame');
   } finally { await p.close(); }
 }
+async function motet() {
+  const p = await openPage(url, { width: 1366, height: 900 });
+  try {
+    await p.click('tab-settings'); await p.click('language-renaissance'); await p.click('genre-motet'); await p.eval("partimento.state.settings.key = { tonic: 'D', mode: 'minor' }");
+    await set(p, 'church-mode', 'dorian'); await set(p, 'manner', 'palestrina'); await set(p, 'seed', '12'); await p.click('generate'); await drawn(p); await wait(4800); await take(p, 'motet');
+  } finally { await p.close(); }
+}
 async function phone() {
   const p = await openPage(url, { width: 390, height: 844, touch: true });
   try { await open(p, 'handel', 'handel-4'); await p.click('picture'); await wait(900); await take(p, 'phone'); } finally { await p.close(); }
 }
-const parts = { settings, library, home, practice, figures, pictures, phone, dances }, wanted = process.argv.slice(2).filter((n) => parts[n]); // names: only these parts
+const parts = { settings, library, home, practice, figures, pictures, phone, dances, motet }, wanted = process.argv.slice(2).filter((n) => parts[n]); // names: only these parts
 if (wanted.length) for (const n of wanted) await parts[n]();
-else { await Promise.all([settings(), library(), home()]); await Promise.all([practice(), figures()]); await Promise.all([pictures(), phone(), dances()]); }
+else { await Promise.all([settings(), library(), home()]); await Promise.all([practice(), figures()]); await Promise.all([pictures(), phone(), dances(), motet()]); }
