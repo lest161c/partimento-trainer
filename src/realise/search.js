@@ -49,7 +49,7 @@ export function transition(a, b, ba, bb, ev) { // ev.from = {m, d}: last note of
       } else if (ad > 4) { if (!(ev.start && ad === 7)) return Infinity; cost += 6; }
       cost += ad <= 1 ? 0.5 : ad === 2 ? 1.5 : ad;
     } else {
-      if (ad > (ev.split ? 4 : 5)) return Infinity; // under a top voice with two notes the chord stays where it is
+      if (ad > (ev.near ? 4 : 5)) return Infinity; // as in the engine: under a romantic melody, or a top voice with two notes, the chord stays where it is
       cost += ad <= 1 ? 0.6 : ad === 2 ? 1.8 : ad === 3 ? 3.2 : ad + 2;
     }
   }
@@ -94,7 +94,7 @@ export function solve(events, bass, settings, { rng = null, rules = {}, numbers 
   let layer = null;
   for (let i = 0; i < events.length; i++) {
     const g = events[i].tones.find((t) => t.guide);
-    const ev = { ...events[i], guideDir: g?.dir ?? 0, slides: events[i].idiom === 'chromatic' && settings.language === 'romantic' };
+    const ev = { ...events[i], guideDir: g?.dir ?? 0, slides: events[i].idiom === 'chromatic' && settings.language === 'romantic', near: events[i].split || settings.language === 'romantic' };
     const info = analyse(ev, bass[i], events[i + 1]);
     const cs = candidates(ev, bass[i], info, nUpper, settings, { ...rules[i], numbers: numbers?.[i], nextHeld: Boolean(events[i + 1]?.held) });
     const like = rules[i]?.like;

@@ -20,7 +20,7 @@ const FIGURES = {
  *  `fresh`: heard for the first time; what returns unvaried has the ornaments of its model */
 export function ornament(line, { frames, lower, phrases, unit, second, rich, random }) {
   const u = second >= 0.1 ? unit : 2 * unit, voices = Object.values(lower), summit = line.findIndex((n) => n.summit), high = summit < 0 ? Infinity : midi(line[summit].p);
-  const frameAt = (t) => frames.findLast((f) => f.tick <= t), sounds = (n) => n.p && (pcKey(n.p) === pcKey(frameAt(n.tick).pitch) || voices.some((v) => v.some((o) => o.p && o.tick <= n.tick && o.tick + o.ticks > n.tick && pcKey(o.p) === pcKey(n.p))));
+  const frameAt = (t) => frames.findLast((f) => f.tick <= t), sounds = (n) => n.p && frameAt(n.tick).named?.has(pcKey(n.p)) !== false && (pcKey(n.p) === pcKey(frameAt(n.tick).pitch) || voices.some((v) => v.some((o) => o.p && o.tick <= n.tick && o.tick + o.ticks > n.tick && pcKey(o.p) === pcKey(n.p))));
   const shuffled = (list) => list.map((x) => ({ x, at: random.next() })).sort((a, b) => a.at - b.at).map(({ x }) => x);
   const chosen = new Map();
   /** The pitches of a figure on note i, or null if it does not fit there. */

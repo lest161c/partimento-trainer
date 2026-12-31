@@ -22,12 +22,14 @@ function topLine(exercise) {
 export const MAX_ATTEMPTS = 24;
 const HOPELESS = 5; // so many attempts without any plan or voicing: the settings contradict each other
 const DRAWS = 8;
-const CANDIDATES = 3; // accepted attempts that are compared
+const CANDIDATES = 3, ROMANTIC = 2; // accepted attempts that are compared; the romantic engine has compared three melodies in each already
 /** Warnings are allowed, but fewer are better. A wish that was not met counts more than a rough spot. */
 const WEIGHT = { form_sections: 10, coverage: 4, drill_count: 2, voice_crossing: 0.5 };
-const MORE = 3, peakless = ({ settings, notes }) => settings.language === 'romantic' && settings.difficulty > 1 && settings.upperDiminution !== 'none' && !notes.S?.some((n) => n.summit); // so many attempts more for a romantic melody that never reaches a high point
+const MORE = 4; // so many attempts more for a romantic melody that never reaches a high point, or a romantic piece that lacks a wished pattern
+const lost = ({ plan }) => plan.dropped.filter((d) => !d.startsWith('relaxed')).length;
+const wanting = (x) => x.settings.language === 'romantic' && (lost(x) || x.settings.difficulty > 1 && x.settings.upperDiminution !== 'none' && !x.notes.S?.some((n) => n.summit));
 const flat = ({ settings, notes }) => (settings.language === 'romantic' && settings.difficulty > 1 && notes.S ? flatness(notes.S.filter((n) => !n.tieStop).map((n) => ({ ...n, p: n.pitch }))) : 0);
-const roughness = (report, exercise) => flat(exercise) + 0.4 * linePenalty(lineShape(topLine(exercise), exercise.length[0] / exercise.length[1]), exercise.plan.frameBars) + report.findings.reduce((sum, f) => sum + (f.severity === 'warning' ? WEIGHT[f.rule] ?? 1 : 0), 0);
+const roughness = (report, exercise) => flat(exercise) + (exercise.settings.language === 'romantic' ? 6 * lost(exercise) : 0) + 0.4 * linePenalty(lineShape(topLine(exercise), exercise.length[0] / exercise.length[1]), exercise.plan.frameBars) + report.findings.reduce((sum, f) => sum + (f.severity === 'warning' ? WEIGHT[f.rule] ?? 1 : 0), 0);
 const errorRules = (report) => [...new Set(report.findings.filter((f) => f.severity === 'error').map((f) => f.rule))];
 
 /** Other upper voices over the same bass that pass the checker: [{label, exercise, report}] */
@@ -53,9 +55,9 @@ export function generate(input) {
   let best = null, why = null;
   for (let draw = 0; draw < DRAWS; draw++) {
     let r; try { r = search(draw ? normaliseSettings(input, { draw }) : first); } catch (e) { if (e.code !== 'NO_SOLUTION') throw e; why ??= e; continue; }
-    const lost = r.exercise.plan.dropped.filter((d) => !d.startsWith('relaxed')).length;
-    if (!best || lost < best.lost) best = { r, lost };
-    if (!lost) break;
+    const gone = lost(r.exercise);
+    if (!best || gone < best.lost) best = { r, lost: gone };
+    if (!gone) break;
   }
   if (!best) throw why;
   if (best.lost) { // nothing fits whole, for example a way into another key in a form that stays at home: without what is too much
@@ -68,7 +70,7 @@ export function generate(input) {
 function search({ settings, issues }) {
   const rejected = [];
   let best = null, accepted = 0;
-  for (let attempt = 0; attempt < MAX_ATTEMPTS && accepted < CANDIDATES + (best && peakless(best.exercise) ? MORE : 0); attempt++) {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS && accepted < (settings.language === 'romantic' ? ROMANTIC : CANDIDATES) + (best && wanting(best.exercise) ? MORE : 0); attempt++) {
     let exercise;
     try { exercise = withExpression(compose(settings, { attempt })); } catch (e) {
       if (e.code !== 'NO_SOLUTION') throw e;
