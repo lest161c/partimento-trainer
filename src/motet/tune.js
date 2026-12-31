@@ -59,11 +59,12 @@ function compass(T, [low, top]) {
 /** @returns {{from:number, lines:{degrees:number[], rhythm:number[], goal:number, rise:boolean}[]}|null} `from`: diatonic number of the final in the soprano */
 export function makeTune({ bars, T, range, rng }) {
   const { lo, hi, plagal, from } = rng.pick(compass(T, range)), [count, least, most] = rng.weighted(LINES[bars].map((x) => ({ x, weight: x[3] }))).x;
-  // one rhythm for all lines, or two that alternate: what makes a tune easy to keep
-  const size = () => least + rng.int(most - least + 1), sizes = [size(), size()], draw = (n) => rng.weighted(RHYTHMS[n].map(([r, weight]) => ({ r, weight }))).r, rhythms = sizes.map(draw), alternate = rng.next() < 0.6;
+  // two rhythms that alternate or answer each other, now and then one for all lines: what makes a tune easy to keep
+  const size = () => least + rng.int(most - least + 1), sizes = [size(), size()], draw = (n) => rng.weighted(RHYTHMS[n].map(([r, weight]) => ({ r, weight }))).r, one = rng.next() < 0.1, order = rng.pick(count < 3 ? [[0, 1]] : [[0, 1, 0, 1], [0, 1, 0, 1], [0, 0, 1, 0], [0, 1, 1, 0]]), rhythms = [draw(sizes[0])];
+  do rhythms[1] = draw(sizes[1]); while (rhythms[1] === rhythms[0]);
   const allowed = T.cadences.map((c) => T.index(c)), mid = plagal ? 1 : 3.5, upper = rng.next() < 0.5, lines = [];
   for (let i = 0; i < count; i++) {
-    const last = i === count - 1, before = lines[i - 1], high = last ? mid - 0.5 : mid + ((i % 2 === 0) === upper ? 1.6 : -1.4), rhythm = rhythms[alternate ? i % 2 : 0], used = lines.map((l) => mod7(l.goal));
+    const last = i === count - 1, before = lines[i - 1], high = last ? mid - 0.5 : mid + ((i % 2 === 0) === upper ? 1.6 : -1.4), rhythm = rhythms[one ? 0 : order[i]], used = lines.map((l) => mod7(l.goal));
     const options = last ? [{ goal: 0, weight: 1 }] : [...Array(hi - lo).keys()].map((k) => k + lo).filter((k) => allowed.includes(mod7(k)) && k < hi && !(count > 2 && i === count - 2 && mod7(k) === 0))
       .map((goal) => ({ goal, weight: (CLOSE[mod7(goal)] ?? 1) * (used.includes(mod7(goal)) ? 0.25 : 1) / (1 + Math.abs(goal - high + 1) * 0.6) }));
     let line = null;
@@ -80,6 +81,13 @@ export function makeTune({ bars, T, range, rng }) {
   const all = lines.flatMap((l) => l.degrees), top = Math.max(...all); if (top - Math.min(...all) < 5 || new Set(lines.map((l) => mod7(l.goal))).size < 2) return null;
   const touches = lines.filter((l) => l.degrees.includes(top)).length, contrast = Math.abs(mean(lines[0].degrees) - mean(lines[1].degrees));
   return { from, plagal, lines, score: lines.reduce((s, l) => s + l.score, 0) / count - (touches - 1) * 0.8 + Math.min(contrast, 2.5) * 0.7 };
+}
+/** The same tune with another line at place i: same rhythm, same close, so that its place in the piece stays. Null if there is none. */
+export function otherLine(tune, i, { T, rng }) {
+  const old = tune.lines[i], all = tune.lines.flatMap((l) => l.degrees), rest = tune.lines.filter((_, k) => k !== i), before = tune.lines[i - 1], lo = Math.min(...all), hi = Math.max(...all), high = mean(old.degrees);
+  const starts = (before ? [0, 1, -1, 2, -2, 3, -3, 4, -4].map((x) => before.goal + x) : [old.degrees[0], ...(tune.plagal ? [0, 2, 4, -3] : [0, 4, 7, 2])]).filter((x) => x >= lo && x <= hi && Math.abs(x - high) < 5); if (!starts.length) return null;
+  const found = makeLine({ n: old.rhythm.length, starts, goal: old.goal, rise: old.rise, lo, hi, T, from: tune.from, rng, high }).filter((x) => x.degrees.join() !== old.degrees.join() && rest.every((l) => head(l).join() !== head(x).join()));
+  return found.length ? { ...tune, lines: tune.lines.map((l, k) => (k === i ? { ...l, ...rng.pick(found.slice(0, 3)) } : l)) } : null;
 }
 const mean = (l) => l.reduce((a, b) => a + b, 0) / l.length;
 /** The best of a handful: good on its own before any other voice is added. */

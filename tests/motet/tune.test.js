@@ -16,6 +16,7 @@ test('a tune for every mode and length: 2 to 4 lines, in one voice, mostly steps
   }
   assert.ok(steps / moves > 0.65);
 });
+test('the rhythm changes between the lines of most tunes', () => { const same = all.filter(({ t }) => new Set(t.lines.map((l) => l.rhythm.join())).size === 1).length; assert.ok(same < all.length / 5, `${same} of ${all.length}`); });
 test('lines begin differently, tunes differ from seed to seed, the same seed gives the same tune', () => {
   for (const { t } of all) assert.equal(new Set(t.lines.map((l) => l.degrees.slice(0, 4).map((x) => x - l.degrees[0]).join())).size, t.lines.length);
   assert.equal(new Set(all.map(({ m, t }) => m + JSON.stringify(t.lines.map((l) => l.degrees)))).size, all.length);

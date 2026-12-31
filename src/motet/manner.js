@@ -51,7 +51,7 @@ const PALESTRINA = {
   together: 0.7, // what it costs when all voices strike together
   still: 1.6, // what a beat costs on which no voice strikes
   long: 1, short: 1, // factor on the cost of long and of short values
-  leap: 1, syncope: 0, chords: 1, // factor on the cost of leaps; what a note held across a beat costs; how much full chords in root position count
+  leap: 1, syncope: 0, chords: 1, runs: 0, // factor on the cost of leaps; what a note held across a beat costs; how much full chords in root position count
 };
 const times = (n, entries) => Array(n).fill(entries), FORMS = (entries) => ({ 12: [times(2, entries)], 16: [times(3, entries)], 24: [times(4, entries), times(5, entries)], 32: [times(5, entries), times(6, entries)] });
 /** The same forms and, from 16 bars on, those with an inner point turned into a phrase that all declaim together. */
@@ -96,5 +96,5 @@ const SCHUETZ = {
   sixth: 1.4, suspension: 0.6, repeat: 0.3, together: 0.1, still: 1.6, short: 1.5,
 };
 /** Over a tune of its own (tune.js, chorale.js): plainer lines, more chords, repeated notes welcome. */
-const PRAETORIUS = { ...PALESTRINA, tune: true, turns: 3, width: 70, repeat: 0.9, together: 0, suspension: 0.4, rest: [1, 6], breath: 26, leap: 0.65, syncope: 1.3, chords: 3.2 };
+const PRAETORIUS = { ...PALESTRINA, tune: true, turns: 3, width: 70, repeat: 0.9, together: 0, suspension: 0.4, rest: [1, 12], breath: 26, leap: 0.65, syncope: 1.3, chords: 3.2, short: 4, runs: 0.8, restCost: Array.from({ length: 25 }, (_, n) => (n < 4 ? 0 : -Math.min(3, n * 0.25))) };
 export const MANNER = { palestrina: PALESTRINA, monteverdi: MONTEVERDI, schuetz: SCHUETZ, praetorius: PRAETORIUS };
