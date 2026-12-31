@@ -116,4 +116,4 @@ export const OCTAVES = [
       minor: { label: 'Sarabande', words: 'Avec une élégance grave', metre: '3/4', bpm: 60, step: 12, texture: 'grave', how: 'A grave dance in parallel chords: the second beat is held, all voices bend together and return.', close: '1(5* 3 1)' } } }),
 ];
 export const OCTAVE_BY_ID = Object.fromEntries(OCTAVES.map((o) => [o.id, o]));
-export const PART_NAMES = { up: 'Rising', down: 'Falling', upper: 'Upper steps', leaps: 'With leaps', close: 'Close' };
+export const PART_NAMES = { up: 'Rising', down: 'Falling', upper: 'Upper steps', leaps: 'With leaps', close: 'Ending' };
