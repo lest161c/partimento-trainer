@@ -33,7 +33,7 @@ function treatments(n, sections, rng, noChords) {
 const headRhythms = (r) => { const plain = r.map((x) => 2 * x); return [plain, [r[0] === 1 ? 4 : 2, ...plain.slice(1)]]; };
 
 const SEARCH = { width: 60, caps: [20, 9, 7, 6], again: 0 }, CHORDS = { width: 60, caps: [16, 8, 9, 7], again: 0 }; // a wider search per line costs less in all than placing a line anew more often
-const LIMIT = { tunes: 40, plans: 5, places: 8, bad: 2, redraw: 2, each: 32, weaves: 400 }; // by number, never by time
+const LIMIT = { tunes: 40, plans: 5, places: 8, bad: 2, redraw: 2, each: 32, weaves: 120 }; // by number, never by time
 
 /** Tune, plan and weaving. Every line is woven as soon as it is placed, on top of what is there: a line that does not work is placed anew. */
 export function overTune(o) {

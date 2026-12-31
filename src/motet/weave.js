@@ -33,7 +33,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
     if (!a.p) return 0;
     const iv = dOf(p) - dOf(a.p), size = Math.abs(iv), old = a.prev?.p ? dOf(a.p) - dOf(a.prev.p) : 0, was = a.e - a.s;
     if (!singable(a.p, p, T) || (a.prev?.p && !smooth(a.prev.p, a.p, p, T))) return NONE;
-    let c = [manner.repeat, 0, 1.2, 1.7, 2.3, 4, 9, 4][size]; if (size > 1) c *= manner.leap; if (plan.tune && v < N - 1 && size > 2) { if (t === last) c += 9; else if (size > 4 && t > plan.Tf) return NONE; } // after the last close nobody jumps up or down an octave
+    let c = [manner.repeat, 0, 1.2, 1.7, 2.3, 4, 9, 4][size]; if (size > 1) c *= manner.leap; if (plan.tune && t === last && size > 2 && v < N - 1) c += 9;
     if (size !== 1 && (dur === 1 || was === 1) && !fixed) { if (!(size === 0 && was === 1 && dur > 1) && !(manner.speech && (size === 0 || (was === 1 && t % 2 === 0) || inBlock(t)))) return NONE; }
     if (Math.abs(old) >= 4) { if (iv * old > 0) c += 3; else if (size === 0) c += 1.5; }
     else if (Math.abs(old) >= 2 && size >= 2) { if (iv * old > 0) c += 2.5; else c += 1.2; }
@@ -131,6 +131,10 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
   const summit = (a) => { for (let i = 0, x = a.prev; i < 8 && x?.p; i++, x = x.prev) if (M[x.p] > M[a.p]) return false; return true; };
   const at = (n, u) => { while (n && n.s > u) n = n.prev; return n?.p ?? 0; };
 
+  const altered = (p, q) => p > 0 && q > 0 && p % 3 !== q % 3 && dOf(p) % 7 === dOf(q) % 7;
+  /** Over a tune: no false relation with what sounded up to two quarters ago; in one voice only c, d, c sharp and the like. */
+  const related = (st, v, t, p) => { if (p > 0) for (let w = 0; w < N; w++) for (let q = st.n[w]; q && q.e >= t - 4; q = q.prev) if (altered(p, q.p) && (w !== v || !(q.p % 3 && p % 3))) return true; return false; };
+
   /** Judges the sound at time t; sets what the voices owe. Returns the cost, or NONE. */
   function judge(st, t) {
     const n = st.n; let low = -1, sounding = 0, hits = 0, c = 0, lowWas = -1, lowM = 999;
@@ -140,7 +144,6 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
     if (!sounding) return plan.points.some((p) => p.kind === 'block' && p.start > t && p.start - t <= 12) ? 1 : NONE; // a full stop only before a passage in chords
     if (t > manner.unbroken && !inBlock(t) && !n.some((x) => x.p && (x.s < t || x.prev?.p))) return NONE; // nor does everybody else end where a voice enters
     if (t === last && low !== N - 1) return NONE; // the last chord stands on the bass
-    if (plan.tune) for (const z of n) if (z.p && z.s === t) for (const o of n) if (o !== z) for (let q = o; q && q.e >= t - 4; q = q.prev) if (q.p && q.p % 3 !== z.p % 3 && dOf(q.p) % 7 === dOf(z.p) % 7) return NONE; // no false relation, up to two quarters apart
     const base = low >= 0 ? M[n[low].p] : 0, strong = t % 4 === 0; let susp = false;
     for (let i = 0; i < N; i++) if (n[i].p) for (let j = i + 1; j < N; j++) if (n[j].p) {
       const a = n[i], b = n[j], A = a.s === t, B = b.s === t, r = REL[a.p * SIZE + b.p];
@@ -228,7 +231,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
     }
     for (const st of kept) {
       const due = []; for (let v = 0; v < N; v++) if (st.n[v].e === t) due.push(v);
-      const cap = caps[due.length - 1], options = due.map((v) => { const m = moves(st, v, t); m.sort((a, b) => a.cost - b.cost); return m.length > cap ? spread(m, cap) : m; });
+      const cap = caps[due.length - 1], options = due.map((v) => { const all = moves(st, v, t), m = plan.tune ? all.filter((x) => !related(st, v, t, x.n.p)) : all; m.sort((a, b) => a.cost - b.cost); return m.length > cap ? spread(m, cap) : m; });
       if (options.some((o) => !o.length)) continue;
       const order = due.map((_, i) => i).sort((a, b) => options[a].length - options[b].length || due[b] - due[a]), chosen = [];
       const go = (k, cost) => {
@@ -238,7 +241,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
           const s = { n, owed, next, cost: 0, sus: st.sus, six: st.six, born: t, ticket: ticket++ }, c = judge(s, t); if (c >= NONE) return; s.cost = st.cost + cost + c; put(s); return;
         }
         for (const m of options[order[k]]) {
-          let ok = true; if (m.n.p) for (const o of chosen) if (o.n.p && REL[o.n.p * SIZE + m.n.p] >= 4) { ok = false; break; }
+          let ok = true; if (m.n.p) for (const o of chosen) if (o.n.p && (REL[o.n.p * SIZE + m.n.p] >= 4 || (plan.tune && altered(o.n.p, m.n.p)))) { ok = false; break; }
           if (!ok) continue; chosen.push(m); go(k + 1, cost + m.cost); chosen.pop();
         }
       };
