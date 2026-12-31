@@ -230,12 +230,13 @@ export function leading_note_resolution(cx) {
   }
 }
 
-/** A chromatic note of a romantic melody (SPEC-ROMANTIC-MELODY.md): at most a slot long, and it moves on at once by a semitone to a note of the chord then sounding. */
+/** A chromatic note of a romantic melody (SPEC-ROMANTIC-MELODY.md): at most a slot long, and it moves on at once by a semitone to a note of the chord then sounding, as the pattern or the harmony names it. */
 export function accidentals(cx) {
   const chromatic = (n) => {
     const list = cx.ex.notes.S, next = list[list.indexOf(n) + 1];
     if (!next?.pitch || n.tieStart || n.tieStop || cmp(n.dur, cx.M.slot) > 0 || Math.abs(midi(next.pitch) - midi(n.pitch)) !== 1 || Math.abs(dia(next.pitch) - dia(n.pitch)) !== 1) return false;
     const h = cx.ex.harmonies.findLast((q) => cmp(q.start, next.start) <= 0);
+    if ([h.bass, ...h.tones].some((d) => isPc(degreePc(h.key, d), next.pitch))) return true; // named by the harmony, though the pattern may leave it open
     return cx.eventsOf(h).some(({ key, event }) => [event.bass, ...event.tones].some((d) => isPc(degreePc(key, d), next.pitch)));
   };
   const scale = (key) => (key.mode === 'major' ? ['1', '2', '3', '4', '5', '6', '7'] : ['1', '2', '3', '4', '5', '6', '#6', '7', '#7']);

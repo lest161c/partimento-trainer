@@ -34,8 +34,9 @@ const CLOSE = {
 };
 const RUN = { 4: ['4* 2-1 2-1 1+1 1+1 1+1 1+1 4+1', '4*a 1-1 1+1 1+1 1+1 4+2 4-1', '2* 1+1 1-1 1-1 1+1 2+2 4-1 4-1', '8* 1+1 1-1 1-1 1+1 4-1'], 3: ['4* 2-1 2-1 2-1 2-1', '4* 1+1 1+1 1+1 1+1 4-1', '6* 1+1 1-1 2-1 2-1'], 6: ['6* 1+1 1+1 1+1 1+1 1+1 1-1', '4*a 2-1 1+1 1-1 1-1 1+1 2-1', '2* 2-1 2-1 2-1 2-1 2-1'] };
 // Dances and marches have a rhythm of their own, whatever the tempo: the mazurka is dotted on one beat and leans on another, the march strides.
-const GENRE = {
-  mazurka: { 3: { open: ['3* 1+1 8+3', '3*a 1-1 8+2', '3* 1+1 4+2 4-1', '4* 3+2 1+1 4+2', '3* 1-1 4+4 4-1', '3* 1+1 6+3 2-1'], answer: ['3* 1-1 8-1', '3*a 1-1 4-1 4-1', '3* 1+1 4-1 4-1', '4*a 8-1', '3* 1-1 6+1 2-1'] } },
+const GENRE = { // `second`: the third bar of a phrase; `other`: the last but one of a phrase that ends differently
+  waltz: { 3: { open: ['8* 4+5', '4* 8+5', '6* 2+1 4+4', '4* 4+3 4+3', '8* 2+2 2+2', '4*a 4-1 4+5'], second: ['12*', '4* 4+4 4-1', '2* 2+2 2+2 2+2 4-1', '4* 8+6', '12*'], answer: ['12*', '8* 4-1', '4* 4-1 4-1', '8*a 4-1', '6* 2-1 4-1'], other: ['4* 2+2 2+2 2-1 2-1', '4* 4+5 4-1', '2* 2-1 2+4 2-1 4-1'] } },
+  mazurka: { 3: { open: ['3* 1+1 8+3', '3*a 1-1 8+2', '3* 1+1 4+2 4-1', '4* 3+2 1+1 4+2', '3* 1-1 4+4 4-1', '3* 1+1 6+3 2-1'], second: ['4* 8+2', '12*', '4* 4+1 4-1', '4* 6+2 2-1', '8* 4-1'], other: ['2* 2+1 4+2 4-1', '4* 3+1 1+1 4-1', '3* 1-1 3+2 1-1 4-1'], answer: ['3* 1-1 8-1', '3*a 1-1 4-1 4-1', '3* 1+1 4-1 4-1', '4*a 8-1', '3* 1-1 6+1 2-1'] } },
   funeral_march: { 4: { open: ['4* 3+0 1+0 8+1', '4* 3+1 1+1 4+1 4-1', '8* 3+1 1+1 4+1', '6* 2+1 8+2', '4* 3+0 1+1 6+2 2-1'], answer: ['4*a 3-1 1-1 8-1', '6* 2-1 8-1', '8*a 4-1 4-1', '4* 3-1 1-1 4-1 4-1', '8* 3-1 1-1 4-1'] } },
 };
 // Variations over a ground: notes in one bar of 6/8 (a bar of the frame has a third more), from plain to flowing, the last one calm again.
@@ -51,6 +52,8 @@ function flowing(kind, count, random) {
     return cut.map((len, i) => `${len}${i || (b && n > 2) ? (way > 0 ? '+1' : '-1') : b ? '+2' : '*'}`).join(' ');
   }).join(' ');
 }
+// Pieces that sing: at least every second bar holds a note, and no bar has more than one group of sixteenths.
+const SINGING = new Set(['nocturne', 'song', 'romance']);
 const parse = (text) => text.split(' ').map((w) => { const m = /^(\d+)(\*|r|[+-]\d)(a)?$/.exec(w); return { len: +m[1], want: /\d/.test(m[2]) ? +m[2] : null, rest: m[2] === 'r', lean: Boolean(m[3]) }; });
 
 /** A motif that suits the tempo: near the wanted number of notes in a second, no note shorter than the hand can sing. */
@@ -64,11 +67,12 @@ function choose(list, { second, target, shortest, strict }, random, not = []) {
 }
 
 /** The phrases as the line needs them: those of the form ({id, phrases: [{from, bars, motif, like}]}, in bars of the frame), or four bars each where no form
- *  names them. `richer`: a varied return; `variation`: over a ground; `later`: the third time and after, whose close may differ. What is heard six times is varied the fourth and the sixth time. */
+ *  names them. `richer`: a varied return; `variation`: over a ground; `later`: the third time and after, in a dance the second, whose close may differ; `middle` (dances): not of the first part, so it lies lower. What is heard six times is varied the fourth and the sixth time. */
 export function phrasesOf(bars, form = null, settings = null) {
   const before = (p, i) => form.phrases.slice(0, i).filter((q) => q.motif === p.motif).length;
+  const dance = ['waltz', 'mazurka'].includes(settings?.genre);
   if (form) return form.phrases.map((p, i) => ({ from: p.from, bars: p.bars, motif: p.motif, richer: form.id !== 'ground' && p.like !== null && (settings.form?.returns === 'varied' || before(p, i) > 2 && before(p, i) % 2 === 1 && before(p, form.phrases.length) > 5),
-    later: before(p, i) > 1, coda: p.close === 'coda', known: form.id !== 'ground' && before(p, i) > 0, ...(form.id === 'ground' ? { variation: i } : {}) }));
+    later: before(p, i) > (dance ? 0 : 1), coda: p.close === 'coda', ...(dance ? { middle: p.motif[0] !== form.phrases[0].motif[0] && p.close !== 'coda' } : {}), known: form.id !== 'ground' && before(p, i) > 0, ...(form.id === 'ground' ? { variation: i } : {}) }));
   const out = [];
   for (let at = 0, k = 0; at < bars; k++) { const n = bars - at < 7 && bars - at > 4 ? bars - at : Math.min(4, bars - at); out.push({ from: at, bars: n, motif: 'aaba'[k % 4], section: k % 4 === 2 ? 1 : 0 }); at += n; }
   return out;
@@ -86,16 +90,17 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
   const tempo = (more) => ({ second, target: (rich > 1 ? 4.5 : 2) + more, shortest: rich > 1 ? 0.12 : 0.17, strict: rich > 1 ? 4 : 1.3 }), motifs = new Map(), on = new Map();
   const cells = (list, more, not) => { const n = compound ? 2 : 1, out = []; for (let i = 0; i < n; i++) out.push(choose(list[kind], tempo(more), random, [...not, ...out.map((x) => x.text)])); return out; };
   const own = GENRE[settings.genre]?.[kind], runs = own ? own.answer : RUN[kind], last = Math.max(0, ...phrases.map((p) => p.variation ?? 0));
-  const ownCell = (list, not) => { const text = random.weighted(list.map((x) => ({ x, weight: not.includes(x) ? 0.05 : 1 }))).x; return [{ text, cell: parse(text) }]; };
+  const lengths = (text) => text.replace(/[^\d ]\S*/g, '');
+  const ownCell = (list, not) => { const text = random.weighted(list.map((x) => ({ x, weight: not.some((y) => lengths(y) === lengths(x)) ? 0.05 : 1 }))).x; return [{ text, cell: parse(text) }]; };
   const motifOf = (id, more, variation = null) => {
     if (!motifs.has(id) && variation !== null) {
       const stage = variation === last ? 1 : (variation / Math.max(1, last - 1)) * (GROW.length - 1), low = Math.floor(stage), count = (GROW[low] + (stage - low) * ((GROW[low + 1] ?? GROW[low]) - GROW[low])) * (kind === 6 ? 1 : kind / 3);
-      const cell = (n) => Array.from({ length: compound ? 2 : 1 }, () => { const text = flowing(kind, n, random); return { text, cell: parse(text) }; });
-      motifs.set(id, { a: cell(count), b: cell(count), a2: cell(count), run: cell(count + 1) });
+      const text = flowing(kind, count, random), a = Array.from({ length: compound ? 2 : 1 }, () => ({ text, cell: parse(text) })); // one figure for the whole variation, moved from chord to chord
+      motifs.set(id, { a, b: a, a2: a, run: a });
     }
     if (!motifs.has(id) && own) {
-      const a = ownCell(own.open, [...motifs.values()].map((m) => m.a[0].text)), b = ownCell(own.answer, []);
-      motifs.set(id, { a, b, a2: a, run: b });
+      const a = ownCell(own.open, [...motifs.values()].map((m) => m.a[0].text)), b = ownCell(own.answer, [a[0].text]);
+      motifs.set(id, { a, b, a2: own.second ? ownCell(own.second, [a[0].text, b[0].text]) : a, run: b, other: own.other && ownCell(own.other, [a[0].text, b[0].text]) });
     }
     if (!motifs.has(id)) {
       const heard = [...motifs.values()].flatMap((m) => [...m.a, ...m.b].map((x) => x.text)), a = cells(OPEN, more, heard), b = cells(ANSWER, more - 0.4, heard);
@@ -107,10 +112,10 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
   phrases.forEach((p, i) => {
     const variation = p.variation ?? 0, m = motifOf(`${p.motif}${variation}`, 0, p.variation ?? null), last = i === phrases.length - 1;
     for (let k = 0; k < p.bars; k++) {
-      let list = k === p.bars - 1 ? null : k % 4 === 0 ? m.a : k % 4 === 2 ? m.a2 : k === p.bars - 2 && rich > 1 && p.bars > 2 && i % 2 ? m.run : m.b;
+      let list = k === p.bars - 1 ? null : p.later && m.other && k >= p.bars / 2 ? (k === p.bars - 2 ? m.other : k % 2 ? m.a : m.a2) : k % 4 === 0 ? m.a : k % 4 === 2 ? m.a2 : k === p.bars - 2 && rich > 1 && p.bars > 2 && i % 2 ? m.run : m.b;
       if (!list) { const c = choose(CLOSE[kind], tempo(-0.6), random); list = compound ? [{ cell: parse(last ? '12*' : '6* 6*') }, last ? { cell: parse('12r') } : c] : [last ? { cell: parse(`${spb * 4}*`) } : c]; }
       let t = (p.from + k) * bar;
-      for (const { cell } of list) for (const x of cell) { put(t, { want: x.want, rest: x.rest, lean: x.lean, again: x.want === 0 }); t += x.len * unit; }
+      for (const { cell } of list) for (const x of cell) { put(t, { want: x.want, rest: x.rest, lean: x.lean, again: x.want === 0, figure: Boolean(p.variation) }); t += x.len * unit; }
     }
   });
   phrases.forEach((p, i) => { const o = on.get(p.from * bar); if (i && o) o.want = random.pick([4, 5, 3, null]); }); // the upbeat lies below
@@ -133,6 +138,7 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
   const highest = Math.max(...frames.map((f) => midi(f.pitch)));
   // one or two wide leaps in every phrase, where a chord stands long enough for the fall after them
   for (const p of phrases) {
+    if (p.variation) continue; // there the figure rules
     const room = frames.filter((f) => f.tick >= p.from * bar && f.tick < (p.from + p.bars - 1) * bar && f !== frames.at(-1) && !f.sung && !f.like && !f.echo && f.ticks >= 2 * SLOT && !frames[frames.indexOf(f) + 1]?.prepared);
     for (const chance of rich > 1 ? [1, 0.8, 0.6] : [1, 0.8]) {
       if (!room.length || random.next() > chance) continue;
@@ -172,6 +178,28 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
       if (good.length) for (const x of random.pick(good)) put(o.tick + x * unit, { want: null, rest: false, lean: false, extra: true });
     });
   }
+  if (!SINGING.has(settings.genre)) return list();
+  const enough = compound ? SLOT : 1.5 * SLOT;
+  phrases.forEach((p) => {
+    for (let k = 0; k < p.bars; k++) {
+      const from = (p.from + k) * bar;
+      if (p.richer ? k % 4 === 0 || k % 4 === 3 : k % 2) {
+        const places = (spb === 4 ? [0, 2] : [0, 1]).flatMap((s) => {
+          const t = from + s * SLOT, o = on.get(t), f = frames.findLast((x) => x.tick <= t), room = Math.min(from + bar, frames.find((x) => x.tick > t && (midi(x.pitch) !== midi(f.pitch) || x.sung))?.tick ?? total, list().find((x) => x.rest && x.tick > t)?.tick ?? total) - t; // up to the next breath
+          const length = [2 * SLOT, compound ? 16 : 18, enough].find((x) => x <= room);
+          return o && !o.rest && !o.leap && !f.sung && length ? [{ t, length, score: length + (s > 0 === k % 2 > 0 ? 3 : 0) - [...on.values()].filter((x) => x.leap && x.tick > t && x.tick < t + length).length * 4 }] : [];
+        }).sort((a, b) => b.score - a.score);
+        if (places.length) {
+          const [{ t, length }] = places;
+          for (const o of [...on.values()]) if (o.tick > t && o.tick < t + length) { if (o.frame) o.soft = true; else on.delete(o.tick); }
+          on.get(t).hold = length;
+        }
+      }
+      const all = list(), short = (o, i) => (all[i + 1]?.tick ?? total) - o.tick <= unit, beats = new Map();
+      all.forEach((o, i) => { if (o.tick >= from && o.tick < from + bar && short(o, i)) { const b = Math.floor(o.tick / SLOT); beats.set(b, (beats.get(b) ?? 0) + 1); } });
+      for (const b of [...beats].filter(([, n]) => n > 1).map(([b]) => b).slice(0, -1)) for (const o of all) if (Math.floor(o.tick / SLOT) === b && (o.tick / unit) % 2 && !o.frame) on.delete(o.tick);
+    }
+  });
   return list();
 }
 
@@ -241,7 +269,7 @@ function stepCost(a, b, o) {
     }
   }
   if (o.leap) cost += dd >= 5 && b.type !== 'N' && b.type !== 'X' ? -10 : dd === 4 ? -2 : 0; else if (o.want !== null) cost += dd === o.want ? (n >= 4 ? -2.4 : -1.5) : Math.sign(dd) === Math.sign(o.want) ? (Math.abs(dd - o.want) === 1 ? (n >= 4 ? -1.7 : -0.8) : -0.2) : 0.5;
-  return cost;
+  return o.figure && o.want !== null && dd !== o.want ? cost + 1.5 + (n > 2 ? 2 : 0) : cost; // the figure of a variation stays the same
 }
 
 /** Is b good between a and c, and what does the shape of the three cost? */
@@ -336,7 +364,7 @@ export function archOf(phrases, frameBars, random) {
   const peak = 0.64 + 0.12 * random.next();
   return (bar) => {
     const t = bar / frameBars, p = phrases.find((x) => x.from <= bar && x.from + x.bars > bar), k = p ? (bar - p.from) / p.bars : 0;
-    return 65 + 15 * (t < peak ? 0.75 * (t / peak) ** 1.3 + (t > peak - 0.12 ? 0.25 : 0) : 1 - 0.85 * ((t - peak) / (1 - peak)) ** 0.8) + 5 * Math.max(0, 1 - Math.abs(t - peak) * frameBars) + 5 * Math.sin(Math.PI * Math.min(1, k * 1.15)) - 2.5;
+    return 65 + 15 * (t < peak ? 0.75 * (t / peak) ** 1.3 + (t > peak - 0.12 ? 0.25 : 0) : 1 - 0.85 * ((t - peak) / (1 - peak)) ** 0.8) + 5 * Math.max(0, 1 - Math.abs(t - peak) * frameBars) + 5 * Math.sin(Math.PI * Math.min(1, k * 1.15)) - 2.5 + (p?.middle ? -5 : p?.middle === false ? 1 : 0) + (p?.variation === undefined ? 0 : p === phrases.at(-1) ? -12 : p === phrases.at(-2) ? 2 : 0); // the middle part lies elsewhere
   };
 }
 
@@ -373,13 +401,16 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
     if (f.heavy) for (const c of o.cands) if (c?.type === 'F') c.heavy = true;
   };
   on.forEach(prepare);
+  const dance = Boolean(GENRE[settings.genre]?.[3]);
   let top = null;
-  const places = summits(on, frames, total, (t) => phrases.some((p) => t >= (p.from + (p.coda ? 0 : p.bars - 1)) * spb * SLOT && t < (p.from + p.bars) * spb * SLOT), (t) => phrases.some((p) => p.known && t >= p.from * spb * SLOT && t < (p.from + p.bars / 2) * spb * SLOT)), arch = archOf(phrases, total / (spb * SLOT), { next: () => 0.5 }), banned = new Set(), whole = on, roof = Math.max(...frames.map((f) => midi(f.pitch))) + 3;
+  const places = summits(on, frames, total, (t) => phrases.some((p) => t >= (p.from + (p.coda || p.variation && p === phrases.at(-1) ? 0 : p.bars - 1)) * spb * SLOT && t < (p.from + p.bars) * spb * SLOT), (t) => phrases.some((p) => p.known && t >= p.from * spb * SLOT && t < (p.from + p.bars / 2) * spb * SLOT)), arch = archOf(phrases, total / (spb * SLOT), { next: () => 0.5 }), banned = new Set(), whole = on, roof = Math.max(...frames.map((f) => midi(f.pitch))) + 3;
   /** The attacks with room for this high point: it lasts a beat, and the way up and down is marked. */
   const climbing = (x) => {
-    const down = x.o.tick + SLOT, list = whole.filter((o) => !(o.tick > x.o.tick && o.tick < down)).map((o) => ({ ...o, climb: undefined })), i = list.findIndex((o) => o.tick === x.o.tick);
+    const down = x.o.tick + SLOT, list = whole.filter((o) => !(o.tick > x.o.tick && o.tick < down)).map((o) => ({ ...o, climb: undefined }));
+    let i = list.findIndex((o) => o.tick === x.o.tick);
+    if (dance && i && x.o.tick - list[i - 1].tick > SLOT && !list[i - 1].rest) list.splice(i++, 0, { tick: x.o.tick - SLOT, want: 2, rest: false, lean: false, soft: false }); // and on the way up
     if (list[i + 1].tick > down) list.splice(i + 1, 0, { tick: down, want: -1, rest: false, lean: false, soft: false }); // room for the step down
-    for (const k of [i, i + 1, i + 2]) if (list[k]) { list[k].steps = undefined; prepare(list[k], k, list); }
+    for (const k of [i - 2, i - 1, i, i + 1, i + 2]) if (list[k]) { list[k].steps = undefined; prepare(list[k], k, list); }
     for (const [k, want] of [[0, 2], [-1, 2], [-2, 1], [1, -1]]) { const o = list[i + k]; if (o && !o.rest && !o.of.sung && !o.of.like) { o.want = want; o.leap = false; o.steps = undefined; } }
     ['to', 'from', 'on'].forEach((c, k) => { if (list[i + k]) list[i + k].climb = c; });
     return { list, top: { o: list[i], m: x.m } };
@@ -395,7 +426,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
   }));
   let line = null;
   const reached = (list, l) => { // 3 left by step, 2 by a third, 1 reached or left by a leap, 0 not at all
-    const i = l ? list.indexOf(top.o) : -1, up = i > 0 && l[i - 1] ? l[i].d - l[i - 1].d : 9, down = l?.[i + 1] ? l[i].d - l[i + 1].d : 9;
+    const i = l ? list.indexOf(top.o) : -1, up = i > 0 && l[i - 1] ? l[i].d - l[i - 1].d : 9, down = i > 0 && l[i + 1] ? l[i].d - l[i + 1].d : 9;
     return i < 1 || l[i].m !== top.m || up < 1 || down < 1 ? 0 : up < 4 && down < 3 ? 4 - down : up < 6 && down < 5 ? 1 : 0;
   };
   const whether = (x) => { const c = climbing(x), i = c.list.indexOf(c.top.o), near = c.list.slice(Math.max(0, i - 10), i + 6); top = c.top; price(null, near); return { ...c, good: reached(near, path(near)) }; };
@@ -435,16 +466,16 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
     const same = last?.p && last.p.octave === c.p.octave && pcKey(last.p) === pcKey(c.p), hold = same && !o.again && (o.tied || o.soft || !o.frame) && !'NX'.includes(was?.type);
     if (hold && !o.frame) { last.ticks += o.ticks; return; }
     const role = o.tied && same ? 'suspension' : c.type === 'A' ? 'appoggiatura' : 'FC'.includes(c.type) ? 'chord' : was && line[i + 1] && Math.sign(c.d - was.d) === Math.sign(line[i + 1].d - c.d) ? 'passing' : 'neighbour';
-    out.push({ tick: o.tick, ticks: o.ticks, p: c.p, role, event: f.event, join: Boolean(hold), frame: c.type === 'F' && (o.frame || on[i - 1].frame && was.type === 'A'), ...(i === peak ? { summit: true } : {}) });
+    out.push({ tick: o.tick, ticks: o.ticks, p: c.p, role, event: f.event, join: Boolean(hold), frame: c.type === 'F' && (o.frame || on[i - 1].frame && was.type === 'A'), ...(i === peak ? { summit: true } : {}), ...(o.hold ? { hold: o.hold } : {}) });
   });
   const bars = (p) => ({ from: p.from * spb * SLOT, to: (p.from + p.bars) * spb * SLOT, close: (p.from + p.bars - 1) * spb * SLOT });
   const spans = phrases.map((p) => ({ ...bars(p), richer: p.richer, fresh: !frames.some((f) => f.like && f.tick >= bars(p).from && f.tick < bars(p).to) }));
-  return Object.assign(ornament(out, { frames, lower, phrases: spans, unit: METRES[settings.metre].slot[1] === 2 ? 2 : 3, second, rich, random }), { plain: out }); // `plain`: without ornaments, if they get in the way of another voice
+  return Object.assign(ornament(out, { frames, lower, phrases: spans, unit: METRES[settings.metre].slot[1] === 2 ? 2 : 3, second, rich, random, bar: SINGING.has(settings.genre) ? spb * SLOT : 0 }), { plain: out }); // `plain`: without ornaments, if they get in the way of another voice
 }
 /** What a romantic melody lacks, from 0 (nothing) up: a high point that is climbed to, a wide range, now and then a wide leap. For comparing versions. */
 export function flatness(notes) {
   const m = notes.filter((n) => n.p && !n.join).map((n) => midi(n.p)), leaps = m.filter((x, i) => i && Math.abs(x - m[i - 1]) >= 8).length;
-  return (notes.some((n) => n.summit) ? 0 : 6) + 0.8 * Math.max(0, 18 - Math.max(...m) + Math.min(...m)) + 0.3 * Math.max(0, 4 - (100 * leaps) / m.length);
+  return (notes.some((n) => n.summit) ? 0 : 6) + 0.8 * Math.max(0, 19 - Math.max(...m) + Math.min(...m)) + 0.3 * Math.max(0, 4 - (100 * leaps) / m.length);
 }
 /** Chord of a frame for `sing`: its tones and the bass; tense = a leading note or a seventh, doubled = another voice has it already. */
 export function chordOf(key, bass, degrees, lowerPitches) {
