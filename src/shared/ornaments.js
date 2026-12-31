@@ -28,6 +28,7 @@ export function ornament(line, { frames, lower, phrases, unit, second, rich, ran
     const n = line[i], next = line[i + 1], f = frameAt(n.tick);
     if (!n.p || !next?.p || n.join || next.join || n.role !== 'chord' || n.summit || f.sung || n.ticks < FIGURES[kind].least * u || n.ticks % u) return null;
     if (voices.some((v) => v.some((o) => o.tick > n.tick && o.tick < n.tick + n.ticks))) return null; // no other voice moves meanwhile
+    if (kind !== 'neighbour' && line[i - 1]?.p && Math.abs(dia(n.p) - dia(line[i - 1].p)) === 6) return null; // a seventh falls back at once
     if (kind === 'slide') {
       const k = dia(next.p) - dia(n.p), gap = midi(next.p) - midi(n.p);
       if (Math.abs(k) !== 1 || Math.abs(gap) !== 2 || next.role !== 'chord' || !sounds(next)) return null;

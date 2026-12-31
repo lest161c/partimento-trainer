@@ -5,6 +5,7 @@ import { generate, otherVoicings } from '../src/generate.js';
 import { check } from '../src/check/index.js';
 import { genresFor, genreSettings } from '../src/shared/genres.js';
 import { METRES, TONICS } from '../src/shared/constants.js';
+import { rangesFor } from '../src/shared/constants.js';
 import { degreePc, dia, midi, pcKey } from '../src/shared/pitch.js';
 
 const n = (f) => f[0] / f[1];
@@ -27,6 +28,10 @@ test('one note is the highest, once, in the second half, also where the beginnin
   const mid = tops.reduce((a, t) => a + t[0], 0) / tops.length;
   assert.ok(mid >= 0.6 && mid <= 0.8, `on average at ${mid}`);
   assert.ok(tops.filter((t) => t.length === 1 && t[0] >= 0.5 && t[0] <= 0.85).length >= 0.9 * tops.length, JSON.stringify(tops.filter((t) => t.length > 1)));
+});
+test('the line leaves room to move the piece up by a tone', () => {
+  const top = rangesFor('romantic').S[1], high = pieces.filter(({ x }) => sung(x).some((o) => o.pitch && o.role !== 'chord' && midi(o.pitch) > top - 2 || o.summit && midi(o.pitch) > top - 2));
+  assert.deepEqual(high.map(({ g }) => g.id), []);
 });
 test('the marked high point is climbed to and left gently, a beat long and on a beat', () => {
   let marked = 0;

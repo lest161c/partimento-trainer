@@ -100,8 +100,8 @@ function candidates(step, nUpper, bass, span, top) {
     if (step.soft && set[0].t.id !== step.soft) cost += step.softCost;
     if (step.like) for (let k = 0; k < set.length; k++) if (step.like[k] !== undefined && set[k].m !== step.like[k]) cost += k ? 1.5 : 9; // what comes back is recognised by its top voice
     if (step.hint && set[0].t.id !== step.hint) cost += 4;
-    if (step.apart) cost += 1.5 * Math.max(0, 64 - set[0].m); // nor does it lie among the chords of the left hand
-    if (step.apart && set[1]) cost += 0.22 * Math.max(0, 7 - (set[0].m - set[1].m)); // a melody stands off from its accompaniment
+    if (step.apart) cost += Math.max(0, 63 - set[0].m); // nor does it lie among the chords of the left hand
+    if (step.apart && set[1]) cost += 0.3 * Math.max(0, 7 - (set[0].m - set[1].m)) + (set[0].m === set[1].m ? 3 : 0); // a melody stands off from its accompaniment
     if (nUpper === 1 && step.info.S.size > 0 && set[0].t.n === 5 && !step.fixed) cost += 7;
     cost += step.pull * Math.max(0, Math.abs(set[0].m - step.aim) - 2);
     if (/^#?7$/.test(step.bassDegree) && set.filter((x) => x.t.n === 5).length > 1) cost += 4; // in 5/3 on 7 the third is doubled

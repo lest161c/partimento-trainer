@@ -12,7 +12,7 @@ The hand position (`voicing.js`) or the fixed guide of a block gives the top voi
 |---|---|
 | `src/shared/cantilena.js` | rhythm from motifs, pitches as the cheapest path, arch of the piece. Knows neither engine nor realiser |
 | `src/shared/ornaments.js` | turns, neighbours, chromatic steps, a trill |
-| `src/engine/top-line.js` | hands it the harmonies of a plan; keeps the plain voice if the result breaks a rule. `engine/index.js` compares six realisations by their frames and lets only the best three sing |
+| `src/engine/top-line.js` | hands it the harmonies of a plan; keeps the plain voice if the result breaks a rule. `engine/index.js` compares four realisations by their frames and lets only the best three sing |
 | `src/realise/top-line.js` | the same line over the other voicings of an exercise |
 
 `planDiminutions` still divides the bass, but no longer the top voice of this language.
@@ -21,9 +21,9 @@ The hand position (`voicing.js`) or the fixed guide of a block gives the top voi
 
 - Every kind of phrase (motif letter of the form, otherwise a a b a in phrases of four bars) has an **opening bar** and an **answering bar**, drawn from the lists `OPEN` and `ANSWER`: long-short, dotted, syncopated, upbeat, broken chord upwards, turn. Bar 3 takes up bar 1.
 - The **last bar** holds the goal, breathes and has an upbeat into the next phrase (`CLOSE`). The upbeat lies below its goal.
-- **Tempo** decides: a motif is likelier the nearer it is to 2 notes a second (3.4 when rich); nothing shorter than 0.17 seconds (0.12). So a waltz at 152 has quarters and eighths, a nocturne at 52 has groups of six sixteenths.
+- **Tempo** decides: a motif is likelier the nearer it is to 2 notes a second (4.5 when rich, and then more strictly); nothing shorter than 0.17 seconds (0.12). So a waltz at 152 has quarters and eighths, a nocturne at 52 has groups of six sixteenths.
 - Harmonies that begin between two attacks add one, or are bridged by a tie if the note stays.
-- What returns has the rhythm and notes of the first time. With `returns: 'varied'` its longer notes are divided. From the third time on the second half of a phrase goes its own way, so that the same close is not heard again and again.
+- What returns has the rhythm and notes of the first time. With `returns: 'varied'` its longer notes are divided. From the third time on the second half of a phrase goes its own way, so that the same close is not heard again and again. What is heard six times is varied the fourth and the sixth time **[D]**. Where a known chord lasts longer than before, or the hand moves in it at another moment, at least the rhythm returns.
 - Over a ground each variation has a **density** (`GROW`): 3, 5, 8, 11 notes in a bar of 6/8, spread over the variations there are, in waves of steps; the last variation is calm again.
 - The **mazurka** and the **funeral march** (`settings.genre`) have rhythms of their own (`GENRE`): a dotted beat with the weight on the second or third; a dotted stride without runs of sixteenths.
 - One or two **wide leaps** per phrase, up to three when rich, are asked for in a harmony that stands long enough.
@@ -41,10 +41,15 @@ For each attack all possible notes are listed: frame, chord notes, scale, semito
 - no parallel fifths or octaves with any voice at any attack, no leading note doubled, as far as there is another note;
 - the last step from a dominant into 1 stays a step, and the goal of the closing cadence has no appoggiatura;
 - **one high point** between 50 and 85 per cent, best near 70: above every other note, struck once, on a beat and a beat long. It is reached by a fourth at most, over notes that rise through the two bars before it, and left by step, or by a third where no place offers a step. A frame, a chord note or a leaning note can carry it. The best places are tried until the line reaches one; it carries `summit: true` (`types.d.ts`) for the marks of expression. If none can be reached, the line stays near its frames instead of leaping to a top that sticks out. Music that comes back later is avoided, since its return would reach as high. A return may carry the high point itself: in that one harmony it leaves its model, after its first note, so that it is still recognised;
+- the high point does not stand in the coda, and rather not where a known phrase begins;
+- the line stays a tone below the top of the range (84 of 86), so that a piece can be moved up **[D]**;
+- it keeps clear of the alto: unisons and overlaps cost more than a leap;
+- a chromatic note leads only to a tone that the harmony names, not to one that only a second hand position brings;
+- a seventh that a sinking line brings is preceded by the note a semitone above it;
 - notes below E flat 4 cost more, because they drown in the chords of the left hand;
 - a raised 6 in minor leads to the raised 7, unless the chord holds it.
 
-`flatness` weighs what a melody lacks: the high point, a range of 18 semitones, wide leaps. `compose` uses it to choose among three sung realisations, `generate` among attempts.
+`flatness` weighs what a melody lacks: the high point, a range of 18 semitones, wide leaps. `compose` uses it to choose among three sung realisations, `generate` among attempts: two for a romantic piece, up to four more if a wished pattern or the high point is missing.
 
 The hand position follows an arch as well (`archOf`): it rises to about two thirds of the piece, with a small arch per phrase, and keeps the melody apart from the alto.
 
@@ -52,7 +57,7 @@ The hand position follows an arch as well (`archOf`): it rises to about two thir
 
 ## 5. Ornaments
 
-`src/shared/ornaments.js` divides notes of the finished line into the smallest value the tempo allows: **turn**, **lower neighbour** a semitone below (at the beginning or the end of the note), a **chromatic step** between two notes a whole tone apart, and, when rich, a **trill** on the last long note before the goal. The first and last pitch of a note stay, no other voice moves meanwhile, and a foreign note always leads by a semitone into a note that sounds. Two in a phrase when it is a varied return or the line is rich, otherwise at most one; what returns unvaried has the ornaments of its model. The way down from the high point is chromatic where whole tones allow it. If an ornament gets in the way of another voice, the line is used without ornaments.
+`src/shared/ornaments.js` divides notes of the finished line into the smallest value the tempo allows: **turn**, **lower neighbour** a semitone below (at the beginning or the end of the note), a **chromatic step** between two notes a whole tone apart, and, when rich, a **trill** on the last long note before the goal. The first and last pitch of a note stay, no other voice moves meanwhile, a seventh is not ornamented before it falls, and a foreign note always leads by a semitone into a note that sounds. Two in a varied return, three if the line is rich; otherwise at most one, or two if it is rich and nothing returns varied; what returns unvaried has the ornaments of its model. The way down from the high point is chromatic where whole tones allow it. If an ornament gets in the way of another voice, the line is used without ornaments.
 
 ## 6. What the checker allows
 
