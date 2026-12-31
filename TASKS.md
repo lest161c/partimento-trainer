@@ -38,7 +38,7 @@ What the numbers mean:
 | E Melodies by Mendelssohn, Chopin, Schumann | `library` | merged: 21 tunes from fetched scores; credits in SPEC-LIBRARY.md section 4 |
 | Review: code, and music | `review` | done twice (music); second verdict below |
 | Speed of the melody search | `melody` | not met: 2 to 3 times the engine before the project per bar (goal was 1.3); a piece takes about 1 to 3 s of processor time |
-| Merge, genre recipes, documents, build, all tests | `main` | in work |
+| Merge, genre recipes, documents, build, all tests | `main` | done |
 
 ## Round 2, from the musical review
 
@@ -76,10 +76,11 @@ Scores, first review to second: harmony 3.5 to 4, cadences 2.5 to 3, melody 2.5 
 
 | Remaining | Track | State |
 |---|---|---|
-| Long notes in the nocturne and the slow song | C | in work |
-| A broader dominant in the last close | A | in work |
-| Berceuse: one figure per variation, high point in the third | C | in work |
-| Waltz and mazurka tunes with a second rhythm; mazurka coda | C, A | in work |
+| Long notes in the nocturne and the slow song | C | done: bars with a held note on a strong beat, nocturne 58 to 83 %, song 51 to 71 %, romance 51 to 72 % |
+| A broader dominant in the last close | A | partly: a full bar in waltz, mazurka and impromptu; dropped in 4/4 pieces, where it cut into the returning tune |
+| Berceuse: one figure per variation, high point in the third | C | done |
+| Waltz and mazurka tunes with a second rhythm; mazurka coda | C, A | done: equal bars in the second A 88 to 50 % and 75 to 54 %; codas in 25 of 40 mazurkas. Not reached: a wider waltz melody (still about 16 semitones) |
+| "The long dominant" found no piece in one draw of ten (own regression, found by a rare timeout of the home page test) | lead | done, with test; 2968 draws from all 25 romantic combinations, none failed |
 | March: leading note doubled in the octave bass | B | done in all textures: march 13 of 18 cases, now 0 |
 | Op. 28/7, F natural under F sharp | lead | done; its F sharp seventh is in the third suggestion and in Chopin's own, not in the fourth |
 
@@ -89,16 +90,18 @@ Scores, first review to second: harmony 3.5 to 4, cadences 2.5 to 3, melody 2.5 
 
 | | Before | Round 1 | Now | Real |
 |---|---|---|---|---|
-| Range in semitones | 12.7 | 19.0 | 16.3 | 19 to 38 |
-| Repeated notes, % | 16.5 | 6.2 | 6.8 | 2 to 12 |
-| Semitone steps, % | 37.5 | 27.2 | 34.8 | 10 to 31 |
-| Thirds to fifths, % | 13.6 | 22.2 | 20.3 | 21 to 48 |
-| Sixths and wider, % | 0.0 | 4.2 | 3.5 | 5 to 14 |
-| Notes per bar | 2.8 | 4.2 | 4.8 | 2.4 to 11.5 |
-| Different note lengths | 4.7 | 6.8 | 7.5 | 7 to 18 |
-| Left-hand attacks per bar | 5.7 | 6.9 | 7.4 | 3.4 to 11.8 |
+| Range in semitones | 12.7 | 19.0 | 16.9 | 19 to 38 |
+| Repeated notes, % | 16.5 | 6.2 | 7.3 | 2 to 12 |
+| Semitone steps, % | 37.5 | 27.2 | 32.7 | 10 to 31 |
+| Thirds to fifths, % | 13.6 | 22.2 | 20.0 | 21 to 48 |
+| Sixths and wider, % | 0.0 | 4.2 | 4.3 | 5 to 14 |
+| Notes per bar | 2.8 | 4.2 | 4.5 | 2.4 to 11.5 |
+| Different note lengths | 4.7 | 6.8 | 7.7 | 7 to 18 |
+| Left-hand attacks per bar | 5.7 | 6.9 | 7.6 | 3.4 to 11.8 |
 
-The second round gave up some range and leaps for a climax that is prepared. Full test run at 25af7f7: 289 pass, 1 fail (known, see below).
+The second round gave up some range and leaps for a climax that is prepared. Full test run at the end: 299 pass, 1 fail (known, see below).
+
+Before this goes into `main`: `main` has a German interface since; the new texts here (blocks, combinations, textures, tunes, messages) need their German in `src/ui/lang/de.js`.
 
 ## Conditions
 

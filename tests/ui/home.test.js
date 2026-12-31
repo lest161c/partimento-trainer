@@ -54,7 +54,9 @@ test('home: start, drills, books, going on', { timeout: 240000 }, async (t) => {
       assert.equal(await p.eval('[...document.querySelectorAll(".map-form button")].map((b) => b.textContent).join("")'), 'AABA');
       assert.ok(await p.eval('document.querySelectorAll(".sheet-over .part-letter, .part-letter").length >= 4'));
       await p.eval('document.querySelectorAll(".map-form button")[2].click()');
-      assert.deepEqual(await p.eval('[document.getElementById("loop-from")?.value, document.getElementById("loop-to")?.value]'), ['17', '24']);
+      const middle = await p.eval('((s) => (s.end[0] / s.end[1] - s.start[0] / s.start[1]) / 3)(partimento.practice.exercise.form.sections[2])'); // four bars where the waltz has a coda, else eight
+      assert.ok(middle === 4 || middle === 8, `${middle} bars`);
+      assert.deepEqual(await p.eval('[document.getElementById("loop-from")?.value, document.getElementById("loop-to")?.value]'), ['17', String(16 + middle)]);
       await p.click('tab-settings'); assert.ok(await p.eval('document.getElementById("genre-waltz").checked && document.getElementById("form-song").checked'));
       await p.click('block-rom_aug6'); assert.ok(await p.eval('document.getElementById("genre-waltz").checked'));
       await p.click('form-ternary'); assert.equal(await p.eval('partimento.state.settings.form.id'), 'ternary');

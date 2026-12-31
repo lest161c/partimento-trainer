@@ -5,6 +5,7 @@ import { generate, otherVoicings } from '../../src/generate.js';
 import { buildContext } from '../../src/check/context.js';
 import { modulation_confirmed } from '../../src/check/rules/form.js';
 import { genreSettings } from '../../src/shared/genres.js';
+import { combinationSettings } from '../../src/shared/combinations.js';
 import { broadRhythms, byTheBar } from '../../src/engine/breadth.js';
 import { eventsOf } from '../../src/realise/exercise.js';
 import { movesFor } from '../../src/engine/library.js';
@@ -100,4 +101,8 @@ test('some mazurkas have a coda, the others play the last refrain twice; the ref
   const list = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => piece('mazurka', seed)), codas = list.filter((x) => x.form.phrases.at(-1).close === 'coda').length;
   assert.ok(codas >= 2 && codas <= 7, `${codas} of 8`);
   for (const x of list) { assert.equal(x.form.id, 'rondo'); assert.ok(x.form.phrases.filter((p) => p.motif === 'a').length >= 3); }
+});
+
+test('the long dominant can always be composed: a Monte in minor keeps the altered third over its raised bass', () => {
+  for (const seed of [1, 118786, 213814, 300923, 364275, 411789]) assert.ok(generate({ ...combinationSettings('rom_long_wait', { seed }), surplus: 'draw' }).report.ok, `${seed}`); // each found no piece before
 });

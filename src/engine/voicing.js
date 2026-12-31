@@ -44,6 +44,7 @@ function analyseOnce(e, next) {
     else if (t.n === 2) miss = has(3) || (has(4, 5) && !has(6)) ? NO : 1.5;
     else if (t.n === 7) miss = NO; // a dissonance that the figure names must sound
     t.miss = miss;
+    t.named = !e.idiom && t.n === 3 && /^[#b]/.test(t.degree); // an altered third above the bass, which the checker asks for in four voices
     if (e.idiom === 'chromatic' && (t.n === 7 || (t.n === 2 && e.bass === '5' && deg.has(ln)))) t.prepared = false; // passing dominant sevenths of the omnibus; the ninth of a dominant
     t.slides = e.idiom === 'chromatic' && t.n === 7; // it may also sink by a semitone on the same step
     if (e.idiom === 'colour') { t.falls = t.prepared = t.leading = t.rises = false; t.miss = t.n === 3 && !e.held ? NO : 1.6; } // chords as colours: nothing has to resolve, everything should sound
@@ -88,7 +89,7 @@ function candidates(step, nUpper, bass, span, top) {
         else if (t.miss === NO) {
           if (step.openGoal && t.n === 3) cost += 12;
           else return;
-        } else cost += t.miss;
+        } else cost += t.miss + (step.apart && t.named && set.length >= 3 ? 12 : 0);
       }
       if (c > 1 && t.leading) return;
       if (c > 1) cost += t.falls ? 7 : t.degree === '7' || t.degree === '#7' || t.degree === '#6' ? 6 : t.n === 3 ? 0.8 : t.n === 5 ? 0.5 : 0.2;
