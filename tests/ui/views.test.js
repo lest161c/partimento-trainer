@@ -70,7 +70,9 @@ test('a manner ticks its palette, figures are added and taken away, F drills one
     const palette = (await choice()).patterns; assert.ok(palette.length > 4); assert.deepEqual(await ticked(), [...palette].sort());
     assert.notEqual(await notes(), plain); assert.match(await button(), /galant/); assert.match(await sub(), /^Quantz and C\. P\. E\. Bach: galant \(/); assert.match(await p.eval('document.getElementById("figure-manner-about").textContent'), /Source: J\. J\. Quantz/);
     // only what really appears is named, with its bars
-    const painted = await p.eval('partimento.practice.exercise.figuration.patterns'); assert.equal(await p.eval('document.querySelectorAll("#figure-places li").length'), painted.length); assert.ok(painted.every((x) => palette.includes(x)));
+    const painted = await p.eval('partimento.practice.exercise.figuration.patterns'), left = await p.eval('document.querySelector("#figure-places .figures-left")?.textContent ?? ""'), unused = palette.filter((id) => !painted.includes(id));
+    assert.equal(/^Not used in this piece: ./.test(left), unused.length > 0, 'a chosen figure without a place is named'); assert.equal(left ? left.split(', ').length : 0, unused.length);
+    assert.equal(await p.eval('document.querySelectorAll("#figure-places li:not(.figures-left)").length'), painted.length); assert.ok(painted.every((x) => palette.includes(x)));
     await p.click('figure-alberti'); await p.click('figure-arp_down'); await wait(300);
     assert.equal((await choice()).manner, 'galant'); assert.deepEqual(await ticked(), [...palette.filter((x) => x !== 'alberti'), 'arp_down'].sort()); assert.equal(await p.eval('document.getElementById("figure-manner").value'), 'galant');
     await p.click('figure-amount-few'); await p.click('figure-pace-slow'); await p.click('figure-again'); await wait(400);

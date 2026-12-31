@@ -95,13 +95,14 @@ export function figureMenu({ view, exercise, barAt, onChange }) {
       for (const [id, input] of items) input.checked = c.patterns.includes(id);
       setRadio(amount, c.amount); setRadio(pace, c.pace); model.querySelector('input').checked = c.model;
       for (const i of [...amount.querySelectorAll('input'), ...pace.querySelectorAll('input'), model.querySelector('input'), again, clear]) i.disabled = plain;
-      where.hidden = !spans.length;
+      const heard = new Set(spans.map((s) => s.pattern)), left = c.patterns.filter((id) => !heard.has(id)); // chosen, but not to be heard in this piece
+      where.hidden = !spans.length && !(exercise() && left.length);
       const bars = (id) => { // "1 to 4, 9"
         const list = [...new Set(spans.filter((s) => s.pattern === id).flatMap((s) => { const a = barAt(s.from[0] / s.from[1]), b = barAt(s.to[0] / s.to[1] - 0.001); return Array.from({ length: b - a + 1 }, (_, i) => a + i); }))].sort((a, b) => a - b), runs = [];
         for (const b of list) if (runs.length && runs.at(-1)[1] === b - 1) runs.at(-1)[1] = b; else runs.push([b, b]);
         return runs.map(([a, b]) => (a === b ? `${a}` : `${a} to ${b}`)).join(', ');
       };
-      places.replaceChildren(...[...new Set(spans.map((s) => s.pattern))].map((id) => el('li', {}, el('b', { text: FIGURATION_BY_ID[id]?.label ?? id }), `${/^\d+$/.test(bars(id)) ? ' Bar' : ' Bars'} ${bars(id)}`)));
+      places.replaceChildren(...[...new Set(spans.map((s) => s.pattern))].map((id) => el('li', {}, el('b', { text: FIGURATION_BY_ID[id]?.label ?? id }), `${/^\d+$/.test(bars(id)) ? ' Bar' : ' Bars'} ${bars(id)}`)), ...(exercise() && left.length ? [el('li', { class: 'figures-left' }, el('b', { text: 'Not used in this piece:' }), ' ', ...left.flatMap((id, i) => [i ? ', ' : '', FIGURATION_BY_ID[id].label]))] : []));
     },
   };
 }

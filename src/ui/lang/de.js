@@ -1648,6 +1648,7 @@ export const de = {
     '# figurations': '# Figurationen',
     '# more': '# weitere',
     'no place for it here': 'hier ist kein Platz dafür',
+    'Not used in this piece': 'In diesem Stück nicht verwendet',
     'bars #': 'Takte #',
     // the schema puzzle
     'Schema puzzle': 'Satzmodell-Puzzle',
