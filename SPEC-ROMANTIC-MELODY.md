@@ -24,8 +24,9 @@ The hand position (`voicing.js`) or the fixed guide of a block gives the top voi
 - **Tempo** decides: a motif is likelier the nearer it is to 2 notes a second (4.5 when rich, and then more strictly); nothing shorter than 0.17 seconds (0.12). So a waltz at 152 has quarters and eighths, a nocturne at 52 has groups of six sixteenths.
 - Harmonies that begin between two attacks add one, or are bridged by a tie if the note stays.
 - What returns has the rhythm and notes of the first time. With `returns: 'varied'` its longer notes are divided. From the third time on the second half of a phrase goes its own way, so that the same close is not heard again and again. What is heard six times is varied the fourth and the sixth time **[D]**. Where a known chord lasts longer than before, or the hand moves in it at another moment, at least the rhythm returns.
-- Over a ground each variation has a **density** (`GROW`): 3, 5, 8, 11 notes in a bar of 6/8, spread over the variations there are, in waves of steps; the last variation is calm again.
-- The **mazurka** and the **funeral march** (`settings.genre`) have rhythms of their own (`GENRE`): a dotted beat with the weight on the second or third; a dotted stride without runs of sixteenths.
+- Over a ground each variation has a **density** (`GROW`): 3, 5, 8, 11 notes in a bar of 6/8, spread over the variations there are, in waves of steps; the last variation is calm again. Each variation has one figure, which moves from chord to chord; leaving it costs more than elsewhere, and no wide leap is asked for there.
+- **Nocturne, song and romance** (`SINGING`) hold a note of a dotted quarter or more, a half bar where the chord allows it, on the first or third beat of at least every second bar, and have at most one group of sixteenths in a bar. Only a varied return may flow for two bars. Ornaments leave the held part of a note alone.
+- **Waltz**, **mazurka** and **funeral march** (`settings.genre`) have rhythms of their own (`GENRE`): plain long notes beside moving bars; a dotted beat with the weight on the second or third; a dotted stride without runs of sixteenths. In the two dances the third bar of a phrase has a second rhythm, the second A ends differently (`other`), and the middle part is aimed lower **[D]**.
 - One or two **wide leaps** per phrase, up to three when rich, are asked for in a harmony that stands long enough.
 
 Triplets against eighths are not written: the notation of an exercise has no tuplets **[D]**. Groups of three and six occur in 6/8 and 12/8.
@@ -41,15 +42,15 @@ For each attack all possible notes are listed: frame, chord notes, scale, semito
 - no parallel fifths or octaves with any voice at any attack, no leading note doubled, as far as there is another note;
 - the last step from a dominant into 1 stays a step, and the goal of the closing cadence has no appoggiatura;
 - **one high point** between 50 and 85 per cent, best near 70: above every other note, struck once, on a beat and a beat long. It is reached by a fourth at most, over notes that rise through the two bars before it, and left by step, or by a third where no place offers a step. A frame, a chord note or a leaning note can carry it. The best places are tried until the line reaches one; it carries `summit: true` (`types.d.ts`) for the marks of expression. If none can be reached, the line stays near its frames instead of leaping to a top that sticks out. Music that comes back later is avoided, since its return would reach as high. A return may carry the high point itself: in that one harmony it leaves its model, after its first note, so that it is still recognised;
-- the high point does not stand in the coda, and rather not where a known phrase begins;
+- the high point does not stand in the coda, over a ground not in the calm last variation, and rather not where a known phrase begins (the last variation is aimed an octave lower, so that the one before stands out **[D]**);
 - the line stays a tone below the top of the range (84 of 86), so that a piece can be moved up **[D]**;
 - it keeps clear of the alto: unisons and overlaps cost more than a leap;
-- a chromatic note leads only to a tone that the harmony names, not to one that only a second hand position brings;
+- a chromatic note leads only to a tone that the harmony names, not to one that only a second hand position brings (the checker accepts what either the pattern or the harmony names);
 - a seventh that a sinking line brings is preceded by the note a semitone above it;
 - notes below E flat 4 cost more, because they drown in the chords of the left hand;
 - a raised 6 in minor leads to the raised 7, unless the chord holds it.
 
-`flatness` weighs what a melody lacks: the high point, a range of 18 semitones, wide leaps. `compose` uses it to choose among three sung realisations, `generate` among attempts: two for a romantic piece, up to four more if the high point is missing, twelve if a wished pattern is.
+`flatness` weighs what a melody lacks: the high point, a range of 19 semitones, wide leaps. `compose` uses it to choose among three sung realisations, `generate` among attempts: two for a romantic piece, up to four more if the high point is missing, twelve if a wished pattern is.
 
 The hand position follows an arch as well (`archOf`): it rises to about two thirds of the piece, with a small arch per phrase, and keeps the melody apart from the alto.
 

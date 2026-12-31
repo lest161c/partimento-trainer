@@ -64,6 +64,38 @@ test('a phrase that returns unvaried has its rhythm and its notes again', () => 
   }
   assert.ok(all > 10 && same / all > 0.7, `${same} of ${all}`);
 });
+test('a piece that sings holds a note at least in every second bar, with one group of sixteenths in a bar', () => {
+  let bars = 0, held = 0, pairs = 0, crowded = 0;
+  for (const id of ['nocturne', 'song', 'romance']) for (const seed of [5, 21]) {
+    const x = generate(genreSettings(id, { key: { tonic: 'F#', mode: seed === 21 ? 'minor' : 'major' }, seed })).exercise, M = METRES[x.metre], size = n(M.bar), beat = n(M.beat), line = sung(x).filter((o) => o.pitch);
+    const richer = (t) => x.settings.form.returns === 'varied' && x.form.phrases.some((p) => p.like !== null && n(p.start) <= t && n(p.end) > t);
+    let was = true;
+    for (let t = 0; t < n(x.length); t += size) {
+      const inside = line.filter((o) => o.at >= t && o.at < t + size), long = line.some((o) => o.dur >= 1.5 - 1e-9 && o.at < t + size && o.at + o.dur >= t + 1.5 && [0, size / 2].some((k) => Math.abs(Math.max(o.at, t) - t - k) < 1e-9));
+      const short = Map.groupBy(inside.filter((o) => o.dur <= 0.25), (o) => Math.floor((o.at - t) / beat + 1e-9));
+      bars++; if (long) held++; if (!long && !was && !richer(t)) pairs++; if ([...short.values()].filter((l) => l.length > 1).length > 1) crowded++;
+      was = long;
+    }
+  }
+  assert.ok(held >= 0.65 * bars && pairs <= 0.03 * bars && crowded <= 0.08 * bars, JSON.stringify({ bars, held, pairs, crowded }));
+});
+test('over a ground the high point belongs to the variation before the last', () => {
+  let marked = 0;
+  for (const seed of [5, 6, 7, 8]) {
+    const x = generate(genreSettings('berceuse', { key: { tonic: 'E', mode: 'major' }, seed })).exercise, top = x.notes.S.find((o) => o.summit), p = x.form.phrases.at(-2);
+    if (top) { marked++; assert.ok(n(top.start) >= n(p.start) && n(top.start) < n(p.end), `${seed}`); }
+  }
+  assert.ok(marked >= 3, `${marked}`);
+});
+test('a dance has several rhythms, and its second part A ends differently', () => {
+  for (const id of ['waltz', 'mazurka']) for (const seed of [5, 8]) {
+    const x = generate(genreSettings(id, { key: { tonic: 'Ab', mode: 'major' }, seed })).exercise, line = sung(x).filter((o) => o.pitch), text = (from, to, more = () => '') => line.filter((o) => o.at >= from && o.at < to).map((o) => (o.at - from) + more(o)).join(), count = new Map();
+    for (let t = 0; t < n(x.length); t += 3) count.set(text(t, t + 3), (count.get(text(t, t + 3)) ?? 0) + 1);
+    assert.ok(Math.max(...count.values()) <= 0.4 * x.bars && count.size >= 6, `${id} ${seed}: ${[...count]}`);
+    const again = x.form.phrases.find((p) => p.like !== null), first = x.form.phrases[again.like], note = (o) => ` ${midi(o.pitch)}`;
+    assert.notEqual(text(n(again.start), n(again.end), note), text(n(first.start), n(first.end), note), `${id} ${seed}`);
+  }
+});
 test('leaning notes stand on the beat of their harmony and resolve by step into its frame note', () => {
   let count = 0;
   for (const { g, x } of pieces) {
@@ -97,6 +129,17 @@ test('other voicings of a romantic piece sing as well', () => {
   const { x } = pieces.find((p) => p.g.id === 'song'), list = otherVoicings(x);
   assert.ok(list.length);
   for (const v of list) assert.ok(v.report.ok && v.exercise.notes.S.some((o) => ['passing', 'neighbour', 'appoggiatura'].includes(o.role)) && v.exercise.notes.S.some((o) => o.frame), v.label);
+});
+test('a chromatic note may lead to a tone that the harmony names, though the pattern leaves it open', () => {
+  const x = structuredClone(pieces.find((p) => p.g.id === 'song').x), wrong = () => check(x).findings.some((f) => f.rule === 'accidentals' && f.notes?.includes(note.id));
+  const i = x.notes.S.findIndex((o, k) => { const q = x.notes.S[k + 1]; return k && o.pitch && q?.pitch && o.harmony === q.harmony && ![o, q].some((r) => r.tieStart || r.tieStop) && n(o.dur) <= 0.5; }), note = x.notes.S[i], next = x.notes.S[i + 1], h = x.harmonies.find((q) => q.id === next.harmony);
+  const steps = 'CDEFGAB', free = ['2', '3', '6'].find((d) => ![h.bass, ...h.tones].includes(d)), pc = degreePc(h.key, free);
+  next.pitch = { ...pc, octave: 5 };
+  const below = { step: steps[(steps.indexOf(pc.step) + 6) % 7], alter: 0, octave: pc.step === 'C' ? 4 : 5 };
+  note.pitch = { ...below, alter: midi(next.pitch) - 1 - midi(below) };
+  assert.ok(wrong(), 'the harmony does not name the goal');
+  h.tones.push(free);
+  assert.ok(!wrong(), 'now it does');
 });
 test('the checker allows the liberties of the melody to this language only, and only where they resolve', () => {
   const errors = (x) => check(x).findings.filter((f) => f.severity === 'error').map((f) => f.rule), scale = (h) => ['1', '2', '3', '4', '5', '6', '7', '#6', '#7', h.bass, ...h.tones].map((d) => pcKey(degreePc(h.key, d)));
