@@ -2,10 +2,10 @@
 // A new manner is a new row; the search itself knows no composer. Rows without an entry of their own fall back to Palestrina (index.js).
 const PALESTRINA = {
   // the motif: rhythms with their weight; the last note is where the free continuation begins
-  rhythms: [[[4, 2, 1, 1, 2], 3], [[4, 1, 1, 1, 1, 2], 3], [[4, 2, 2, 1, 1, 2], 3], [[4, 3, 1, 1, 2], 3], [[4, 2, 1.5, 0.5, 1, 2], 2], [[4, 2, 1, 1, 1, 1, 2], 2], [[4, 1.5, 0.5, 1, 1, 2], 2], [[4, 2, 2, 2, 2], 1], [[6, 2, 1, 1, 2], 1],
+  rhythms: [[[4, 2, 1, 1, 2], 3], [[4, 1, 1, 1, 1, 2], 3], [[4, 2, 2, 1, 1, 2], 3], [[4, 3, 1, 1, 2], 3], [[4, 2, 1.5, 0.5, 1, 2], 2], [[4, 2, 1, 1, 1, 1, 2], 2], [[4, 1.5, 0.5, 1, 1, 2], 2], [[4, 2, 2, 2, 2], 1], [[6, 2, 1, 1, 2], 0.5],
     [[2, 1.5, 0.5, 1, 1, 2], 2], [[2, 1, 1, 1, 1, 2], 2], [[2, 2, 3, 1, 2], 2], [[2, 2, 1, 1, 2], 1], [[2, 2, 2, 1, 1, 2], 2], [[2, 2, 1.5, 0.5, 1, 1, 2], 2], [[2, 1, 1, 2, 1, 1, 2], 2], [[2, 1, 1, 1.5, 0.5, 1, 2], 2],
     [[3, 1, 1, 1, 2], 1], [[3, 1, 2, 2, 2], 2], [[3, 1, 2, 1, 1, 2], 2], [[3, 1, 1.5, 0.5, 1, 1, 2], 2], [[3, 1, 2, 1, 0.5, 0.5, 2], 2], [[2, 3, 1, 1, 1, 2], 2]],
-  longFirst: 0.4, // share of the motifs that begin with a whole note or a longer one (Palestrina: 29 to 45 per cent)
+  longFirst: 0.27, // share of the motifs that begin with a whole note or a longer one (Palestrina: 29 to 45 per cent)
   motifLeaps: [1, 2], // leaps of a third or more in a motif
   motifRepeat: 0.06, // chance that a note of the motif repeats the one before
   // distance from entry to entry in quarters
@@ -18,9 +18,9 @@ const PALESTRINA = {
   forms: { 12: [[[6, 7]]], 16: [[[8, 8]], [[4, 5], [4, 5]]], 24: [[[6, 7], [5, 6]], [[5, 6], 'block', [4, 5]]], 32: [[[6, 7], [5, 6], [5, 6]], [[6, 7], 'block', [6, 7]]] },
   blockBars: [4, 5],
   blockRhythms: [[2, 1, 1, 2, 2], [3, 1, 2, 2], [2, 1, 1, 1, 1, 2], [2, 2, 1, 1, 2], [3, 1, 1, 1, 2]],
-  blockBass: [[3, 4], [4, 4], [1, 2], [6, 2], [5, 2], [2, 1], [0, 2]], // steps up from bass note to bass note
+  blockBass: [[3, 2], [4, 2], [1, 2.5], [6, 2.5], [5, 1.5], [2, 1], [0, 2]], // steps up from bass note to bass note
   bassizansStop: 0.75, // chance of 5-1 in the bass where everybody stops
-  blockBass: [[3, 4], [4, 4], [1, 2], [6, 2], [5, 2], [2, 1], [0, 2]], // steps up from bass note to bass note
+  blockBass: [[3, 2], [4, 2], [1, 2.5], [6, 2.5], [5, 1.5], [2, 1], [0, 2]], // steps up from bass note to bass note
   bassizansStop: 0.75, // chance of 5-1 in the bass where everybody stops
   cadenceGap: [3.5, 9.5], firstCadence: 4, // bars
   cadenceAim: 5.5, // usual distance in bars

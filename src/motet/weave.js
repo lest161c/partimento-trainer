@@ -7,7 +7,9 @@ const LENGTHS = [2, 1, 4, 3, 6, 8], NONE = 1e9;
 // 4 a step up (passing), 5 a step down or the lower turn (passing, neighbour, cambiata), 6 a step up after a cambiata, 7 a step down (passing quarter)
 const pays = (owed, iv) => { switch (owed) { case 0: return true; case 1: case 2: case 7: return iv === -1; case 3: return iv === 0; case 4: return iv === 1; case 5: return iv === -1 || iv === 1 || iv === -2; case 6: return iv === 1; default: return false; } };
 
-export function weave(plan, T, manner, rng, { width = 70 } = {}) {
+/** `from`: { t, buckets } of an earlier run over the same notes up to a little after t, to go on from there. `until`: stop when this time is reached
+ *  (the rest of the plan is not known yet). Gives { lines } at the end, { reached: true } at `until`; always buckets, nodes. */
+export function weave(plan, T, manner, rng, { width = 45, returns = 1, from = null, until = null } = {}) {
   const { F, L, count, comp, bass, last } = plan, { M, REL } = T, N = count;
   const inBlock = (t) => plan.points.some((p) => p.kind === 'block' && t >= p.start && t < p.close), entryAt = new Set(plan.points.flatMap((p) => p.times));
   const goal = new Map(plan.cadences.map((c, i) => [c.at, { letter: dOf(c.x.notes[2].p) % 7, weight: c.last && !c.phrygian ? NONE : c.evades ? 0 : i ? 6 : 12, aside: Boolean(c.aside) }])), closing = new Set(plan.cadences.flatMap((c) => [c.at, c.at - 2])), after = new Set(plan.cadences.filter((c) => !c.last).map((c) => c.at + 2));
@@ -17,9 +19,10 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
   const struck = F.map((l) => { const a = new Int16Array(L + 1); for (const n of l) if (n.p) a[n.s] = n.p; return a; });
   const under = new Map(plan.points.flatMap((p) => (p.under ? [...p.under] : []))), opens = new Set(plan.points.filter((p) => p.kind === 'block').map((p) => p.start)), full = new Set(plan.cadences.filter((c) => c.full).map((c) => c.at));
   const leaves = (t) => plan.cadences.some((c) => t === c.at || t === c.at - 2) && !full.has(t); // a voice that stops here misses the arrival
+  const lydian = T.name === 'lydian'; // here the flat is common: in falling lines, over F, as in the scores
   let ticket = 0;
   const start = { n: F.map((l) => ({ p: 0, s: 0, e: l[0].s, b: 0, c: 0, prev: null, r: 0, q: 0, k: 0, from: 0, lo: 999, hi: 0, fixed: true })), owed: Array(N).fill(0), next: Array(N).fill(0), cost: 0, sus: 0, six: 0, born: -1, ticket: ticket++ };
-  const buckets = Array.from({ length: L + 1 }, () => []), put = (st) => { let t = L; for (const n of st.n) if (n.e < t) t = n.e; for (let u = st.born + 2 - (st.born & 1); u < t; u += 2) st.cost += u > entryStart ? still(u) : 0; buckets[t].push(st); };
+  const buckets = Array.from({ length: L + 1 }, (_, u) => (from && u >= from.t ? from.buckets[u].filter((st) => st.born < from.t) : [])), put = (st) => { let t = L; for (const n of st.n) if (n.e < t) t = n.e; for (let u = st.born + 2 - (st.born & 1); u < t; u += 2) st.cost += u > entryStart ? still(u) : 0; buckets[t].push(st); };
   /** What a beat costs on which nobody strikes. */
   const entryStart = Math.min(...F.map((l) => l[0].s)) + 4, still = (t) => (t > plan.Tf ? 0.4 : closing.has(t) ? 0.8 : after.has(t) ? 5 : manner.still);
 
@@ -73,7 +76,7 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
         if (a.p && !pays(owed, dOf(p) - dOf(a.p))) continue; if (!a.p && owed) continue;
         let c = line(a, v, t, p, durs[0], item.p > 0 && F[v][st.next[v] - 1]?.e === t); if (c >= NONE) continue;
         if (item.kind === 'last' && item.set && a.p) c += [0, 0, 3][Math.abs(dOf(p) - dOf(a.p))] ?? 7; // the last chord is reached by step
-        if (item.any && v === bass && a.p) c = [1, 0.9, 0.9, 0.2, 0.2, 1.5, 9, 1][Math.abs(dOf(p) - dOf(a.p))];
+        if (item.any && v === bass && a.p) c = [0.8, 0.5, 0.7, 0.3, 0.3, 1.5, 9, 1][Math.abs(dOf(p) - dOf(a.p))];
         for (const d of durs) push(p, d, (item.p ? 0 : c) + (item.arrival ? { 2: 0.4, 4: 0, 6: 0.6, 8: 0.9 }[d] : 0) + (item.p || a.p ? 0 : Math.abs(d ? dOf(p) - (comp[v][0] + comp[v][1]) / 2 : 0) * 0.3), item, 1);
       }
       return out;
@@ -102,7 +105,7 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
       for (let d = low; d <= high; d++) for (let x = d % 7 === T.fa ? -1 : 0; x <= 0; x++) {
         const p = natural(d) + x, iv = d - dOf(a.p); if (!pays(owed, iv)) continue;
         let c = line(a, v, t, p, dur, false); if (c >= NONE) { if (!((owed === 5 && iv === -2) && singable(a.p, p, T))) continue; c = 0.6; }
-        if (a.p % 3 === 0 && iv > 0) continue; if (x) c += 3; if (a.p % 3 === 2 && iv !== 1) continue;
+        if (a.p % 3 === 0 && iv > 0) continue; if (x) c += !lydian ? 3 : iv <= 0 ? 0.1 : 1; else if (lydian && d % 7 === T.fa && iv < 0) c += 0.8; if (a.p % 3 === 2 && iv !== 1) continue;
         c += cr + Math.max(0, Math.abs(d - mid) - 4) * 0.35;
         if (item?.p && !item.first) { // on the way to a fixed note
           const dd = Math.abs(dOf(item.p) - d); if (left === 0) { if (!singable(p, item.p, T) || (dur === 1 && dd !== 1)) continue; if (dd === 0) c += 1.5; } else c += Math.max(0, dd - left / 2 - 1) * 1.2;
@@ -184,17 +187,17 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
     return c;
   }
 
-  put(start);
+  if (!from) put(start); else ticket = 1e6;
   let nodes = 0, done = null, stuck = 0, turns = 0, room = width, wideUntil = 0;
-  for (let t = 0; t <= L; t++) {
+  for (let t = from?.t ?? 0; t <= L; t++) {
     const list = buckets[t];
-    if (!list.length) { // a dead end: go back three bars and look around more widely
-      if (t < L || turns >= 3) continue;
-      const from = Math.max(0, stuck - 16 - 8 * turns); turns++; room = width * 2.5; wideUntil = stuck + 4;
-      for (let u = from; u <= L; u++) buckets[u] = buckets[u].filter((st) => st.born < from);
-      t = from - 1; continue;
+    if (!list.length) { // a dead end: go back two bars and look around more widely
+      if (t < L || turns >= returns) continue;
+      const back = Math.max(from?.t ?? 0, stuck - 16 - 8 * turns); turns++; room = width * 2.5; wideUntil = stuck + 4;
+      for (let u = back; u <= L; u++) buckets[u] = buckets[u].filter((st) => st.born < back);
+      t = back - 1; continue;
     }
-    if (t > wideUntil) room = width; if (t >= 60) buckets[t - 60] = [];
+    if (t > wideUntil) room = width; if (until !== null && t >= until) return { lines: null, reached: true, buckets, nodes };
     list.sort((a, b) => a.cost - b.cost || a.ticket - b.ticket);
     if (t === L) { done = list[0]; break; }
     // keep the best, but not many that differ only in the past
@@ -222,7 +225,7 @@ export function weave(plan, T, manner, rng, { width = 70 } = {}) {
       go(0, 0);
     }
   }
-  if (!done) return { lines: null, stuck, nodes };
+  if (!done) return { lines: null, stuck, buckets, nodes };
   const lines = done.n.map((n) => { const out = []; for (let x = n; x; x = x.prev) if (x.e > x.s) out.push(x); return out.reverse(); });
   const bars = new Set(); // no bar returns in all voices
   for (let t = 0; t < L; t += 8) { const k = lines.map((l) => l.filter((n) => n.p && n.s >= t && n.s < t + 8).map((n) => `${n.s - t}.${n.p}`)).join('|'); if (k.length > 12 && bars.has(k)) return { lines: null, stuck: t, nodes }; bars.add(k); }

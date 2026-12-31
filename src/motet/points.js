@@ -1,13 +1,14 @@
 // The plan of a motet in the manner of Palestrina: a brief is drawn first (form, rhythms of the motifs), then point after point is grown from its
 // motif together with the closes that belong to it. It fixes the notes that are not free: motifs, clausulae, the last chords.
 // Time in ticks of an eighth (written values), 8 ticks = one bar. Voices are numbered from the top. plan.js is the older plan, which other manners use.
-import { dOf, mod7, natural, singable, smooth, together } from './tuning.js';
-import { growPoint, lengthOf } from './grow.js';
+import { dOf, mod7, natural, singable, smooth, together, tritoneFree } from './tuning.js';
+import { crossed, growPoint, lengthOf } from './grow.js';
+import { weave } from './weave.js';
 import { RANGES } from '../shared/constants.js';
 
 const VOICES = { 3: ['S', 'A', 'B'], 4: ['S', 'A', 'T', 'B'] };
 /** Compass of a voice as diatonic numbers (28 = middle C). */
-const COMPASS = { S: [28, 39], A: [24, 35], T: [21, 32], B: [17, 29] }, WIDEST = 16; // semitones used by one voice
+const COMPASS = { S: [28, 39], A: [24, 35], T: [21, 32], B: [17, 29] }, WIDEST = 16, DEAD = 7; // semitones used by one voice
 const CANTIZANS = { S: 37, A: 29, T: 24, B: 10 }, TENORIZANS = { S: 23, A: 21, T: 33, B: 10 }; // who sings which clausula, per cent; the bass falls by step of itself often enough
 /** How often phrases close on a degree inside a piece, measured in Palestrina (reports/measure.md): the fifth as often as the final. */
 const INNER = { 1: 40, 5: 71, 4: 45, 3: 20, 7: 16, 6: 22 }; // the final less often than measured (67), since every short piece ends on it
@@ -18,7 +19,7 @@ export function drawBrief({ bars, manner, rng }) {
   let form = rng.pick(manner.forms[bars]); const songs = [], isLong = (r) => r[0] >= 4;
   for (const _ of form) {
     const wanted = rng.next() < manner.longFirst, pool = manner.rhythms.filter(([r]) => isLong(r) === wanted && !songs.some((s) => s.rhythm === r));
-    songs.push({ rhythm: rng.weighted(pool.map(([r, weight]) => ({ r, weight }))).r, wish: { at: 1 + rng.int(3), leap: rng.pick([-4, -3, -2, 2, 3, 4]) } });
+    songs.push({ rhythm: rng.weighted(pool.map(([r, weight]) => ({ r, weight }))).r, wish: { at: 1 + rng.int(3), leap: rng.pick([-4, -3, -2, 2, 3, 4]) }, flat: rng.next() < 0.7 });
   }
   if (isLong(songs[0].rhythm) && form[0][0] > 7) form = manner.forms[bars].find((f) => f[0][0] < 8) ?? form; // a broad motif has no room for eight entries in one point
   while (songs.length < form.length) songs.push({ ...songs[0], rhythm: rng.pick(manner.rhythms.filter(([r]) => !songs.some((s) => s.rhythm === r)))[0] });
@@ -38,7 +39,8 @@ function layout({ form, songs }, L, Tf, manner, rng, count) {
   return points;
 }
 
-export function planPoints({ bars, count, T, manner, rng, brief = drawBrief({ bars, manner, rng }), why = () => null }) {
+/** The plan together with its woven `lines`, or null. budget.nodes: what the search may still spend; it is counted down. */
+export function planPoints({ bars, count, T, manner, rng, brief = drawBrief({ bars, manner, rng }), budget = { nodes: 1e9 }, why = () => null }) {
   const L = bars * 8, names = VOICES[count], bass = count - 1, comp = names.map((n) => { let [a, b] = COMPASS[n]; while (T.M[natural(a)] < RANGES[n][0]) a++; while (T.M[natural(b)] > RANGES[n][1]) b--; return [a, b]; });
   const [Tf, four, last] = rng.pick([[L - 16, L - 12, L - 8], [L - 16, L - 12, L - 8], [L - 12, L - 8, L - 4], [L - 16, L - 8, L - 4]]);
   const points = layout(brief, L, Tf, manner, rng, count);
@@ -59,14 +61,22 @@ export function planPoints({ bars, count, T, manner, rng, brief = drawBrief({ ba
   const roomAfter = (v, t) => { const n = F[v].find((x) => x.s >= t - 4); return !n || (n.first && n.s >= t + 2 && !stops.some((b) => n.s === b)) || (!n.first && n.s >= t); };
   /** No other fixed voice may double a leading note. */
   const doubled = (l, notes) => notes[0].kind === 'cantizans' && l.some((n) => n.s < notes[1].e && n.e > notes[1].s && dOf(n.p) % 7 === dOf(notes[1].p) % 7);
-  const fits = (v, notes) => F.every((l, w) => w === v || !doubled(l, notes) && together(l, notes, T, (t) => carried(t, v, w)));
+  const fits = (v, notes) => F.every((l, w) => w === v || !doubled(l, notes) && !crossed(l, notes) && together(l, notes, T, (t) => carried(t, v, w)));
+  /** Can the notes be sung in one breath with the fixed ones they touch? */
+  const sings = (v, notes) => {
+    const l = F[v].filter((n) => n.p && (n.e <= notes[0].s || n.s >= notes.at(-1).e)), i = l.findLastIndex((n) => n.e <= notes[0].s), run = notes.map((n) => n.p); let s = notes[0].s, e = notes.at(-1).e;
+    for (let k = i; k >= 0 && l[k].e === s; k--) { run.unshift(l[k].p); s = l[k].s; } for (let k = i + 1; k < l.length && l[k].s === e; k++) { run.push(l[k].p); e = l[k].e; }
+    return run.every((p, k) => !k || (singable(run[k - 1], p, T) && (k < 2 || smooth(run[k - 2], run[k - 1], p, T)))) && tritoneFree(run, T);
+  };
   const octaves = (v, letter) => { const out = []; for (let d = comp[v][0]; d <= comp[v][1]; d++) if (d % 7 === letter) out.push(d); return out; };
   function cadenceAt(at, i, final) {
+    const idle = (from) => names.map((_, v) => first[v] < at - 6 && !F[v].some((n) => n.e > from && n.s < at + 4) && roomAfter(v, at + (final ? 0 : 4))), free = { cantizans: idle(at - 6), tenorizans: idle(at - 4) };
+    if (!free.cantizans.some((x, v) => x && !(final && v === bass))) return [];
     const letter = T.degreeAt(i), up = T.step(i), down = T.step(i + 6), phrygian = up === 1, raise = !phrygian && down === 2 ? 1 : 0, found = [];
     const notesOf = (role, d, end) => (role === 'cantizans' ? [{ s: at - 6, e: at - 2, p: natural(d) }, { s: at - 2, e: at, p: natural(d - 1) + raise }, { s: at, e: end, p: natural(d) }]
       : role === 'tenorizans' ? [{ s: at - 4, e: at, p: natural(d + 1) }, { s: at, e: end, p: natural(d) }] : [{ s: at - 4, e: at, p: natural(d) }, { s: at, e: end, p: natural(d) }]).map((n) => ({ ...n, kind: role }));
-    const able = (role, v, from) => octaves(v, letter).filter((d) => d - 1 >= comp[v][0] && d + 1 <= comp[v][1]).map((d) => ({ v, d, notes: notesOf(role, d, at + 4) }))
-      .filter((x) => first[v] < at - 6 && roomAfter(v, at + (final ? 0 : 4)) && !F[v].some((n) => n.e > from && n.s < at + 4) && reach(v, from, x.notes[0].p) && span(v, x.notes) <= WIDEST && fits(v, x.notes));
+    const able = (role, v, from) => !free[role][v] ? [] : octaves(v, letter).filter((d) => d - 1 >= comp[v][0] && d + 1 <= comp[v][1]).map((d) => ({ v, d, notes: notesOf(role, d, at + 4) }))
+      .filter((x) => reach(v, from, x.notes[0].p) && sings(v, x.notes) && span(v, x.notes) <= WIDEST && fits(v, x.notes));
     /** The falling step may be in a motif already: then the clausula is covered by an entry. */
     const inMotif = (v) => { const k = F[v].findIndex((n) => n.e === at), a = F[v][k], b = F[v][k + 1]; return a?.p && b?.p && b.s === at && a.s <= at - 4 && b.e - b.s >= 2 && a.p === natural(dOf(b.p) + 1) && b.p % 3 === 1 && dOf(b.p) % 7 === letter ? [{ v, d: dOf(b.p), notes: [a, b], shared: true }] : []; };
     for (let c = 0; c < count; c++) for (const x of able('cantizans', c, at - 6)) for (let t = 0; t < count; t++) if (t !== c) for (const y of [...able('tenorizans', t, at - 4), ...(final ? [] : inMotif(t))]) {
@@ -84,7 +94,7 @@ export function planPoints({ bars, count, T, manner, rng, brief = drawBrief({ ba
     for (const d of octaves(bass, T.degreeAt(c.i)).sort((a, b) => Math.abs(a - 22) - Math.abs(b - 22))) for (const five of [d - 3, d + 4]) {
       if (d === c.x.d || five < comp[bass][0] || five > comp[bass][1]) continue;
       const notes = [{ s: c.at - 4, e: c.at, p: natural(five), kind: 'bassizans' }, { s: c.at, e: c.at + 4, p: natural(d), kind: 'bassizans' }];
-      if (singable(notes[0].p, notes[1].p, T) && reach(bass, c.at - 4, notes[0].p) && span(bass, notes) <= WIDEST && fits(bass, notes)) return { v: bass, d, notes };
+      if (singable(notes[0].p, notes[1].p, T) && reach(bass, c.at - 4, notes[0].p) && sings(bass, notes) && span(bass, notes) <= WIDEST && fits(bass, notes)) return { v: bass, d, notes };
     }
     return null;
   }
@@ -154,7 +164,7 @@ export function planPoints({ bars, count, T, manner, rng, brief = drawBrief({ ba
     else if (before && !pick(range(p.times[0] - 8, p.times[0] + 14)) && p.times[0] - (cadences.at(-1)?.at ?? 0) > 56) { why('~join'); return false; }
     if (next?.kind === 'block' && !pick(range(next.start - 12, next.start - 8), 1, next.start)) { why('~halt'); return false; }
     if (!next && !finish()) { why('~finish'); return false; }
-    for (let n = 0; n < 3; n++) { const keep = [F.map((l) => l.slice()), cadences.slice()]; if (fill(!next) && spread(!next)) return true; F.forEach((l, v) => { l.length = 0; l.push(...keep[0][v]); }); cadences = keep[1]; }
+    for (let n = 0; n < 3; n++) { const keep = [F.map((l) => l.slice()), cadences.slice()]; const done = fill(!next); if (done && spread(!next)) return true; F.forEach((l, v) => { l.length = 0; l.push(...keep[0][v]); }); cadences = keep[1]; if (done === null) break; }
     why('~fill'); return false;
   };
   const fill = (whole) => {
@@ -162,15 +172,41 @@ export function planPoints({ bars, count, T, manner, rng, brief = drawBrief({ ba
       const marks = [0, ...cadences.map((c) => c.at)]; let g = 0; for (let k = 1; k < marks.length - 1; k++) if (marks[k + 1] - marks[k] > marks[g + 1] - marks[g]) g = k;
       if (marks.length < 2) return true;
       const way = marks[g + 1] - marks[g]; if (way <= 8 * manner.cadenceAim + 8 && (cadences.length > 1 || !whole)) return true;
-      if (!pick(range(marks[g] + 28, marks[g + 1] - 28))) return way <= 8 * manner.cadenceGap[1] && (cadences.length > 1 || !whole);
+      if (!pick(range(marks[g] + 28, marks[g + 1] - 28))) return way <= 8 * manner.cadenceGap[1] && (cadences.length > 1 || !whole) ? true : n ? false : null; // null: there is no place at all
     }
     return true;
   };
   /** Closes on more than one degree, the first in time, no long way without one. */
   const spread = (whole) => { const marks = [0, ...cadences.filter((c) => !c.evades).map((c) => c.at)]; return (!whole || new Set(cadences.map((c) => c.i)).size > 1) && marks.every((t, k) => !k || t - marks[k - 1] <= 80); };
+  /** A passage in chords: one rhythm for all, the pitches are left to the search. */
+  const dress = (p) => {
+    let t = p.start; const rhythm = [], to = p.close - 6;
+    while (t < to) for (const x of rng.pick(manner.blockRhythms)) { if (t >= to) break; const d = Math.min(2 * x, to - t); rhythm.push({ s: t, e: t + d, p: 0, kind: 'block', any: true }); t += d; }
+    if (rhythm.length < 5 || F.some((l) => l.some((n) => n.s < to && n.e > p.start && !['cantizans', 'tenorizans', 'bassizans'].includes(n.kind)))) return false;
+    // the bass goes in fourths and fifths as often as by step; the search follows if it can
+    const before = cadences.findLast((c) => c.at < p.start), goal = cadences.find((c) => c.at === p.close), sound = (l) => l !== T.fa;
+    let letter = T.degreeAt(before.i + rng.weighted([[0, 2], [3, 3], [4, 2], [5, 2]].filter(([k]) => sound(T.degreeAt(before.i + k))).map(([k, weight]) => ({ k, weight }))).k);
+    p.under = new Map(rhythm.map((n, i) => {
+      if (i) letter = i === rhythm.length - 1 ? rng.pick([0, 3, 5].map((k) => T.degreeAt(goal.i + k)).filter(sound)) : rng.weighted(manner.blockBass.map(([k, weight]) => ({ l: mod7(letter + k), weight })).filter((x) => sound(x.l))).l;
+      return [n.s, letter];
+    }));
+    F.forEach((l, v) => { const until = l.find((n) => n.s >= p.start)?.s ?? L; add(v, rhythm.filter((n) => n.e <= until).map((n, i) => ({ ...n, ...(i ? {} : { first: true }) }))); });
+    return true;
+  };
   // the points one after the other, each with its closes; what does not fit is grown again before the next point
   let last0 = Array(count).fill(-99), home = null; const used = [];
   const wide = (v, notes, done) => span(v, [...notes, ...done.filter((e) => e.v === v).flatMap((e) => e.notes)]) < WIDEST && notes.every((n) => T.M[n.p] >= RANGES[names[v]][0] && T.M[n.p] <= RANGES[names[v]][1]);
+  /** Once more all fixed lines against each other: only now it is known when the deeper voices rest. */
+  const agree = () => F.every((a, v) => F.every((b, w) => w <= v || together(a, b, T, (t) => carried(t, v, w)))) || (why('~agree'), false);
+  const present = () => ({ L, count, names, bass, comp, limits: names.map((n) => RANGES[n]), points, cadences, F, last, four, Tf, holder: ended?.holder, first, chord });
+  // The free lines are woven as far as the plan is known. A point that does not come alive is grown again, and what stands before it stays.
+  let beam = null, lines = null, dead = 0; // dead: how often this point has failed so far
+  const lives = (i, before) => {
+    const news = Math.min(...F.flatMap((l, v) => { const old = new Set(before[v]); return l.filter((n) => !old.has(n)).map((n) => n.s); })), t = Math.max(0, news - 14), next = points[i + 1];
+    const out = weave(present(), T, manner, rng, { from: beam && t > 0 ? { t, buckets: beam } : null, until: next ? next.start - (next.kind === 'block' ? 1 : 8) : null }); budget.nodes -= out.nodes;
+    if (!out.lines && !out.reached) { dead++; return why('~weave') ?? false; }
+    beam = out.buckets; lines = out.lines; return true;
+  };
   for (const [i, p] of points.entries()) {
     if (p.kind === 'block') { last0.fill(p.start); continue; }
     const before = [F.map((l) => l.slice()), cadences.slice()];
@@ -178,23 +214,12 @@ export function planPoints({ bars, count, T, manner, rng, brief = drawBrief({ ba
     const accept = (g) => {
       if (!points[i + 1] && !(free(g, bass, Tf - 4) && names.some((_, v) => v < bass && free(g, v, Tf - 6)))) return false; // nobody left for the last close
       p.times = g.times; for (const e of g.entries) add(e.v, e.notes.map((n, k) => ({ ...n, kind: 'motif', ...(k ? {} : { first: true }) })));
-      if (closes(p, i)) { Object.assign(p, { voices: g.voices, subject: g.subject, entries: g.entries }); last0 = g.latest; home = g.base; used.push(g.subject); return true; }
+      if (budget.nodes > 0 && dead < DEAD && agree() && closes(p, i) && agree() && (points[i - 1]?.kind !== 'block' || dress(points[i - 1])) && lives(i, before[0])) { Object.assign(p, { voices: g.voices, subject: g.subject, entries: g.entries }); last0 = g.latest; home = g.base; used.push(g.subject); return true; }
       F.forEach((l, v) => { l.length = 0; l.push(...before[0][v]); }); cadences = before[1].slice(); p.times = []; return false;
     };
-    let grown = false; for (let n = 0; n < (i ? 4 : 2) && !grown; n++) grown = growPoint({ p, song: p.song, state: { F, first, entryTimes, last: last0, home, used }, T, manner, rng, count, comp, carried, wide, accept });
+    dead = 0; let grown = false; for (let n = 0; n < (i ? 4 : 2) && !grown && budget.nodes > 0 && dead < DEAD; n++) grown = growPoint({ p, song: p.song, state: { F, first, entryTimes, last: last0, home, used }, T, manner, rng, count, comp, carried, wide, accept });
     if (!grown) return why(`point ${i + 1}`);
   }
 
-  // chordal passages: one rhythm for all, the pitches are left to the search
-  for (const p of points) if (p.kind === 'block') {
-    let t = p.start; const rhythm = [];
-    while (t < p.close - 6) { for (const x of rng.pick(manner.blockRhythms)) { if (t >= p.close - 6) break; const d = Math.min(2 * x, p.close - 6 - t); rhythm.push({ s: t, e: t + d, p: 0, kind: 'block', any: true }); t += d; } }
-    if (rhythm.length < 5 || F.some((l) => l.some((n) => n.s < p.close - 6 && n.e > p.start && !['cantizans', 'tenorizans', 'bassizans'].includes(n.kind)))) return why('block');
-    p.wide = rhythm;
-    // the bass of the passage goes in fourths and fifths more than by step; the search follows if it can
-    const before = cadences.findLast((c) => c.at < p.start), goal = cadences.find((c) => c.at === p.close), sound = (l) => l !== T.fa; let letter = T.degreeAt(before.i + rng.weighted([{ k: 0, weight: 2 }, { k: 3, weight: 3 }, { k: 4, weight: 2 }, { k: 5, weight: 2 }].filter(({ k }) => sound(T.degreeAt(before.i + k)))).k);
-    p.under = new Map(rhythm.map((n, i) => { if (i) letter = i === rhythm.length - 1 ? rng.pick([0, 3, 5].map((k) => T.degreeAt(goal.i + k)).filter(sound)) : rng.weighted(manner.blockBass.map(([k, weight]) => ({ l: mod7(letter + k), weight })).filter((x) => sound(x.l))).l; return [n.s, letter]; }));
-  }
-  for (const p of points) if (p.wide) F.forEach((l, v) => { const until = l.find((n) => n.s >= p.start)?.s ?? L; add(v, p.wide.filter((n) => n.e <= until).map((n, i) => ({ ...n, ...(i ? {} : { first: true }) }))); });
-  return { L, count, names, bass, comp, limits: names.map((n) => RANGES[n]), points, cadences, F, last, four, Tf, holder: ended.holder, first, chord };
+  return { ...present(), lines };
 }

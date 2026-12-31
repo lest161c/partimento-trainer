@@ -8,6 +8,10 @@ const TUNES = 160, BEST = 24, STEPS = 160, OFFERS = 40; // tries for tunes, tune
 /** In random order, the heavy ones mostly first. */
 export const shuffled = (list, rng) => list.filter(([, w]) => w > 0).map(([x, w]) => ({ x, k: rng.next() ** (1 / w) })).sort((a, b) => b.k - a.k).map((o) => o.x);
 
+/** The same note natural in one line and altered in the other, one right after the other or together? */
+const altered = (l) => l.some((n) => n.p && n.p % 3 !== 1);
+export const crossed = (a, b) => (altered(a) || altered(b)) && a.some((x) => x.p && b.some((y) => y.p && x.s <= y.e && y.s <= x.e && x.p !== y.p && dOf(x.p) % 7 === dOf(y.p) % 7 && x.p % 3 !== y.p % 3));
+
 /** What a rhythm asks of the point it is used in: ticks from the first note to the last one that has to be sung. */
 export const lengthOf = (rhythm) => 2 * rhythm.reduce((a, b) => a + b, 0);
 
@@ -29,12 +33,12 @@ export function growPoint({ p, song, state, T, manner, rng, count, comp, carried
   const answers = base === 4 ? [[3, 7], [4, opening ? 1 : 3]] : [[4, 5], [3, opening && T.name !== 'phrygian' ? 1.5 : 3]];
   let offers = 0;
   for (const line of tunes.slice(0, BEST)) {
-    const subject = { rhythm, steps: line.steps }, low = Math.min(...line.steps), high = Math.max(...line.steps), done = [], latest = [...last]; let steps = 0, bends = 0;
+    const subject = { rhythm, steps: line.steps, flat: T.name === 'lydian' && song.flat }, low = Math.min(...line.steps), high = Math.max(...line.steps), done = [], latest = [...last]; let steps = 0, bends = 0;
     const place = (v, level) => { let best = null, off = 99; for (let d = comp[v][0]; d <= comp[v][1]; d++) if (d % 7 === T.degreeAt(level) && d + low >= comp[v][0] && d + high <= comp[v][1]) { const o = Math.abs(d + (low + high) / 2 - (comp[v][0] + comp[v][1]) / 2); if (o < off) { best = d; off = o; } } return best; };
     const enter = (v, at, level) => {
       const d0 = place(v, level); if (d0 === null) return null;
-      const fits = (notes) => notes && notes.at(-1).e <= p.edge && done.every((o) => o.notes.at(-1).e <= at || together(o.notes, notes, T, (t) => carried(t, o.v, v))) && F.every((l, w) => w === v || !l.length || together(l, notes, T, (t) => carried(t, w, v)));
-      const whole = entryNotes(at, d0, subject, T), size = rhythm.length; if (!whole || !wide(v, whole, done)) return null;
+      const fits = (notes) => notes && notes.at(-1).e <= p.edge && wide(v, notes, done) && done.every((o) => o.notes.at(-1).e < at || !crossed(o.notes, notes) && together(o.notes, notes, T, (t) => carried(t, o.v, v))) && F.every((l, w) => w === v || !l.length || !crossed(l, notes) && together(l, notes, T, (t) => carried(t, w, v)));
+      const whole = entryNotes(at, d0, subject, T), size = rhythm.length; if (!whole) return null;
       if (fits(whole)) return { v, at, level, d0, notes: whole, bend: null };
       if (done.length >= count - 1 && size > 5) { const head = whole.slice(0, Math.max(5, size - 2)); if (fits(head)) return { v, at, level, d0, notes: head, bend: null }; } // later entries may leave the motif sooner
       if (done.length && bends < 2) for (const k of [1, 2, 3]) for (const by of [1, -1]) {
