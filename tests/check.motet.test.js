@@ -82,6 +82,9 @@ test('the motet written by hand has no finding', () => {
 });
 
 const firstNote = (e, v, t) => e.notes[v].find((n) => num(n.start) === t);
+/** The motet with a passage in chords in bars 8 and 9 after a full stop. */
+const chords = ([B], A = 'F4:2 F4:2 D4:2 E4:2', S = 'A4:2 A4:2 B4:2 C5:2') => build({ lines: put(['S', 27, `r:1 ${S}`], ['A', 26, `r:2 ${A}`], ['B', 27, `r:1 ${B}`]),
+  facts: (f) => { const p = f.points[0]; p.entries = p.entries.slice(0, 3); p.end = 27; f.points.push({ kind: 'block', start: 28, end: 36, exact: 0, subject: [], entries: [] }); return f; } });
 // rule, severity, words of the message, damaged motet
 const CASES = [
   ['structure', 'error', 'hides|unprintable|Gap|fill', () => edit((e) => { e.notes.S.pop(); })],
@@ -142,7 +145,21 @@ const CASES = [
   ['ficta', 'warning', 'Raised note', () => damage(['A', 10, 'F#4:1'])],
   ['ficta', 'warning', 'Lowered note', () => damage(['S', 26, 'C5:1 Eb5:1'], ['B', 26, 'C3:1 G3:1'])],
   ['ficta', 'error', 'foreign', () => edit((e) => { firstNote(e, 'S', 27).pitch = P('Bbb4'); })],
-  ['role', 'warning', 'Marked as a suspension', () => edit((e) => { firstNote(e, 'S', 14).role = 'suspension'; })],
+  ['role', 'warning', 'not dissonant with any voice', () => edit((e) => { firstNote(e, 'S', 14).role = 'suspension'; })],
+  // the finish: right in every interval, and still a fault
+  ['late_stop', 'warning', 'wander on', () => damage(['S', 24, 'C5:2 r:2'], ['B', 24, 'C3:2 r:2'], ['A', 24, 'C4:2 D4:1 r:1'])],
+  ['late_stop', 'warning', 'Fewer than three', () => damage(['S', 26, 'r:2'], ['A', 25, 'r:1'], ['B', 26, 'r:2'])],
+  ['block_opening', 'warning', 'root position', () => chords(['A3:2 D3:2 G3:2 C3:2'])],
+  ['block_bass', 'warning', 'only moves by step', () => chords(['D3:1 E3:1 F3:1 E3:1 D3:1 E3:1 F3:2'], 'F4:1 G4:1 A4:1 G4:1 F4:1 G4:1 A4:2', 'A4:1 B4:1 C5:1 B4:1 A4:1 B4:1 C5:2')],
+  ['block_diminished', 'warning', 'Diminished', () => chords(['D3:2 D3:2 G3:2 C3:2'], 'F4:2 F4:2 D4:2 E4:2', 'A4:2 B4:2 B4:2 C5:2')],
+  ['tritone_sound', 'warning', 'tritone', () => damage(['S', 16, 'B4:4 B4:4'], ['A', 16, 'F4:4 F4:4'], ['B', 16, 'D3:4 G3:4'])],
+  ['phrase_top', 'warning', 'top note', () => damage(['S', 27, 'F5:1 r:8'])],
+  ['early_leave', 'warning', 'beat before', () => damage(['B', 22, 'G3:1 r:3'])],
+  ['one_note', 'warning', 'same note', () => damage(['S', 30, 'A4:2'], ['A', 30, 'A4:2'], ['B', 30, 'A3:2'])],
+  ['same_pair', 'warning', 'same two voices', () => claim((f) => { f.cadences.splice(1, 0, { ...f.cadences[0], start: 32 }); })],
+  ['last_leap', 'warning', 'into the last chord', () => damage(['A', 42, 'D4:2 B3:2'])],
+  ['role', 'warning', 'already a dissonance', () => { const e = damage(['A', 14, 'F4:4'], ['B', 14, 'G3:2 F3:1 A3:1']); firstNote(e, 'A', 14).role = 'suspension'; return e; }],
+  ['role', 'warning', 'does not fall by step', () => { const e = damage(['S', 23, 'A4:1']); firstNote(e, 'S', 21).role = 'suspension'; return e; }],
   // what the piece says about itself
   ['imitation', 'error', 'rhythm of the motif', () => damage(['S', 12, 'A4:1.5 C5:2.5'])],
   ['imitation', 'error', 'steps of the motif', () => damage(['S', 14, 'E5:2'])],
@@ -170,6 +187,11 @@ const CASES = [
   ['cadence_place', 'warning', 'unusual', () => claim((f) => { f.cadences[0].degree = '2'; })],
   ['final_close', 'error', 'before the end', () => claim((f) => { f.cadences.pop(); })],
   ['final_close', 'error', 'not on the final', () => claim((f) => { f.cadences.pop(); })],
+  ['entries_count', 'warning', 'Few points', () => build({ manner: 'monteverdi' })],
+  ['liberty', 'error', 'not marked', () => build({ lines: put(['A', 30, 'F4:1 F#4:1']), manner: 'schuetz' })],
+  ['liberty', 'error', 'notes do not show it', () => edit((e) => { e.motet.liberties = [{ note: 'A5', kind: 'diminished_fourth' }]; }, { manner: 'schuetz' })],
+  ['liberty', 'error', 'Schütz only', () => edit((e) => { e.motet.liberties = [{ note: 'A5', kind: 'chromatic_step' }]; }, { manner: 'monteverdi' })],
+  ['structure', 'error', 'liberties is incomplete', () => edit((e) => { e.motet.liberties = [{ note: 'A5', kind: 'tritone' }]; }, { manner: 'schuetz' })],
   // what the piece does not say
   ['copied_bar', 'error', 'repeats bar 7', () => damage(['S', 28, 'C5:3 B4:1'], ['A', 28, 'C4:2 r:2'], ['B', 28, 'C3:2 E3:1 G3:1'])],
   ['no_imitation', 'error', 'No voice imitates', () => damage(['B', 4, 'A2:3 C3:1'], ['S', 12, 'A4:4'], ['A', 28, 'D4:1 F4:3'], ['B', 32, 'A2:2 D3:2'])],
@@ -206,6 +228,17 @@ test('Schütz may take three liberties, not four; Palestrina none', () => {
   assert.equal(made(4, 'schuetz').filter((f) => f.severity === 'error').length, 1);
   assert.ok(made(3, 'palestrina').every((f) => f.severity === 'warning'));
 });
+test('a liberty that is marked is no fault', () => {
+  const marked = (change, v, at, kind, manner = 'schuetz') => { const e = build({ lines: put(change), manner }); e.motet.liberties = [{ note: firstNote(e, v, at).id, kind }]; return checkMotet(e).findings.filter((f) => ['liberty', 'melodic_leap', 'chromatic_step', 'dissonance', 'role'].includes(f.rule) && (f.severity === 'info' || f.rule === 'liberty')).map((f) => `${f.severity} ${f.rule}`); };
+  assert.deepEqual(marked(['A', 30, 'F4:1 F#4:1'], 'A', 31, 'chromatic_step'), ['info chromatic_step']);
+  assert.deepEqual(marked(['A', 11, 'E4:1 E4:1'], 'A', 12, 'restruck_suspension'), ['info dissonance']);
+  assert.deepEqual(marked(['S', 38, 'F5:3 C#5:1'], 'S', 41, 'diminished_fourth'), ['info melodic_leap']);
+  assert.deepEqual(marked(['A', 11, 'E4:1 E4:1'], 'A', 12, 'chromatic_step'), ['error liberty', 'error liberty', 'info dissonance']);
+});
+test('two voices may sing the motif together in thirds, but only in the manner of Schütz', () => {
+  const of = (manner) => checkMotet(build({ lines: put(['B', 0, 'B2:2 D3:2 C3:1 D3:1 E3:1 F3:1']), manner, facts: (f) => { f.points[0].entries[1] = ['B', 0]; return f; } })).findings.filter((f) => ['entry_distance', 'entry_pitch'].includes(f.rule)).map((f) => f.rule);
+  assert.deepEqual(of('schuetz'), []); assert.deepEqual(of('monteverdi'), ['entry_pitch', 'entry_distance']);
+});
 test('consonant fourth, cambiata, anticipation and passing notes are allowed', () => {
   const clean = (...c) => checkMotet(damage(...c)).findings.filter((f) => f.rule === 'dissonance').map((f) => f.message);
   assert.deepEqual(clean(['S', 21, 'C5:1.5 B4:0.5 B4:1']), []); // the resolution comes early and is struck again
@@ -218,6 +251,10 @@ test('a passage in chords may follow a full stop, once', () => {
   const planned = checkMotet(build({ lines, facts })).findings.map((f) => f.rule), unplanned = checkMotet(build({ lines })).findings.map((f) => f.rule);
   for (const rule of ['full_stop', 'voices_together']) { assert.ok(!planned.includes(rule), rule); assert.ok(unplanned.includes(rule), rule); }
   assert.ok(!planned.includes('imitation') && !planned.includes('blocks'));
+});
+test('a dotted note held into a strong beat is a suspension, not a passing note', () => {
+  const e = damage(['A', 11, 'E4:1.5 D4:0.5 D4:1']); firstNote(e, 'A', 11).role = 'suspension';
+  assert.ok(!checkMotet(e).findings.some((f) => ['role', 'dissonance'].includes(f.rule)), show(checkMotet(e)));
 });
 test('check() sends motets here and nothing else', () => {
   assert.deepEqual(check(build()).rulesRun, MOTET_RULE_IDS);

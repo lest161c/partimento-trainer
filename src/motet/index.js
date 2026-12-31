@@ -8,29 +8,38 @@ import { planMotet } from './plan.js';
 import { overTune } from './chorale.js';
 import { weave } from './weave.js';
 import { adorn } from './ficta.js';
+import { strikeAgain } from './liberty.js';
 import { assemble } from './assemble.js';
 
 const PLANS = 360, WEAVES = 12; // limits by number, never by time: the same settings give the same piece everywhere
 const pitchClass = (name) => ({ step: name[0], alter: { '#': 1, b: -1 }[name[1]] ?? 0 });
 
+/** A real close at least every ten bars and on more than one degree: an entry below may have turned a planned one aside. */
+const closesOften = (cadences) => { const real = cadences.filter((c) => c.kind !== 'evaded'), at = [0, ...real.map((c) => c.start[0] / c.start[1])]; return at.every((t, i) => !i || t - at[i - 1] <= 40) && new Set(real.map((c) => c.degree)).size > 1; };
+
 /** Pure and deterministic in (settings, attempt). @returns {import('../shared/types').Exercise} @throws code NO_SOLUTION */
 export function composeMotet(settings, { attempt = 0, trace } = {}) {
   const manner = MANNER[settings.motet?.manner] ?? MANNER.palestrina, church = { name: churchModeOf(settings), final: pitchClass(settings.key.tonic) };
   const T = tuning(church.name, church.final), count = settings.texture.voices, rng = stream(settings.seed, 'motet', attempt);
-  const found = (manner.tune ? overTune : points)({ bars: settings.bars, count, T, manner, rng, trace }); if (!found) throw Object.assign(new Error(`no motet found (attempt ${attempt})`), { code: 'NO_SOLUTION' });
-  const { plan, lines } = found;
-  plan.points.forEach((p) => { p.start0 = p.kind === 'block' || plan.tune ? p.start : p.times[0]; });
-  plan.points.forEach((p, i) => { const next = plan.points[i + 1]; p.stop = p.kind === 'block' ? p.close : next ? Math.max(next.start0, plan.cadences.find((c) => c.at >= next.start0 - 8 && c.at <= next.start0 + 8)?.at ?? 0) : plan.L; });
-  adorn(lines, plan, T, rng);
-  return assemble({ settings, attempt, plan, lines, T, church, manner: settings.motet?.manner ?? 'palestrina' });
-}
-/** Points of imitation: a plan for the whole, then the weaving. */
-function points({ bars, count, T, manner, rng, trace }) {
+  const name = settings.motet?.manner ?? 'palestrina', none = () => Object.assign(new Error(`no motet found (attempt ${attempt})`), { code: 'NO_SOLUTION' });
+  const finish = ({ plan, lines }) => {
+    plan.points.forEach((p) => { p.start0 = p.kind === 'block' || plan.tune ? p.start : p.times[0]; });
+    plan.points.forEach((p, i) => { const next = plan.points[i + 1]; p.stop = p.kind === 'block' ? p.close : next ? Math.max(next.start0, plan.cadences.find((c) => c.at >= next.start0 - 8 && c.at <= next.start0 + 8)?.at ?? 0) : plan.L; });
+    if (manner.liberties) strikeAgain(lines, plan, rng, manner.boldness);
+    adorn(lines, plan, T, rng, manner.adorned);
+    return assemble({ settings, attempt, plan, lines, T, church, manner: name });
+  };
+  if (manner.tune) { const found = overTune({ bars: settings.bars, count, T, manner, rng, trace }); if (!found) throw none(); return finish(found); }
+  let reserve = null;
   for (let n = 0, woven = 0; n < PLANS && woven < WEAVES; n++) {
-    const plan = planMotet({ bars, count, T, manner, rng }); if (!plan) continue;
+    const plan = planMotet({ bars: settings.bars, count, T, manner, rng }); if (!plan) continue;
     woven++;
     const { lines } = weave(plan, T, manner, rng); if (!lines) continue;
-    trace?.({ plans: n + 1, woven }); return { plan, lines };
+    trace?.({ plans: n + 1, woven });
+    const x = finish({ plan, lines });
+    if (!manner.allClose || closesOften(x.motet.cadences)) return x;
+    reserve ??= x;
   }
-  return null;
+  if (reserve) return reserve;
+  throw none();
 }

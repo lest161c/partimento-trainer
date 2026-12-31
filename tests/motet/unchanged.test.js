@@ -1,0 +1,24 @@
+// Other manners share the search with Palestrina: whatever is built for them, his pieces keep every note. A deliberate change of his manner
+// changes these numbers: then print them again (the test shows the new ones).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { hash32 } from '../../src/shared/random.js';
+import { composeMotet } from '../../src/motet/index.js';
+import { settingsOf } from './pieces.js';
+
+const CASES = [ // mode, final, third, voices, bars, seed, hash of notes, harmonies, lowest line and facts
+  ['dorian', 'D', 'minor', 4, 12, 1, 3604618537],
+  ['phrygian', 'E', 'minor', 4, 12, 2, 4238528041],
+  ['mixolydian', 'G', 'major', 3, 12, 3, 482845018],
+  ['ionian', 'C', 'major', 4, 16, 4, 1590526733],
+  ['aeolian', 'A', 'minor', 4, 16, 5, 447958542],
+  ['lydian', 'F', 'major', 3, 16, 6, 3766061668],
+  ['dorian', 'G', 'minor', 4, 24, 7, 821607627],
+  ['phrygian', 'A', 'minor', 3, 24, 8, 2538899918],
+  ['ionian', 'F', 'major', 4, 24, 9, 1424441725],
+  ['mixolydian', 'D', 'major', 4, 32, 10, 3574571367],
+  ['aeolian', 'E', 'minor', 3, 32, 11, 3114572275],
+  ['dorian', 'D', 'minor', 4, 32, 12, 547338304],
+];
+const of = ([churchMode, tonic, mode, voices, bars, seed]) => { let x; try { x = composeMotet(settingsOf({ bars, metre: seed % 2 ? '2/2' : '4/4', texture: { voices }, key: { tonic, mode }, motet: { churchMode, manner: 'palestrina' }, seed })); } catch (e) { return e.code; } return hash32(JSON.stringify([x.notes, x.harmonies, x.lowest, x.motet])); };
+for (const half of [0, 1]) test(`Palestrina keeps his notes, part ${half + 1}`, () => { const own = CASES.filter((_, i) => i % 2 === half); assert.deepEqual(own.map((c) => [...c.slice(0, 6), of(c)]), own); });

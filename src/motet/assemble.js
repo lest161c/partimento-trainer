@@ -87,6 +87,7 @@ export function assemble({ settings, attempt, plan, lines, T, church, manner }) 
     facts.tune = { lines: plan.tune.lines.map((l) => ({ steps: l.degrees, lengths: l.rhythm, close: degree(3 * (28 + T.degreeAt(l.goal)) + 1) })) };
     facts.cantus = points.filter((p) => p.own).map(({ own }) => ({ voice: names[own.v], line: own.line, factor: own.factor, ...(own.from ? { from: own.from } : {}), start: time(own.s), notes: own.notes.map((n) => attack(own.v, n.s)) }));
   }
+  if (manner === 'schuetz') facts.liberties = lines.flatMap((l, v) => l.map((n) => ({ s: n.s, kind: n.liberty ?? n.item?.liberty })).filter((n) => n.kind).map((n) => ({ ...n, note: attack(v, n.s) }))).sort((a, b) => a.s - b.s).map(({ note, kind }) => ({ note, kind }));
   const sections = points.map((p, i) => ({ letter: String(i + 1), start: time(p.start0), end: points[i + 1] ? time(points[i + 1].start0) : whole }));
   return {
     version: 1, id: `pt-${hash32(JSON.stringify(settings) + attempt).toString(16).padStart(8, '0')}`, title: `Motet in ${churchName(church)}`,
