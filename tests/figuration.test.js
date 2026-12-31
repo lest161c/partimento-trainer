@@ -213,3 +213,18 @@ test('the pedal belongs to the parts that ask for it: in print, in MIDI and in w
   assert.equal(presses(out) / hands, under);
   assert.ok(toNumber(parseMusicXml(toMusicXml(figurate(ex, { kind: 'nocturne', model: true }))).pedal.at(-1).at) <= 8, 'the pedal ends with the model bars'); assert.ok(a === 0);
 });
+test('a leading note or a seventh in the bass is not doubled in the accompaniment', () => {
+  const pieces = [...scenes, generate(genreSettings('funeral_march', { seed: 31, key: { tonic: 'D', mode: 'minor' } })).exercise, generate(genreSettings('waltz', { seed: 5, key: { tonic: 'Ab', mode: 'major' } })).exercise];
+  const wrong = {}; let seen = 0;
+  for (const ex of pieces) for (const h of ex.harmonies) {
+    const [low, ...rest] = chordPcs(h).map((pc) => midi({ ...pc, octave: 4 }) % 12), above = rest.map((m) => (m - low + 12) % 12), has = (...l) => l.every((x) => above.includes(x)) && above.length === l.length;
+    const leading = has(3, 6) || has(3, 6, 8) || has(3, 6, 9), seventh = has(2, 6, 9); // V6 and vii, V6/5, vii7; V4/2. A diminished seventh over the tonic may double its bass
+    if (!(seventh || (leading && (has(3, 6, 8) || h.bass.startsWith('#') || (low - midi({ ...degreePc(h.key, '1'), octave: 4 }) + 120) % 12 === 11)))) continue;
+    seen++;
+    for (const f of romantic) {
+      const out = figurate(ex, { kind: f.id }), stop = add(h.start, h.dur), notes = ['A', 'T', 'B'].flatMap((v) => (out.notes[v] ?? []).filter((n) => n.pitch && cmp(n.start, h.start) >= 0 && cmp(n.start, stop) < 0)), own = new Set(notes.flatMap(all).filter((m) => m % 12 === low));
+      if (own.size > 1) (wrong[f.id] ??= []).push(`${ex.title} ${toNumber(h.start)}: ${[...own]}`);
+    }
+  }
+  assert.ok(seen > 5, `${seen} such basses`); assert.deepEqual(wrong, {});
+});
