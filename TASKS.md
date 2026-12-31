@@ -48,14 +48,14 @@ Verdict (1 to 5): harmony 3.5, cadences 2.5, melody 2.5, accompaniment 3, modula
 |---|---|---|
 | 1 Chords change every beat in waltz and mazurka | A, B | left hand keeps its pattern (B, done); slower chords (A) in work |
 | 2 The climax is an isolated leap | C | in work |
-| 3 ff and accents fall on short notes | D | in work |
+| 3 ff and accents fall on short notes | D | done: of 66 high points 23 were shorter than a beat and 20 off the beat, now none |
 | 4 Final cadences squeezed into one bar | A | in work |
 | 5 Berceuse variations do not grow | C | in work |
 | 6 Middle part without contrast | B | done: textures change with the form in nine genres |
-| 7 Minor pieces avoid the relative major | D | in work |
+| 7 Minor pieces avoid the relative major | D | done: 33 minor pieces go to III 20 times (before 11), to flat II never (14) |
 | 8 Too little ornament and chromaticism | C | in work |
 | 9 Close thirds in the depth | B | done: intermezzo 75 of 185 chords, now 0 |
-| 10 One formula for every return home | D | in work |
+| 10 One formula for every return home | D | done: five shapes of the pedal, two thirds go home without one |
 | Four spots in the library | lead | done: three fixed with tests, label shortened; the fourth (Träumerei bar 3) was no fault, the source has C in the bass |
 
 ### From the code review
@@ -66,7 +66,7 @@ Verdict (1 to 5): harmony 3.5, cadences 2.5, melody 2.5, accompaniment 3, modula
 | Stricter `risingfour` rule changed baroque pieces (own mistake of the lead, commit fbc2beb) | lead | corrected; fingerprints of the other languages as before |
 | Barcarolle lists more blocks than it holds | lead | done |
 | Ties and pedal where the texture changes, ties in "Two model bars" | B | done, with tests |
-| Codas rarer than documented, "poco rit." twice, high point computed twice | D | in work |
+| Codas rarer than documented, "poco rit." twice, high point computed twice | D | done; the shared high point needs the marks of C |
 | Pieces without another voicing, debug hook, mapping written twice | C | in work |
 | Chord tables written twice (`harmonise.js`, `romantic-harmony.js`) | - | left: hymns and romantic tunes price chords differently on purpose |
 

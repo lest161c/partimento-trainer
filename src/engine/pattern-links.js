@@ -128,11 +128,12 @@ const TABLES = {
   'major:#4:major': [link('wholetone', '#4(#4* #6 #1) 5(b3* 7 5) 1(3* 1 5)', THREE),
     link('dim7', '#4(#6* #1 #4) ~(6* 1 #2) 5(5* 1 3) ~(5* 7 4) 1(5* 1 3)', FIVE_BROAD)],
 };
-// The way home over a held dominant: the old tonic, a chord that leans on 5, then growing tension over the pedal. It ends open, on the seventh
-// chord: the return itself brings the tonic. `turn` swells and sinks back (5, lowered 6, 5), `rise` climbs through the six-four, `long` step by step.
+// The way home over a held dominant: the old tonic, mostly a chord that leans on 5, then growing tension over the pedal. It ends open, on the
+// seventh chord: the return itself brings the tonic. `turn` swells and sinks back (5, lowered 6, 5), `climb` rises step by step, `ninth` through the
+// diminished seventh, `chroma` through the augmented dominant; `straight` puts the pedal under the climb without a chord before it.
 const PEDAL = {
-  major: { turn: '5(5* 1 3) ~(b6* 1 4) ~(5* 7 4)', rise: '5(1* 3 5) ~(3* 5 1) ~(5* 7 4)', long: '5(1* 3 5) ~(3* 5 1) ~(5* 1 3) ~(b6* 1 4) ~(5* 7 4)' },
-  minor: { turn: '5(5* 1 3) ~(6* 1 4) ~(5* #7 4)', rise: '5(1* 3 5) ~(3* 5 1) ~(5* #7 4)', long: '5(1* 3 5) ~(3* 5 1) ~(5* 1 3) ~(6* 1 4) ~(5* #7 4)' },
+  major: { turn: '5(5* 1 3) ~(b6* 1 4) ~(5* 7 4)', climb: '5(1* 3 5) ~(2* 4 7) ~(3* 5 1) ~(4* 7 2)', ninth: '5(3* 1 5) ~(5* 1 3) ~(b6* 7 4) ~(5* 7 4)', chroma: '5(2* 5 7) ~(#2* 5 7) ~(3* 5 1) ~(4* 7 2)' },
+  minor: { turn: '5(5* 1 3) ~(6* 1 4) ~(5* #7 4)', climb: '5(1* 3 5) ~(2* 4 #7) ~(3* 5 1) ~(4* #7 2)', ninth: '5(3* 1 5) ~(5* 1 3) ~(6* #7 4) ~(5* #7 4)' },
 };
 const APPROACH = { // two chords each: the first leads the top to 5, the second to 1
   'major:5:major': ['5(5* 7 2) #4(6* 1 #2)', '5(7* 2 5) #4(1* #2 6)'], 'major:4:major': ['4(6* 1 4) b6(#4* 1 b3)', '4(1* 4 6) b6(1* b3 #4)'], 'major:6:minor': ['6(6* 1 3) b6(#4* 1 b3)', '6(1* 3 6) b6(1* b3 #4)'],
@@ -144,8 +145,11 @@ const APPROACH = { // two chords each: the first leads the top to 5, the second 
   'minor:5:minor': ['5(5* 7 2) 6(#4* 1 3)', '5(7* 2 5) 6(1* 3 #4)'], 'minor:7:major': ['7(4* 7 2) 6(#4* 1 3)', '7(7* 2 4) 6(1* 3 #4)'], 'minor:b2:major': ['b2(6* b2 4) 4(6* 1 4)', 'b2(b2* 4 6) 4(1* 4 6)'],
   'minor:1:major': ['1(5* 1 #3) -6(#4* 1 3)', '1(1* #3 5) -6(1* 3 #4)'], 'minor:3:minor': ['3(7* 3 b5) 4(6* 1 4)', '3(3* b5 7) 4(1* 4 6)'],
 };
+const ROUGH = new Set(['major:b6:major/chroma', 'major:b3:major/chroma', 'major:b2:major/chroma', 'minor:4:minor/ninth', 'major:#4:major/straight']); // no clean way for the voices
+const GROWING = ['2 2 2 1 1 4', '2 1 1 1 1 3'];
 for (const [table, [toFive, toOne]] of Object.entries(APPROACH)) for (const [kind, pedal] of Object.entries(PEDAL[table.split(':')[0]])) {
-  (TABLES[table] ??= []).push(link(`retransition_${kind}`, `${kind === 'turn' ? toFive : toOne} ${pedal}`, kind === 'long' ? ['2 2 2 2 2 2 4', '2 1 2 1 2 1 3'] : FIVE_BROAD));
+  if (!ROUGH.has(`${table}/${kind}`)) (TABLES[table] ??= []).push(link(`retransition_${kind}`, `${kind === 'turn' ? toFive : toOne} ${pedal}`, kind === 'turn' ? FIVE_BROAD : GROWING));
+  if (kind === 'climb' && !ROUGH.has(`${table}/straight`)) TABLES[table].push(link('retransition_straight', `${toOne.slice(0, toOne.indexOf(')') + 1)} ${pedal}`, ['4 2 1 1 4', '3 1 1 1 3']));
 }
 export const LINKS = Object.fromEntries(Object.entries(TABLES).map(([table, list]) => {
   const mode = table.split(':')[0];

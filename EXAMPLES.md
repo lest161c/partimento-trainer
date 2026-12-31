@@ -1440,15 +1440,25 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - major: bass 4 b6 5 ~ ~; top 6 #4 5 b6 5
   F A.C.A · Ab [#6/b5] Ab.C.F# · G [6/4] C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- major: bass 4 b6 5 ~ ~; top 1 1 1 3 5
-  F F.A.C · Ab [#6/b5] F#.Ab.C · G [6/4] E.C.C · ~ G.C.E · ~ [7/3] B.F.G
+- major: bass 4 b6 5 ~ ~ ~; top 1 1 1 2 3 4
+  F C.A.C · Ab [#6/b5] C.F#.C · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- major: bass 4 b6 5 ~ ~ ~ ~; top 1 1 1 3 5 b6 5
-  F F.A.C · Ab [#6/b5] F#.Ab.C · G [6/4] E.C.C · ~ G.C.E · ~ C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
+- major: bass 4 5 ~ ~ ~; top 1 1 2 3 4
+  F F.A.C · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass 4 b6 5 ~ ~ ~; top 1 1 3 5 b6 5
+  F F.A.C · Ab [#6/b5] F#.Ab.C · G [6/4] G.C.E · ~ C.E.G · ~ [b9/7/3] B.F.Ab · ~ [8/7] B.F.G
+
+**retransition_chroma**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass 4 b6 5 ~ ~ ~; top 1 1 2 #2 3 4
+  F F.A.C · Ab [#6/b5] F#.C.C · G [5] G.B.D · ~ [#5] G.B.D# · ~ [6/4] G.C.E · ~ [7/5/3] F.B.F
 
 ## Modulation major:5:major (new key C major; the old tonic, a major triad, is its degree 5)
 
@@ -1477,15 +1487,25 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - major: bass 5 #4 5 ~ ~; top 5 6 5 b6 5
   G B.D.G · F# [#6/5] C.D#.A · G [6/4] C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- major: bass 5 #4 5 ~ ~; top 7 1 1 3 5
-  G D.G.B · F# [#6/5] D#.A.C · G [6/4] E.G.C · ~ G.C.E · ~ [7/3] B.F.G
+- major: bass 5 #4 5 ~ ~ ~; top 7 1 1 2 3 4
+  G D.G.B · F# [#6/5] D#.A.C · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- major: bass 5 #4 5 ~ ~ ~ ~; top 7 1 1 3 5 b6 5
-  G D.G.B · F# [#6/5] D#.A.C · G [6/4] E.G.C · ~ G.C.E · ~ C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
+- major: bass 5 5 ~ ~ ~; top 7 1 2 3 4
+  G D.G.B · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass 5 #4 5 ~ ~ ~; top 7 1 3 5 b6 5
+  G D.G.B · F# [#6/5] D#.A.C · G [6/4] G.C.E · ~ C.E.G · ~ [b9/7/3] B.F.Ab · ~ [8/7] B.F.G
+
+**retransition_chroma**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass 5 #4 5 ~ ~ ~; top 7 1 2 #2 3 4
+  G D.G.B · F# [#6/5] D#.A.C · G [5] G.B.D · ~ [#5] G.B.D# · ~ [6/4] G.C.E · ~ [7/5/3] F.B.F
 
 ## Modulation major:6:minor (new key C major; the old tonic, a minor triad, is its degree 6)
 
@@ -1539,15 +1559,25 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - major: bass 6 b6 5 ~ ~; top 6 #4 5 b6 5
   A C.E.A · Ab [#6/b5] Ab.C.F# · G [6/4] C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- major: bass 6 b6 5 ~ ~; top 1 1 1 3 5
-  A C.E.C · Ab [#6/b5] C.F#.C · G [6/4] E.G.C · ~ G.C.E · ~ [7/3] B.F.G
+- major: bass 6 b6 5 ~ ~ ~; top 1 1 1 2 3 4
+  A C.E.C · Ab [#6/b5] C.F#.C · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- major: bass 6 b6 5 ~ ~ ~ ~; top 1 1 1 3 5 b6 5
-  A C.E.C · Ab [#6/b5] C.F#.C · G [6/4] E.G.C · ~ G.C.E · ~ C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
+- major: bass 6 5 ~ ~ ~; top 1 1 2 3 4
+  A C.E.C · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass 6 b6 5 ~ ~ ~; top 1 1 3 5 b6 5
+  A E.A.C · Ab [#6/b5] F#.C.C · G [6/4] G.C.E · ~ C.E.G · ~ [b9/7/3] B.F.Ab · ~ [8/7] B.F.G
+
+**retransition_chroma**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass 6 b6 5 ~ ~ ~; top 1 1 2 #2 3 4
+  A E.A.C · Ab [#6/b5] F#.C.C · G [5] G.B.D · ~ [#5] G.B.D# · ~ [6/4] G.C.E · ~ [7/5/3] F.B.F
 
 ## Modulation major:3:minor (new key C major; the old tonic, a minor triad, is its degree 3)
 
@@ -1596,15 +1626,25 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - major: bass 3 #4 5 ~ ~; top 5 6 5 b6 5
   E B.E.G · F# [#6/5] C.D#.A · G [6/4] C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- major: bass 3 #4 5 ~ ~; top 7 1 1 3 5
-  E E.G.B · F# [#6/5] D#.A.C · G [6/4] E.G.C · ~ G.C.E · ~ [7/3] B.F.G
+- major: bass 3 #4 5 ~ ~ ~; top 7 1 1 2 3 4
+  E E.G.B · F# [#6/5] D#.A.C · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- major: bass 3 #4 5 ~ ~ ~ ~; top 7 1 1 3 5 b6 5
-  E E.G.B · F# [#6/5] D#.A.C · G [6/4] E.G.C · ~ G.C.E · ~ C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
+- major: bass 3 5 ~ ~ ~; top 7 1 2 3 4
+  E E.G.B · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass 3 #4 5 ~ ~ ~; top 7 1 3 5 b6 5
+  E E.G.B · F# [#6/5] D#.A.C · G [6/4] G.C.E · ~ C.E.G · ~ [b9/7/3] B.F.Ab · ~ [8/7] B.F.G
+
+**retransition_chroma**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass 3 #4 5 ~ ~ ~; top 7 1 2 #2 3 4
+  E E.G.B · F# [#6/5] D#.A.C · G [5] G.B.D · ~ [#5] G.B.D# · ~ [6/4] G.C.E · ~ [7/5/3] F.B.F
 
 ## Modulation major:2:minor (new key C major; the old tonic, a minor triad, is its degree 2)
 
@@ -1643,15 +1683,25 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - major: bass 2 4 5 ~ ~; top 6 b6 5 b6 5
   D D.F.A · F [6/b] D.F.Ab · G [6/4] C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- major: bass 2 4 5 ~ ~; top 2 2 1 3 5
-  D F.A.D · F [6/b] F.Ab.D · G [6/4] E.G.C · ~ G.C.E · ~ [7/3] B.F.G
+- major: bass 2 4 5 ~ ~ ~; top 2 2 1 2 3 4
+  D F.A.D · F [6/b] F.Ab.D · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- major: bass 2 4 5 ~ ~ ~ ~; top 2 2 1 3 5 b6 5
-  D F.A.D · F [6/b] F.Ab.D · G [6/4] E.G.C · ~ G.C.E · ~ C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
+- major: bass 2 5 ~ ~ ~; top 2 1 2 3 4
+  D F.A.D · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass 2 4 5 ~ ~ ~; top 2 2 3 5 b6 5
+  D F.A.D · F [6/b] D.Ab.D · G [6/4] G.C.E · ~ C.E.G · ~ [b9/7/3] B.F.Ab · ~ [8/7] B.F.G
+
+**retransition_chroma**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass 2 4 5 ~ ~ ~; top 2 2 2 #2 3 4
+  D F.A.D · F [6/b] Ab.D.D · G [5] G.B.D · ~ [#5] G.B.D# · ~ [6/4] G.C.E · ~ [7/5/3] F.B.F
 
 ## Modulation minor:3:major (new key C minor; the old tonic, a major triad, is its degree 3)
 
@@ -1700,15 +1750,20 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - minor: bass 3 4 5 ~ ~; top 7 6 5 6 5
   Eb Eb.G.Bb · F C.F.Ab · G [6/4] C.Eb.G · ~ [7/4/2] C.F.Ab · ~ [7/n] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- minor: bass 3 4 5 ~ ~; top 3 1 1 3 5
-  Eb G.Bb.Eb · F F.Ab.C · G [6/4] Eb.G.C · ~ G.C.Eb · ~ [7/n] B.F.G
+- minor: bass 3 4 5 ~ ~ ~; top 3 1 1 2 3 4
+  Eb G.Bb.Eb · F F.Ab.C · G [6/4] Eb.G.C · ~ [7/5/n] F.B.D · ~ [6/4] Eb.C.Eb · ~ [7/5/n] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- minor: bass 3 4 5 ~ ~ ~ ~; top 3 1 1 3 5 6 5
-  Eb G.Bb.Eb · F F.Ab.C · G [6/4] Eb.G.C · ~ G.C.Eb · ~ C.Eb.G · ~ [7/4/2] C.F.Ab · ~ [7/n] B.F.G
+- minor: bass 3 5 ~ ~ ~; top 3 1 2 3 4
+  Eb Eb.G.Eb · G [6/4] Eb.G.C · ~ [7/5/n] F.B.D · ~ [6/4] Eb.C.Eb · ~ [7/5/n] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- minor: bass 3 4 5 ~ ~ ~; top 3 1 3 5 6 5
+  Eb G.Bb.Eb · F Ab.Ab.C · G [6/4] G.C.Eb · ~ C.Eb.G · ~ [9/7/n] B.F.Ab · ~ [8/7] B.F.G
 
 ## Modulation minor:6:major (new key C minor; the old tonic, a major triad, is its degree 6)
 
@@ -1777,15 +1832,20 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - minor: bass 6 4 5 ~ ~; top 6 6 5 6 5
   Ab C.Eb.Ab · F [6/5] C.D.Ab · G [6/4] C.Eb.G · ~ [7/4/2] C.F.Ab · ~ [7/n] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- minor: bass 6 4 5 ~ ~; top 1 1 1 3 5
-  Ab Eb.Ab.C · F [6/5] D.Ab.C · G [6/4] Eb.G.C · ~ G.C.Eb · ~ [7/n] B.F.G
+- minor: bass 6 4 5 ~ ~ ~; top 1 1 1 2 3 4
+  Ab Eb.Ab.C · F [6/5] D.Ab.C · G [6/4] Eb.G.C · ~ [7/5/n] F.B.D · ~ [6/4] Eb.C.Eb · ~ [7/5/n] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- minor: bass 6 4 5 ~ ~ ~ ~; top 1 1 1 3 5 6 5
-  Ab Eb.Ab.C · F [6/5] D.Ab.C · G [6/4] Eb.G.C · ~ G.C.Eb · ~ C.Eb.G · ~ [7/4/2] C.F.Ab · ~ [7/n] B.F.G
+- minor: bass 6 5 ~ ~ ~; top 1 1 2 3 4
+  Ab C.Eb.C · G [6/4] Eb.G.C · ~ [7/5/n] F.B.D · ~ [6/4] Eb.C.Eb · ~ [7/5/n] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- minor: bass 6 4 5 ~ ~ ~; top 1 1 3 5 6 5
+  Ab Eb.Ab.C · F [6/5] D.Ab.C · G [6/4] G.C.Eb · ~ C.Eb.G · ~ [9/7/n] B.F.Ab · ~ [8/7] B.F.G
 
 ## Modulation minor:7:major (new key C minor; the old tonic, a major triad, is its degree 7)
 
@@ -1819,15 +1879,20 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - minor: bass 7 6 5 ~ ~; top 4 #4 5 6 5
   Bb Bb.D.F · Ab [#6/5] C.Eb.F# · G [6/4] C.Eb.G · ~ [7/4/2] C.F.Ab · ~ [7/n] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- minor: bass 7 6 5 ~ ~; top 7 1 1 3 5
-  Bb D.F.Bb · Ab [#6/5] Eb.F#.C · G [6/4] Eb.G.C · ~ G.C.Eb · ~ [7/n] B.F.G
+- minor: bass 7 6 5 ~ ~ ~; top 7 1 1 2 3 4
+  Bb D.F.Bb · Ab [#6/5] Eb.F#.C · G [6/4] Eb.G.C · ~ [7/5/n] F.B.D · ~ [6/4] Eb.C.Eb · ~ [7/5/n] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- minor: bass 7 6 5 ~ ~ ~ ~; top 7 1 1 3 5 6 5
-  Bb D.F.Bb · Ab [#6/5] Eb.F#.C · G [6/4] Eb.G.C · ~ G.C.Eb · ~ C.Eb.G · ~ [7/4/2] C.F.Ab · ~ [7/n] B.F.G
+- minor: bass 7 5 ~ ~ ~; top 7 1 2 3 4
+  Bb D.F.Bb · G [6/4] Eb.G.C · ~ [7/5/n] F.B.D · ~ [6/4] Eb.C.Eb · ~ [7/5/n] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- minor: bass 7 6 5 ~ ~ ~; top 7 1 3 5 6 5
+  Bb D.F.Bb · Ab [#6/5] F#.Ab.C · G [6/4] G.C.Eb · ~ C.Eb.G · ~ [9/7/n] B.F.Ab · ~ [8/7] B.F.G
 
 ## Modulation minor:4:minor (new key C minor; the old tonic, a minor triad, is its degree 4)
 
@@ -1881,15 +1946,15 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - minor: bass 4 #4 5 ~ ~; top 6 #6 5 6 5
   F C.F.Ab · F# [7/n] C.Eb.A · G [6/4] C.Eb.G · ~ [7/4/2] C.F.Ab · ~ [7/n] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- minor: bass 4 #4 5 ~ ~; top 1 1 1 3 5
-  F F.Ab.C · F# [7/n] Eb.A.C · G [6/4] Eb.G.C · ~ G.C.Eb · ~ [7/n] B.F.G
+- minor: bass 4 #4 5 ~ ~ ~; top 1 1 1 2 3 4
+  F F.Ab.C · F# [7/n] Eb.A.C · G [6/4] Eb.G.C · ~ [7/5/n] F.B.D · ~ [6/4] Eb.C.Eb · ~ [7/5/n] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- minor: bass 4 #4 5 ~ ~ ~ ~; top 1 1 1 3 5 6 5
-  F F.Ab.C · F# [7/n] Eb.A.C · G [6/4] Eb.G.C · ~ G.C.Eb · ~ C.Eb.G · ~ [7/4/2] C.F.Ab · ~ [7/n] B.F.G
+- minor: bass 4 5 ~ ~ ~; top 1 1 2 3 4
+  F F.Ab.C · G [6/4] Eb.G.C · ~ [7/5/n] F.B.D · ~ [6/4] Eb.C.Eb · ~ [7/5/n] G.B.F
 
 ## Modulation minor:5:minor (new key C minor; the old tonic, a minor triad, is its degree 5)
 
@@ -1908,15 +1973,20 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - minor: bass 5 6 5 ~ ~; top 5 #4 5 6 5
   G Bb.D.G · Ab [#6/5] Ab.C.F# · G [6/4] C.Eb.G · ~ [7/4/2] C.F.Ab · ~ [7/n] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- minor: bass 5 6 5 ~ ~; top 7 1 1 3 5
-  G D.G.Bb · Ab [#6/5] C.F#.C · G [6/4] Eb.G.C · ~ G.C.Eb · ~ [7/n] B.F.G
+- minor: bass 5 6 5 ~ ~ ~; top 7 1 1 2 3 4
+  G D.G.Bb · Ab [#6/5] C.F#.C · G [6/4] Eb.G.C · ~ [7/5/n] F.B.D · ~ [6/4] Eb.C.Eb · ~ [7/5/n] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- minor: bass 5 6 5 ~ ~ ~ ~; top 7 1 1 3 5 6 5
-  G D.G.Bb · Ab [#6/5] C.F#.C · G [6/4] Eb.G.C · ~ G.C.Eb · ~ C.Eb.G · ~ [7/4/2] C.F.Ab · ~ [7/n] B.F.G
+- minor: bass 5 5 ~ ~ ~; top 7 1 2 3 4
+  G D.G.Bb · G [6/4] Eb.G.C · ~ [7/5/n] F.B.D · ~ [6/4] Eb.C.Eb · ~ [7/5/n] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- minor: bass 5 6 5 ~ ~ ~; top 7 1 3 5 6 5
+  G G.Bb.Bb · Ab [#6/5] F#.Ab.C · G [6/4] G.C.Eb · ~ C.Eb.G · ~ [9/7/n] B.F.Ab · ~ [8/7] B.F.G
 
 ## Modulation minor:1:major (new key C minor; the old tonic, a major triad, is its degree 1)
 
@@ -1930,15 +2000,20 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - minor: bass 1 6 5 ~ ~; top 5 #4 5 6 5
   C [n] C.E.G · Ab [#6/5] C.Eb.F# · G [6/4] C.Eb.G · ~ [7/4/2] C.F.Ab · ~ [7/n] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- minor: bass 1 6 5 ~ ~; top 1 1 1 3 5
-  C [n] E.G.C · Ab [#6/5] Eb.F#.C · G [6/4] Eb.G.C · ~ G.C.Eb · ~ [7/n] B.F.G
+- minor: bass 1 6 5 ~ ~ ~; top 1 1 1 2 3 4
+  C [n] E.G.C · Ab [#6/5] Eb.F#.C · G [6/4] Eb.G.C · ~ [7/5/n] F.B.D · ~ [6/4] Eb.C.Eb · ~ [7/5/n] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- minor: bass 1 6 5 ~ ~ ~ ~; top 1 1 1 3 5 6 5
-  C [n] E.G.C · Ab [#6/5] Eb.F#.C · G [6/4] Eb.G.C · ~ G.C.Eb · ~ C.Eb.G · ~ [7/4/2] C.F.Ab · ~ [7/n] B.F.G
+- minor: bass 1 5 ~ ~ ~; top 1 1 2 3 4
+  C [n] E.G.C · G [6/4] Eb.G.C · ~ [7/5/n] F.B.D · ~ [6/4] Eb.C.Eb · ~ [7/5/n] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- minor: bass 1 6 5 ~ ~ ~; top 1 1 3 5 6 5
+  C [n] E.G.C · Ab [#6/5] F#.Ab.C · G [6/4] G.C.Eb · ~ C.Eb.G · ~ [9/7/n] B.F.Ab · ~ [8/7] B.F.G
 
 ## Modulation major:1:minor (new key C major; the old tonic, a minor triad, is its degree 1)
 
@@ -1952,15 +2027,25 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - major: bass 1 b6 5 ~ ~; top 5 #4 5 b6 5
   C [b] G.Eb.G · Ab [#6/b5] Ab.C.F# · G [6/4] C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- major: bass 1 b6 5 ~ ~; top 1 1 1 3 5
-  C [b] Eb.G.C · Ab [#6/b5] C.F#.C · G [6/4] E.G.C · ~ G.C.E · ~ [7/3] B.F.G
+- major: bass 1 b6 5 ~ ~ ~; top 1 1 1 2 3 4
+  C [b] Eb.G.C · Ab [#6/b5] C.F#.C · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- major: bass 1 b6 5 ~ ~ ~ ~; top 1 1 1 3 5 b6 5
-  C [b] Eb.G.C · Ab [#6/b5] C.F#.C · G [6/4] E.G.C · ~ G.C.E · ~ C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
+- major: bass 1 5 ~ ~ ~; top 1 1 2 3 4
+  C [b] Eb.G.C · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass 1 b6 5 ~ ~ ~; top 1 1 3 5 b6 5
+  C [b] Eb.G.C · Ab [#6/b5] C.F#.C · G [6/4] G.C.E · ~ C.E.G · ~ [b9/7/3] B.F.Ab · ~ [8/7] B.F.G
+
+**retransition_chroma**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass 1 b6 5 ~ ~ ~; top 1 1 2 #2 3 4
+  C [b] Eb.G.C · Ab [#6/b5] C.F#.C · G [5] G.B.D · ~ [#5] G.B.D# · ~ [6/4] G.C.E · ~ [7/5/3] F.B.F
 
 ## Modulation major:b7:major (new key C major; the old tonic, a major triad, is its degree b7)
 
@@ -2078,15 +2163,25 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - major: bass 3 b6 5 ~ ~; top #5 #4 5 b6 5
   E [#] G#.B.G# · Ab [#6/b5] Ab.C.F# · G [6/4] C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- major: bass 3 b6 5 ~ ~; top 7 1 1 3 5
-  E [#] E.G#.B · Ab [#6/b5] C.F#.C · G [6/4] E.G.C · ~ G.C.E · ~ [7/3] B.F.G
+- major: bass 3 b6 5 ~ ~ ~; top 7 1 1 2 3 4
+  E [#] E.G#.B · Ab [#6/b5] C.F#.C · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- major: bass 3 b6 5 ~ ~ ~ ~; top 7 1 1 3 5 b6 5
-  E [#] E.G#.B · Ab [#6/b5] C.F#.C · G [6/4] E.G.C · ~ G.C.E · ~ C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
+- major: bass 3 5 ~ ~ ~; top 7 1 2 3 4
+  E [#] E.G#.B · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass 3 b6 5 ~ ~ ~; top 7 1 3 5 b6 5
+  E [#] E.G#.B · Ab [#6/b5] F#.Ab.C · G [6/4] G.C.E · ~ C.E.G · ~ [b9/7/3] B.F.Ab · ~ [8/7] B.F.G
+
+**retransition_chroma**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass 3 b6 5 ~ ~ ~; top 7 1 2 #2 3 4
+  E [#] E.G#.B · Ab [#6/b5] F#.C.C · G [5] G.B.D · ~ [#5] G.B.D# · ~ [6/4] G.C.E · ~ [7/5/3] F.B.F
 
 ## Modulation major:b6:major (new key C major; the old tonic, a major triad, is its degree b6)
 
@@ -2170,15 +2265,20 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - major: bass b6 4 5 ~ ~; top b6 b6 5 b6 5
   Ab [b5] C.Eb.Ab · F [6/5/b] C.D.Ab · G [6/4] C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- major: bass b6 4 5 ~ ~; top 1 1 1 3 5
-  Ab [b5] Eb.Ab.C · F [6/5/b] D.Ab.C · G [6/4] E.G.C · ~ G.C.E · ~ [7/3] B.F.G
+- major: bass b6 4 5 ~ ~ ~; top 1 1 1 2 3 4
+  Ab [b5] Eb.Ab.C · F [6/5/b] D.Ab.C · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- major: bass b6 4 5 ~ ~ ~ ~; top 1 1 1 3 5 b6 5
-  Ab [b5] Eb.Ab.C · F [6/5/b] D.Ab.C · G [6/4] E.G.C · ~ G.C.E · ~ C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
+- major: bass b6 5 ~ ~ ~; top 1 1 2 3 4
+  Ab [b5] Eb.Ab.C · G [6/4] E.C.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass b6 4 5 ~ ~ ~; top 1 1 3 5 b6 5
+  Ab [b5] Eb.Ab.C · F [6/5/b] D.Ab.C · G [6/4] G.C.E · ~ C.E.G · ~ [b9/7/3] B.F.Ab · ~ [8/7] B.F.G
 
 ## Modulation major:6:major (new key C major; the old tonic, a major triad, is its degree 6)
 
@@ -2237,15 +2337,25 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - major: bass 6 #4 5 ~ ~; top 6 6 5 b6 5
   A [#] C#.E.A · F# [#6/5] C.D#.A · G [6/4] C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- major: bass 6 #4 5 ~ ~; top #1 1 1 3 5
-  A [#] E.A.C# · F# [#6/5] D#.A.C · G [6/4] E.G.C · ~ G.C.E · ~ [7/3] B.F.G
+- major: bass 6 #4 5 ~ ~ ~; top #1 1 1 2 3 4
+  A [#] E.A.C# · F# [#6/5] D#.A.C · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- major: bass 6 #4 5 ~ ~ ~ ~; top #1 1 1 3 5 b6 5
-  A [#] E.A.C# · F# [#6/5] D#.A.C · G [6/4] E.G.C · ~ G.C.E · ~ C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
+- major: bass 6 5 ~ ~ ~; top #1 1 2 3 4
+  A [#] C#.E.C# · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass 6 #4 5 ~ ~ ~; top #1 1 3 5 b6 5
+  A [#] E.A.C# · F# [#6/5] D#.A.C · G [6/4] G.C.E · ~ C.E.G · ~ [b9/7/3] B.F.Ab · ~ [8/7] B.F.G
+
+**retransition_chroma**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass 6 #4 5 ~ ~ ~; top #1 1 2 #2 3 4
+  A [#] E.A.C# · F# [#6/5] D#.A.C · G [5] G.B.D · ~ [#5] G.B.D# · ~ [6/4] G.C.E · ~ [7/5/3] F.B.F
 
 ## Modulation major:b3:major (new key C major; the old tonic, a major triad, is its degree b3)
 
@@ -2304,15 +2414,20 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - major: bass b3 4 5 ~ ~; top b7 b6 5 b6 5
   Eb [b5] Eb.G.Bb · F [b] C.F.Ab · G [6/4] C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- major: bass b3 4 5 ~ ~; top b3 1 1 3 5
-  Eb [b5] G.Bb.Eb · F [b] F.Ab.C · G [6/4] E.G.C · ~ G.C.E · ~ [7/3] B.F.G
+- major: bass b3 4 5 ~ ~ ~; top b3 1 1 2 3 4
+  Eb [b5] G.Bb.Eb · F [b] F.Ab.C · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- major: bass b3 4 5 ~ ~ ~ ~; top b3 1 1 3 5 b6 5
-  Eb [b5] G.Bb.Eb · F [b] F.Ab.C · G [6/4] E.G.C · ~ G.C.E · ~ C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
+- major: bass b3 5 ~ ~ ~; top b3 1 2 3 4
+  Eb [b5] Eb.G.Eb · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass b3 4 5 ~ ~ ~; top b3 1 3 5 b6 5
+  Eb [b5] G.Bb.Eb · F [b] Ab.Ab.C · G [6/4] G.C.E · ~ C.E.G · ~ [b9/7/3] B.F.Ab · ~ [8/7] B.F.G
 
 ## Modulation minor:#6:minor (new key C minor; the old tonic, a minor triad, is its degree #6)
 
@@ -2343,15 +2458,20 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - minor: bass 3 4 5 ~ ~; top 7 6 5 6 5
   Eb [b] Eb.Gb.Bb · F C.F.Ab · G [6/4] C.Eb.G · ~ [7/4/2] C.F.Ab · ~ [7/n] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- minor: bass 3 4 5 ~ ~; top 3 1 1 3 5
-  Eb [b] Gb.Bb.Eb · F F.Ab.C · G [6/4] Eb.G.C · ~ G.C.Eb · ~ [7/n] B.F.G
+- minor: bass 3 4 5 ~ ~ ~; top 3 1 1 2 3 4
+  Eb [b] Gb.Bb.Eb · F F.Ab.C · G [6/4] Eb.G.C · ~ [7/5/n] F.B.D · ~ [6/4] Eb.C.Eb · ~ [7/5/n] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- minor: bass 3 4 5 ~ ~ ~ ~; top 3 1 1 3 5 6 5
-  Eb [b] Gb.Bb.Eb · F F.Ab.C · G [6/4] Eb.G.C · ~ G.C.Eb · ~ C.Eb.G · ~ [7/4/2] C.F.Ab · ~ [7/n] B.F.G
+- minor: bass 3 5 ~ ~ ~; top 3 1 2 3 4
+  Eb [b] Eb.Gb.Eb · G [6/4] Eb.G.C · ~ [7/5/n] F.B.D · ~ [6/4] Eb.C.Eb · ~ [7/5/n] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- minor: bass 3 4 5 ~ ~ ~; top 3 1 3 5 6 5
+  Eb [b] Gb.Bb.Eb · F Ab.Ab.C · G [6/4] G.C.Eb · ~ C.Eb.G · ~ [9/7/n] B.F.Ab · ~ [8/7] B.F.G
 
 ## Modulation major:7:major (new key C major; the old tonic, a major triad, is its degree 7)
 
@@ -2424,15 +2544,20 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - major: bass b2 4 5 ~ ~; top b6 b6 5 b6 5
   Db [b5] Db.F.Ab · F [b] C.F.Ab · G [6/4] C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- major: bass b2 4 5 ~ ~; top b2 1 1 3 5
-  Db [b5] F.Ab.Db · F [b] F.Ab.C · G [6/4] E.G.C · ~ G.C.E · ~ [7/3] B.F.G
+- major: bass b2 4 5 ~ ~ ~; top b2 1 1 2 3 4
+  Db [b5] F.Ab.Db · F [b] F.Ab.C · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- major: bass b2 4 5 ~ ~ ~ ~; top b2 1 1 3 5 b6 5
-  Db [b5] F.Ab.Db · F [b] F.Ab.C · G [6/4] E.G.C · ~ G.C.E · ~ C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
+- major: bass b2 5 ~ ~ ~; top b2 1 2 3 4
+  Db [b5] F.Ab.Db · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass b2 4 5 ~ ~ ~; top b2 1 3 5 b6 5
+  Db [b5] F.Ab.Db · F [b] Ab.Ab.C · G [6/4] G.C.E · ~ C.E.G · ~ [b9/7/3] B.F.Ab · ~ [8/7] B.F.G
 
 ## Modulation minor:b2:major (new key C minor; the old tonic, a major triad, is its degree b2)
 
@@ -2456,15 +2581,20 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - minor: bass b2 4 5 ~ ~; top 6 6 5 6 5
   Db Db.F.Ab · F C.F.Ab · G [6/4] C.Eb.G · ~ [7/4/2] C.F.Ab · ~ [7/n] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- minor: bass b2 4 5 ~ ~; top b2 1 1 3 5
-  Db F.Ab.Db · F F.Ab.C · G [6/4] Eb.G.C · ~ G.C.Eb · ~ [7/n] B.F.G
+- minor: bass b2 4 5 ~ ~ ~; top b2 1 1 2 3 4
+  Db F.Ab.Db · F F.Ab.C · G [6/4] Eb.G.C · ~ [7/5/n] F.B.D · ~ [6/4] Eb.C.Eb · ~ [7/5/n] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_straight**  d: 4 | 2 1 1 | 4  ·  t: 3 | 1 1 1 | 3
 
-- minor: bass b2 4 5 ~ ~ ~ ~; top b2 1 1 3 5 6 5
-  Db F.Ab.Db · F F.Ab.C · G [6/4] Eb.G.C · ~ G.C.Eb · ~ C.Eb.G · ~ [7/4/2] C.F.Ab · ~ [7/n] B.F.G
+- minor: bass b2 5 ~ ~ ~; top b2 1 2 3 4
+  Db F.Ab.Db · G [6/4] Eb.G.C · ~ [7/5/n] F.B.D · ~ [6/4] Eb.C.Eb · ~ [7/5/n] G.B.F
+
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- minor: bass b2 4 5 ~ ~ ~; top b2 1 3 5 6 5
+  Db F.Ab.Db · F Ab.Ab.C · G [6/4] G.C.Eb · ~ C.Eb.G · ~ [9/7/n] B.F.Ab · ~ [8/7] B.F.G
 
 ## Modulation major:b5:major (new key C major; the old tonic, a major triad, is its degree b5)
 
@@ -2500,12 +2630,17 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - major: bass #4 ~ 5 ~ ~; top #6 6 5 b6 5
   F# [#5/#] C#.F#.A# · ~ [#6/5/3] C.D#.A · G [6/4] C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
 
-**retransition_rise**  d: 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 3
+**retransition_climb**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- major: bass #4 ~ 5 ~ ~; top #1 1 1 3 5
-  F# [#5/#] C#.A#.C# · ~ [#6/5/3] D#.A.C · G [6/4] E.G.C · ~ G.C.E · ~ [7/3] B.F.G
+- major: bass #4 ~ 5 ~ ~ ~; top #1 1 1 2 3 4
+  F# [#5/#] C#.A#.C# · ~ [#6/5/3] D#.A.C · G [6/4] E.G.C · ~ [7/5/3] F.B.D · ~ [6/4] E.C.E · ~ [7/5/3] G.B.F
 
-**retransition_long**  d: 2 2 | 2 2 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
+**retransition_ninth**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
 
-- major: bass #4 ~ 5 ~ ~ ~ ~; top #1 1 1 3 5 b6 5
-  F# [#5/#] C#.A#.C# · ~ [#6/5/3] D#.A.C · G [6/4] E.G.C · ~ G.C.E · ~ C.E.G · ~ [7/4/b2] C.F.Ab · ~ [7] B.F.G
+- major: bass #4 ~ 5 ~ ~ ~; top #1 1 3 5 b6 5
+  F# [#5/#] C#.A#.C# · ~ [#6/5/3] D#.A.C · G [6/4] G.C.E · ~ C.E.G · ~ [b9/7/3] B.F.Ab · ~ [8/7] B.F.G
+
+**retransition_chroma**  d: 2 2 | 2 1 1 | 4  ·  t: 2 1 | 1 1 1 | 3
+
+- major: bass #4 ~ 5 ~ ~ ~; top #1 1 2 #2 3 4
+  F# [#5/#] C#.A#.C# · ~ [#6/5/3] D#.A.C · G [5] G.B.D · ~ [#5] G.B.D# · ~ [6/4] G.C.E · ~ [7/5/3] F.B.F

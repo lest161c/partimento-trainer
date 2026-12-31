@@ -25,6 +25,7 @@ const DRAWS = 8;
 const CANDIDATES = 3, ROMANTIC = 2; // accepted attempts that are compared; the romantic engine has compared three melodies in each already
 /** Warnings are allowed, but fewer are better. A wish that was not met counts more than a rough spot. */
 const WEIGHT = { form_sections: 10, coverage: 4, drill_count: 2, voice_crossing: 0.5 };
+const CODA_WORTH = 1; // a romantic piece that drew a coda should not lose it to a slightly smoother line
 const MORE = 4; // so many attempts more for a romantic melody that never reaches a high point, or a romantic piece that lacks a wished pattern
 const lost = ({ plan }) => plan.dropped.filter((d) => !d.startsWith('relaxed')).length;
 const wanting = (x) => x.settings.language === 'romantic' && (lost(x) || x.settings.difficulty > 1 && x.settings.upperDiminution !== 'none' && !x.notes.S?.some((n) => n.summit));
@@ -87,11 +88,12 @@ function search({ settings, issues }) {
     }
     accepted++;
     const rough = roughness(found.report, found.exercise);
-    if (!best || rough < best.rough) best = { ...found, rough, attempts: attempt + 1 };
+    const value = rough - (found.exercise.blocks.at(-1).role === 'coda' && !lost(found.exercise) ? CODA_WORTH : 0);
+    if (!best || value < best.value) best = { ...found, value, attempts: attempt + 1 };
     if (rough < (settings.language === 'romantic' ? 1 : 0.2)) break; // good enough; a melody nearly always lacks a little of something
   }
   if (best) {
-    const { rough, ...result } = best;
+    const { value, ...result } = best;
     return { ...result, issues, rejected };
   }
   const rules = [...new Set(rejected.flatMap((r) => r.rules))];

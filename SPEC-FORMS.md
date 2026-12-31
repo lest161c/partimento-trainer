@@ -38,8 +38,9 @@ Phrases have 2, 3, 4, 6 or 8 frame bars and begin on a new bar. Where a language
 
 `dramaticPlans` derives up to two richer plans from every plan. Letters and length never change, and the plain plan stays in reserve, so that a form is lost no more often than before.
 
-- **Dominant pedal:** if the opening part returns, the phrase before it ends open on 5 (`h!`) instead of closing abroad; the link "Dominant pedal home" of SPEC-MODULATIONS.md fills it.
-- **Coda:** from 24 frame bars, the last part gives up one inner phrase and ends with `z4c`: four bars of afterthoughts over the tonic (blocks marked `coda` in the catalogue). About two thirds of the pieces with room for one have it. The last non-coda cadence stays the final cadence of the piece. The tune that opened the piece still comes back.
+- **The way home:** if the opening part returns, about two thirds of the pieces end the phrase before it open on 5 (`h!`), filled by the link "Dominant pedal home" of SPEC-MODULATIONS.md. The others close abroad and turn home by another way, without a pedal.
+- **Coda:** from 24 bars, the last part gives up one inner phrase and ends with `z4c`: four bars of afterthoughts over the tonic (blocks marked `coda` in the catalogue). If the last part has only one phrase, the middle part gives up its last. A waltz always asks for a coda, four fifths of the other pieces do; among the plans found one with a coda then goes first (`CODA_WORTH`). Measured over eleven genres and six seeds, 42 of 60 pieces with room for a coda end with one. The last non-coda cadence stays the final cadence of the piece. The tune that opened the piece still comes back.
+- **Keys in minor:** relative major 4, VI 3, tonic major 2, Neapolitan 0.5 (`MINOR_KEYS`); the Neapolitan weighs 3 where the relative major is not among the targets, as in the fantasia. Only the parts that are there draw a key, and one draw holds for the whole search.
 - **Choice:** among the plans found, those win that open calmly and have most colour (chromatic patterns, remote keys) between 40 and 90 % of the length. Remote keys are chosen a little more often.
 
 The ground keeps its one plan.
@@ -76,14 +77,16 @@ Romantic pieces carry `exercise.expression`: dynamics, hairpins, words, accents 
 
 | Place | Mark |
 |---|---|
-| Opening | *p*, cantabile (major), dolce (quick or over a ground), espressivo (minor); one small swell |
+| Opening | *p*, cantabile (major), dolce (quick or over a ground), espressivo (minor) |
 | New part | near key *mf*, with agitato if the key is minor; remote key *pp* sotto voce |
-| High point | the highest note between 25 and 90 %, rather near two thirds and abroad: two bars of crescendo, *f* or *ff*, an accent, then a diminuendo to *p*. Over a ground only *mf* |
+| High point | the note that the melody marks as its `summit`. Without such a mark the highest note that lasts a beat, stands on a beat and belongs to the chord or leans into it, between 25 and 90 %, rather near two thirds and abroad, rather not in the link home or at once in a new part. About four bars of crescendo from the nearest beginning of a phrase, *f* or *ff* with an accent, held one or two bars, then a diminuendo. Over a ground only *mf* |
+| Loud return (`loudReturn`, one in three) | *f* where the first part comes back in octaves, after about three bars of crescendo, until three bars before the coda. It is the climax then: a high point before it has its accent at *mf* |
 | Before the return | poco rit., then a tempo with *p* |
-| Coda | *pp*, calando in the last bar but one; without a coda poco rit. |
-| Leaning notes on a beat | tenuto, at most one in three bars |
+| Coda | *pp*, calando in the last bar but one; without a coda rit. |
+| Phrases | some swell to their own highest note and sink back, wherever it stands; never two in a row |
+| Leaning notes on a beat | tenuto, at most one in three bars. A mazurka has accents on its second or third beat instead, in every other bar at most |
 
-Never two hairpins at once, never a dynamic inside a hairpin, no word twice. Pedal marks appear only for a texture that relies on them (`exercise.figuration.pedal`): one line under the bass with a change at every harmony. In MusicXML all marks stand between the staves; words carry `xml:lang="it"`, by which the reader tells them from labels. The bass alone has none.
+Where a bar lasts less than 2.2 seconds or the piece less than 50, *pp* and *ff* are left out and the way from *p* to *f* passes through *mf*. Never two hairpins at once, never a dynamic inside a hairpin, no word twice: the slowing before the return is *poco rit.*, the one at the end *rit.* or *calando*. Pedal marks appear only for a texture that relies on them (`exercise.figuration.pedal`): one line under the bass with a change at every harmony. In MusicXML all marks stand between the staves; words carry `xml:lang="it"`, by which the reader tells them from labels. The bass alone has none.
 
 Playback: loudness follows dynamics and hairpins (*pp* 0.5 to *ff* 1.26 of the usual). Within a slowing the quarter grows evenly to 1.28 of its length; the cursor uses the exact inverse. In a loop or with the metronome the beat stays even. Under the pedal all voices except the melody ring to the end of their harmony, or until the same key is struck again. MIDI files have the same loudness, tempo and pedal.
 

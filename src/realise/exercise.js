@@ -121,6 +121,13 @@ function labelOf(text, exercise) {
   return `degree ${m[1]} ${m[2]}${m[3] ? ` from bar ${bar}` : ' at the beginning'}`;
 }
 
+/** Where each event has been heard before in the same key, or null. A harmony that is split counts as two events, so its number is not that of the event. */
+function returnsOf({ returns, harmonies }, events) {
+  const first = new Map(), number = new Map(harmonies.map((h, i) => [h, i])), same = (a, b) => JSON.stringify(harmonies[a].key) === JSON.stringify(harmonies[b].key);
+  events.forEach((e, i) => { const h = number.get(e.harmony); if (!first.has(h)) first.set(h, i); });
+  return returns && events.map((e, i) => { const h = number.get(e.harmony), k = returns[h]; return first.get(h) === i && k !== null && k !== undefined && same(k, h) ? first.get(k) : null; });
+}
+
 /** All realisations worth showing: the given one first (if it has upper voices), then others by starting position.
  *  Same bass, same figures. @returns {{label: string, exercise: object}[]} */
 export function realisations(exercise, options = {}) { return [...eachRealisation(exercise, options)]; }
@@ -138,11 +145,7 @@ export function* eachRealisation(exercise, options = {}) {
   const text = (x) => JSON.stringify(['S', 'A', 'T'].map((v) => (x.notes[v] ?? []).map((n) => [n.start, n.pitch])));
   const out = given ? [{ label: 'as composed', exercise }] : [];
   yield* out;
-  // what returns, as places in `events`: a harmony with two tops has two events there
-  const place = new Map(events.flatMap((e, i) => (e.split ? [] : [[e.harmony, i]]))), model = (h) => { const k = exercise.returns[exercise.harmonies.indexOf(h)] ?? null; return k !== null && JSON.stringify(exercise.harmonies[k].key) === JSON.stringify(h.key) ? place.get(exercise.harmonies[k]) : null; };
-  // [D] The other languages still count harmonies instead of events here, which loses some of their voicings after a split top; correcting it would change their pieces.
-  const returns = exercise.returns && (exercise.settings.language === 'romantic' ? events.map((e) => (e.split ? null : model(e.harmony)))
-    : exercise.returns.map((k, i) => (k !== null && JSON.stringify(exercise.harmonies[k].key) === JSON.stringify(exercise.harmonies[i].key) ? k : null)));
+  const returns = returnsOf(exercise, events);
   const tops = exercise.settings.language === 'romantic' && given ? events.map((e) => { const n = inside(exercise.notes.S, e.harmony).find((x) => x.frame && cmp(x.start, e.at) >= 0) ?? noteAt(exercise.notes.S, e.at); return n?.pitch ? midi(n.pitch) : null; }) : null;
   for (const count of [4, 12]) { // look further only if too few pass the last test
     if (out.length > 3) break;

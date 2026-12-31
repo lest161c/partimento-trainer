@@ -67,7 +67,7 @@ Capital numbers are major keys, small ones minor keys, counted from the home key
 - `_broad`: the same chords in twice the time, so that the pivot is heard as what it was before it becomes something else.
 - `_twice`: the ambiguous chord comes twice. The first time it resolves as expected, back to the old tonic; the second time it opens the other door (`aug6`, `dim7`).
 - `mediant_held`: between the two tonics their common note sounds alone.
-- `retransition_turn`, `_rise`, `_long`: an approach chord leans on 5 (raised 4 or lowered 6 in the bass, or the minor subdominant), then five or three harmonies over the held 5. It ends open, on the seventh chord; the returning theme brings the tonic.
+- `retransition_*`: the way to a held 5, over which the tension grows until the seventh chord; it ends open, and the returning theme brings the tonic. `_turn`: an approach chord leans on 5 (raised 4 or lowered 6 in the bass, or the minor subdominant). The others go to 5 more directly, with the harmonies closer together towards the end: `_climb` lets the top rise 1 2 3 4, `_ninth` passes the dominant ninth and the diminished seventh, `_chroma` (major) climbs over the augmented dominant, `_straight` steps from the old tonic at once onto 5. A few pairs of keys leave out a shape that cannot be voiced cleanly (`ROUGH`).
 
 ### Impressionist
 

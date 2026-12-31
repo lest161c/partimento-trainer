@@ -164,7 +164,7 @@ export function normaliseSettings(input = {}, { draw = 0 } = {}) {
     }
   } else if (s.modulation.means !== undefined) choose(s.modulation.means === 'auto', 'mod-means', 'auto', (x) => { s.modulation.means = x; });
   if (s.modulation.enabled && !s.modulation.targets.length) {
-    s.modulation.targets = s.key.mode === 'major' ? ['V', 'vi'] : ['III', 'v'];
+    s.modulation.targets = s.language === 'romantic' ? LANGUAGES.romantic.targets[s.key.mode].filter((t) => writable(homeKey, t)) : s.key.mode === 'major' ? ['V', 'vi'] : ['III', 'v'];
     say('targets_reset', 'info', 'mod-targets', `Related keys set to ${s.modulation.targets.join(', ')}`);
   }
   for (const x of s.blocks) { // a required foreign mode must be reachable
