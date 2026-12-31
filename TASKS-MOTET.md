@@ -62,8 +62,8 @@ Coverage: Palestrina good (masses; one motet), Praetorius good, Monteverdi madri
 | 7 Corrections of the composer after the review | `composer` | src/motet/ | merged; clean pieces 12 to 43 of 48 |
 | 8 Missing rules as warnings | `checker` | src/check/motet/finish.js | merged |
 | 9 Second review, all four manners | | | done, see below |
-| 10 Corrections after it: closes (Palestrina), openings and calls (Schütz), one declaimed point (Monteverdi), accidents and time (Praetorius) | `composer`, `manners`, `chorale` | src/motet/ | running |
-| 11 Guide pictures, last full test run | `main` | | open |
+| 10 Corrections after it: closes (Palestrina), openings and calls (Schütz), one declaimed point (Monteverdi), accidents and time (Praetorius) | `composer`, `manners`, `chorale` | src/motet/ | merged |
+| 11 `main` merged, German for all texts, guide picture, last full test run | `main` | src/ui/lang/, tests/language.test.js | done |
 
 ## Conditions
 
@@ -98,12 +98,26 @@ Verdict: right in kind, not yet in finish. No parallels, no unexplained dissonan
 - No parallels, unexplained dissonance or repeated full bars in 160 pieces.
 - Must be corrected: the lowest voice steps 2-1 into the last close in 39 of 40 Palestrina pieces (Palestrina: a step in 25 %, a fourth or fifth in 63 %); 26 of 40 Schütz openings do not stand on the final.
 
+## State at the end
+
+192 motets by `generate` (48 for each manner: 6 modes, 12 to 32 bars, 3 and 4 voices): none without a solution, none with an error.
+
+| | no warning | CPU s, median / p90 / max |
+|---|---|---|
+| Palestrina | 40 | 1.0 / 3.3 / 7.0 |
+| Early Monteverdi | 46 | 0.7 / 2.9 / 14.0 |
+| Schütz | 46 | 0.8 / 3.5 / 11.0 |
+| Praetorius | 46 | 0.9 / 5.1 / 8.4 |
+
+The two faults that had to go: the lowest voice leaps a fourth or fifth into the last close in 25 of 40 Palestrina pieces (was 1); 40 of 40 Schütz pieces open on the final (was 4). Both counted by the authors of the corrections with the scripts of the second reader; nobody has read the corrected pieces independently.
+
+Fingerprints: baroque, romantic, impressionist unchanged; renaissance `9ea00d9b9c7976c3`.
+
 ## Open
 
-- Slow tail of `generate` (CPU s, median / p90 / max, 48 pieces each): Palestrina 0.8 / 3.8 / 6.8, Monteverdi 0.7 / 2.2 / 15.7, Schütz 0.8 / 3.1 / 19.0, Praetorius 1.4 / 7.2 / 24.7.
-- Palestrina: bass has 46 % of the tenor clausulae (24 in the scores), last voice enters late (bar 5 against 3), hollow sounds in three voices.
-- Praetorius: all voices sound 62 % of the time (37), thin in three voices. Schütz: few leaps and raised thirds.
-- Composer and checker are not fully independent: the composer's author read parts of the checker.
-- Pictures of the guide (`npm run guide`), one of a motet.
-- German texts: `runs/motet/reports/german-texts.md`. `german` has uncommitted changes in controls.js, main.js, pieces.js, style.css: expect conflicts.
-- Found on the way and corrected: a tip could cover the message "The link was damaged".
+- Early Monteverdi: no score of the motets of 1582 in the original scoring was found. The paired voices are our decision.
+- Schütz: two motets as models; chords with only two different notes 15 % of the beats in four voices (3 % in SWV 388).
+- Palestrina: the bass has the tenor clausula in 39 % of the inner closes in four voices (24 % in the scores).
+- Praetorius: thin in three voices; real chorale tunes would need an exception from the rule against historical passages.
+- A few pieces take 7 to 14 s.
+- Nobody has listened to the pieces: all judgements come from reading and counting.
