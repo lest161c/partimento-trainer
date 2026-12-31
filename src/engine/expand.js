@@ -52,7 +52,7 @@ export function expandPlan(plan, settings, seed = 0) {
         // a sequence keeps its model: the top voice may only be changed on its first and last chord
         strict: m.block.startsWith('seq_') && i > 0 && i < m.events.length - 1,
         parallel: e.parallel, idiom: m.idiom, preparedOnly, plain: Boolean(e.plain),
-        whole: isMod && e.tones.length <= 3 && (m.idiom === 'chromatic' || (m.means === 'risingfour' && e.bass === '#4' && settings.language === 'romantic')), // what makes the change must be heard complete
+        whole: e.tones.length <= 3 && (m.idiom === 'chromatic' ? isMod || (settings.texture.voices === 4 && e.tones.some((t) => /^(b|#[^67])/.test(t.degree))) : isMod && m.means === 'risingfour' && e.bass === '#4' && settings.language === 'romantic'), // what makes the change, and an altered chord, must be heard complete
       };
       if (i === 0 && old) {
         ev.voicesMax = Math.max(ev.voicesMax, old.voicesMax, 4);

@@ -719,7 +719,19 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - minor: bass 1 6 4 5; top 5 1 1 #7
   C C.Eb.G · Ab Eb.Ab.C · F F.Ab.C · G [n] D.G.B
 
+**half_second**  d: 1 1 2 | 4  ·  t: 2 1 | 3 | 3
+
+- major: bass 1 6 4 5; top 3 3 4 2
+  C G.C.E · A A.C.E · F A.C.F · G G.B.D
+
 ## rom_climb: Bass climbs from 1
+
+**and_back**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 1 2 3 2 1; top 3 4 5 4 3
+  C G.C.E · D [4/3] G.B.F · E [6] G.C.G · D [4/3] G.B.F · C G.C.E
+- minor: bass 1 2 3 2 1; top 3 4 5 4 3
+  C G.C.Eb · D [n6/4/3] G.B.F · Eb [6] G.C.G · D [n6/4/3] G.B.F · C G.C.Eb
 
 **tenths**  d: 1 1 1 1 | 4 | 4  ·  t: 1 1 1 | 2 1 | 3
 
@@ -746,6 +758,11 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 
 - major: bass 1 ~ ~ ~ 4 5 1; top 1 1 1 1 1 7 1
   C [5] E.G.C · ~ [#5] E.G#.C · ~ [6] E.A.C · ~ [b7] E.Bb.C · F [6/5] D.A.C · G [7] D.F.B · C C.E.C
+
+**sinking**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- minor: bass 1 ~ ~ ~ ~; top 5 5 5 4 3
+  C [5] C.Eb.G · ~ [n7] B.Eb.G · ~ [7] Bb.Eb.G · ~ [n6/4] A.C.F · ~ [5/3] G.C.Eb
 
 **falling**  d: 1 1 1 1 | 2 2 | 4  ·  t: 2 1 | 2 1 | 2 1 | 3
 
@@ -970,6 +987,11 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - minor: bass 1 4 5 ~ 1 ~; top 5 6 6 5 5 1
   C C.Eb.G · F [6/5] C.D.Ab · G [9/7/n] B.F.Ab · ~ [8/7] B.F.G · C [5] C.Eb.G · ~ C.Eb.C
 
+**rising_top**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
+
+- major: bass 1 4 5 ~ 1; top 5 6 7 7 1
+  C G.E.G · F [6/5] D.F.A · G [9/7] F.A.B · ~ [8/7] F.G.B · C E.G.C
+
 **inner**  d: 1 1 1 1 | 4  ·  t: 2 1 | 2 1 | 3
 
 - major: bass 1 4 5 ~ 1; top 1 1 7 7 1
@@ -1015,9 +1037,9 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 **straight**  d: 1 1 2 | 4  ·  t: 1 1 1 | 3
 
 - major: bass 1 #4 5 1; top 1 1 7 1
-  C E.G.C · F# [#6/5] D#.A.C · G D.G.B · C E.G.C
+  C E.G.C · F# [#6/5] D#.A.C · G [7] D.F.B · C C.E.C
 - minor: bass 1 #4 5 1; top 1 1 #7 1
-  C Eb.G.C · F# [7/n] Eb.A.C · G [n] D.G.B · C Eb.G.C
+  C Eb.G.C · F# [7/n] Eb.A.C · G [7/n] D.F.B · C C.Eb.C
 
 ## rom_aug6: German sixth
 

@@ -43,6 +43,9 @@ Phrases have 2, 3, 4, 6 or 8 frame bars and begin on a new bar. Where a language
 - **Keys in minor:** relative major 4, VI 3, tonic major 2, Neapolitan 0.5 (`MINOR_KEYS`); the Neapolitan weighs 3 where the relative major is not among the targets, as in the fantasia. Only the parts that are there draw a key, and one draw holds for the whole search.
 - **Choice:** among the plans found, those win that open calmly and have most colour (chromatic patterns, remote keys) between 40 and 90 % of the length. Remote keys are chosen a little more often.
 
+- **Long phrases:** in pieces that move by the bar (SPEC-LANGUAGES.md, Breadth) two phrases of four become one of eight. Sections keep their lengths.
+- **Fresh close:** if the opening part has already come back complete, its last return begins alike and closes with another cadence.
+
 The ground keeps its one plan.
 
 ## 4. Returns

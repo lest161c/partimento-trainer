@@ -67,8 +67,8 @@ export function expressionFor(ex) {
 
   // The way up to the high point, the summit, the way down. Its place decides which other marks have room.
   returns = sections.filter((s, i) => i && !still && part(s) === part(sections[0]) && part(sections[i - 1]) !== part(s)).map((s) => s.start);
-  // A loud return is the climax itself: a high point before it stays at mf, one after it only has its accent.
-  const grand = still ? null : loudReturn(ex), late = grand && peak && cmp(peak.at, grand.start) >= 0, goalAt = late ? grand.start : peak?.at, goalBar = goalAt ? barOf(goalAt) : -1;
+  // A loud return is the climax itself: a high point before it stays at mf; one in the bar that leads into it, or after it, only has its accent.
+  const grand = still ? null : loudReturn(ex), late = grand && peak && barOf(peak.at) >= barOf(grand.start) - 1, goalAt = late ? grand.start : peak?.at, goalBar = goalAt ? barOf(goalAt) : -1;
   let climb = null, down = null, near = null; // near: a part that begins so soon after the high point that it cannot be soft yet
   if (peak) {
     const wide = brisk ? 6 : seconds > 5 ? 3 : 4, hold = brisk ? 2 : 1, fall = brisk ? 4 : 2;

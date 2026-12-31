@@ -121,13 +121,15 @@ function labelOf(text, exercise) {
   return `degree ${m[1]} ${m[2]}${m[3] ? ` from bar ${bar}` : ' at the beginning'}`;
 }
 
-/** Where each event has been heard before in the same key, or null. A harmony that is split counts as two events, so its number is not that of the event. */
+/** For every event the earlier one it repeats, or null. The exercise counts harmonies; a chord with two prescribed tops makes two events here. */
 function returnsOf({ returns, harmonies }, events) {
-  const first = new Map(), number = new Map(harmonies.map((h, i) => [h, i])), same = (a, b) => JSON.stringify(harmonies[a].key) === JSON.stringify(harmonies[b].key);
-  events.forEach((e, i) => { const h = number.get(e.harmony); if (!first.has(h)) first.set(h, i); });
-  return returns && events.map((e, i) => { const h = number.get(e.harmony), k = returns[h]; return first.get(h) === i && k !== null && k !== undefined && same(k, h) ? first.get(k) : null; });
+  if (!returns) return undefined;
+  const first = new Map(), key = (i) => JSON.stringify(harmonies[i].key);
+  events.forEach((e, i) => { if (!first.has(e.harmony)) first.set(e.harmony, i); });
+  const out = events.map(() => null);
+  returns.forEach((k, i) => { if (k !== null && key(k) === key(i)) out[first.get(harmonies[i])] = first.get(harmonies[k]); });
+  return out;
 }
-
 /** All realisations worth showing: the given one first (if it has upper voices), then others by starting position.
  *  Same bass, same figures. @returns {{label: string, exercise: object}[]} */
 export function realisations(exercise, options = {}) { return [...eachRealisation(exercise, options)]; }

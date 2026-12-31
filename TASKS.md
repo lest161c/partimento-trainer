@@ -46,10 +46,10 @@ Verdict (1 to 5): harmony 3.5, cadences 2.5, melody 2.5, accompaniment 3, modula
 
 | Fault | Track | State |
 |---|---|---|
-| 1 Chords change every beat in waltz and mazurka | A, B | left hand keeps its pattern (B, done); slower chords (A) in work |
+| 1 Chords change every beat in waltz and mazurka | A, B | done: waltz 2.0 chords a bar, now 1.0; mazurka 2.0, now 1.3 |
 | 2 The climax is an isolated leap | C | in work |
 | 3 ff and accents fall on short notes | D | done: of 66 high points 23 were shorter than a beat and 20 off the beat, now none |
-| 4 Final cadences squeezed into one bar | A | in work |
+| 4 Final cadences squeezed into one bar | A | done: 85 of 88, now 13 (8 of them berceuses over a four-bar ground) |
 | 5 Berceuse variations do not grow | C | in work |
 | 6 Middle part without contrast | B | done: textures change with the form in nine genres |
 | 7 Minor pieces avoid the relative major | D | done: 33 minor pieces go to III 20 times (before 11), to flat II never (14) |

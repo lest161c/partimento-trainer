@@ -6,6 +6,8 @@ import { LANGUAGES, languageOf } from '../shared/languages.js';
 import { midi } from '../shared/pitch.js';
 import { parseTonic, frameBarsOf } from '../shared/settings.js';
 import { MEANS_BY_ID, relationWeight } from '../shared/modulations.js';
+import { byTheBar, closeWeight, isLight, isWide } from './breadth.js';
+import { rng as makeRng } from '../shared/random.js';
 import { movesFor, relatedKey, linksBetween, linkTable, linkMoves, join, FOLLOW, PERFECT } from './library.js';
 
 export const noSolution = (msg) => Object.assign(new Error(msg), { code: 'NO_SOLUTION' });
@@ -73,12 +75,19 @@ function opensKey(m, voices) {
   return m.events.some((e, i) => { const ok = at < 2 * m.spb && (e.bass === ln || e.tones.some((t) => t.degree === ln && (voices > 2 || t.guide))); at += m.slots[i]; return ok; });
 }
 
+/** Broad layouts are for closes. Where one chord fills a bar, only wide patterns stay, and chosen blocks that have no wide one. */
+function layouts(list, quick, chosen) {
+  if (!quick) return list.filter((m) => !m.layout || m.cadence || m.block.startsWith('cad_'));
+  const calm = (m) => isWide(m) || isLight(m), wide = new Set(list.filter(calm).map((m) => m.block)), kept = new Set(chosen.map((b) => b.id).filter((id) => !wide.has(id)));
+  return list.filter((m) => calm(m) || (kept.has(m.block) && !m.layout));
+}
+
 /** `loosen` 0: all rules of form hold. 1: a related key may be shorter and without a block of its own. 2: they are only wishes. */
-export function context(settings, relax, loosen = 0) {
+export function context(settings, relax, loosen = 0, quick = !relax && byTheBar(settings)) {
   const metre = METRES[settings.metre], frame = metre.frame, F = frameBarsOf(settings), form = formFor(F);
   const home = { tonic: parseTonic(settings.key.tonic), mode: settings.key.mode };
   const style = STYLES[settings.style], level = settings.difficulty;
-  const L = languageOf(settings), moves = (mode) => movesFor(mode, frame, settings.language ?? 'baroque').filter((m) => m.minVoices <= settings.texture.voices);
+  const L = languageOf(settings), romantic = settings.language === 'romantic', stock = {}, moves = (mode) => (stock[mode] ??= layouts(movesFor(mode, frame, settings.language ?? 'baroque').filter((m) => m.minVoices <= settings.texture.voices), quick, settings.blocks));
   let selected = settings.blocks.filter((b) => BLOCK_BY_ID[b.id].kind === 'pattern');
   const dropped = [];
   for (let n = 1; n <= Math.min(relax, 3); n++) dropped.push(`relaxed:${n}`);
@@ -114,6 +123,8 @@ export function context(settings, relax, loosen = 0) {
     let w = m.broad ? 0.3 + 1.7 * broadShare : 1.4 - broadShare;
     if (level === 1) w *= m.dissonant ? 0.2 : 1; else if (level >= 3) w *= m.dissonant ? 1.8 : m.plain ? 0.7 : 1;
     if (m.alt !== null) w *= 0.8;
+    if (m.layout && !quick) w *= 0.5;
+    if (quick && !isWide(m)) w *= 0.3;
     if (m.average >= 3.5 && MOVING.includes(settings.style)) w *= 0.2; // whole bars without motion
     return w;
   };
@@ -151,13 +162,18 @@ export function context(settings, relax, loosen = 0) {
     .map((m) => ({ m, w: basic(m) * (weightOf[m.block] ? 5 : only || style.closing.includes(m.block) ? 1 : 0.1), sel: Boolean(weightOf[m.block]) }));
   if (!closing.length && L !== LANGUAGES.baroque) closing.push(...all.filter((m) => L.closings.includes(m.block) && m.start !== 'S6').map((m) => ({ m, w: basic(m), sel: Boolean(weightOf[m.block]) })));
   if (!closing.length) closing.push(...all.filter((m) => m.block === 'cad_compound' && m.start !== 'S6').map((m) => ({ m, w: basic(m), sel: Boolean(weightOf[m.block]) })));
+  if (romantic) for (const o of closing) o.w *= closeWeight(o.m, true);
+  // Several blocks could open the piece: the seed names one, so that each has its turn.
+  const starts = romantic ? [...new Set(opening.map((o) => o.m.block))].filter((id) => weightOf[id] && (BLOCK_BY_ID[id].use === 'opening' || style.opening.includes(id))) : [];
+  const opener = starts.length > 1 ? makeRng(settings.seed, 'opener').pick(starts) : null;
+  if (opener) opening = opening.map((o) => ({ ...o, w: o.m.block === opener ? 6 * o.w : o.w }));
   const coda = all.filter((m) => BLOCK_BY_ID[m.block].coda && weightOf[m.block] && m.lastSlots === m.spb && (settings.texture.voices > 2 || m.block === 'ped_tonic'))
     .map((m) => ({ m, w: 1, sel: true }));
   const wanted = selected.every((b) => b.id === 'imitation') ? 1 : Math.max(form.statements, selected.length); // an entry opens the piece once
   // Related keys: long enough to be heard as keys, home first.
   const minSpan = F < 12 || loosen > 1 ? 2 : loosen ? 3 : 4, minHome = loosen > 1 ? 1 : F < 12 ? 2 : loosen ? 3 : 4;
   const inKey = (relation) => { const key = relatedKey(home, relation); return selected.some((b) => !PERFECT.includes(b.id) && !['first', 'retransition', 'after_cadence'].includes(BLOCK_BY_ID[b.id].use) && possible(b.id, key)); };
-  return { loosen, minSpan, minHome, needCoda: loosen < 2 && F >= 12 && coda.length > 0, drillable: loosen || F < 12 ? () => false : inKey, settings, frame, F, form, home, style, level, selected, weightOf, dropped, needs, pools, opening, closing, coda, broadShare,
+  return { quick, opener, loosen, minSpan, minHome, needCoda: loosen < 2 && F >= 12 && coda.length > 0, drillable: loosen || F < 12 ? () => false : inKey, settings, frame, F, form, home, style, level, selected, weightOf, dropped, needs, pools, opening, closing, coda, broadShare,
     wanted, statements: relax >= 1 ? selected.length : wanted };
 }
 
@@ -280,7 +296,7 @@ function walk(ctx, spans, reach, options, rng) {
     seen.set(id, (seen.get(id) ?? 0) + 1);
     const start = pos - (elided ? 1 : 0);
     pos = start + m.bars;
-    items.push({ m, start, si, item: { block, variant: m.variant, role, key: span.key, relation: span.relation, frameBars: m.bars, elided, firstAlt: m.alt, ...(again ? { recall: true } : {}) } });
+    items.push({ m, start, si, item: { block, variant: m.variant, ...(m.layout ? { layout: m.layout } : {}), role, key: span.key, relation: span.relation, frameBars: m.bars, elided, firstAlt: m.alt, ...(again ? { recall: true } : {}) } });
     x = m;
   };
   const wholeFirst = (m) => ctx.weightOf[m.block] && !count[m.block] && SCALES.includes(m.block) && !WHOLE.test(m.variant); // half a scale before the whole one
@@ -379,6 +395,7 @@ function score(ctx, w) {
   const [first, second] = items;
   if (first.m.use === 'opening' && ctx.weightOf.sch_prinner) s += second?.m.block === 'sch_prinner' ? 6 : -6;
   if (ctx.style.opening.includes(first.m.block) || (first.m.use === 'opening' && ctx.weightOf[first.m.block])) s += 6;
+  if (ctx.opener && first.m.block === ctx.opener) s += 9;
   // a drill in the second half, and most of the time spent on what was chosen
   if (!items.some((x) => ctx.weightOf[x.m.block] && !['closing', 'coda'].includes(x.item.role) && x.start + x.m.bars / 2 >= ctx.F / 2)) s -= 10;
   if (drilledBars / ctx.F < 0.5) s -= 16 * (0.5 - drilledBars / ctx.F) + 2;
@@ -446,7 +463,7 @@ function plansWith(ctx, count, rng, walks) {
       const w = walk(ctx, spans, reach, options, rng);
       if (!w || ctx.selected.some((b) => !w.count[b.id])) continue;
       if (Object.values(w.count).reduce((a, b) => a + b, 0) < ctx.statements) continue;
-      const id = w.items.map(({ item }) => `${item.block}${item.variant}${item.firstAlt}${item.relation}${item.elided}`).join();
+      const id = w.items.map(({ item }) => `${item.block}${item.variant}${item.layout ?? ''}${item.firstAlt}${item.relation}${item.elided}`).join();
       if (!found.has(id)) found.set(id, { ...w, score: score(ctx, w), home: ctx.home });
     }
   }

@@ -26,6 +26,7 @@ const CANDIDATES = 3, ROMANTIC = 2; // accepted attempts that are compared; the 
 /** Warnings are allowed, but fewer are better. A wish that was not met counts more than a rough spot. */
 const WEIGHT = { form_sections: 10, coverage: 4, drill_count: 2, voice_crossing: 0.5 };
 const CODA_WORTH = 1; // a romantic piece that drew a coda should not lose it to a slightly smoother line
+const codaWorth = (s) => (s.genre === 'waltz' ? 4 : CODA_WORTH); // a waltz ends with one
 const MORE = 4; // so many attempts more for a romantic melody that never reaches a high point, or a romantic piece that lacks a wished pattern
 const lost = ({ plan }) => plan.dropped.filter((d) => !d.startsWith('relaxed')).length;
 const wanting = (x) => x.settings.language === 'romantic' && (lost(x) || x.settings.difficulty > 1 && x.settings.upperDiminution !== 'none' && !x.notes.S?.some((n) => n.summit));
@@ -71,7 +72,9 @@ export function generate(input) {
 function search({ settings, issues }) {
   const rejected = [];
   let best = null, accepted = 0;
-  for (let attempt = 0; attempt < MAX_ATTEMPTS && accepted < (settings.language === 'romantic' ? ROMANTIC : CANDIDATES) + (best && wanting(best.exercise) ? MORE : 0); attempt++) {
+  const enough = settings.language === 'romantic' ? ROMANTIC : CANDIDATES;
+  const open = (attempt) => accepted < enough + (best && wanting(best.exercise) ? MORE : 0) || (settings.genre === 'waltz' && attempt < 8 && best.exercise.blocks.at(-1).role !== 'coda');
+  for (let attempt = 0; attempt < MAX_ATTEMPTS && open(attempt); attempt++) {
     let exercise;
     try { exercise = withExpression(compose(settings, { attempt })); } catch (e) {
       if (e.code !== 'NO_SOLUTION') throw e;
@@ -88,9 +91,9 @@ function search({ settings, issues }) {
     }
     accepted++;
     const rough = roughness(found.report, found.exercise);
-    const value = rough - (found.exercise.blocks.at(-1).role === 'coda' && !lost(found.exercise) ? CODA_WORTH : 0);
+    const coda = found.exercise.blocks.at(-1).role === 'coda', value = rough - (coda && !lost(found.exercise) ? codaWorth(settings) : 0);
     if (!best || value < best.value) best = { ...found, value, attempts: attempt + 1 };
-    if (rough < (settings.language === 'romantic' ? 1 : 0.2)) break; // good enough; a melody nearly always lacks a little of something
+    if (rough < (settings.language === 'romantic' ? 1 : 0.2) && (coda || settings.genre !== 'waltz')) break; // good enough; a melody nearly always lacks a little of something
   }
   if (best) {
     const { value, ...result } = best;
