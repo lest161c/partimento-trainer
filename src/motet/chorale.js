@@ -240,7 +240,7 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
         spent.weaves++; w = weave(whole(), T, manner, rng, final ? { ...SEARCH, resume: open } : { ...SEARCH, resume: open, cut: plan[i].at - 14, until: plan[i].at + 2 });
         why(`${w.lines || w.open ? 'good' : 'woven'} ${p.how} ${mend}`); if (w.lines || w.open) break;
         // it does not go on at this moment: take out a head that sounds there, if enough are left
-        load(placed); const near = p.loose.filter((e) => e.at <= w.stuck + 3 && e.notes.at(-1).e >= w.stuck - 2 && p.entries.length > (i ? 2 : count - 1) && (i || p.entries.filter((o) => o.v === e.v).length > 1)); if (!near.length) break;
+        load(placed); const near = p.loose.filter((e) => e.at <= w.stuck + 3 && e.notes.at(-1).e >= w.stuck - 2 && p.entries.length + (p.own?.factor > 1 ? 1 : 0) > (i ? 3 : count) && (i || p.entries.filter((o) => o.v === e.v).length > 1)); if (!near.length) break;
         const out = near.sort((a, b) => a.notes.length - b.notes.length || b.at - a.at)[0], to = out.notes.at(-1).s; F[out.v] = F[out.v].filter((x) => x.kind !== 'motif' || x.s < out.at || x.s > to);
         const entries = p.entries.filter((e) => e !== out), exact = Math.min(...entries.map((e) => e.notes.length)); points[points.length - 1] = { ...p, entries, loose: p.loose.filter((e) => e !== out), subject: { ...p.subject, exact } };
         first[out.v] = F[out.v].find((x) => x.first)?.s ?? Infinity;

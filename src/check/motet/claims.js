@@ -62,7 +62,7 @@ export function points({ ex, view }, say) {
     const long = firmus.filter((c) => c.line === p.line && num(c.start) >= from - 2 && num(c.start) < to).map((c) => c.voice).filter((v) => !E.some((e) => e.voice === v)), missing = V.filter((v) => !long.includes(v) && !E.some((e) => e.voice === v));
     if (missing.length && real[0] === p) bad('entries_count', 'The first motif does not pass through this voice', from, missing);
     else if (E.length + long.length < Math.min(3, V.length)) bad('entries_count', 'Fewer than three entries in a point of imitation', from);
-    else if (missing.length) say('entries_count', 'warning', 'The motif does not pass through this voice', from, missing);
+    else if (missing.length > (ex.motet.manner === 'praetorius' && V.length > 3 ? 1 : 0)) say('entries_count', 'warning', 'The motif does not pass through this voice', from, missing);
     for (const o of real.slice(0, real.indexOf(p))) if (o.subject.length === p.subject.length && o.subject.every((s, j) => s.step === p.subject[j].step && num(s.dur) === num(p.subject[j].dur)) && !(firmus.length && o.line === p.line && o.treatment !== p.treatment)) bad('new_motif', 'This point has the motif of an earlier one', from);
   });
   const all = real.reduce((n, p) => n + p.entries.length, 0) + firmus.filter((c) => c.factor > 1).length, want = Math.ceil(({ 12: 6, 16: 8, 24: 8, 32: 10 }[ex.bars] ?? 6) * (V.length / 4));
