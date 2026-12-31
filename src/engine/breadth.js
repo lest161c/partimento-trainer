@@ -1,6 +1,6 @@
 // How broadly a romantic block is laid out (SPEC-LANGUAGES.md 4, own decisions [D]). Every pattern has one short rhythm; here two broader ones
 // follow from its harmonies by rule: 'broad' gives the dominant a bar of its own, 'roomy' rests a bar on the first chord and then moves on;
-// 'light' puts only the first two chords of a turn into one bar of three.
+// 'light' puts only the first two chords of a turn into one bar of three; 'full', in three, lets tonic and preparation share a bar before a whole bar of dominant.
 import { METRES, STYLES } from '../shared/constants.js';
 import { rng } from '../shared/random.js';
 
@@ -17,9 +17,11 @@ export function broadRhythms(events, usual, spb, cadence) {
   const goals = events.length - 1 - last5, closes = last5 >= 0 && from > 0 && goals > 0 && events[last5 + 1].bass === '1', dominants = last5 - from + 1;
   if (goals === 0 && cadence && events[0].bass === '1' && events.length < 6) out.push(['roomy', [spb, ...fill(events.length - 2, spb), spb]]); // a half cadence
   else if (closes && goals <= 2) out.push(['broad', [...fill(from, spb), ...over5(dominants, spb), ...Array(goals).fill(spb)]]);
+  else if (closes && cadence) out.push(['broad', [...fill(from, spb), ...over5(dominants, spb), ...usual.slice(last5 + 1)]]); // drawn out over the last 1
   else if (spb === 3) out.push(['broad', Array(events.length).fill(3)]);
   if (spb === 3 && !cadence && events.length === 4) out.push(['light', [2, 1, 3, 3]]);
   const bar = closes && cadence && goals === 1 && events[0].bass === '1' && ROOMY[spb][[from - 1, dominants]];
+  if (closes && cadence && spb === 3 && (from === 2 || from === 3) && events[0].bass === '1') out.push(['full', [...(from === 2 ? [2, 1] : [1, 1, 1]), ...over5(dominants, spb), ...(goals <= 2 ? Array(goals).fill(spb) : usual.slice(last5 + 1))]]);
   if (bar) out.push(['roomy', [spb, ...bar, spb]]);
   return out.filter(([, slots]) => slots.reduce((a, b) => a + b, 0) % spb === 0 && slots.join() !== usual.join());
 }
@@ -37,17 +39,28 @@ export const isWide = (m) => m.bars > 1 && (m.events.length - 1) / (m.bars - 1) 
 /** Over a bass that stands still only an inner voice moves: that is calm at any rate. */
 const rests = (m) => m.bars > 1 && !m.cadence && m.events.every((e) => e.bass === m.events[0].bass);
 export const isLight = (m) => rests(m) || (m.bars > 1 && m.events.length / m.bars <= 1.5 && Math.max(...perBar(m)) <= 2);
-/** Weight of a cadence as the end of a phrase. Tonic, preparation and dominant pressed into one bar are the last resort. */
-export function closeWeight(m, last) {
+/** The last dominant of a cadence with its six-four: slots before it, slots it fills, chords up to the goal; null if there is none. */
+function dominantOf(m) {
   const goal = m.events.findLastIndex((e, i) => i && e.bass === '1' && m.events[i - 1].bass === '5');
-  if (goal < 0) return 1;
-  const before = m.slots.slice(0, goal), lead = before.reduce((a, b) => a + b, 0);
-  let over = 0;
-  for (let i = goal - 1; i >= 0 && m.events[i].bass === '5'; i--) over += m.slots[i];
-  if (lead <= m.spb && goal > 2) return last ? 0.02 : 0.3;
-  return (over >= m.spb ? (last ? 6 : 1.5) : last ? 1.5 : 1) * (last && m.idiom !== 'chromatic' ? 0.3 : 1);
+  if (goal < 0) return null;
+  let from = goal, over = 0;
+  while (from > 0 && m.events[from - 1].bass === '5') over += m.slots[--from];
+  return { goal, over, lead: m.slots.slice(0, from).reduce((a, b) => a + b, 0) };
 }
-export const isTight = (m) => closeWeight(m, true) < 0.1;
+/** Does the last dominant fill a bar? */
+export const isFull = (m) => (dominantOf(m)?.over ?? 0) >= m.spb;
+/** A close of three bars that begins on the last bar of the tune: tonic and preparation in one bar, the dominant in the next. The tune keeps most of its bar. */
+export const isShortLead = (m) => Boolean(m.cadence) && isFull(m) && dominantOf(m).lead === m.spb && m.events[0].bass === '1';
+/** The same with half of its first bar on the tonic: the head of a returning tune, which ends there, stays recognisable. */
+export const keepsHead = (m) => isShortLead(m) && 2 * m.slots[0] >= m.spb;
+/** Weight of a cadence as the end of a phrase. Tonic, preparation and dominant pressed into one bar are the last resort; the last dominant wants a bar of its own. */
+export function closeWeight(m, last) {
+  const d = dominantOf(m);
+  if (!d) return 1;
+  if (d.lead + d.over <= m.spb && d.goal > 2) return last ? 0.02 : 0.3;
+  return (d.over >= m.spb ? (last ? 6 : 1.5) : last ? 0.4 : 1) * (last && m.idiom !== 'chromatic' ? 0.3 : 1);
+}
+export const isTight = (m) => closeWeight(m, true) <= 0.02;
 const sizes = (plan, parse) => plan.map(([, text]) => text.split(' ').reduce((a, t) => a + parse(t).bars, 0)).join();
 /** The phrases of a quick piece: the form of half its length in bars twice as long if the parts keep their sizes, else joined in pairs. */
 export function longPhrases(plan, half, parse) {

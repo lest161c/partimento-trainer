@@ -34,7 +34,7 @@ export const GENRES = [
   g(M, 'song', 'Song without words', 'A singing tune over a rocking left hand', '4/4', 24, 'ternary', 69, 'rom_song', 'rom_round rom_inner rom_dominants rom_supertonic rom_ninth', { figuration: 'scenes' }),
   g(M, 'nocturne', 'Nocturne', 'Slow song over wide arpeggios, the return with ornaments', '12/8', 24, 'ternary', 52, 'rom_nocturne', 'rom_sigh6 rom_climb rom_ninth rom_supertonic', { returns: 'varied', figuration: 'scenes', upperDiminution: 'florid' }),
   g(M, 'waltz', 'Waltz', 'Bass on one, chords on two and three', '3/4', 32, 'song', 152, 'rom_song', 'rom_round rom_sigh6 rom_thirteenth rom_supertonic', { figuration: 'scenes' }),
-  g(M, 'mazurka', 'Mazurka', 'Polish dance in three, weight on the later beats', '3/4', 24, 'rondo', 126, 'rom_song', 'rom_ctdim rom_sigh6 rom_dominants rom_thirteenth rom_neapolitan', { figuration: 'scenes' }),
+  g(M, 'mazurka', 'Mazurka', 'Polish dance in three, weight on the later beats', '3/4', 32, 'rondo', 126, 'rom_song', 'rom_ctdim rom_sigh6 rom_dominants rom_thirteenth rom_neapolitan', { figuration: 'scenes' }),
   g(M, 'barcarolle', 'Barcarolle', 'Boat song, rocking in groups of three', '6/8', 32, 'ternary', 56, 'rom_nocturne', 'rom_inner rom_climb rom_ninth rom_neapolitan', { figuration: 'scenes' }),
   g(M, 'fantasia', 'Fantasia', 'Restless: several ideas, far keys, enharmonic turns', '4/4', 32, 'custom', 72, 'rom_nocturne', 'rom_away rom_creep rom_dim_chain rom_neapolitan rom_french', { scheme: 'ABCA', far: true, difficulty: 5, figuration: 'scenes' }),
   g(M, 'intermezzo', 'Intermezzo', 'Dense chords, a quiet return', '4/4', 24, 'rounded', 63, 'rom_song', 'rom_climb rom_round rom_creep rom_dim_dominant rom_french', { figuration: 'scenes' }),

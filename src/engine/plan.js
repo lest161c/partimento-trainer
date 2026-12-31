@@ -6,7 +6,7 @@ import { LANGUAGES, languageOf } from '../shared/languages.js';
 import { midi } from '../shared/pitch.js';
 import { parseTonic, frameBarsOf } from '../shared/settings.js';
 import { MEANS_BY_ID, relationWeight } from '../shared/modulations.js';
-import { byTheBar, closeWeight, isLight, isWide } from './breadth.js';
+import { byTheBar, closeWeight, isLight, isShortLead, isWide } from './breadth.js';
 import { rng as makeRng } from '../shared/random.js';
 import { movesFor, relatedKey, linksBetween, linkTable, linkMoves, join, FOLLOW, PERFECT } from './library.js';
 
@@ -78,7 +78,7 @@ function opensKey(m, voices) {
 /** Broad layouts are for closes. Where one chord fills a bar, only wide patterns stay, and chosen blocks that have no wide one. */
 function layouts(list, quick, chosen) {
   if (!quick) return list.filter((m) => !m.layout || m.cadence || m.block.startsWith('cad_'));
-  const calm = (m) => isWide(m) || isLight(m), wide = new Set(list.filter(calm).map((m) => m.block)), kept = new Set(chosen.map((b) => b.id).filter((id) => !wide.has(id)));
+  const calm = (m) => isWide(m) || isLight(m) || isShortLead(m), wide = new Set(list.filter(calm).map((m) => m.block)), kept = new Set(chosen.map((b) => b.id).filter((id) => !wide.has(id)));
   return list.filter((m) => calm(m) || (kept.has(m.block) && !m.layout));
 }
 

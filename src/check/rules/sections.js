@@ -33,7 +33,9 @@ export function form_sections(cx) {
     let n = 0;
     while (n < own.length && n < old.length && own[n].bass === old[n].bass && own[n].at === old[n].at) n++;
     const upTo = n < own.length ? own[n].at : toNumber(sub(p.end, p.start)), size = toNumber(sub(p.end, p.start)), bar = toNumber(cx.frameBar);
-    if (p.whole ? upTo < size - bar - 1e-6 : upTo < Math.min(size / 2, 2 * bar) - (turns ? bar : 0) - 1e-6) { say(`${what} should bring back phrase ${p.like + 1}, but its bass is another one`, p); return; }
+    // Romantic: before the last close of the piece the preparation may enter in the middle of the second bar, so that the dominant gets a bar of its own.
+    const closes = ex.settings.language === 'romantic' && size > 3 * bar && P.findLast((q) => q.close !== 'coda') === p && p.close === 'full';
+    if (p.whole ? upTo < size - bar - 1e-6 : upTo < Math.min(size / 2, 2 * bar) - (turns ? bar : closes ? bar / 2 : 0) - 1e-6) { say(`${what} should bring back phrase ${p.like + 1}, but its bass is another one`, p); return; }
     if (id === 'ground') {
       if (own.length > 3 && own.every((x, k) => x.midi === old[k]?.midi)) say(`Variation ${i + 1} has the same top voice as the theme`, p, 'info');
       return;

@@ -5,10 +5,11 @@ import { planOf, dramaticPlans, parsePhrase } from '../shared/forms.js';
 import { FAR_RELATIONS, relationWeight, MEANS_BY_ID } from '../shared/modulations.js';
 import { movesFor, relatedKey, FOLLOW, join } from './library.js';
 import { context, linksFor, singable } from './plan.js';
-import { byTheBar, closeWeight, isLight, isTight, isWide, longPhrases } from './breadth.js';
+import { byTheBar, closeWeight, isFull, isLight, isShortLead, isTight, isWide, keepsHead, longPhrases } from './breadth.js';
 
 const TRIES = 70, NODES = 260;
 const CODA_SHARE = 0.8, PEDAL_SHARE = 0.65; // of the romantic pieces that have room for a coda; that come home over a held dominant [D]
+const MAZURKA_SHARE = 0.55; // of the mazurkas; the others play the last refrain twice [D]
 const CODA_WORTH = 12; // where a coda was drawn, a plan without one must be much better
 const PUT_OFF = ['rom_evaded', 'rom_deceptive'], PUT_OFF_SHARE = 0.25; // now and then the last close is first denied [D]
 const far = (relation, mode) => relation in FAR_RELATIONS[mode];
@@ -78,7 +79,7 @@ function fill(ctx, rng, spec) {
         if (m.id === s.x?.id || (m.cadence && !(close === 'f' || last))) continue;
         if (!singable(m, s.key.key, ctx.settings.texture.voices)) continue;
         const short = head && s.copied === head.length && n === head.length + (lead ? 1 : 0) && s.pos - 1 < Math.min(2, bars / 2); // the return would be cut off
-        const j = !s.x ? { elided: false } : n && short && m.layout !== 'roomy' ? (follows(s.x, m) ? { elided: false } : null) : n ? join(s.x, m) : follows(s.x, m) ? { elided: false } : null;
+        const j = !s.x ? { elided: false } : n && short && !(m.layout === 'roomy' || (romantic && last && keepsHead(m))) ? (follows(s.x, m) ? { elided: false } : null) : n ? join(s.x, m) : follows(s.x, m) ? { elided: false } : null;
         if (!j || (lead && n === 1 && !j.elided)) continue;
         let weight = close === 'c' ? w : w * (sel ? (used.has(m.block) ? 1 : romantic ? 9 : 5) : used.has(m.block) ? 0.25 : 1);
         if (m.block === s.x?.block) weight *= 0.05;
@@ -95,7 +96,7 @@ function fill(ctx, rng, spec) {
       if (last || (closers && close === 'f')) for (const { m, w } of spare(ctx, s.key.key.mode)) {
         if (m.id === s.x?.id || (!s.x && !(ctx.quick && bars === 4 && m.start === 'T')) || (ctx.putOff?.has(m.block) && !last)) continue;
         const short = head && s.copied === head.length && n === head.length + (lead ? 1 : 0) && s.pos - 1 < Math.min(2, bars / 2);
-        const j = !s.x ? { elided: false } : n && (!short || m.layout === 'roomy') ? join(s.x, m) : follows(s.x, m) ? { elided: false } : null;
+        const j = !s.x ? { elided: false } : n && (!short || m.layout === 'roomy' || (romantic && last && keepsHead(m))) ? join(s.x, m) : follows(s.x, m) ? { elided: false } : null;
         if (j && s.pos + m.bars - (j.elided ? 1 : 0) === bars) put(m, j.elided, w * (like === m.id ? 40 : 1));
       }
     }
@@ -131,10 +132,19 @@ function headOf(body, bars) {
  *  on its tonic, over any. Tells whether the bass of the phrase stayed as it was. */
 function recolour(ctx, rng, got) {
   const it = got.at(-1), before = got.at(-2)?.m, bass = (m) => m.events.map((e) => e.bass).join();
-  if (!it.m.cadence || ctx.settings.closing !== 'auto') return true;
+  if (!it.m.cadence) return true;
+  const put = (list) => { got[got.length - 1] = { ...it, m: rng.weighted(list.map((m) => ({ m, weight: ctx.weightOf[m.block] ? 3 : 1 }))).m, from: null }; };
+  if (it.elided && !isFull(it.m)) { // the same tune, but now the dominant takes a whole bar; if need be the pattern before the close makes room
+    const wides = [...new Set([...ctx.colours, ...ctx.closing.map((o) => o.m)])].filter((m) => keepsHead(m) && !ctx.putOff.has(m.block) && m.mode === it.m.mode);
+    const wide = wides.filter((m) => m.bars === it.m.bars && join(before, m)?.elided), mid = got.at(-2);
+    if (wide.length) { put(wide); return false; }
+    const room = got.length > 2 && !mid.link && mid.elided ? wides.filter((m) => m.bars === it.m.bars + mid.m.bars - 1 && join(got.at(-3).m, m)?.elided) : [];
+    if (room.length && got.at(-3).m.bars > 1) { got.splice(-2, 1); put(room); return false; }
+  }
+  if (ctx.settings.closing !== 'auto') return true;
   const others = ctx.colours.filter((m) => m.id !== it.m.id && m.mode === it.m.mode && m.bars === it.m.bars && (!before || (it.elided ? join(before, m)?.elided : follows(before, m))));
-  const alike = others.filter((m) => m.slots.join() === it.m.slots.join() && bass(m) === bass(it.m)), far = alike.filter((m) => m.block !== it.m.block), same = far.length ? far : alike, list = same.length ? same : it.m.layout === 'roomy' && it.elided ? others.filter((m) => m.layout === 'roomy') : [];
-  if (list.length) got[got.length - 1] = { ...it, m: rng.weighted(list.map((m) => ({ m, weight: ctx.weightOf[m.block] ? 3 : 1 }))).m, from: null };
+  const alike = others.filter((m) => m.slots.join() === it.m.slots.join() && bass(m) === bass(it.m)), far = alike.filter((m) => m.block !== it.m.block), same = far.length ? far : alike, list = same.length ? same : it.elided && isShortLead(it.m) ? others.filter(isShortLead) : it.m.layout === 'roomy' && it.elided ? others.filter((m) => m.layout === 'roomy') : [];
+  if (list.length) put(list);
   return same.length > 0 || !list.length;
 }
 /** If the tune has come back already in the last part, the last phrase does not repeat its close as well: it is a new one. */
@@ -248,6 +258,7 @@ function score(ctx, w) {
     s += curve(ctx, w);
     const goal = blocks.findLast((x) => !BLOCK_BY_ID[x.m.block].coda);
     s -= (isTight(goal.m) ? (ctx.still ? 4 : 25) : 0) + 1.5 * blocks.filter((x) => x.from === null && x.m.cadence && isTight(x.m)).length;
+    if (!ctx.still && !isFull(goal.m)) s -= 14;
     if (ctx.quick && isWide(goal.m)) s += 5;
     if (ctx.quick) s -= 30 * Math.max(0, w.items.reduce((a, x) => a + x.m.events.length - (x.elided ? 1 : 0), 0) / F - 1.25);
   }
@@ -267,18 +278,21 @@ function curve(ctx, w) {
 }
 
 function romanticPlans(ctx, form, F) {
-  const { seed, bars, genre } = ctx.settings, plans = dramaticPlans(form, F, { coda: bars >= 24 && (genre === 'waltz' || makeRng(seed, 'coda').next() <= CODA_SHARE), pedal: makeRng(seed, 'home').next() <= PEDAL_SHARE });
+  const { seed, bars, genre } = ctx.settings, plans = dramaticPlans(form, F, { coda: bars >= 24 && (genre === 'waltz' || makeRng(seed, 'coda').next() <= (genre === 'mazurka' ? MAZURKA_SHARE : CODA_SHARE)), pedal: makeRng(seed, 'home').next() <= PEDAL_SHARE });
   if (!ctx.quick || form.id === 'ground') return plans.length > 1 ? [...plans.slice(0, -1).map(freshClose), plans.at(-1)] : withFresh(plans[0]);
   // Quick pieces have long phrases, too long to come back by halves: for a coda the middle part of a song gives up four bars and the tune returns whole.
+  if (form.id === 'rondo' && F === 32) return [...(plans[0].at(-1)[1].endsWith('c') ? [quickRondo('a4f z4c')] : []), quickRondo('a4f a4f')];
   const plain = longPhrases(plans.at(-1), planOf(form, F / 2), parsePhrase), n = plain.length, whole = n > 3 && /^[a-z]+8f$/.test(plain[n - 1][1]) && /^[a-z]+8f@[nop]$/.test(plain[n - 2][1]);
   const joined = () => longPhrases(plans[0], null, parsePhrase).map(([l, x], i) => [l, i === n - 1 ? x.replace(/q(?=\d)/g, '') : x]);
   const late = !plans[0].at(-1)[1].endsWith('c') ? null : whole ? plain.map(([l, x], i) => [l, i === n - 2 ? x.replace('8', '4') : i === n - 1 ? `${x} z4c` : x]) : joined();
   return [...(late ? [late] : []), ...withFresh(plain)];
 }
+/** A quick rondo of 32 bars [D]: a short refrain, room for the couplets, and at the end a coda or the refrain twice, the second time with another close. */
+const quickRondo = (end) => [['A', 'a4f'], ['B', 'b8f@n'], ['A', 'a4f'], ['C', 'c8f@o'], ['A', end]];
 const withFresh = (plan) => (String(freshClose(plan)) === String(plan) ? [plan] : [freshClose(plan), plan]);
 /** What the last close may be: other colours over the same bass, and now and then one that is first denied. */
 function closesFor(ctx, loosen) {
-  const { settings, home, frame, weightOf } = ctx, fits = (m) => m.minVoices <= settings.texture.voices && m.difficulty <= Math.max(3, ctx.level) && (!ctx.quick || isWide(m) || isLight(m));
+  const { settings, home, frame, weightOf } = ctx, fits = (m) => m.minVoices <= settings.texture.voices && m.difficulty <= Math.max(3, ctx.level) && (!ctx.quick || isWide(m) || isLight(m) || isShortLead(m));
   const all = settings.closing === 'auto' && ctx.level > 2 ? movesFor(home.mode, frame, 'romantic').filter((m) => m.cadence && fits(m)) : [];
   ctx.colours = all.filter((m) => !PUT_OFF.includes(m.block) && (weightOf[m.block] || (m.idiom === 'chromatic' && ctx.style.closing.includes(m.block))) && !isTight(m));
   ctx.putOff = new Set(PUT_OFF.filter((id) => !weightOf[id]));

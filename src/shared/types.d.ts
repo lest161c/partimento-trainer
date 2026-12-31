@@ -36,7 +36,7 @@ export interface PlanItem {
   key: Key; relation: Relation; // key at the END of the item
   frameBars: number; // full length including an elided first bar
   elided: boolean; // first event is the last event of the previous item
-  layout?: 'broad' | 'roomy' | 'light'; // a romantic block in a broader rhythm than its own (src/engine/breadth.js)
+  layout?: 'broad' | 'roomy' | 'light' | 'full'; // a romantic block in a broader rhythm than its own (src/engine/breadth.js)
   firstAlt: number | null; // index into variant.alt
 }
 export interface Plan { frameBars: number; items: PlanItem[]; dropped: string[] }
