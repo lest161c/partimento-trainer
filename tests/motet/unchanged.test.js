@@ -20,5 +20,14 @@ const CASES = [ // mode, final, third, voices, bars, seed, hash of notes, harmon
   ['aeolian', 'E', 'minor', 3, 32, 11, 997729840],
   ['dorian', 'D', 'minor', 4, 32, 12, 1085976170],
 ];
-const of = ([churchMode, tonic, mode, voices, bars, seed]) => { let x; try { x = composeMotet(settingsOf({ bars, metre: seed % 2 ? '2/2' : '4/4', texture: { voices }, key: { tonic, mode }, motet: { churchMode, manner: 'palestrina' }, seed })); } catch (e) { return e.code; } return hash32(JSON.stringify([x.notes, x.harmonies, x.lowest, x.motet])); };
+const of = ([churchMode, tonic, mode, voices, bars, seed], manner = 'palestrina') => { let x; try { x = composeMotet(settingsOf({ bars, metre: seed % 2 ? '2/2' : '4/4', texture: { voices }, key: { tonic, mode }, motet: { churchMode, manner }, seed })); } catch (e) { return e.code; } return hash32(JSON.stringify([x.notes, x.harmonies, x.lowest, x.motet])); };
 for (const half of [0, 1]) test(`Palestrina keeps his notes, part ${half + 1}`, () => { const own = CASES.filter((_, i) => i % 2 === half); assert.deepEqual(own.map((c) => [...c.slice(0, 6), of(c)]), own); });
+const TUNES = [
+  ['dorian', 'D', 'minor', 4, 12, 1, 912887365],
+  ['phrygian', 'E', 'minor', 3, 16, 2, 3091672483],
+  ['mixolydian', 'G', 'major', 4, 16, 3, 1616289057],
+  ['lydian', 'F', 'major', 4, 24, 4, 2983407730],
+  ['aeolian', 'A', 'minor', 3, 24, 5, 2432636345],
+  ['ionian', 'C', 'major', 4, 32, 6, 2232555029],
+];
+test('Praetorius keeps his notes', () => { assert.deepEqual(TUNES.map((c) => [...c.slice(0, 6), of(c, 'praetorius')]), TUNES); });
