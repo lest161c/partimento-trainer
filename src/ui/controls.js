@@ -71,7 +71,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
     const seed = draw32(), id = drawCombination({ language: period || null, category: category || null, seed, not: idea });
     forced = null; change(() => fill(id, { seed, keep: null }), { keepPreset: true });
   } });
-  const periods = radios('draw-language', [['', 'Any period'], ...Object.entries(LANGUAGES).map(([id, x]) => [id, x.label])], (v) => { period = v; if (!offered().length) category = ''; sync(); }, { label: 'Period' });
+  const periods = radios('draw-language', [['', 'Any period'], ...Object.entries(LANGUAGES).map(([id, x]) => [id, x.label])], (v) => { period = v; if (!offered().length) category = ''; sync(); }, { label: 'Style period' });
   const kinds = el('div', { class: 'chips', id: 'draw-category', role: 'radiogroup', 'aria-label': 'Kind of exercise' }, [{ id: '', label: 'Anything', hint: 'All kinds' }, ...CATEGORIES].map((x) => el('label', { class: 'chip', title: x.hint },
     el('input', { type: 'radio', name: 'draw-category', value: x.id, id: `draw-category-${x.id || 'any'}`, onchange: () => { category = x.id; sync(); } }), el('span', { text: x.label }))));
   const about = el('div', { class: 'idea', id: 'idea', 'aria-live': 'polite', hidden: true });

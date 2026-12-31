@@ -25,6 +25,7 @@ import { figurate, FIGURATION_BY_ID } from '../figuration/index.js';
 import { FORM_BY_ID } from '../shared/forms.js';
 import { GENRE_BY_ID } from '../shared/genres.js';
 import { chordPcs } from '../shared/chord.js';
+import { shownText } from './language.js';
 import { blockName, degreeText, figureRows, keyText, listText, nextTonic, pcText, tonicText } from './text.js';
 
 /** @param {{state: object, onView: () => void, onShown: (tonic: string|null, voicing: number) => void, onNew: () => void, onShare: () => void, onRenew: () => void}} o */
@@ -302,7 +303,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   let last = '';
 
   const name = () => exercise.piece ? `${exercise.id}` : `partimento-${exercise.title.replace(/^Exercise in /, '').replace(' in ', '-').replaceAll(' ', '-')}-${original.exercise.settings.seed}`;
-  const xmlFor = (realisation, extra = {}) => toMusicXml(...sheet(realisation), { figures: isMelody() && realisation === 'none' ? 'none' : isMelody() ? view().figures : effective().figures, degrees: view().degrees, degreeStyle: 'circled', blockLabels: view().blockLabels, keyLabels: view().keyLabels, ...extra });
+  const xmlFor = (realisation, extra = {}) => toMusicXml(...sheet(realisation), { figures: isMelody() && realisation === 'none' ? 'none' : isMelody() ? view().figures : effective().figures, degrees: view().degrees, degreeStyle: 'circled', blockLabels: view().blockLabels, keyLabels: view().keyLabels, say: shownText, ...extra });
   function save(kind) {
     exportMenu.hidePopover();
     if (kind === 'mid') download(`${name()}.mid`, toMidi(exercise, { speed: view().play.speed, program: SOUNDS.find((x) => x.id === view().sound)?.program }), 'audio/midi');
@@ -311,7 +312,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   async function print() {
     exportMenu.hidePopover?.();
     const pages = await printPages(xmlFor(effective().realisation, { sharedStems: true })), sheet = byId('print-sheet');
-    sheet.replaceChildren(el('h1', { text: exercise.title }), el('p', { text: exercise.piece ? sub.textContent : `${sub.textContent}. Seed ${original.exercise.settings.seed}` }), ...pages.map((p) => { const d = el('div', { class: 'print-page' }); d.innerHTML = p; return d; }));
+    sheet.replaceChildren(el('h1', { text: shownText(exercise.title) }), el('p', { text: exercise.piece ? sub.textContent : `${sub.textContent}. ${shownText(`Seed ${original.exercise.settings.seed}`)}` }), ...pages.map((p) => { const d = el('div', { class: 'print-page' }); d.innerHTML = p; return d; }));
     window.print();
     sheet.replaceChildren();
     draw();

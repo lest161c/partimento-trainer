@@ -88,7 +88,7 @@ The bass and the printed figures are the composers'. The upper voices, keys and 
 
 ## Language
 
-The switch at the top right shows the interface in English or German. Without a choice of your own, the language of your browser counts. German uses German note names (H, B, fis-Moll) and the library search understands both languages. Printed scores, exported files and the guide are in English.
+The switch at the top right shows the interface in English or German. Without a choice of your own, the language of your browser counts. German uses German note names (H, B, Fis, fis-Moll) and the terms of German music theory; the library search understands both languages. Printed scores and MusicXML files follow the language of the page. The guide is in English.
 
 A further language is one more file like `src/ui/lang/de.js` and one line in `src/ui/language.js`. For languages without a file, the translation built into most browsers works on the page as well, but it does not know the musical terms.
 

@@ -114,7 +114,7 @@ function labelOf(text, exercise) {
   if (!m || /octave|third|fifth/.test(m[1])) return text;
   const h = exercise.harmonies[Math.min(m[3] ? m[3] - 1 : 0, exercise.harmonies.length - 1)];
   const bar = Math.floor(toNumber(div(h.start, METRES[exercise.metre].bar))) + 1;
-  return `degree ${m[1]} ${m[2]}${m[3] ? ` from bar ${bar}` : ' at the beginning'}`;
+  return `degree ${m[1].replace('#', '♯').replace('b', '♭')} ${m[2]}${m[3] ? ` from bar ${bar}` : ' at the beginning'}`;
 }
 
 /** All realisations worth showing: the given one first (if it has upper voices), then others by starting position.

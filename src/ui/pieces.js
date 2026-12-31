@@ -20,7 +20,7 @@ import { cleanTags, listSaved, putSaved, readSavedFile, removeSaved, savedFile }
 import { blockName, degreeText, figureRows, keyText } from './text.js';
 
 const ROMAN = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
-const slug = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}/]+/gu, '-').replace(/^-|-$/g, '');
+const slug = (t) => t.toLowerCase().replaceAll('\u00ad', '').replace(/[^\p{L}\p{N}/]+/gu, '-').replace(/^-|-$/g, '');
 const patternTag = (id) => ({ ro_up: 'rising scale', ro_down: 'falling scale' })[id] ?? blockName(BLOCK_BY_ID[id]).toLowerCase();
 /** The first notes of the bass: [place on the staff, length in quarters]. */
 const firstNotes = (list) => list.filter((n) => n.pitch).slice(0, 9).map((n) => [dia(n.pitch), n.dur]);
@@ -81,12 +81,13 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
   const tagsOf = (e) => (learned(e) ? [...e.tags, 'learned'] : e.tags);
 
   // Search: words are looked for in the name, the key and the tags; "#cadence" looks at tags only.
-  const plainText = (t) => t.toLowerCase().replaceAll('\u00ad', '').replaceAll('♯', '#').replaceAll('♭', 'b');
+  const alike = (t) => t.replaceAll('cadenz', 'kadenz'); // "Kadenz" also finds the Cadenza doppia
+  const plainText = (t) => alike(t.toLowerCase()).replaceAll('\u00ad', '').replaceAll('♯', '#').replaceAll('♭', 'b');
   function hit(e) {
-    const own2 = tagsOf(e), slugs = own2.flatMap((t) => [slug(t), slug(shownText(t))]);
+    const own2 = tagsOf(e), slugs = own2.flatMap((t) => [slug(t), alike(slug(shownText(t)))]);
     if (![...tags].every((t) => own2.includes(t))) return false;
     const all = [e.full, e.name, e.key, e.metre, ...own2], text = plainText([...all, ...all.map(shownText)].join(' ')); // English and the language of the page
-    return words.toLowerCase().split(/\s+/).filter(Boolean).every((w) => (w[0] === '#' && w.length > 1 ? slugs.some((s) => s.includes(slug(w.slice(1)))) : w === '#' || text.includes(plainText(w))));
+    return words.toLowerCase().split(/\s+/).filter(Boolean).every((w) => (w[0] === '#' && w.length > 1 ? slugs.some((s) => s.includes(alike(slug(w.slice(1))))) : w === '#' || text.includes(plainText(w))));
   }
   const searching = () => Boolean(words.trim() || tags.size);
 
@@ -141,7 +142,7 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
     el('p', { text: 'A good exercise is more than a list of blocks: something opens, something moves, something closes, in a form and a length that have room for it. These sets have been tried out together. "Or" marks blocks that can replace each other, and each time you compose, the program draws one version and a key.' }),
     book && [el('details', { class: 'how' }, el('summary', { text: 'How to make your own on the Compose page' }), el('ol', { class: 'steps' }, ['Press "Show the settings" on a combination. The Compose page opens with everything filled in.', 'Look at the building blocks first: one that opens, one or two that move, one that closes. That is enough for 16 bars.', 'Change one thing only, for example the block in the middle, the mode or the form. Compose, and listen for the difference.',
       'Unsure what fits? Tick many blocks, or press "Select all". Every exercise then draws a few of them that go well together.', 'Give a block the focus "much" if it should come up more often.'].map((text) => el('li', { text })))),
-      segments('combi-language', 'Period', [['', 'All periods'], ...Object.entries(LANGUAGES).map(([id, x]) => [id, x.label])], () => period, (v) => { period = v; if (!COMBINATIONS.some((x) => x.language === v && x.categories.includes(category))) category = ''; }),
+      segments('combi-language', 'Style period', [['', 'All periods'], ...Object.entries(LANGUAGES).map(([id, x]) => [id, x.label])], () => period, (v) => { period = v; if (!COMBINATIONS.some((x) => x.language === v && x.categories.includes(category))) category = ''; }),
       el('div', { class: 'tags', id: 'combi-categories', role: 'group', 'aria-label': 'Kind of exercise' }, [{ id: '', label: 'Anything' }, ...CATEGORIES].filter((c) => !c.id || COMBINATIONS.some((x) => (!period || x.language === period) && x.categories.includes(c.id))).map((c) => el('button', { type: 'button', class: 'tag', id: `combi-${c.id || 'any'}`, title: c.hint, 'aria-pressed': String(category === c.id), text: c.label, onclick: () => { category = c.id; draw(); } })))]],
     octave: () => [
     el('p', { text: 'One scale in the bass, thirteen ways to harmonise it. Each opens as a small piece in the manner of the composer, with a metre, a tempo and a texture of its own. Change the composer on the practice page and hear the same bass in another century.' }),
