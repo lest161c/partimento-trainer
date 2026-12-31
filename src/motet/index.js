@@ -33,9 +33,9 @@ export function composeMotet(settings, { attempt = 0, trace } = {}) {
     return assemble({ settings, attempt, plan, lines, T, church, manner: name });
   };
   if (manner.tune) { const found = overTune({ bars: settings.bars, count, T, manner, rng, trace }); if (!found) throw none(); return finish(found); }
-  const own = grows(name), budget = { nodes: NODES }, fifthEnd = own && rng.next() < manner.bassizansFinal; let brief = null, reserve = null;
+  const own = grows(name), budget = { nodes: NODES }, fifthEnd = own && rng.next() < manner.bassizansFinal, broad = own && [0, 1, 2, 3].map(() => rng.next() < manner.longFirst); let brief = null, reserve = null;
   for (let n = 0, woven = 0; n < PLANS && woven < WEAVES && budget.nodes > 0; n++) {
-    if (own && n % PATIENCE === 0) brief = drawBrief({ bars: settings.bars, manner, rng });
+    if (own && n % PATIENCE === 0) brief = drawBrief({ bars: settings.bars, manner, rng, broad });
     const plan = (own ? planPoints : planMotet)({ bars: settings.bars, count, T, manner, rng, brief, fifthEnd, budget }); if (!plan) continue;
     woven++; const out = plan.lines ? plan : weave(plan, T, manner, rng); if (out !== plan) budget.nodes -= out.nodes; if (!out.lines) continue;
     trace?.({ plans: n + 1, woven, nodes: NODES - budget.nodes });

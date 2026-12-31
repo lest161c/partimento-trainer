@@ -15,10 +15,10 @@ const INNER = { 1: 40, 5: 71, 4: 45, 3: 20, 7: 16, 6: 22 }; // the final less of
 const between = ([a, b], rng) => a + rng.int(b - a + 1);
 
 /** What is drawn before anything is tried, so that easy rhythms do not push out the others: the form, and a rhythm and a leap for every motif. */
-export function drawBrief({ bars, manner, rng }) {
+export function drawBrief({ bars, manner, rng, broad = null }) {
   let form = rng.pick(manner.forms[bars]); const songs = [], isLong = (r) => r[0] >= 4;
-  for (const _ of form) {
-    const wanted = rng.next() < manner.longFirst, pool = manner.rhythms.filter(([r]) => isLong(r) === wanted && !songs.some((s) => s.rhythm === r));
+  for (const k of form.keys()) { // `broad`: which motifs begin with a long note, settled once for the whole search, or the kind that fits more easily would win
+    const wanted = broad ? broad[k] : rng.next() < manner.longFirst, pool = manner.rhythms.filter(([r]) => isLong(r) === wanted && !songs.some((s) => s.rhythm === r));
     songs.push({ rhythm: rng.weighted(pool.map(([r, weight]) => ({ r, weight }))).r, wish: { at: 1 + rng.int(3), leap: rng.pick([-4, -3, -2, 2, 3, 4]) }, flat: rng.next() < 0.7 });
   }
   if (isLong(songs[0].rhythm) && form[0][0] > 7) form = manner.forms[bars].find((f) => f[0][0] < 8) ?? form; // a broad motif has no room for eight entries in one point
