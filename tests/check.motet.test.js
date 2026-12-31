@@ -235,9 +235,9 @@ test('a liberty that is marked is no fault', () => {
   assert.deepEqual(marked(['S', 38, 'F5:3 C#5:1'], 'S', 41, 'diminished_fourth'), ['info melodic_leap']);
   assert.deepEqual(marked(['A', 11, 'E4:1 E4:1'], 'A', 12, 'chromatic_step'), ['error liberty', 'error liberty', 'info dissonance']);
 });
-test('two voices may sing the motif together in thirds, but only in the manner of Schütz', () => {
+test('two voices may sing the motif together in thirds in the manner of Schütz and of early Monteverdi, not in that of Palestrina', () => {
   const of = (manner) => checkMotet(build({ lines: put(['B', 0, 'B2:2 D3:2 C3:1 D3:1 E3:1 F3:1']), manner, facts: (f) => { f.points[0].entries[1] = ['B', 0]; return f; } })).findings.filter((f) => ['entry_distance', 'entry_pitch'].includes(f.rule)).map((f) => f.rule);
-  assert.deepEqual(of('schuetz'), []); assert.deepEqual(of('monteverdi'), ['entry_pitch', 'entry_distance']);
+  assert.deepEqual(of('schuetz'), []); assert.deepEqual(of('monteverdi'), []); assert.deepEqual(of('palestrina'), ['entry_pitch', 'entry_distance']);
 });
 test('consonant fourth, cambiata, anticipation and passing notes are allowed', () => {
   const clean = (...c) => checkMotet(damage(...c)).findings.filter((f) => f.rule === 'dissonance').map((f) => f.message);
