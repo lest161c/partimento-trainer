@@ -72,7 +72,7 @@ test('a piece may begin away from home if the tonic follows at once; other block
   assert.ok(x && x.harmonies[0].bass !== '1'); assert.deepEqual(errors(x), []);
   const other = structuredClone(x); other.blocks[0].id = 'rom_dominants';
   assert.ok(errors(other, 'opening_key').length);
-  const never = structuredClone(x), goal = never.notes.B.find((q) => q.pitch.step === 'C'); goal.pitch = { ...goal.pitch, step: 'A' };
+  const never = structuredClone(x); for (const q of never.notes.B) if (q.pitch?.step === 'C' && n(q.start) < 8) q.pitch = { ...q.pitch, step: 'A' };
   assert.ok(errors(never, 'opening_key').length, 'the tonic must come within two bars');
 });
 test('the ninth of a dominant enters freely in romantic blocks only, and must still sink', () => {

@@ -68,7 +68,7 @@ export const BLOCKS = [
   c('ren_moderno', 'ren_ground', 'Passamezzo moderno', ['major'], 2, 3, 'Ground 1-4-1-5, 1-4-1-5-1', REN),
   c('ren_folia', 'ren_ground', 'Folia', ['minor'], 2, 3, 'Ground 1-5-1-7, 3-7-1-5-1', REN),
   c('rom_round', 'rom_opening', 'Round through 6', BOTH, 1, 2, 'Bass 1-6-4-5: the tonic, its relative, the subdominant, the dominant', { ...ROM, fixedGuide: true, use: 'opening' }),
-  c('rom_climb', 'rom_opening', 'Bass climbs from 1', BOTH, 2, 3, 'Bass 1-2-3-4-5-1 with a 4/3 chord over 2', { ...ROM, fixedGuide: true, use: 'opening', minVoices: 4 }),
+  c('rom_climb', 'rom_opening', 'Bass climbs from 1', BOTH, 2, 2, 'Bass 1-2-3 and on to 4-5-1, with a 4/3 chord over 2', { ...ROM, fixedGuide: true, use: 'opening', minVoices: 4 }),
   c('rom_inner', 'rom_opening', 'Moving inner line', BOTH, 2, 2, 'The tonic stays while one voice creeps: 5-sharp 5-6 in major, 8-7-6 by semitones in minor', { ...ROM, fixedGuide: true, use: 'opening', minVoices: 4 }),
   c('rom_sigh6', 'rom_opening', 'Sighing sixth', BOTH, 1, 2, 'The dark 6 leans on 5, over a held 1', { ...ROM, fixedGuide: true, use: 'opening' }),
   c('rom_away', 'rom_opening', 'Beginning away from home', BOTH, 3, 2, 'Starts on 2, 4 or 5; the tonic comes only as the goal', { ...ROM, fixedGuide: true, use: 'opening', offTonic: true, minVoices: 3 }),

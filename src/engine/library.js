@@ -6,6 +6,7 @@ import { shiftsAsBlock } from '../shared/languages.js';
 import { MEANS_BY_ID, meansFor, meansOf, relationOf } from '../shared/modulations.js';
 import { LINKS } from './pattern-links.js';
 import { degreePc, pcDegree, samePc } from '../shared/pitch.js';
+import { broadRhythms } from './breadth.js';
 
 export const PERFECT = BLOCKS.filter((b) => b.closes).map((b) => b.id);
 const DISSONANT = new Set(['seq_fifths/sevenths', 'seq_fifths/broad', 'seq_down3_up2/ninths', 'seq_romanesca/suspended', 'sch_prinner/suspended',
@@ -29,10 +30,10 @@ export const FOLLOW = {
 };
 
 let number = 0; // identifies a move inside the planner's tables only
-function makeMove(block, variant, mode, frame, alt, name = variant.id) {
+function makeMove(block, variant, mode, frame, alt, name = variant.id, layout = null, rhythm = null) {
   const text = eventsText(variant, mode);
   if (!text) return null;
-  const events = parseEvents(text), slots = parseSlots(variant[frame]), spb = frame === 'd' ? 4 : 3;
+  const events = parseEvents(text), slots = rhythm ?? parseSlots(variant[frame]), spb = frame === 'd' ? 4 : 3;
   if (alt !== null) events[0] = parseEvents(variant.alt[alt])[0];
   const total = slots.reduce((a, b) => a + b, 0), info = BLOCK_BY_ID[block], last = events.at(-1);
   const guide = (e) => e.tones.find((t) => t.guide).degree, way = name.includes(':') ? MEANS_BY_ID[meansOf(name)] : null, idiom = info?.idiom ?? way?.idiom ?? null;
@@ -43,7 +44,7 @@ function makeMove(block, variant, mode, frame, alt, name = variant.id) {
     e.parallel = i > 0 && idiom === 'colour' && shiftsAsBlock(shape(events[i - 1]), shape(e));
   });
   return {
-    no: ++number, id, block, variant: name, alt, mode, events, slots, spb, solo: variant.solo?.[frame] ?? null, melody: variant.melody?.[mode] ?? null,
+    no: ++number, id, block, variant: name, layout, alt, mode, events, slots, spb, solo: variant.solo?.[frame] ?? null, melody: variant.melody?.[mode] ?? null,
     maxVoices: variant.maxVoices ?? 4, bars: total / spb + (variant.solo ? 1 : 0),
     start: classOf(events[0], false), end: classOf(last, true, events.at(-2)?.bass === '#5'),
     endOnZero: (total - slots.at(-1)) % spb === 0, firstSlots: slots[0], lastSlots: slots.at(-1),
@@ -56,12 +57,15 @@ const cache = new Map();
 /** All moves of one mode ('major'|'minor') and frame ('d'|'t'), or only those of one harmonic language. */
 export function movesFor(mode, frame, language = null) {
   const k = mode + frame + (language ?? '');
-  if (language && !cache.has(k)) cache.set(k, movesFor(mode, frame).filter((m) => inLanguage(m.block, language)));
+  if (language && !cache.has(k)) cache.set(k, movesFor(mode, frame).filter((m) => inLanguage(m.block, language) && (!m.layout || language === 'romantic')));
   if (!cache.has(k)) {
     const out = [];
     for (const [block, vs] of Object.entries(PATTERNS)) for (const v of vs) for (const alt of [null, ...(v.alt ?? []).keys()]) {
       const m = makeMove(block, v, mode, frame, alt);
-      if (m) out.push(m);
+      if (!m) continue;
+      out.push(m);
+      const closes = m.cadence || block === 'cad_half' || block === 'cad_phrygian';
+      if (m.idiom === 'chromatic' || (closes && inLanguage(block, 'romantic'))) for (const [layout, slots] of broadRhythms(m.events, m.slots, m.spb, closes)) out.push(makeMove(block, v, mode, frame, alt, v.id, layout, slots));
     }
     cache.set(k, out);
   }
@@ -72,7 +76,7 @@ export const findMove = (item, frame) => {
     const [table, id] = item.variant.split('/');
     return makeMove(item.block, (LINKS[table] ?? MODULATIONS[table]).find((v) => v.id === id), item.key.mode, frame, null, item.variant);
   }
-  return movesFor(item.key.mode, frame).find((m) => m.block === item.block && m.variant === item.variant && m.alt === item.firstAlt);
+  return movesFor(item.key.mode, frame).find((m) => m.block === item.block && m.variant === item.variant && m.alt === item.firstAlt && m.layout === (item.layout ?? null));
 };
 
 export function relatedKey(home, relation) {

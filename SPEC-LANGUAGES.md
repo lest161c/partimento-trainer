@@ -91,6 +91,20 @@ Chromatic lines inside a functional frame. Most baroque blocks stay available. B
 
 **[D]** The last chord may be reached over a bass that is already at home (`rom_sigh`, `rom_farewell`, `rom_ninth/sinking_top`). The cadence is then judged by the last dominant before that bass.
 
+### Breadth [D]
+
+Every pattern is written with one short rhythm. `src/engine/breadth.js` derives broader ones from its harmonies by rule; a plan item names the one it uses in `layout`.
+
+| Layout | Rhythm | For |
+|---|---|---|
+| `broad` | the last dominant has a bar of its own (six-four and seventh share it); in three, every other chord has a bar as well | cadences everywhere, all patterns in quick pieces |
+| `roomy` | the first chord rests a whole bar, then preparation and dominant share the next one | cadences that fill a phrase of four bars; half cadences |
+| `light` | two chords in the first bar, then one each | turns of four chords in three |
+
+- **By the bar:** a romantic piece in three with bars of up to 1.7 seconds moves about one chord a bar; up to 2 seconds, three of four seeds do. The pace `broad` asks for it at any tempo, `flowing` forbids it. Patterns over a held bass keep their rhythm, since only an inner voice moves.
+- **Last close:** a cadence with tonic, preparation and dominant in one bar ends a piece only if nothing else fits. The ground is the exception: its four bars hold the chosen blocks only with the short close. One piece in four puts the close off first (`rom_evaded`, `rom_deceptive`).
+- **Openings:** if several chosen blocks can open a piece, the seed names one.
+
 **[D]** The mediants of this section colour a key; they do not lead to a new one. The ways into other keys, also remote ones, are in SPEC-MODULATIONS.md.
 
 ## 5. Impressionist
@@ -118,6 +132,7 @@ Chords are colours. Blocks have the idiom `colour`: dissonances need neither pre
 - Tightened in `renaissance`: an unprepared seventh is an error everywhere.
 - Only for blocks with the idiom `chromatic`, that is romantic ones and chromatic changes of key: a diminished seventh, and the ninth of a dominant on 5, may enter without preparation (they must still sink); a seventh is also prepared by the note a semitone above on the same step (8-#7-7); in the top voice the engine may write the diminished third flat 2-7.
 - `final_cadence`: in a chromatic closing block whose last chord is held over from the chord before, the dominant is looked for before the held 1. `opening_key`: a block marked `offTonic` may open the piece off the tonic if the tonic triad sounds over 1 within two bars. A shared chord on 2 with a raised 4 counts as an approach to the dominant.
+- `modulation_confirmed`: in a romantic form in three the cadence may end eight frame bars after the link instead of six, because phrases of eight bars have one cadence at their end.
 - `modulation_means`: any closing cadence of the catalogue may stand before a change by common tone.
 - For baroque settings nothing changes. A comparison of 28 pieces before and after gave identical notes.
 

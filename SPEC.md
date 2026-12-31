@@ -186,7 +186,7 @@ Old tonic triad = pivot. In the new key it is degree p. `MODULATIONS["<new mode>
 Two foreign keys may follow each other if a link exists for the pair; otherwise return home first.
 
 ### 6.4 Confirmation and return
-1. After the link, a cadence in the new key ends within 6 frame bars: cad_simple, cad_compound, cad_double, sch_cudworth or sch_prinner/with5 (`confirmedBy`). A drilled block may stand between link and cadence. If a drilled cadence is selected, use it here.
+1. After the link, a cadence in the new key ends within 6 frame bars (romantic forms in three: 8): cad_simple, cad_compound, cad_double, sch_cudworth or sch_prinner/with5 (`confirmedBy`). A drilled block may stand between link and cadence. If a drilled cadence is selected, use it here.
 2. At least 2 frame bars in each foreign key.
 3. Return by the link from the current key to home, then at least one further block, then the closing cadence. The last quarter of the piece is home.
 4. No link to the home key without having left it; no key visited twice before all chosen targets were visited.

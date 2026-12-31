@@ -25,6 +25,7 @@ const CANDIDATES = 3; // accepted attempts that are compared
 /** Warnings are allowed, but fewer are better. A wish that was not met counts more than a rough spot. */
 const WEIGHT = { form_sections: 10, coverage: 4, drill_count: 2, voice_crossing: 0.5 };
 const CODA_WORTH = 1; // a romantic piece that drew a coda should not lose it to a slightly smoother line
+const codaWorth = (s) => (s.genre === 'waltz' ? 4 : CODA_WORTH); // a waltz ends with one
 const roughness = (report, exercise) => 0.4 * linePenalty(lineShape(topLine(exercise), exercise.length[0] / exercise.length[1]), exercise.plan.frameBars) + report.findings.reduce((sum, f) => sum + (f.severity === 'warning' ? WEIGHT[f.rule] ?? 1 : 0), 0);
 const errorRules = (report) => [...new Set(report.findings.filter((f) => f.severity === 'error').map((f) => f.rule))];
 
@@ -59,7 +60,8 @@ export function generate(input) {
 function search({ settings, issues }) {
   const rejected = [];
   let best = null, accepted = 0;
-  for (let attempt = 0; attempt < MAX_ATTEMPTS && accepted < CANDIDATES; attempt++) {
+  const open = (attempt) => accepted < CANDIDATES || (settings.genre === 'waltz' && attempt < 8 && best.exercise.blocks.at(-1).role !== 'coda');
+  for (let attempt = 0; attempt < MAX_ATTEMPTS && open(attempt); attempt++) {
     let exercise;
     try { exercise = withExpression(compose(settings, { attempt })); } catch (e) {
       if (e.code !== 'NO_SOLUTION') throw e;
@@ -76,9 +78,9 @@ function search({ settings, issues }) {
     }
     accepted++;
     const rough = roughness(found.report, found.exercise);
-    const value = rough - (found.exercise.blocks.at(-1).role === 'coda' && found.exercise.plan.dropped.every((d) => d.startsWith('relaxed')) ? CODA_WORTH : 0);
+    const coda = found.exercise.blocks.at(-1).role === 'coda', value = rough - (coda && found.exercise.plan.dropped.every((d) => d.startsWith('relaxed')) ? codaWorth(settings) : 0);
     if (!best || value < best.value) best = { ...found, value, attempts: attempt + 1 };
-    if (rough < 0.2) break;
+    if (rough < 0.2 && (coda || settings.genre !== 'waltz')) break;
   }
   if (best) {
     const { value, ...result } = best;
