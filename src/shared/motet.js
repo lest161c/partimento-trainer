@@ -21,7 +21,7 @@ export const CHURCH_MODES = {
 };
 export const MANNERS = {
   palestrina: { label: 'Palestrina', hint: 'Long points, one voice after another, calm lines' },
-  monteverdi: { label: 'Early Monteverdi', hint: 'Many short points that follow each other quickly, as in his motets of 1582' },
+  monteverdi: { label: 'Early Monteverdi', hint: 'Many short points that follow each other quickly, after his early motets, not his madrigals' },
   schuetz: { label: 'Schütz', hint: 'Speaking motifs with repeated notes, close entries, groups that answer each other' },
   praetorius: { label: 'Praetorius', hint: 'A new tune in the manner of a chorale, line by line: imitated, in long notes, in rising motifs, in chords' },
 };

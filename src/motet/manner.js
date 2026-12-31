@@ -36,6 +36,7 @@ const PALESTRINA = {
   bassizansStop: 0.75, // chance of 5-1 in the bass where everybody stops
   cadenceGap: [3.5, 10], firstCadence: 4, // bars
   cadenceAim: 5.5, // usual distance in bars
+  bassSings: { cantizans: 2, tenorizans: 18, bassizans: 62, free: 18 }, // what the bass does in an inner close
   bassizans: 0.8, bassizansFinal: 0.7, // chance that the bass adds 5-1
   adorned: 0.4, // chance of the small ornament at the resolution of a clausula
   openEnd: 1.5, // what an open fifth costs in the last chord
@@ -64,7 +65,7 @@ const MONTEVERDI = {
   motifRepeat: 0.28, span: [2, 5], distinct: 3,
   opening: { 3: 1, 4: 10, 5: 2, 6: 9 }, later: { 2: 2, 3: 2, 4: 10, 5: 3, 6: 7 },
   phrase: 12, rest: [1, 8], restCost: [0, 0, 0, 0, 0, 0, 0, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.3, 1.6, 1.9, 2.2], breath: 18,
-  least: 3, calmEnd: true, lone: 8, hush: 4, // no wide leap in an upper voice after the last close; nobody alone for a bar
+  least: 3, lone: 8, hush: 4, // nobody alone for a bar
   // one point in every piece for two voices against one (or pair against pair); most longer pieces have a phrase that all declaim together
   paired: { pairsFirst: 1, pairs: 1, opening: { 4: 3, 5: 1, 6: 3 }, apart: { 4: 4, 5: 1, 6: 3 }, close: { 4: 1 }, final: { 4: 1 }, finalApart: { 3: 1, 4: 4, 5: 1, 6: 1 } },
   blockBars: [3, 4], blockRhythms: [[1, 1, 1, 1, 2], [1.5, 0.5, 1, 1, 2], [2, 1, 1, 2], [1, 1, 2, 1, 1, 2]],
@@ -76,7 +77,7 @@ const MONTEVERDI = {
 };
 /** Schütz, motets of 1648: speech gives the rhythm, groups answer each other, one passage of calls. Written quarter = his crotchet (his values are not halved). */
 const SCHUETZ = {
-  ...PALESTRINA, speech: true, ground: true, calmEnd: true, // the first two voices stand on the final
+  ...PALESTRINA, speech: true, ground: true, // the first two voices stand on the final
   rhythms: [ // lengths, weight, index of the accent
     [[1, 1, 0.5, 0.5, 1.5, 0.5, 2], 3, 4], [[0.5, 0.5, 0.5, 0.5, 1, 1], 2, 4], [[1.5, 0.5, 1, 1], 1, 2], [[1.5, 0.5, 1, 0.5, 0.5, 2], 3, 2], [[1, 0.5, 0.5, 1, 1, 2], 3, 3], [[1, 1, 1.5, 0.5, 2], 2, 2], [[1, 0.5, 0.5, 1.5, 0.5, 1, 1], 3, 3],
     [[2, 1.5, 0.5, 1, 1], 2, 1], [[0.5, 0.5, 1.5, 0.5, 1, 2], 3, 2], [[1.5, 0.5, 0.5, 0.5, 1, 1, 1], 2, 4], [[1, 0.5, 0.5, 0.5, 0.5, 1, 1], 3, 5], [[2, 1, 1, 1.5, 0.5, 2], 2, 3], [[1, 1, 2, 1, 1], 1, 2]],
