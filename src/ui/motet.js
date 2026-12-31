@@ -2,7 +2,7 @@
 // that leave the polyphony whole. Voice "L" is the lowest sounding voice: a view of the music, never a fifth part of it.
 import { figurate, FIGURATION_BY_ID } from '../figuration/index.js';
 import { pcAt } from '../shared/chord.js';
-import { MANNERS } from '../shared/motet.js';
+import { mannerName } from '../shared/motet.js';
 import { degreePc, pcDegree } from '../shared/pitch.js';
 import { toNumber } from '../shared/fraction.js';
 
@@ -48,6 +48,6 @@ export function motetHint(ex, block) {
 /** One line under the title. */
 export function motetLine(ex) {
   const n = ex.motet?.points.length ?? 0, lines = ex.motet?.tune?.lines.length;
-  if (lines) return `${ex.bars} bars of ${ex.metre}, a new tune of ${lines} lines, in the manner of ${MANNERS[ex.motet.manner].label}`;
-  return `${ex.bars} bars of ${ex.metre}, ${n} ${n === 1 ? 'point' : 'points'} of imitation, in the manner of ${MANNERS[ex.motet?.manner]?.label ?? MANNERS.palestrina.label}`;
+  if (lines) return `${ex.bars} bars of ${ex.metre}, a new tune of ${lines} lines, in the manner of ${mannerName(ex.motet.manner)}`;
+  return `${ex.bars} bars of ${ex.metre}, ${n} ${n === 1 ? 'point' : 'points'} of imitation, in the manner of ${mannerName(ex.motet?.manner)}`;
 }

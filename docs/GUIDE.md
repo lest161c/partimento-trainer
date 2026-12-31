@@ -71,6 +71,8 @@ Each scale opens as a small piece in the manner of the composer, with a metre, a
 2. Find a bass and chords at the keyboard.
 3. "With bass" adds a bass, "Shown" adds everything. Under **Harmony** you choose between three suggestions and the setting from the hymn book.
 
+**Bach's melodies** have a book of their own, also on **Home**: 24 chorales, the Air, the Largo for two violins and two songs. Under **Harmony** the first entry is what Bach wrote. Under the two songs, bass and figures are Bach's; he left the inner voices to the player, so those are a suggestion. Eight of the chorales are also in the schema puzzle.
+
 ## The practice page
 
 ![The practice page, with letters on its parts](images/practice.png)
@@ -228,6 +230,10 @@ Further down you choose what the exercise drills:
 
 Each card shows the bass with its degrees in circles and the figures above. Two or three blocks are enough for one exercise.
 
+## English or German
+
+The switch at the top right changes the language at once, also in the middle of a piece. The browser remembers it. Names you give to your own pieces are left as they are.
+
 ## On the phone
 
 ![The practice page on a phone](images/phone.png)
@@ -252,3 +258,14 @@ The same page in one column. The player stays at the bottom.
 ## What it cannot do
 
 The upper voices, the names of patterns and the keys of historical pieces are suggestions of a program, not of the composer. Figurations and ornaments follow simple formulas and do not claim a historical style. If your teacher disagrees with the program, trust your teacher.
+
+## Schema puzzle
+
+![A bass with free places and a tray of pieces](images/puzzle.png)
+
+On **Home**, press "Schema puzzle". A real bass or melody stands in the score, with numbered places. Drag each piece from the tray to the place where it belongs. You can also press a piece and then a place.
+
+- A piece that fits drops in, with a singing bowl. One that does not gets a knock on wood, and the line above the tray says why.
+- The circles are the scale degrees. For a melody, compare them with the red discs on the pieces.
+- Some pieces belong nowhere.
+- "Listen" plays the music with all voices.

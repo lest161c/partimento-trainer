@@ -5,7 +5,7 @@ import { FORMS, FORM_BY_ID, RETURNS, lengthsOf, planOf, schemeOf } from '../shar
 import { CATEGORIES, COMBINATION_BY_ID, combinationSettings, combinationsFor, drawCombination, figurationOf, modesOf, rolesOf } from '../shared/combinations.js';
 import { GENRES, GENRE_BY_ID, genreSettings } from '../shared/genres.js';
 import { FIGURATION_BY_ID } from '../figuration/index.js';
-import { MANNERS, CHURCH_MODES, DEFAULT_MOTET, MOTET_METRES, MOTET_VOICES, churchSignature, churchModeOf, isMotet } from '../shared/motet.js';
+import { MANNERS, CHURCH_MODES, DEFAULT_MOTET, MOTET_METRES, MOTET_VOICES, churchSignature, churchModeOf, isMotet, mannerName } from '../shared/motet.js';
 import { formPicture, pointsPicture } from './form-picture.js';
 import { LANGUAGES } from '../shared/languages.js';
 import { MEANS, MEANS_BY_ID, relationLabel, relationsFor, writable } from '../shared/modulations.js';
@@ -77,7 +77,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
     const seed = draw32(), id = drawCombination({ language: period || null, category: category || null, seed, not: idea });
     forced = null; change(() => fill(id, { seed, keep: null }), { keepPreset: true });
   } });
-  const periods = radios('draw-language', [['', 'Any period'], ...Object.entries(LANGUAGES).map(([id, x]) => [id, x.label])], (v) => { period = v; if (!offered().length) category = ''; sync(); }, { label: 'Period' });
+  const periods = radios('draw-language', [['', 'Any period'], ...Object.entries(LANGUAGES).map(([id, x]) => [id, x.label])], (v) => { period = v; if (!offered().length) category = ''; sync(); }, { label: 'Style period' });
   const kinds = el('div', { class: 'chips', id: 'draw-category', role: 'radiogroup', 'aria-label': 'Kind of exercise' }, [{ id: '', label: 'Anything', hint: 'All kinds' }, ...CATEGORIES].map((x) => el('label', { class: 'chip', title: x.hint },
     el('input', { type: 'radio', name: 'draw-category', value: x.id, id: `draw-category-${x.id || 'any'}`, onchange: () => { category = x.id; sync(); } }), el('span', { text: x.label }))));
   const about = el('div', { class: 'idea', id: 'idea', 'aria-live': 'polite', hidden: true });
@@ -378,18 +378,18 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
     for (const i of issues) { const p = slots.get(i.control); if (p) bySlot.get(p).push(i); }
     for (const [p, list] of bySlot) p.replaceChildren(...list.flatMap((i) => [`${i.message}. `, remedy(i, s)]).filter(Boolean));
     const home = keyFromSettings(n.key), names = n.blocks.map((b) => blockName(BLOCK_BY_ID[b.id]));
-    summary.replaceChildren(el('b', { text: `${n.bars} bars of ${n.metre} in ${keyText(keyOfSettings(n))}` }), `, ${n.genre ? `${GENRE_BY_ID[n.genre].label.toLowerCase()}, ` : ''}${n.form && !['auto', 'free'].includes(n.form.id) ? `${(FORM_BY_ID[n.form.id]?.label ?? schemeOf(n.form)).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}, ` : ''}${n.language === 'baroque' ? '' : `${LANGUAGES[n.language].label}, `}${isMotet(n) ? `in the manner of ${MANNERS[n.motet.manner].label}` : `${STYLES[n.style].label.toLowerCase()}, `}`,
+    summary.replaceChildren(el('b', { text: `${n.bars} bars of ${n.metre} in ${keyText(keyOfSettings(n))}` }), `, ${n.genre ? `${GENRE_BY_ID[n.genre].label.toLowerCase()}, ` : ''}${n.form && !isMotet(n) && !['auto', 'free'].includes(n.form.id) ? `${(FORM_BY_ID[n.form.id]?.label ?? schemeOf(n.form)).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}, ` : ''}${n.language === 'baroque' ? '' : `${LANGUAGES[n.language].label}, `}${isMotet(n) ? `in the manner of ${mannerName(n.motet.manner)}` : `${STYLES[n.style].label.toLowerCase()}, `}`,
       isMotet(n) ? '' : n.modulation.enabled ? `may visit ${n.modulation.targets.map((t) => keyText(relatedKey(home, t))).join(', ')}` : 'without modulation', n.modulation.enabled && Array.isArray(n.modulation.means) ? ` by ${issues.some((i) => i.id === 'means_drawn') ? 'ways drawn from your choice' : listText(n.modulation.means.map((id) => MEANS_BY_ID[id].label.toLowerCase()))}` : '',
       isMotet(n) ? '.' : issues.some((i) => i.id === 'blocks_drawn') ? `. Draws a few of your ${s.blocks.filter((x) => BLOCK_BY_ID[x.id]?.kind === 'pattern').length} blocks that go well together.` : `. Drills ${listText(names)}.`);
     const important = issues.filter((i) => i.severity !== 'info').map((i) => `${i.message}.`);
     const text = [note, ...important].filter(Boolean).join(' ');
-    if (notes.textContent !== text) notes.textContent = text;
+    if (notes.said !== text || !notes.textContent) { notes.textContent = text; notes.said = text; } // compared with what was written: the page may show it in another language
   }
   return {
     root, bar, sync,
     resetTouched() { touched.clear(); preset.value = 'custom'; idea = null; },
     /** The settings came from this combination: say so, with its hint for the next step. */
     from(id) { idea = id; filled = true; if (!offered().some((c) => c.id === id)) period = category = ''; },
-    busy(on, text) { compose.disabled = fresh.disabled = on; compose.textContent = on ? 'Composing' : 'Compose'; if (text !== undefined) notes.textContent = text; },
+    busy(on, text) { compose.disabled = fresh.disabled = on; compose.textContent = on ? 'Composing' : 'Compose'; if (text !== undefined) { notes.textContent = text; notes.said = text; } },
   };
 }

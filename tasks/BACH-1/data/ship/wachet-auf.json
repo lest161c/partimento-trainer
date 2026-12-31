@@ -1,0 +1,26 @@
+{
+ "id": "wachet-auf",
+ "title": "Wachet auf (Gloria sei dir gesungen)",
+ "by": "P. Nicolai",
+ "bwv": "140/7",
+ "key": "Eb major",
+ "metre": "2/2",
+ "up": 0.0,
+ "phrases": [
+  20.0,
+  24.0,
+  20.0,
+  16.0,
+  16.0,
+  12.0,
+  10.0,
+  8.0,
+  18.0
+ ],
+ "S": "Eb4:2 G4:2 Bb4:3 Bb4:1 Bb4:2 Bb4:2 C5:4 Bb4:4 r:2 Bb4:2 Eb5:2 Bb4:2 Eb5:1 F5:1 G5:2 F5:2 Eb5:2 D5:2 C5:2 Bb4:4 r:2 Bb4:2 Eb5:2 Bb4:2 C5:2 G4:2 Ab4:1 G4:1 F4:2 Eb4:4 r:2 Bb4:2 Bb4:3 Ab4:1 G4:2 F4:2 Eb4:4 r:2 Bb4:2 Bb4:3 Ab4:1 G4:2 F4:2 Eb4:4 r:2 F4:2 G4:2 Ab4:2 G4:4 r:2 Bb4:2 C5:2 D5:2 Eb5:2 Eb5:1 F5:1 G5:2 F5:2 Eb5:2 Bb4:2 Eb5:2 Bb4:2 C5:2 G4:2 Ab4:1 G4:1 F4:2 Eb4:4",
+ "A": "Bb3:2 Eb4:2 G4:2 F4:2 G4:2 F4:2 G4:2 F4:2 F4:4 r:2 F4:2 Bb4:3 Ab4:1 G4:1 Ab4:1 Bb4:2 Bb4:2 C5:2 C5:1 Bb4:2 A4:1 F4:4 r:2 G4:2 Ab4:2 G4:2 Eb4:2 Eb4:2 Eb4:2 D4:2 Bb3:4 r:2 F4:2 G4:3 F4:1 Bb3:1 C4:1 D4:2 C4:4 r:2 D4:1 Eb4:1 F4:2 F4:2 F4:1 Eb4:2 D4:1 Bb3:4 r:2 D4:2 Eb4:3 D4:1 Eb4:4 r:2 G4:2 G4:1 F4:1 F4:1 G4:1 G4:2 G4:1 Ab4:1 Bb4:3 Ab4:1 G4:2 G4:1 Ab4:1 Bb4:1 Ab4:1 Bb4:1 G4:1 Ab4:2 Eb4:2 Eb4:2 D4:2 Bb3:4",
+ "T": "G3:2 Bb3:2 Eb4:2 D4:2 Eb4:2 Bb3:2 Bb3:2 A3:2 D4:4 r:2 D4:2 Eb4:2 Eb4:2 Bb3:2 Eb4:2 F4:2 F4:2 F4:3 C4:1 D4:4 r:2 Eb4:2 Eb4:2 Eb4:1 Db4:1 C4:2 C4:2 C4:1 Bb3:1 Ab3:2 G3:4 r:2 Bb3:2 Eb4:1 D4:1 C4:1 D4:1 Eb4:2 Bb3:1 Ab3:1 G3:4 r:2 Bb3:2 Bb3:1 C4:1 D4:2 Bb3:1 C4:2 Bb3:1 G3:4 r:2 Bb3:2 Bb3:2 C4:1 Ab3:1 Bb3:4 r:2 Eb4:2 Eb4:2 D4:2 C4:2 Eb4:2 Eb4:2 D4:2 Eb4:2 Eb4:2 Bb3:2 Eb4:2 Eb4:3 C4:1 C4:1 Bb3:1 Ab3:2 G3:4",
+ "B": "Eb3:4~ Eb3:1 G3:1 Bb3:1 Ab3:1 G3:1 F3:1 Eb3:1 D3:1 Eb3:1 C3:1 F3:2 Bb2:4 r:2 Bb3:1 Ab3:1 G3:1 Ab3:1 G3:1 F3:1 Eb3:2 Eb4:2 D4:1 C4:1 Bb3:1 A3:1 Bb3:2 F3:2 Bb2:4 r:2 Eb3:1 Db3:1 C3:1 D3:1 Eb3:2 Ab3:1 Bb3:1 C4:2 F3:2 Bb2:2 Eb3:4 r:2 D3:2 Eb3:2 F3:2 G3:1 Ab3:1 Bb3:1 Bb2:1 C3:4 r:2 G3:2 D3:1 C3:1 Bb2:2 Eb3:1 C3:1 Ab2:1 Bb2:1 Eb3:4 r:2 Bb3:1 Ab3:1 G3:2 F3:2 Eb3:4 r:2 Eb4:2 A3:2 B3:2 C4:2 C4:2 G3:1 Ab3:1 Bb3:2 C3:2 Eb3:1 F3:1 G3:1 F3:1 G3:1 Eb3:1 Ab2:1 Bb2:1 C3:2 F3:2 Bb2:2 Eb3:4",
+ "source": "BCFB v2.0, BWV_140.07_FB.musicxml",
+ "licence": "CC BY 4.0"
+}

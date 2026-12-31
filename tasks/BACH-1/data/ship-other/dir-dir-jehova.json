@@ -1,0 +1,25 @@
+{
+ "id": "dir-dir-jehova",
+ "title": "Dir, dir, Jehova, will ich singen",
+ "by": "J. S. Bach",
+ "bwv": "452",
+ "kind": "figured",
+ "key": "Bb major",
+ "metre": "3/4",
+ "up": 1,
+ "phrases": [
+  12,
+  12,
+  12,
+  12
+ ],
+ "S": "F4:1 Bb4:1 D5:0.5 C5:0.5 D5:0.5 Bb4:0.5 G5:1 Eb5:2 F5:1 Bb4:1 Eb5:1 C5:2 Bb4:1 C5:1 Eb5:1 D5:1 C5:1 D5:0.5 C5:0.5 D5:0.5 Bb4:0.5 A4:0.5 Bb4:0.5 Bb4:1.5 C5:0.5 C5:2 A4:1 Bb4:1 C5:1 D5:1 G4:1 G5:0.5 Eb5:0.5 C5:0.5 B4:0.5 C5:0.5 D5:0.5 D5:1.5 Eb5:0.5 Eb5:2 C5:1 A4:1 Bb4:0.5 A4:0.5 G4:0.5 F4:0.5 F5:1.5 Bb4:0.5 G5:1~ G5:0.5 F5:0.5 D5:1 C5:0.5 Bb4:0.5 Bb4:2",
+ "B": "r:3 Bb2:1 Eb3:1 G3:0.5 F3:0.5 G3:0.5 Eb3:0.5 Bb3:1 G3:1 Eb3:1 F3:1 F2:1 Bb2:1 A3:1 F3:1 Bb3:1~ Bb3:1 A3:1 Bb3:0.5 D3:0.5 C3:0.5 Eb3:0.5 D3:0.5 C3:0.5 D3:0.5 Bb2:0.5 F3:2 F3:0.5 Eb3:0.5 D3:0.5 F3:0.5 Eb3:0.5 D3:0.5 C3:0.5 Bb2:0.5 Eb3:0.5 D3:0.5 Eb3:1 Ab3:1~ Ab3:0.5 G3:0.5 F3:0.5 Eb3:0.5 F3:0.5 G3:0.5 C3:2 Eb3:1 F3:2 Eb3:1 D3:0.5 Bb2:0.5 C3:0.5 D3:0.5 Eb3:0.5 D3:0.5 Eb3:1 F3:1 F2:1 Bb2:2",
+ "figures": "_ _ _ 6 _ _ _ _ _ 6,5 4>3 _ _ 6 7 _ 4,2 6,5 _ 6 6 _ 6 _ _ _ _ _ _ 6 _ 4,2 _ 7,4,2 _ 7 _ 6 _ _ _ 6,5,b _ n4,2 _ _ 6 _ 4,2 6 _ _ _ _ _ _ 6,4 5,3 _",
+ "bars": "1-16, first section once",
+ "source": "Print of 1736 (Bayerische Staatsbibliothek, https://api.digitale-sammlungen.de/iiif/image/v2/bsb10592514_00291/full/full/0/default.jpg)",
+ "licence": "No encoding used: read from the 1736 print, which is out of copyright. The library marks its scan \"NoC-NC\" (https://rightsstatements.org/vocab/NoC-NC/1.0/); the scan itself is not used here.",
+ "attribution": "Tune and bass by Bach: one of three Schemelli songs usually called certain; a four-part setting of the same tune is BWV 299.",
+ "notes": "READ BY EYE from a scan, twice. Melody confirmed note for note by the modern notation at https://www.bach-cantatas.com/Pic-CM-BIG/BWV452CMa.jpg. Bass and figures have no second source. Doubtful: the first three quarters of the bass are read as rests (worn signs); bar 10, second beat, the figures over Eb are smudged and only 6 is certain. Bar 15: the tie of G over the bar line is hard to see in the print, taken from the modern notation.",
+ "bpm": 72
+}

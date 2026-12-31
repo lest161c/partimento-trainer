@@ -1,7 +1,9 @@
 // The library: a shelf with books, a search with tags, and the reader's own pieces.
+import { shownText } from './language.js';
 import { COLLECTIONS, PIECES, homeKey, parsePiece, patternsOf } from '../library/build.js';
 import { OCTAVES } from '../library/octaves.js';
 import { buildOctave, octaveId, octaveRow, settingOf } from '../library/octave.js';
+import { BACH } from '../library/bach.js';
 import { CATEGORIES, COMBINATIONS, metresOf, modesOf } from '../shared/combinations.js';
 import { FORM_BY_ID } from '../shared/forms.js';
 import { GENRE_BY_ID } from '../shared/genres.js';
@@ -18,7 +20,7 @@ import { cleanTags, listSaved, putSaved, readSavedFile, removeSaved, savedFile }
 import { blockName, degreeText, figureRows, keyText } from './text.js';
 
 const ROMAN = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
-const slug = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}/]+/gu, '-').replace(/^-|-$/g, '');
+const slug = (t) => t.toLowerCase().replaceAll('\u00ad', '').replace(/[^\p{L}\p{N}/]+/gu, '-').replace(/^-|-$/g, '');
 const patternTag = (id) => ({ ro_up: 'rising scale', ro_down: 'falling scale' })[id] ?? blockName(BLOCK_BY_ID[id]).toLowerCase();
 /** The first notes of the bass: [place on the staff, length in quarters]. */
 const firstNotes = (list) => list.filter((n) => n.pitch).slice(0, 9).map((n) => [dia(n.pitch), n.dur]);
@@ -45,6 +47,7 @@ const BOOKS = [...COLLECTIONS.flatMap((c) => (c.id === 'handel'
   : Object.entries(c.books).map(([n, t]) => ({ id: `${c.id}-${n}`, c, author: 'F. Fenaroli', title: 'Partimenti', volume: `Book ${ROMAN[n]}`, text: t, parts: [{ n: +n, title: '' }] })))), 
   { id: 'octave', author: 'Palestrina to Debussy', title: 'Rules of the octave', volume: '', kind: 'octave', parts: [] },
   { id: 'melody', author: 'Hymns and songs', title: 'Melodies to harmonise', volume: '', kind: 'melody', parts: [1, 2, 3].map((n) => ({ n, title: ['First steps', 'More movement', 'Leading notes and other keys'][n - 1] })) },
+  { id: 'bach', author: 'J. S. Bach', title: 'Bach\'s melodies', volume: '', kind: 'bach', parts: [1, 2, 3].map((n) => ({ n, title: ['Chorales from the Passions', 'Chorales from cantatas and the Christmas Oratorio', 'Songs and instrumental pieces'][n - 1] })) },
   { id: 'combi', author: 'Combinations to try', title: 'Recipes', volume: '', kind: 'combi', parts: [] },
   { id: 'own', author: 'My shelf', title: 'Saved pieces', volume: '', parts: [] }];
 
@@ -64,9 +67,9 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
     const { exercise: x } = buildOctave(octaveId(o.id, mode));
     return { id: octaveId(o.id, mode), book: 'octave', mode, name: o.name, full: `Rule of the octave: ${o.name}`, key: keyText(x.key), metre: x.metre, bars: x.bars, tags: ['rule of the octave', 'rising scale', 'falling scale', mode, o.kind === 'written' ? 'written rule' : 'style study'], incipit: incipitOf(x) };
   }));
-  const melodies = () => HYMNS.map((h) => {
+  const melodies = () => [...HYMNS, ...BACH].map((h) => {
     const line = lineOf(h, 'S'), key = keyOf(h), bars = Math.ceil((line.at(-1).start + line.at(-1).dur) / 8 / (METRES[h.metre].bar[0] / METRES[h.metre].bar[1]));
-    return { id: `melody-${h.id}`, book: 'melody', part: h.level, name: h.title, full: `${h.title} (${h.by})`, key: keyText(key), metre: h.metre, bars, treble: true, tags: ['melody to harmonise', key.mode, h.metre, bars <= 16 ? 'short' : 'medium length'], incipit: firstNotes(line.map((n) => ({ pitch: n.pitch, dur: n.dur / 8 }))) };
+    return { id: `melody-${h.id}`, book: h.bwv ? 'bach' : 'melody', part: h.level, name: h.title, full: h.bwv ? `${h.title}, BWV ${h.bwv}` : `${h.title} (${h.by})`, key: keyText(key), metre: h.metre, bars, treble: true, tags: ['melody to harmonise', ...(h.bwv ? ['bach'] : []), key.mode, h.metre, bars <= 16 ? 'short' : 'medium length'], incipit: firstNotes(line.map((n) => ({ pitch: n.pitch, dur: n.dur / 8 }))) };
   });
   let period = '', category = '';
   const lengthsText = (x) => { const list = [...new Set(x.shape.map((s) => s.bars))].sort((a, b) => a - b); return `${list.join(' or ')} bars of ${metresOf(x).join(' or ')}`; };
@@ -78,12 +81,13 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
   const tagsOf = (e) => (learned(e) ? [...e.tags, 'learned'] : e.tags);
 
   // Search: words are looked for in the name, the key and the tags; "#cadence" looks at tags only.
-  const plainText = (t) => t.toLowerCase().replaceAll('♯', '#').replaceAll('♭', 'b');
+  const alike = (t) => t.replaceAll('cadenz', 'kadenz'); // "Kadenz" also finds the Cadenza doppia
+  const plainText = (t) => alike(t.toLowerCase()).replaceAll('\u00ad', '').replaceAll('♯', '#').replaceAll('♭', 'b');
   function hit(e) {
-    const own2 = tagsOf(e), slugs = own2.map(slug);
+    const own2 = tagsOf(e), slugs = own2.flatMap((t) => [slug(t), alike(slug(shownText(t)))]);
     if (![...tags].every((t) => own2.includes(t))) return false;
-    const text = plainText(`${e.full} ${e.name} ${e.key} ${e.metre} ${own2.join(' ')}`);
-    return words.toLowerCase().split(/\s+/).filter(Boolean).every((w) => (w[0] === '#' && w.length > 1 ? slugs.some((s) => s.includes(slug(w.slice(1)))) : w === '#' || text.includes(plainText(w))));
+    const all = [e.full, e.name, e.key, e.metre, ...own2], text = plainText([...all, ...all.map(shownText)].join(' ')); // English and the language of the page
+    return words.toLowerCase().split(/\s+/).filter(Boolean).every((w) => (w[0] === '#' && w.length > 1 ? slugs.some((s) => s.includes(alike(slug(w.slice(1))))) : w === '#' || text.includes(plainText(w))));
   }
   const searching = () => Boolean(words.trim() || tags.size);
 
@@ -114,7 +118,7 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
   function card(e) {
     if (e.combi) return recipe(e);
     const open = el('button', { type: 'button', id: `piece-${e.id}`, class: 'sheet-cover', 'aria-label': `${e.full}, ${e.key}, ${e.bars} bars of ${e.metre}`, onclick: () => (e.saved ? onOpenSaved(e.saved) : onOpen(e.id)) },
-      el('b', { text: book === null && !e.saved ? e.full : e.name }), el('span', { class: 'sheet-key', text: e.key }), e.book === 'octave' && el('span', { class: 'sheet-kind', text: e.tags.includes('written rule') ? 'His own rule' : 'Our reading' }), incipit(e.incipit, e.treble), el('small', { text: `${e.bars} bars of ${e.metre}` }));
+      el('b', { text: book === null && !e.saved ? e.full : e.name, translate: e.saved && 'no' }), el('span', { class: 'sheet-key', text: e.key }), e.book === 'octave' && el('span', { class: 'sheet-kind', text: e.tags.includes('written rule') ? 'His own rule' : 'Our reading' }), incipit(e.incipit, e.treble), el('small', { text: `${e.bars} bars of ${e.metre}` }));
     const foot = e.saved
       ? el('div', { class: 'card-foot' }, el('span', { class: 'own-tags' }, e.saved.tags.map((t) => el('button', { type: 'button', class: 'tag', text: t, onclick: () => pickTag(t) }))),
         el('button', { type: 'button', class: 'quiet', id: `remove-${e.id}`, onclick: () => { if (asked !== e.id) { asked = e.id; draw(); return; } asked = null; removeSaved(e.id); own = saved(); draw(); say(`"${e.name}" was removed.`); }, text: asked === e.id ? 'Really remove?' : 'Remove' }))
@@ -138,14 +142,16 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
     el('p', { text: 'A good exercise is more than a list of blocks: something opens, something moves, something closes, in a form and a length that have room for it. These sets have been tried out together. "Or" marks blocks that can replace each other, and each time you compose, the program draws one version and a key.' }),
     book && [el('details', { class: 'how' }, el('summary', { text: 'How to make your own on the Compose page' }), el('ol', { class: 'steps' }, ['Press "Show the settings" on a combination. The Compose page opens with everything filled in.', 'Look at the building blocks first: one that opens, one or two that move, one that closes. That is enough for 16 bars.', 'Change one thing only, for example the block in the middle, the mode or the form. Compose, and listen for the difference.',
       'Unsure what fits? Tick many blocks, or press "Select all". Every exercise then draws a few of them that go well together.', 'Give a block the focus "much" if it should come up more often.'].map((text) => el('li', { text })))),
-      segments('combi-language', 'Period', [['', 'All periods'], ...Object.entries(LANGUAGES).map(([id, x]) => [id, x.label])], () => period, (v) => { period = v; if (!COMBINATIONS.some((x) => x.language === v && x.categories.includes(category))) category = ''; }),
+      segments('combi-language', 'Style period', [['', 'All periods'], ...Object.entries(LANGUAGES).map(([id, x]) => [id, x.label])], () => period, (v) => { period = v; if (!COMBINATIONS.some((x) => x.language === v && x.categories.includes(category))) category = ''; }),
       el('div', { class: 'tags', id: 'combi-categories', role: 'group', 'aria-label': 'Kind of exercise' }, [{ id: '', label: 'Anything' }, ...CATEGORIES].filter((c) => !c.id || COMBINATIONS.some((x) => (!period || x.language === period) && x.categories.includes(c.id))).map((c) => el('button', { type: 'button', class: 'tag', id: `combi-${c.id || 'any'}`, title: c.hint, 'aria-pressed': String(category === c.id), text: c.label, onclick: () => { category = c.id; draw(); } })))]],
     octave: () => [
     el('p', { text: 'One scale in the bass, thirteen ways to harmonise it. Each opens as a small piece in the manner of the composer, with a metre, a tempo and a texture of its own. Change the composer on the practice page and hear the same bass in another century.' }),
     book && [el('p', { class: 'help', text: '"His own rule" means that the composer or teacher wrote the chords down; the source is named. "Our reading" means that no such rule from his hand is known to us: the chords are this program\'s suggestion of how his music treats a bass that moves by step. The settings and their upper voices are always ours. "Played as" on the practice page switches to the plain chords, on which ornaments and figurations are drilled.' }),
       el('div', { class: 'row' }, segments('octave-scale', 'Mode', [['major', 'Major'], ['minor', 'Minor']], () => scale, (v) => { scale = v; }), segments('octave-direction', 'Direction', [['up', 'Rising'], ['down', 'Falling']], () => way, (v) => { way = v; })), comparison()]],
   melody: () => [el('p', { text: 'The other way round: the melody is given, and you find the bass and the chords. This is not partimento, but the usual exercise of every harmony class since the 19th century.' }),
-    book && el('p', { class: 'help', text: 'Play the melody, write or play your own bass, then compare it. Under "Harmony" are three suggestions of this program, from plain triads to applied dominants, and the setting from the hymn book. Melodies and settings: Mutopia Project, released by their typesetters under CC0. The composers\' names are given as the source gives them.' })] };
+    book && el('p', { class: 'help', text: 'Play the melody, write or play your own bass, then compare it. Under "Harmony" are three suggestions of this program, from plain triads to applied dominants, and the setting from the hymn book. Melodies and settings: Mutopia Project, released by their typesetters under CC0. The composers\' names are given as the source gives them.' })],
+  bach: () => [el('p', { text: 'Tunes that Bach wrote or made famous. Find a bass and chords of your own; the solution is what Bach himself wrote.' }),
+    book && el('p', { class: 'help', text: 'Many chorale tunes are older than Bach; the harmony is his. "Harmony" on the practice page starts with his setting. Where this program finds simpler chords that keep its rules, they stand below it for comparison. The same tunes come back in the schema puzzle.' })] };
   const notes = () => book === 'octave' && el('dl', { class: 'octave-notes' }, OCTAVES.flatMap((o) => [el('dt', {}, `${o.name} `, el('small', { text: `${o.years}. ${o.kind === 'written' ? 'His own rule' : 'Our reading'}` })), el('dd', {}, el('p', { text: o.about }), [...new Map(['major', 'minor'].map((m) => { const s = settingOf(o, m); return [s.label, s.how]; }))].map(([name, how]) => el('p', {}, el('b', { text: `${name}. ` }), how)), el('p', { class: 'help' }, o.basis, o.link && [' ', el('a', { href: o.link, target: '_blank', rel: 'noopener', text: 'Source' })]))]));
   function drawPages(list) {
     const shown = BOOKS.filter((b) => (book ? b.id === book : list.some((e) => e.book === b.id)));
@@ -187,6 +193,7 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
     /** Tags a composed exercise gets by itself. */
     tagsFor(ex) { return cleanTags([...(ex.churchMode ? [ex.churchMode.name, 'motet'] : [ex.key.mode]), ex.metre, ex.settings.language, ...new Set(ex.blocks.filter((b) => b.drilled && BLOCK_BY_ID[b.id]).map((b) => patternTag(b.id)))]); },
     save(entry) { const ok = putSaved(entry); own = saved(); return ok; },
+    redraw: draw,
     open(id) { book = id; words = search.value = ''; tags = new Set(); draw(); },
   };
 }

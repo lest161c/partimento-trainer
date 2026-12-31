@@ -1,0 +1,104 @@
+// The German of the interface: the translator, and that the stored texts cannot lose a number or a key.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { translator } from '../src/ui/lang/translate.js';
+import { de } from '../src/ui/lang/de.js';
+import { BLOCKS, hintOf, standaloneLabel } from '../src/shared/catalogue.js';
+import { COMBINATIONS } from '../src/shared/combinations.js';
+import { FORMS } from '../src/shared/forms.js';
+import { GENRES } from '../src/shared/genres.js';
+import { MEANS } from '../src/shared/modulations.js';
+import { BACH } from '../src/library/bach.js';
+import { FIGURATIONS } from '../src/figuration/index.js';
+import { OCTAVES, PART_NAMES } from '../src/library/octaves.js';
+import { BY_BACH, HIS_BASS, MELODY_IDS, buildMelody } from '../src/library/melody.js';
+import { CHURCH_MODES, MANNERS } from '../src/shared/motet.js';
+import { motetHint, motetLine } from '../src/ui/motet.js';
+import { blockTitle } from '../src/ui/form-map.js';
+import { generate } from '../src/generate.js';
+import { genreSettings } from '../src/shared/genres.js';
+import { PUZZLES } from '../src/library/puzzles.js';
+
+const say = translator(de);
+test('every German text has the numbers and keys of the English one', () => {
+  for (const [en, text] of Object.entries(de.words)) for (const hole of [/#/g, /\{k\}/g]) assert.equal((text.match(hole) ?? []).length, (en.match(hole) ?? []).length, en);
+});
+test('keys and note names follow German use', () => {
+  assert.equal(say('B♭ major'), 'B-Dur'); assert.equal(say('B minor'), 'h-Moll'); assert.equal(say('F♯ minor'), 'fis-Moll'); assert.equal(say('E♭ major'), 'Es-Dur'); assert.equal(say('A♭ minor'), 'as-Moll');
+  assert.equal(say('Exercise in B-flat major'), 'Übung in B-Dur'); assert.equal(de.note('B', ''), 'H'); assert.equal(de.note('B', '♭'), 'B');
+});
+test('lists, sentences and rules are put together from known parts', () => {
+  assert.equal(say('12 bars of 3/4 in F♯ minor'), '12 Takte im 3/4-Takt in fis-Moll');
+  assert.equal(say('Simple cadence, compound cadence and double cadence'), 'Cadenza semplice, Cadenza composta und Cadenza doppia');
+  assert.equal(say('Loop To B♭ major: Gliding chords, B♭ major'), 'Schleife: Nach B-Dur: Gleitende Akkorde, B-Dur');
+  assert.equal(say('period a a\''), 'Periode a a\'');
+  assert.match(say('A major chord on 3, a third away from the key: only one note is held, and the light changes.'), /^Ein Durakkord auf 3/);
+});
+test('notes and chords inside a sentence get their German names, letters of a form do not', () => {
+  assert.equal(say('The leading note G# does not rise to A in the alto, bar 13, beat 1.5'), 'Der Leitton Gis steigt nicht zu A (Alt), Takt 13, Schlag 1,5');
+  assert.equal(say('Ab minor is written as G# minor'), 'as-Moll wird als gis-Moll geschrieben.');
+  assert.equal(say('Tonnetz. Bm7 in B♭ minor. Sounding: B, E♭, A♭'), 'Tonnetz. Hm7 in b-Moll. Es klingen: H, Es, As');
+  assert.equal(say('degree ♯7'), 'Stufe ♯7');
+  assert.equal(say('32 bars of 3/4, song form A A B A'), '32 Takte im 3/4-Takt, Liedform A A B A');
+  assert.deepEqual([['F', '♯'], ['C', '♭'], ['B', '♯'], ['B', '\u{1D12B}'], ['E', '\u{1D12B}'], ['F', '\u{1D12A}']].map((x) => de.note(...x)), ['Fis', 'Ces', 'His', 'Heses', 'Eses', 'Fisis']);
+});
+test('notices of the settings keep their lists together', () => {
+  assert.equal(say('Related keys set to V, vi'), 'Verwandte Tonarten auf V, vi gesetzt.');
+  assert.equal(say('"Sentence" needs 8, 12 or 16 bars; set to 16'), '„Satz“ braucht 8, 12 oder 16 Takte; eingestellt sind 16.');
+  assert.equal(say('Set to suit "Siciliana": metre 12/8 and 3 voices. You can change this.'), 'Passend zu „Siciliana“ gesetzt: Taktart 12/8 und 3 Stimmen. Du kannst das ändern.');
+});
+test('what is not known stays as it is', () => { assert.equal(say('My own piece, no 7'), 'My own piece, no 7'); assert.equal(say(''), ''); });
+test('nothing in the catalogues is left without German', () => {
+  const missing = new Set(), look = (text) => { if (text) { const list = []; say(text, list); for (const m of list) missing.add(m); } };
+  for (const b of BLOCKS) { look(b.label); look(b.hint); look(b.description); }
+  for (const b of BLOCKS) for (const v of [null, ...(b.variants ?? [])]) { const name = standaloneLabel(b.id, v); look(name); look(name.split(/[ ,]/)[0]); look(hintOf(b.id, v)); }
+  for (const o of OCTAVES) for (const x of [o.about, o.basis, o.play.how, o.play.major?.how, o.play.minor?.how, ...o.tell.map((y) => y[2])]) look(x);
+  for (const x of [...Object.values(PART_NAMES), ...FIGURATIONS.flatMap((f) => [f.label, f.hint])]) look(x);
+  for (const id of MELODY_IDS.slice(0, 8)) for (const h of buildMelody(id, 0).exercise.harmonies) look(h.note);
+  for (const c of COMBINATIONS) { look(c.label); look(c.about); look(c.tip); look(c.more); }
+  for (const x of [...FORMS, ...GENRES, ...MEANS]) { look(x.label); look(x.hint); }
+  for (const p of PUZZLES) { look(`${p.by}: ${p.title}`); look(p.about); look(p.source); }
+  for (const h of BACH) { look(`${h.title}, BWV ${h.bwv}`); look(`${h.title}, ${h.key.replace('b ', '♭ ').replace('#', '♯')}`); if (h.figures) look(buildMelody(`melody-${h.id}`, 3).exercise.piece.ours); }
+  for (const text of [BY_BACH, HIS_BASS]) look(text);
+  assert.deepEqual([...missing], []);
+});
+test('every message of the checker has German', () => {
+  // The messages are read from the source, so a new one cannot be forgotten. What stands in ${} is filled with a likely word.
+  const missing = [], folder = new URL('../src/check/rules/', import.meta.url);
+  const fill = (t) => t.replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g, (x) => (/ \? .*'([^']+)'\}$/.exec(x)?.[1] ?? (/^\$\{q\}/.test(x) ? 'fifth' : /key\.tonic/.test(x) ? 'G#' : /key\.mode/.test(x) ? 'minor' : /name\(/.test(x) ? 'G#' : /keyText/.test(x) ? 'Ab minor' : /d\.kind/.test(x) ? 'seventh' : /language\.label/.test(x) ? 'Romantic' : /label/.test(x) ? 'Romanesca' : /what/.test(x) ? 'Phrase 2' : '3')));
+  for (const file of ['counterpoint', 'form', 'harmony', 'language', 'modulation', 'sections']) {
+    const source = readFileSync(new URL(`${file}.js`, folder), 'utf8');
+    for (const m of source.matchAll(/(?:say\(|(?:error|warning|info)'\) ?, |(?:error|warning|info)', |severity, |level, |\], )('(?:[^'\\]|\\.)+'|`[^`]+`)/g)) {
+      const text = fill(m[1].slice(1, -1)); if (!/[a-z]{3} /.test(text) || /unknown pattern|\$\{|: 3$|shared chord is|may not be followed|The form is 3|closes with 3/.test(text)) continue;
+      const left = []; say(`${text}, bar 4, beat 1`, left); if (left.length) missing.push(text);
+    }
+  }
+  assert.deepEqual(missing, []);
+});
+test('a motet: modes, manners, names of its parts and what the panel says have German', () => {
+  const missing = new Set(), look = (text) => { const list = [], out = say(text, list); for (const m of list) missing.add(m); return out; };
+  for (const x of [...Object.values(CHURCH_MODES), ...Object.values(MANNERS)]) { look(x.label); if (x.hint) look(x.hint); }
+  for (const manner of Object.keys(MANNERS)) for (const [seed, churchMode] of [[3, 'dorian'], [4, 'mixolydian']]) {
+    const ex = generate({ ...genreSettings('motet', { key: { tonic: 'G', mode: CHURCH_MODES[churchMode].key }, seed }), motet: { churchMode, manner }, bars: 16 }).exercise;
+    look(motetLine(ex)); for (const b of ex.blocks) { look(blockTitle(ex, b)); look(motetHint(ex, b)); }
+  }
+  look('Loop Line 1, tune: tenor, C Dorian'); look('Loop: Line 2, long notes: bass');
+  assert.deepEqual([...missing], []);
+  assert.equal(say('Motet in B♭ Dorian'), 'Motette in B-Dorisch'); assert.equal(say('Cadence on B'), 'Kadenz auf H');
+  assert.equal(say('24 bars of 2/2, 4 points of imitation, in the manner of early Monteverdi'), '24 Takte im 2/2-Takt, 4 Imitationsabschnitte, in der Manier des frühen Monteverdi');
+});
+test('every message of the checker of motets has German', () => {
+  // Texts that the checker puts together from parts are written out here.
+  const PARTS = /^(Note too|Fourth against the lowest voice|Hardly hidden parallel|Leap of|Fewer than \$|The (upper line|falling line|bass) of the cadence$)/, WHOLE = ['Note too low', 'Note too high', ...['fifths', 'octaves', 'unisons'].map((x) => `Hardly hidden parallel ${x}`),
+    ...['a diminished fourth', 'a tritone', 'a diminished fifth', 'an augmented fifth', 'an augmented second', 'more than an octave', 'a major sixth', 'a seventh'].map((x) => `Leap of ${x}`), 'Fewer than four notes are imitated', 'Fewer than three notes are imitated',
+    ...['on two notes struck together', ': the held note was not prepared long enough', ': the held note falls on a weak beat', ': the held note does not resolve down by step', ': the held note is held too long before it resolves'].map((x) => `Fourth against the lowest voice${x[0] === ':' ? x : ` ${x}`}`),
+    ...['upper line', 'falling line', 'bass'].map((x) => `The ${x} of the cadence without a note before the arrival`), 'The upper line of the cadence does not go from the leading note to the goal', 'The falling line of the cadence does not go down by step to the goal', 'The bass of the cadence does not go from the fifth to the goal'];
+  const missing = new Set(), files = ['motet.js', ...['lines', 'shape', 'counterpoint', 'claims', 'style', 'finish', 'tune'].map((x) => `motet/${x}.js`)];
+  for (const file of files) for (const line of readFileSync(new URL(`../src/check/${file}`, import.meta.url), 'utf8').split('\n')) for (const m of line.replace(/\/\/ .*$|^\s*\/?\*.*$/, '').matchAll(/'([A-Z](?:[^'\\]|\\.)*)'|`([A-Z][^`]*)`/g)) {
+    const text = (m[1] ?? m[2]).replaceAll("\\'", "'"); if (!/[a-z]+ [a-z]+/.test(text) || PARTS.test(text)) continue;
+    const said = text.replace(/\$\{[^}]*(?:\+ 1|bar|\bn\b)[^}]*\}/g, '3').replace(/\$\{[^}]*\}/g, 'G#'), list = []; say(`${said}, bar 4, beat 1`, list); if (list.length) missing.add(said);
+  }
+  for (const text of WHOLE) { const list = []; say(`${text} in the tenor, bar 4, beat 1`, list); if (list.length) missing.add(text); }
+  assert.deepEqual([...missing], []);
+});

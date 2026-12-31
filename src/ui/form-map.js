@@ -12,10 +12,10 @@ export function blockTitle(exercise, b) {
   const way = meansOf(b.variant);
   return `${b.id === 'mod_back' ? 'Back to' : 'To'} ${keyText(b.key)}${way === 'pivot' ? '' : `: ${MEANS_BY_ID[way].label}`}`;
 }
-const SHORT = { ro_up: 'Up', ro_down: 'Down', cad_simple: 'Simple', cad_compound: 'Comp.', cad_double: 'Double', cad_half: 'Half', cad_phrygian: 'Phryg.', cad_deceptive: 'Decept.', cad_evaded: 'Evaded', imitation: 'Imit.', ped_tonic: 'Pedal 1', ped_dominant: 'Pedal 5',
+const SHORT = { ro_up: 'Up', ro_down: 'Down', cad_simple: 'Simple', cad_compound: 'Comp.', cad_double: 'Double', cad_half: 'Half', cad_phrygian: 'Phryg.', cad_deceptive: 'Decept.', cad_evaded: 'Evad.', imitation: 'Imit.', ped_tonic: 'Pedal 1', ped_dominant: 'Pedal 5',
   sus_43: '4 3', sus_76: '7 6', sus_98: '9 8', sus_23: '2 3', sus_chain: 'Chain', seq_fifths: 'Fifths' };
-/** A name for a narrow place: the new key, or the block without its kind. In a motet: the number of the point, the goal of the cadence. */
-const shortTitle = (b, exercise) => (exercise.motet ? blockTitle(exercise, b).split(' ').at(-1) : b.role === 'modulation' ? pcText(b.key.tonic) + (b.key.mode === 'minor' ? 'm' : '') : SHORT[b.id] ?? blockTitle(null, b).split(/[ ,]/)[0]);
+/** A name for a narrow place: the new key, or the block without its kind. In a motet: the number of the point or line, the goal of the cadence. */
+const shortTitle = (b, exercise) => (exercise.motet ? /^Line (\d+)/.exec(blockTitle(exercise, b))?.[1] ?? blockTitle(exercise, b).split(' ').at(-1) : b.role === 'modulation' ? pcText(b.key.tonic) + (b.key.mode === 'minor' ? 'm' : '') : SHORT[b.id] ?? blockTitle(null, b).split(/[ ,]/)[0]);
 /** @param {{onBar: (bar:number)=>void, onRange: (from:number, to:number)=>void, onBlock: (index:number)=>void}} o bars count from 1, `to` inclusive */
 export function formMap({ onBar, onRange, onBlock }) {
   const bars = el('div', { class: 'map-bars' }), keys = el('div', { class: 'map-keys' }), blocks = el('div', { class: 'map-blocks' });

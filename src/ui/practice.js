@@ -28,6 +28,7 @@ import { chordPcs } from '../shared/chord.js';
 import { isMotet } from '../shared/motet.js';
 import { modeDegree } from '../xml/degrees.js';
 import { figureFits, motetLine, ornamentMotet, overLowest, withLowest } from './motet.js';
+import { shownText } from './language.js';
 import { blockName, degreeText, figureRows, keyOfPiece, keyText, listText, nextTonic, pcText, tonicText } from './text.js';
 
 /** @param {{state: object, onView: () => void, onShown: (tonic: string|null, voicing: number) => void, onNew: () => void, onShare: () => void, onRenew: () => void}} o */
@@ -200,8 +201,8 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   }
   function findings() {
     const list = report?.findings ?? [], tell = (n, w) => `${n || 'no'} ${w}${n === 1 ? '' : 's'}`;
-    verdict.replaceChildren(el('summary', { text: exercise.piece?.printed ? 'Setting from the hymn book, not checked' : exercise.piece ? `Suggested ${isMelody() ? 'lower' : 'upper'} voices: ${tell(report.warnings, 'step')} against the rules` : `Checked${exercise.figuration ? ' before the figuration' : ''}: ${tell(report.errors, 'error')}, ${tell(report.warnings, 'warning')}` }),
-      list.length ? el('ul', {}, list.map((f) => el('li', { class: f.severity }, el('button', { type: 'button', class: 'quiet', onclick: () => score.mark(f.notes) }, el('b', { text: f.severity }), ` ${f.message}`)))) : el('p', { text: exercise.piece?.printed ? 'The rules of this checker are stricter than hymn books are.' : 'Every rule of counterpoint, figuring and form that the checker knows is met.' }));
+    verdict.replaceChildren(el('summary', { text: exercise.piece?.printed ? exercise.piece.bwv ? `J. S. Bach, BWV ${exercise.piece.bwv}: not checked` : 'Setting from the hymn book, not checked' : exercise.piece ? `Suggested ${isMelody() ? 'lower' : 'upper'} voices: ${tell(report.warnings, 'step')} against the rules` : `Checked${exercise.figuration ? ' before the figuration' : ''}: ${tell(report.errors, 'error')}, ${tell(report.warnings, 'warning')}` }),
+      list.length ? el('ul', {}, list.map((f) => el('li', { class: f.severity }, el('button', { type: 'button', class: 'quiet', onclick: () => score.mark(f.notes) }, el('b', { text: f.severity }), ` ${f.message}`)))) : el('p', { text: exercise.piece?.printed ? exercise.piece.bwv ? exercise.piece.ours ?? 'All four voices are Bach\'s. Where he and the rules of this program differ, trust Bach.' : 'The rules of this checker are stricter than hymn books are.' : 'Every rule of counterpoint, figuring and form that the checker knows is met.' }));
   }
 
   function setLoop(a, b, block = null) {
@@ -257,7 +258,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
     if (own === 'octave') { composer.value = ex.piece.rule; scaleMode.value = ex.piece.mode; scaleWay.value = ex.piece.way; }
     byId('download-musicxml-none').textContent = own === 'melody' ? 'MusicXML, melody only' : ex.motet ? 'MusicXML, lowest voice only' : 'MusicXML, bass only'; byId('download-musicxml-guide').textContent = own === 'melody' ? 'MusicXML, melody and bass' : ex.motet ? 'MusicXML, lowest and top voice' : 'MusicXML, bass and top voice';
     const drills = [...new Set(ex.blocks.filter((b) => b.drilled && BLOCK_BY_ID[b.id]).map((b) => blockName(BLOCK_BY_ID[b.id])))];
-    sub.textContent = ex.motet ? motetLine(ex) : own === 'octave' ? ex.piece.setting ? `${ex.piece.setting}, ${ex.tempo.words}. ${OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'The chords follow the source, the setting is ours' : 'Our reading of the style, not a rule by the composer'}` : OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'Chords: from the source. Upper voices: suggestion' : 'Our reading of the style, not a rule by the composer' : own === 'melody' ? `${ex.bars} bars of ${ex.metre}. Harmonise the melody. This is not partimento` : ex.piece ? `${ex.bars} bars of ${ex.metre}. ${ex.piece.figured ? 'Upper voices: suggestion' : 'Figures, upper voices: suggestion'}` : `${ex.bars} bars of ${ex.metre}${ex.form ? `, ${ex.form.id === 'custom' ? `form ${ex.form.sections.map((s) => s.letter).join('')}` : `${FORM_BY_ID[ex.form.id].label.toLowerCase()} ${ex.form.sections.length < 7 ? ex.form.sections.map((s) => s.letter).join(' ') : ''}`.trim()}` : ''}. Drills ${listText(drills)}${advice()}`;
+    sub.textContent = ex.motet ? motetLine(ex) : own === 'octave' ? ex.piece.setting ? `${ex.piece.setting}, ${ex.tempo.words}. ${OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'The chords follow the source, the setting is ours' : 'Our reading of the style, not a rule by the composer'}` : OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'Chords: from the source. Upper voices: suggestion' : 'Our reading of the style, not a rule by the composer' : own === 'melody' ? `${ex.bars} bars of ${ex.metre}. Harmonise the melody. ${original.exercise.piece.bwv ? `${original.exercise.piece.ours ? 'Bass and figures are Bach\'s, alto and tenor a suggestion' : 'The solution is Bach\'s'}, BWV ${original.exercise.piece.bwv}` : 'This is not partimento'}` : ex.piece ? `${ex.bars} bars of ${ex.metre}. ${ex.piece.figured ? 'Upper voices: suggestion' : 'Figures, upper voices: suggestion'}` : `${ex.bars} bars of ${ex.metre}${ex.form ? `, ${ex.form.id === 'custom' ? `form ${ex.form.sections.map((s) => s.letter).join('')}` : `${FORM_BY_ID[ex.form.id].label.toLowerCase()} ${ex.form.sections.length < 7 ? ex.form.sections.map((s) => s.letter).join(' ') : ''}`.trim()}` : ''}. Drills ${listText(drills)}${advice()}`;
     if (exercise.figuration) { const same = JSON.stringify(exercise.notes) === JSON.stringify((ex.plain ?? ex).notes); sub.textContent = `${same ? `${exercise.figuration.label}: no place for it here` : exercise.figuration.label}. ${sub.textContent}`; }
     sub.title = sub.textContent;
     from.max = to.max = ex.bars;
@@ -317,7 +318,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   let last = '';
 
   const name = () => exercise.piece ? `${exercise.id}` : `partimento-${exercise.title.replace(/^Exercise in /, '').replace(' in ', '-').replaceAll(' ', '-')}-${original.exercise.settings.seed}`;
-  const xmlFor = (realisation, extra = {}) => toMusicXml(...sheet(realisation), { figures: isMelody() && realisation === 'none' ? 'none' : isMelody() ? view().figures : effective().figures, degrees: view().degrees, degreeStyle: 'circled', blockLabels: view().blockLabels, keyLabels: view().keyLabels, ...extra });
+  const xmlFor = (realisation, extra = {}) => toMusicXml(...sheet(realisation), { figures: isMelody() && realisation === 'none' ? 'none' : isMelody() ? view().figures : effective().figures, degrees: view().degrees, degreeStyle: 'circled', blockLabels: view().blockLabels, keyLabels: view().keyLabels, say: shownText, ...extra });
   function save(kind) {
     exportMenu.hidePopover();
     if (kind === 'mid') download(`${name()}.mid`, toMidi(exercise, { speed: view().play.speed, program: SOUNDS.find((x) => x.id === view().sound)?.program }), 'audio/midi');
@@ -326,7 +327,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   async function print() {
     exportMenu.hidePopover?.();
     const pages = await printPages(xmlFor(effective().realisation, { sharedStems: true })), sheet = byId('print-sheet');
-    sheet.classList.toggle('motet', motet()); sheet.replaceChildren(el('h1', { text: exercise.title }), el('p', { text: exercise.piece ? sub.textContent : `${sub.textContent}. Seed ${original.exercise.settings.seed}` }), ...pages.map((p) => { const d = el('div', { class: 'print-page' }); d.innerHTML = p; return d; }));
+    sheet.classList.toggle('motet', motet()); sheet.replaceChildren(el('h1', { text: shownText(exercise.title) }), el('p', { text: exercise.piece ? sub.textContent : `${sub.textContent}. ${shownText(`Seed ${original.exercise.settings.seed}`)}` }), ...pages.map((p) => { const d = el('div', { class: 'print-page' }); d.innerHTML = p; return d; }));
     window.print();
     sheet.replaceChildren();
     draw();

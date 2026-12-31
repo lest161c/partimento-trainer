@@ -1,0 +1,29 @@
+{
+ "id": "komm-suesser-tod",
+ "title": "Komm, süßer Tod",
+ "by": "J. S. Bach",
+ "bwv": "478",
+ "kind": "figured",
+ "key": "C minor",
+ "metre": "3/4",
+ "up": 0,
+ "phrases": [
+  6,
+  6,
+  9,
+  9,
+  9,
+  9,
+  9,
+  6
+ ],
+ "S": "C5:1 Bb4:1 Ab4:0.5 G4:0.5 G4:3 Eb5:1 D5:1 C5:0.5 B4:0.5 B4:3 C5:1 D5:1 Eb5:1 Ab4:1 G4:0.5 F4:0.5 G4:1 F4:2 Eb4:1 G4:1 A4:1 B4:1 C5:1 D5:0.5 Eb5:0.5 D5:0.5 C5:0.5 Bb4:1 A4:1 G4:1 Bb4:1 Db5:1 C5:0.5 Bb4:0.5 Ab4:1 G4:1.5 Ab4:0.25 Bb4:0.25 Ab4:3 F5:0.5 D5:0.5 Bb4:1 Ab4:1 G4:1 Eb5:0.5 D5:0.5 Eb5:1 D5:3 Eb5:1 G5:0.5 F5:0.5 Eb5:0.5 D5:0.5 C5:0.5 Eb5:0.5 D5:0.5 C5:0.5 B4:0.5 C5:0.5 G4:3 Ab4:0.5 G4:0.5 Eb4:1 D4:0.5 C4:0.5 C4:3",
+ "B": "C3:1 D3:2 Eb3:3 C3:1 F3:2 G3:3 Eb3:1 B2:1 C3:1~ C3:1 D3:1 Eb3:1 Ab2:1 Bb2:1 Eb2:1 Eb3:2 D3:1 Eb3:1 F2:1 G2:1 D2:2 G2:1 G3:1 F3:1 E3:1 F3:1 Bb2:1 C3:1 F2:1 F3:0.5 G3:0.5 F3:0.5 Eb3:0.5 D3:1.5 C3:0.5 D3:0.5 Bb2:0.5 Eb3:1 C3:1 F3:1 Bb2:1 Bb3:0.5 C4:0.5 Bb3:0.5 Ab3:0.5 G3:1 Eb3:1 G3:1 Ab3:0.5 G3:0.5 F3:0.5 Eb3:0.5 F3:1~ F3:1 Eb3:0.5 D3:0.5 Eb3:0.5 C3:0.5 F3:1 G3:1 G2:1 C3:3",
+ "figures": "_ 6>5 _ _ 8,6>7,5 n 6 6 _ 6 6,5 _ 6,5 _ _ _>n4,2 n6 6 6,5 _ 6,4>n5,# _ n6 b6,4 6,5 _ 6,5,b n _ _ _ _ _ 7>6 _ b5 _ _ 7 7,n _ _ _ _ _ 6 _ 6>5 _ _ 6 _ 5,2 6,n4,2 6 _ _ _ 6,5 6,4 5,n _",
+ "bars": "1-21, complete",
+ "source": "https://en.wikipedia.org/wiki/Komm,_s%C3%BC%C3%9Fer_Tod,_komm_selge_Ruh ; figures: Print of 1736 (Bayerische Staatsbibliothek, https://api.digitale-sammlungen.de/iiif/image/v2/bsb10592514_00622/full/full/0/default.jpg)",
+ "licence": "CC BY-SA 4.0 for the Wikipedia encoding (\"Creative Commons Attribution-Share Alike 4.0\"). Every note and figure was checked against the 1736 print, which is out of copyright; the library marks its scan \"NoC-NC\" (no copyright, non-commercial use), the scan itself is not used here.",
+ "attribution": "Tune and bass by Bach: one of three Schemelli songs (BWV 452, 478, 505) usually called certain. The 1998 catalogue is reported to accept only 505 as certain; not checked in the book.",
+ "notes": "Figures read by eye from the scan of the print, twice. Bar 9, second bass note: the print has F without a sharp, the Wikipedia edition F sharp; the print is followed, F sharp is a likely correction. Bar 18, third beat: figure read as 5,2, the Wikipedia edition has 4+,2. Raised figures of the print (stroke or +) are written with the sign of the resulting note (n4, n6, n5).",
+ "bpm": 56
+}

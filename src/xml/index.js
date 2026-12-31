@@ -7,7 +7,7 @@ import { modeDegree } from './degrees.js';
 export { parseMusicXml } from './read.js';
 
 export const DEFAULT_OPTIONS = { realisation: 'full', figures: 'full', degrees: true, blockLabels: true, keyLabels: true,
-  degreeStyle: 'number', keySignatures: 'home', raised: 'sign', extensions: false, sharedStems: false,
+  degreeStyle: 'number', keySignatures: 'home', raised: 'sign', extensions: false, sharedStems: false, say: (text) => text,
   movingClef: false }; // the lowest line of a motet may lie high: bars above middle C then stand in the treble clef, as in old organ basses
 const TYPES = { 24: ['whole', 1], 16: ['whole', 0], 12: ['half', 1], 8: ['half', 0], 6: ['quarter', 1], 4: ['quarter', 0], 3: ['eighth', 1], 2: ['eighth', 0], 1: ['16th', 0], 0.5: ['32nd', 0] };
 const ACCIDENTAL = { '-2': 'flat-flat', '-1': 'flat', 0: 'natural', 1: 'sharp', 2: 'double-sharp' };
@@ -135,8 +135,8 @@ export function toMusicXml(exercise, options = {}) {
     if (two) line(4, `<staff>${staff}</staff>`);
     line(3, '</direction>');
   };
-  const labels = o.blockLabels ? ex.blocks.filter((b) => b.drilled || b.label === 'Subject in the bass' || ex.motet).map((b) => ({ at: b.start, text: motetLabel(ex, b.label) })) : [];
-  const keyMarks = o.keyLabels ? ex.keys.map((k) => ({ at: k.start, text: keyText(k.key, church) })) : [];
+  const labels = o.blockLabels ? ex.blocks.filter((b) => b.drilled || b.label === 'Subject in the bass' || ex.motet).map((b) => ({ at: b.start, text: o.say(motetLabel(ex, b.label)) })) : [];
+  const keyMarks = o.keyLabels ? ex.keys.map((k) => ({ at: k.start, text: o.say(keyText(k.key, church)) })) : [];
   const within = (list, n) => list.filter((x) => cmp(x.at, n.start) >= 0 && cmp(x.at, endOf(n)) < 0);
 
   const writeFigures = (n, sig) => {
@@ -208,7 +208,7 @@ export function toMusicXml(exercise, options = {}) {
   line(0, '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
   line(0, '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">');
   line(0, '<score-partwise version="4.0">');
-  line(1, `<work><work-title>${escapeXml(ex.title)}</work-title></work>`);
+  line(1, `<work><work-title>${escapeXml(o.say(ex.title))}</work-title></work>`);
   line(1, '<identification><encoding><software>partimento-trainer</software></encoding></identification>');
   line(1, '<part-list><score-part id="P1"><part-name print-object="no">Partimento</part-name></score-part></part-list>');
   line(1, '<part id="P1">');
@@ -223,7 +223,7 @@ export function toMusicXml(exercise, options = {}) {
       if (first) {
         line(4, `<time${ex.metre === '2/2' ? ' symbol="cut"' : ''}><beats>${M.beats}</beats><beat-type>${M.beatType}</beat-type></time>`);
         if (two) { line(4, '<staves>2</staves>'); line(4, '<clef number="1"><sign>G</sign><line>2</line></clef>'); line(4, clef(0, 2)); }
-        else line(4, clef(0));
+        else line(4, o.treble ? '<clef><sign>G</sign><line>2</line></clef>' : clef(0));
       }
       line(3, '</attributes>');
     }

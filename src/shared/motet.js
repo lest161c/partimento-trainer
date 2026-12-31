@@ -39,6 +39,8 @@ export const churchPc = (name, final, i) => degreePc({ tonic: final, mode: CHURC
 export const churchName = (x) => `${x.final.step}${x.final.alter > 0 ? '#' : x.final.alter < 0 ? 'b' : ''} ${CHURCH_MODES[x.name].label}`;
 
 const SINGER = { S: 'soprano', A: 'alto', T: 'tenor', B: 'bass' };
+/** The name of a manner inside a sentence. */
+export const mannerName = (id) => (MANNERS[id] ?? MANNERS.palestrina).label.replace(/^Early/, 'early');
 /** What stands over the score. Over a tune (manner Praetorius) the line and the voice that sings it, otherwise the name of the part. */
 export function motetLabel(ex, label) {
   const p = ex.motet?.tune && ex.motet.points[Number(/^Point (\d+)$/.exec(label)?.[1]) - 1]; if (!p) return label;

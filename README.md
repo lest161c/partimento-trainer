@@ -26,7 +26,7 @@ The [guide](docs/GUIDE.md) explains every page with pictures.
 - **Dances and other kinds of pieces**, from the pavane and the minuet to the nocturne and the fantasia, each in a real musical form.
 - **Changes of key**, each period with its own ways.
 - **The rule of the octave** as 13 composers and teachers might play it.
-- **Melodies to harmonise.**
+- **Melodies to harmonise**, 28 of them by or through Bach, with what he wrote as the solution.
 - **91 historical basses** by Fenaroli and Handel.
 - **Figurations and ornaments**, from the Alberti bass to the trill.
 
@@ -73,6 +73,10 @@ Another book has 17 hymns and songs to harmonise. The melody is given and you fi
 
 If you tick more blocks than an exercise can hold, even all of them, every exercise draws a few that go well together.
 
+## Schema puzzle
+
+Drag patterns onto the bars of real basses and melodies, from Pachelbel's canon to Mozart's K. 545. A fitting piece answers with a singing bowl, a wrong one with a knock on wood and a hint. 15 puzzles in four levels, opened from Home.
+
 ## Library
 
 ![The library with books on a shelf, a search and tags](docs/images/library.png)
@@ -82,6 +86,12 @@ The library is a shelf with books. Search by words or tags, for example `G minor
 It holds 91 historical basses. Handel wrote 21 short figured basses for his lessons; they go from plain triads to double suspensions and are the easier start. From Fedele Fenaroli there are 70: Book 1 (16) and Book 2 (14) with his figures, and 40 of the 44 unfigured basses of Book 4. Open one and practise it like any exercise: loop a pattern, hide the upper voices, change the key. "Drill patterns" composes new exercises from the patterns of the piece, or only from the looped one. Tick "Learned" to keep count.
 
 The bass and the printed figures are the composers'. The upper voices, keys and pattern names are suggestions of this program, and so are the figures in Book 4. The source, the corrections and what is left out are in `SPEC-LIBRARY.md`.
+
+## Language
+
+The switch at the top right shows the interface in English or German. Without a choice of your own, the language of your browser counts. German uses German note names (H, B, Fis, fis-Moll) and the terms of German music theory; the library search understands both languages. Printed scores and MusicXML files follow the language of the page. The guide is in English.
+
+A further language is one more file like `src/ui/lang/de.js` and one line in `src/ui/language.js`. For languages without a file, the translation built into most browsers works on the page as well, but it does not know the musical terms.
 
 ## Figurations and ornaments
 
@@ -176,4 +186,5 @@ The code of this project is under the [MIT licence](LICENSE). Parts by others ke
 
 - Verovio, which is included in the built page, is under the [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html). Its source is at [github.com/rism-digital/verovio](https://github.com/rism-digital/verovio).
 - The recorded sounds (VCSL, VSCO 2 CE) are CC0.
+- 23 Bach chorales are adapted from the [Bach Chorales Figured Bass dataset](https://github.com/juyaolongpaul/Bach_chorale_FB) by Ju, Margot, McKay, Dahn and Fujinaga, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The Air (Mutopia, typeset by Jeff Covey) and "Komm, süßer Tod" (Wikipedia) in `src/library/bach.js` are under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - The historical music is in the public domain. The sources of the editions are listed in [SPEC-LIBRARY.md](SPEC-LIBRARY.md).
