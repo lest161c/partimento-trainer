@@ -49,7 +49,7 @@ For each attack all possible notes are listed: frame, chord notes, scale, semito
 - notes below E flat 4 cost more, because they drown in the chords of the left hand;
 - a raised 6 in minor leads to the raised 7, unless the chord holds it.
 
-`flatness` weighs what a melody lacks: the high point, a range of 18 semitones, wide leaps. `compose` uses it to choose among three sung realisations, `generate` among attempts: two for a romantic piece, up to four more if a wished pattern or the high point is missing.
+`flatness` weighs what a melody lacks: the high point, a range of 18 semitones, wide leaps. `compose` uses it to choose among three sung realisations, `generate` among attempts: two for a romantic piece, up to four more if the high point is missing, twelve if a wished pattern is.
 
 The hand position follows an arch as well (`archOf`): it rises to about two thirds of the piece, with a small arch per phrase, and keeps the melody apart from the alto.
 

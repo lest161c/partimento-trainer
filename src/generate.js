@@ -77,7 +77,7 @@ function search({ settings, issues }) {
   const rejected = [];
   let best = null, accepted = 0;
   const enough = settings.language === 'romantic' ? ROMANTIC : CANDIDATES;
-  const open = (attempt) => accepted < enough + (best && wanting(best.exercise) ? MORE : 0) || (settings.genre === 'waltz' && attempt < 8 && best.exercise.blocks.at(-1).role !== 'coda');
+  const open = (attempt) => accepted < enough + (best && wanting(best.exercise) ? (lost(best.exercise) ? 3 : 1) * MORE : 0) || (settings.genre === 'waltz' && attempt < 8 && best.exercise.blocks.at(-1).role !== 'coda');
   for (let attempt = 0; attempt < MAX_ATTEMPTS && open(attempt); attempt++) {
     let exercise;
     try { exercise = withExpression(compose(settings, { attempt })); } catch (e) {
