@@ -38,6 +38,14 @@ export function churchScale(name) {
 export const churchPc = (name, final, i) => degreePc({ tonic: final, mode: CHURCH_MODES[name].key }, churchScale(name)[((i % 7) + 7) % 7]);
 export const churchName = (x) => `${x.final.step}${x.final.alter > 0 ? '#' : x.final.alter < 0 ? 'b' : ''} ${CHURCH_MODES[x.name].label}`;
 
+const SINGER = { S: 'soprano', A: 'alto', T: 'tenor', B: 'bass' };
+/** What stands over the score. Over a tune (manner Praetorius) the line and the voice that sings it, otherwise the name of the part. */
+export function motetLabel(ex, label) {
+  const p = ex.motet?.tune && ex.motet.points[Number(/^Point (\d+)$/.exec(label)?.[1]) - 1]; if (!p) return label;
+  const at = (f) => f[0] / f[1], c = ex.motet.cantus.find((x) => x.line === p.line && at(x.start) >= at(p.start) && at(x.start) < at(p.end));
+  return `Line ${p.line + 1}, ${p.treatment === 'chords' ? 'in chords' : p.treatment === 'rise' ? `${p.rise > 0 ? 'rising' : 'falling'} motif` : c?.factor > 1 ? `long notes: ${SINGER[c.voice]}` : `tune: ${SINGER[c?.voice]}`}`;
+}
+
 /** Called by normaliseSettings when the form is `points`: s is changed in place, every change is named. */
 export function normaliseMotet(s, say) {
   const raw = s.motet && typeof s.motet === 'object' ? s.motet : {}, own = { ...DEFAULT_MOTET };

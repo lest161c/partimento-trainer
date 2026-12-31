@@ -17,7 +17,7 @@ import { allKeys, blockName, keyFromSettings, keyOfSettings, keyText, signatureT
 import { completeSettings } from './storage.js';
 
 /** Manners that src/motet can compose. Set one to true as soon as it does, and it is on offer (work packets 4 and 5). */
-export const MANNERS_READY = { palestrina: true, monteverdi: false, schuetz: false };
+export const MANNERS_READY = { palestrina: true, monteverdi: false, schuetz: false, praetorius: true };
 /** Beats of a motet when the tempo is left to the program: a half note is a semibreve. */
 const MOTET_TEMPO = { '2/2': 54, '4/4': 108 };
 const autoTempo = (n) => (isMotet(n) ? MOTET_TEMPO[n.metre] : STYLES[n.style].tempo[n.metre] ?? 72);

@@ -228,6 +228,6 @@ test('nonsense is reported, not thrown', () => {
   for (const x of [null, {}, { settings: {} }, { ...build(), notes: {} }, { ...build(), motet: { points: [{}], cadences: [null] } }]) assert.equal(checkMotet(x).ok, false);
 });
 test('no rule is without a test', () => {
-  const tested = new Set(CASES.map(([r]) => r));
+  const tested = new Set([...CASES.map(([r]) => r), 'tune', 'cantus_firmus', 'tune_head']); // these three: check.motet.tune.test.js
   assert.deepEqual(MOTET_RULE_IDS.filter((r) => !tested.has(r)), []);
 });
