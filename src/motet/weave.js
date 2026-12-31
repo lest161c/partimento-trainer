@@ -20,6 +20,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
   const struck = F.map((l) => { const a = new Int16Array(L + 1); for (const n of l) if (n.p) a[n.s] = n.p; return a; });
   const under = new Map(plan.points.flatMap((p) => (p.under ? [...p.under] : []))), opens = new Set(plan.points.filter((p) => p.kind === 'block').map((p) => p.start)), full = new Set(plan.cadences.filter((c) => c.full).map((c) => c.at));
   const leaves = (t) => plan.cadences.some((c) => t === c.at || t === c.at - 2) && !full.has(t); // a voice that stops here misses the arrival
+  const leapsAtEnd = (a, v, t, p) => v !== bass && t > plan.Tf && a.p > 0 && p > 0 && Math.abs(dOf(p) - dOf(a.p)) > 4; // over the held final the upper voices move quietly
   const lydian = T.name === 'lydian'; // here the flat is common: in falling lines, over F, as in the scores
   let ticket = 0;
   const start = { n: F.map((l) => ({ p: 0, s: 0, e: l[0].s, b: 0, c: 0, prev: null, r: 0, q: 0, k: 0, from: 0, lo: 999, hi: 0, fixed: true })), owed: Array(N).fill(0), next: Array(N).fill(0), cost: 0, sus: 0, six: 0, born: -1, ticket: ticket++ };
@@ -82,6 +83,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
       for (const p of ps) {
         if (a.p && !pays(owed, dOf(p) - dOf(a.p))) continue; if (!a.p && owed) continue; if (item.kind === 'last' && owed && Math.abs(dOf(p) - dOf(a.p)) !== 1) continue;
         if (manner.speech && a.p % 3 === 2 && dOf(p) - dOf(a.p) !== 1 && dOf(p) !== dOf(a.p)) continue;
+        if (leapsAtEnd(a, v, t, p)) continue;
         let c = item.liberty ? 0 : line(a, v, t, p, durs[0], item.p > 0 && F[v][st.next[v] - 1]?.e === t); if (c >= NONE) continue;
         if (item.kind === 'last' && item.set && a.p) c += [0, 0, 3][Math.abs(dOf(p) - dOf(a.p))] ?? 7; // the last chord is reached by step
         if (item.any && v === bass && a.p && under.has(t)) c = [0.8, 0.5, 0.7, 0.3, 0.3, 1.5, 9, 1][Math.abs(dOf(p) - dOf(a.p))];
@@ -112,7 +114,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
       if (dur === 1 && !odd && t + 2 > end) continue; if (dur === 3 && t + 4 > end) continue; // the short partner must find its place
       const cr = rhythm(a, t, dur), left = end - t - dur;
       for (const p of within) {
-        const d = dOf(p), x = p - natural(d), iv = d - dOf(a.p);
+        const d = dOf(p), x = p - natural(d), iv = d - dOf(a.p); if (leapsAtEnd(a, v, t, p)) continue;
         let c = line(a, v, t, p, dur, false); if (c >= NONE) { if (!(owed === 5 && iv === -2)) continue; c = 0.6; }
         if (a.p % 3 === 0 && iv > 0) continue; if (x) c += !lydian ? 3 : iv <= 0 ? 0.1 : 1; else if (lydian && d % 7 === T.fa && iv < 0) c += 0.8; if (a.p % 3 === 2 && iv !== 1) continue;
         c += cr + Math.max(0, Math.abs(d - mid) - 4) * 0.35;
@@ -160,7 +162,7 @@ export function weave(plan, T, manner, rng, { width = manner.width, caps = [24, 
           const same = (dOf(a.p) - dOf(pa.p)) * (dOf(b.p) - dOf(pb.p)) > 0;
           if (r === 1 || r === 2) {
             if (REL[pa.p * SIZE + pb.p] === r) return NONE;
-            if (same) { const la = Math.abs(dOf(a.p) - dOf(pa.p)), lb = Math.abs(dOf(b.p) - dOf(pb.p)); if (M[a.p] === M[b.p]) return NONE; if (la > 1 && (lb > 1 || i === 0 && j === N - 1 && !(plan.tune && goal.has(t)))) return NONE; c += la > 1 || sounding < 3 ? 2 : 0.7; if (r === 1 && REL[pa.p * SIZE + pb.p] === 3) c += 2; }
+            if (same) { const la = Math.abs(dOf(a.p) - dOf(pa.p)), lb = Math.abs(dOf(b.p) - dOf(pb.p)); if (M[a.p] === M[b.p]) return NONE; if (la > 1 && (lb > 1 || i === 0 && j === N - 1 && !(plan.tune && goal.has(t)) && !plan.fifths?.has(t))) return NONE; c += la > 1 || sounding < 3 ? 2 : 0.7; if (r === 1 && REL[pa.p * SIZE + pb.p] === 3) c += 2; }
           } else if (same && Math.abs(dOf(a.p) - dOf(pa.p)) > 2 && Math.abs(dOf(b.p) - dOf(pb.p)) > 2) c += 1.5;
         }
       }
