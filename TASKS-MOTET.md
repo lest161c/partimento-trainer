@@ -57,11 +57,12 @@ Coverage: Palestrina good (masses; one motet), Praetorius good, Monteverdi madri
 | 2 Checker, tried on real scores | `checker`, `motet-checker` | src/check/motet.js, src/check/motet/, tests/check.motet.test.js | merged; no error on Sicut cervus, 1.7 per 100 bars on 26 masses it was tuned on |
 | 3 Choice, score, practice page, guide | `page`, `motet-page` | shared/{forms,genres,combinations,settings}.js, xml, ui, their tests and documents | merged; seen only with a sample piece |
 | 4 Manners: early Monteverdi, Schütz | `manners`, `motet-manners` | src/motet/{speech,groups,calls,amen,liberty}.js, rows in manner.js, rules by manner | merged; 288 of 288 without error |
-| 5 Praetorius: chorale motet over a tune of its own | `chorale`, `motet-chorale` | src/motet/ | done, ready to merge |
+| 5 Praetorius: chorale motet over a tune of its own | `chorale`, `motet-chorale` | src/motet/{tune,chorale}.js, src/check/motet/tune.js | merged; 96 of 96 without error |
 | 6 Review by an independent reader | | | done, see below |
-| 7 Corrections of the composer after the review | `composer` | src/motet/ | running |
+| 7 Corrections of the composer after the review | `composer` | src/motet/ | merged; clean pieces 12 to 43 of 48 |
 | 8 Missing rules as warnings | `checker` | src/check/motet/finish.js | merged |
-| 9 Merge of all, second review, all tests, documents | `main` | | open |
+| 9 Second review, all four manners | | | running |
+| 10 Corrections, guide pictures, last full test run | `main` | | open |
 
 ## Conditions
 
@@ -92,8 +93,10 @@ Verdict: right in kind, not yet in finish. No parallels, no unexplained dissonan
 
 ## Open
 
-- Warning `role` for suspensions that resolve after an eighth: rule or mark?
-- Composer: more bare sounds on strong beats (22 against 10 %), fewer 4-3 suspensions and fewer crossings than Palestrina; bass has most tenor clausulae; some motifs return (45 different in 60 seeds); awkward last bars; slow tail (p90 3.9 s, max 8.6 s for `generate` under load).
+- Slow tail of `generate` (CPU s, median / p90 / max, 48 pieces each): Palestrina 0.8 / 3.8 / 6.8, Monteverdi 0.7 / 2.2 / 15.7, Schütz 0.8 / 3.1 / 19.0, Praetorius 1.4 / 7.2 / 24.7.
+- Palestrina: bass has 46 % of the tenor clausulae (24 in the scores), last voice enters late (bar 5 against 3), hollow sounds in three voices.
+- Praetorius: all voices sound 62 % of the time (37), thin in three voices. Schütz: few leaps and raised thirds.
+- Composer and checker are not fully independent: the composer's author read parts of the checker.
 - Pictures of the guide (`npm run guide`), one of a motet.
 - German texts: `runs/motet/reports/german-texts.md`. `german` has uncommitted changes in controls.js, main.js, pieces.js, style.css: expect conflicts.
-- In the manner Palestrina only the bass and the voice that holds the final ever make inner clausulae: the last chord has p = 0 while the plan is made and `span` in plan.js takes it for a note. Switch: `allClose` in manner.js (on in the two new manners); it changes his notes, so packet Palestrina decides. `cleanEnd` likewise.
+- Found on the way and corrected: a tip could cover the message "The link was damaged".

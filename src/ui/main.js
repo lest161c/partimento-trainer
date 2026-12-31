@@ -165,7 +165,7 @@ async function compose({ settings: wanted, tonic = null, voicing = 0, kept = fal
     if (result.report.errors) say('No version without mistakes was found. See the check below the score.');
     else if (lost.some((d) => d.startsWith('form:'))) say('The chosen form found no solution with these choices, so the blocks follow each other freely. Four voices, more bars or other blocks help.');
     else if (lost.length) say('Not every block found a place in this length.');
-    else if (practice.advice) say(practice.advice.replace(/^\. /, '').concat('.'));
+    else if (practice.advice && !(kept && notice)) say(practice.advice.replace(/^\. /, '').concat('.'));
   } catch (e) {
     if (e.code !== 'CANCELLED' && e.code !== 'NO_SOLUTION') console.error(e);
     settings.busy(false, e.code === 'CANCELLED' ? 'Composing was cancelled.' : e.code === 'NO_SOLUTION' ? isMotet(wanted) ? 'No motet was found for these choices. Try a new seed, another church mode or another length.' : 'No exercise fits these choices. Try more bars, fewer blocks, another related key or a wider reach.' : `Composing failed: ${e.message}`);
