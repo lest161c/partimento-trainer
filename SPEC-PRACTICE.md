@@ -91,6 +91,7 @@ A page of its own, opened from Home (`src/ui/puzzle.js`, data in `src/library/pu
 
 - The program writes English only. `language.js` watches the page (MutationObserver) and shows each text and label in the chosen language; it remembers the English, so the way back needs no reload. No other part knows about it, except the library search (`shownText`).
 - `lang/de.js` holds phrases, rules and note names. `#` stands for a number, `{k}` for a key. `lang/translate.js` looks a text up whole, then by rule, then by sentence, then as a list of names. What is unknown stays English.
-- `translate="no"` and the engraved score are left alone. Single note names change only in pictures and on the keyboard, because "B" is also a part of a form.
-- `tests/language.test.js` fails when a block, combination, form, dance or way of modulating has no German, or when a German text loses a number or a key.
-- Internal messages of the checker about damaged exercises are not translated; a user never sees them.
+- `translate="no"` and the engraved score are left alone. Single note names change only where a letter can only be a note (pictures, keyboard, circle, names of keys), because "B" is also a part of a form.
+- `tests/language.test.js` fails when a block, combination, form, dance, way of modulating, rule of the octave, figuration or checker message has no German, or when a German text loses a number or a key.
+- Print and MusicXML take their words through `shownText`. Only the checker's messages about damaged files (`structure.js`) are not translated.
+- Every new text needs its German in the same commit: `CLAUDE.md`.
