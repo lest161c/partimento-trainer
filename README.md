@@ -49,7 +49,7 @@ One choice is enough: "Baroque, minuet" or "Romantic, waltz". It sets metre, tem
 
 - **42 kinds of pieces:** 16 baroque, 9 Renaissance, 11 romantic, 6 impressionist.
 - **12 forms:** period, sentence, two-part, rounded two-part, three-part (da capo), song form, rondo, ritornello, bar form, dance in strains, variations on a ground, points of imitation. Or type your own, such as ABACA.
-- **Motets** made of points of imitation, in six church modes. The voices enter one after another with the same motif. You can practise from the lowest voice with figures, as an organist did. `SPEC-MOTET.md` has the rules and the scores they were measured on.
+- **Motets** made of points of imitation, in six church modes and four manners (Palestrina, early Monteverdi, Schütz, Praetorius). The voices enter one after another with the same motif. You can practise from the lowest voice with figures, as an organist did. `SPEC-MOTET.md` has the rules and the scores they were measured on.
 - **What comes back sounds the same**, or returns with ornaments. A part can be looped by its letter.
 - **Eight dance rhythms** for the inner voices, among them waltz, sarabande, polonaise and siciliana.
 

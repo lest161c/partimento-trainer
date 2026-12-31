@@ -61,8 +61,9 @@ Coverage: Palestrina good (masses; one motet), Praetorius good, Monteverdi madri
 | 6 Review by an independent reader | | | done, see below |
 | 7 Corrections of the composer after the review | `composer` | src/motet/ | merged; clean pieces 12 to 43 of 48 |
 | 8 Missing rules as warnings | `checker` | src/check/motet/finish.js | merged |
-| 9 Second review, all four manners | | | running |
-| 10 Corrections, guide pictures, last full test run | `main` | | open |
+| 9 Second review, all four manners | | | done, see below |
+| 10 Corrections after it: closes (Palestrina), openings and calls (Schütz), one declaimed point (Monteverdi), accidents and time (Praetorius) | `composer`, `manners`, `chorale` | src/motet/ | running |
+| 11 Guide pictures, last full test run | `main` | | open |
 
 ## Conditions
 
@@ -90,6 +91,12 @@ Verdict: right in kind, not yet in finish. No parallels, no unexplained dissonan
 6. Lydian without B flat; Palestrina's pieces on F have one flat. Decision: signature stays, B flat becomes common.
 7. The bass takes half of the tenor clausulae (24 %), hardly any evaded close.
 8. Leaps into the last chord. 9. Single holes: three or four voices on one note.
+
+## Second review (33 pieces read, 160 counted)
+
+- Palestrina: acceptable, close to convincing; the complaint is met except at the closes. Early Monteverdi: acceptable, unproven. Schütz: acceptable from the second point on, openings not yet. Praetorius: convincing, the best of the four.
+- No parallels, unexplained dissonance or repeated full bars in 160 pieces.
+- Must be corrected: the lowest voice steps 2-1 into the last close in 39 of 40 Palestrina pieces (Palestrina: a step in 25 %, a fourth or fifth in 63 %); 26 of 40 Schütz openings do not stand on the final.
 
 ## Open
 
