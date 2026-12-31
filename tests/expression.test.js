@@ -173,6 +173,16 @@ test('other voicings have marks of their own line', () => {
   const { voicings } = generateWithVoicings(genreSettings('song', { key: { tonic: 'G', mode: 'major' }, seed: 1 }));
   for (const v of voicings) assert.deepEqual(v.exercise.expression, expressionFor(v.exercise));
 });
+test('a piece can be heard in other voicings, also with split chords, a return and a dominant ninth on the way home', () => {
+  const seen = { ninth: 0, returns: 0 };
+  for (const [id, tonic, seed] of [['song', 'A', 42], ['nocturne', 'F', 41], ['nocturne', 'A', 42], ['waltz', 'F', 41], ['mazurka', 'A', 42]]) {
+    const { exercise: ex, voicings } = generateWithVoicings(genreSettings(id, { key: { tonic, mode: seed % 2 ? 'major' : 'minor' }, seed }));
+    assert.ok(voicings.length, `${id} ${seed}`);
+    if (ex.blocks.some((b) => /retransition_ninth/.test(b.variant))) seen.ninth++;
+    if (ex.returns?.some((k) => k !== null)) seen.returns++;
+  }
+  assert.ok(seen.ninth && seen.returns, JSON.stringify(seen));
+});
 test('damaged marks are found', () => {
   const broken = (change) => { const ex = structuredClone(song); change(ex.expression, ex); return check(ex).findings.some((f) => f.rule === 'expression'); };
   assert.ok(!broken(() => {}));

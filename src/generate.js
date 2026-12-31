@@ -76,7 +76,7 @@ function search({ settings, issues }) {
     }
     accepted++;
     const rough = roughness(found.report, found.exercise);
-    const value = rough - (found.exercise.blocks.at(-1).role === 'coda' ? CODA_WORTH : 0);
+    const value = rough - (found.exercise.blocks.at(-1).role === 'coda' && found.exercise.plan.dropped.every((d) => d.startsWith('relaxed')) ? CODA_WORTH : 0);
     if (!best || value < best.value) best = { ...found, value, attempts: attempt + 1 };
     if (rough < 0.2) break;
   }

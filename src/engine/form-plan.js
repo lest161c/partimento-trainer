@@ -257,8 +257,7 @@ export function formCandidates(settings, form, rng, { tries = TRIES, keep = 24, 
   if (plans.length < 2) return search(plans[0], tries, keep);
   // Romantic: the richer plan first; the plain one stays in reserve, so that a form is lost no more often than without it.
   ctx.afterthoughts = movesFor(ctx.home.mode, ctx.frame, settings.language).filter((m) => BLOCK_BY_ID[m.block].coda && m.minVoices <= settings.texture.voices).map((m) => ({ m, w: ctx.weightOf[m.block] ? 3 : 1, sel: false }));
-  const plain = plans.pop(), rich = plans.map((p) => () => search(p, tries, keep, 2)).reduce((got, next) => (got.length ? got : next()), []).map((c) => (c.plan.form.phrases.at(-1).close === 'coda' ? { ...c, score: c.score + CODA_WORTH } : c));
-  // What the player chose to practise weighs more than a coda.
-  const lost = (c) => c.plan.dropped.filter((d) => !d.startsWith('relaxed')).length, whole = rich.some((c) => !lost(c));
-  return [...rich, ...search(plain, whole ? tries / 4 : tries, keep)].sort((a, b) => lost(a) - lost(b));
+  const lost = (c) => c.plan.dropped.filter((d) => !d.startsWith('relaxed')).length, plain = plans.pop(), rich = plans.map((p) => () => search(p, tries, keep, 2)).reduce((got, next) => (got.length ? got : next()), []);
+  const whole = rich.some((c) => !lost(c)), worth = (c) => (c.plan.form.phrases.at(-1).close === 'coda' && !lost(c) ? { ...c, score: c.score + CODA_WORTH } : c); // what the player chose to practise weighs more than a coda
+  return [...rich.map(worth), ...search(plain, whole ? tries / 4 : tries, keep)].sort((a, b) => lost(a) - lost(b));
 }
