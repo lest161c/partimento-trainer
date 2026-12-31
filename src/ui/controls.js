@@ -5,6 +5,7 @@ import { FORMS, FORM_BY_ID, RETURNS, lengthsOf, planOf, schemeOf } from '../shar
 import { CATEGORIES, COMBINATION_BY_ID, combinationSettings, combinationsFor, drawCombination, figurationOf, modesOf, rolesOf } from '../shared/combinations.js';
 import { GENRES, GENRE_BY_ID, genreFiguration, genreSettings } from '../shared/genres.js';
 import { figurationLine, plainChoice } from './figure-menu.js';
+import { CHORALES, choraleOf } from '../shared/chorales.js';
 import { MANNERS, CHURCH_MODES, DEFAULT_MOTET, MOTET_METRES, MOTET_VOICES, churchSignature, churchModeOf, isMotet, mannerName } from '../shared/motet.js';
 import { formPicture, pointsPicture } from './form-picture.js';
 import { LANGUAGES } from '../shared/languages.js';
@@ -131,17 +132,20 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
   const manners = Object.entries(MANNERS).map(([id, x]) => [id, x]), motetOf = (s) => ({ ...DEFAULT_MOTET, ...s.motet });
   const churchMode = select('church-mode', [['auto', 'Automatic'], ...Object.entries(CHURCH_MODES).map(([id, x]) => [id, x.label])], (v) => { forced = null; change((s) => { s.motet = { ...motetOf(s), churchMode: v }; if (v !== 'auto') setMode(s, CHURCH_MODES[v].key); }); });
   const manner = select('manner', manners.map(([id, x]) => [id, x.label]), (v) => change((s) => { s.motet = { ...motetOf(s), manner: v }; }));
-  const modeHint = el('small', { id: 'church-mode-hint' }), mannerHint = el('small', { id: 'manner-hint' });
+  const tune = select('motet-tune', [['new', 'New tune'], ['any', 'Any chorale'], ...CHORALES.map((c) => [c.id, c.title])], (v) => { forced = null; change((s) => { const { tune: _, ...rest } = motetOf(s); s.motet = v === 'new' ? rest : { ...rest, tune: v }; const c = CHORALES.find((x) => x.id === v); if (c) setMode(s, CHURCH_MODES[c.mode].key); }); });
+  const modeHint = el('small', { id: 'church-mode-hint' }), mannerHint = el('small', { id: 'manner-hint' }), tuneHint = el('small', { id: 'motet-tune-hint' });
+  const tuneText = (n, c) => (!c ? 'The program invents a tune of two to four lines.' : n.motet.tune === 'any' ? `The seed draws one that fits, now "${c.title}". It is in the ${CHURCH_MODES[c.mode].label} mode and sets the church mode.` : `Melody as in ${c.print}. It is in the ${CHURCH_MODES[c.mode].label} mode and sets the church mode.`);
   /** Major or minor was chosen by hand: a church mode with the other third gives way. */
   const freeMode = (s, mode) => { if (s.motet && CHURCH_MODES[s.motet.churchMode] && CHURCH_MODES[s.motet.churchMode].key !== mode) s.motet = { ...s.motet, churchMode: 'auto' }; };
-  let motetBox = null; // built below, where the fields are
+  let motetBox = null, tuneField = null; // built below, where the fields are
   syncs.push((n) => {
     const on = isMotet(n); motetBox.hidden = !on;
     for (const o of metre.options) o.disabled = on && !MOTET_METRES.includes(o.value);
     for (const i of voices.querySelectorAll('input')) i.disabled = on && !MOTET_VOICES.includes(+i.value);
     if (!on) return;
     const name = churchModeOf(n), key = keyOfSettings(n);
-    churchMode.value = n.motet.churchMode; manner.value = n.motet.manner;
+    const chorale = choraleOf(n); tuneField.hidden = n.motet.manner !== 'praetorius'; tune.value = n.motet.tune ?? 'new'; tuneHint.textContent = tuneText(n, chorale); churchMode.disabled = Boolean(chorale);
+    churchMode.value = chorale?.mode ?? n.motet.churchMode; manner.value = n.motet.manner;
     for (const o of manner.options) o.hidden = o.disabled = !MANNERS_READY[o.value] && o.value !== n.motet.manner;
     modeHint.textContent = `${keyText(key)}, ${signatureText(churchSignature(name, key.tonic))}`; mannerHint.textContent = MANNERS[n.motet.manner].hint;
   });
@@ -332,9 +336,10 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
   const summary = el('p', { class: 'summary', id: 'summary' }), notes = el('div', { class: 'summary-notes', id: 'issues', 'aria-live': 'polite' });
   const compose = el('button', { type: 'button', id: 'generate', class: 'primary', text: 'Compose', title: 'Ctrl+Enter', 'aria-keyshortcuts': 'Control+Enter', onclick: () => onCompose(false) });
   const fresh = el('button', { type: 'button', id: 'new-exercise', text: 'Compose with a new seed', onclick: () => onCompose(true) });
+  tuneField = el('div', { class: 'field', id: 'motet-tune-field' }, el('label', { for: 'motet-tune', text: 'Tune' }), tune, tuneHint, slot('motet-tune'));
   motetBox = el('div', { class: 'stack', id: 'motet-choice', hidden: true }, el('div', { class: 'row' },
     el('div', { class: 'field' }, el('label', { for: 'church-mode', text: 'Church mode' }), churchMode, modeHint, slot('church-mode')),
-    el('div', { class: 'field' }, el('label', { for: 'manner', text: 'Manner' }), manner, mannerHint, slot('manner'))),
+    el('div', { class: 'field' }, el('label', { for: 'manner', text: 'Manner' }), manner, mannerHint, slot('manner')), tuneField),
   el('p', { class: 'help', id: 'motet-unused', text: 'A motet has no building blocks and stays in one mode: related keys, blocks, style, difficulty, pace, last cadence, hands and ornaments have no effect on it.' }));
   const root = el('main', { class: 'settings', id: 'settings-page' },
     part('ideas', 'Let the program choose', 'Combinations of blocks that work well together. One draw fills in everything below, from the period to the last cadence.', periods, kinds,

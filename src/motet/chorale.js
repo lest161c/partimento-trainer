@@ -5,10 +5,12 @@
 //   firmus    the line in long notes from the start, the others enter on its head
 //   rise      a motif of four notes from the head climbs step by step, a second voice answers closely
 //   chords    the line in the top voice, all voices move together
+// The tune is new, or that of a real chorale (`o.chorale`, given.js): then no note of it and none of its lines is ever exchanged.
 // Time in ticks of an eighth, as in plan.js. One unit of the tune is a quarter in the heads and a half in long notes.
 import { RANGES } from '../shared/constants.js';
 import { dOf, mod7, natural, singable, smooth, together, tritoneFree } from './tuning.js';
 import { bestTunes, otherLine } from './tune.js';
+import { bodyOf, givenTreatments, givenTune, pitches, values } from './given.js';
 import { entryNotes } from './subject.js';
 import { weave } from './weave.js';
 
@@ -39,7 +41,7 @@ const LIMIT = { tunes: 40, plans: 5, places: 8, bad: 2, redraw: 2, each: 32, wea
 export function overTune(o) {
   const names = VOICES[o.count], comp = names.map((n) => { let [a, b] = COMPASS[n]; while (o.T.M[natural(a)] < RANGES[n][0]) a++; while (o.T.M[natural(b)] > RANGES[n][1]) b--; return [a, b]; }), spent = { weaves: 0, plans: 0, tunes: 0 };
   for (; spent.tunes < LIMIT.tunes && spent.weaves < LIMIT.weaves; spent.tunes++) {
-    const good = bestTunes({ bars: o.bars, T: o.T, range: comp[0], rng: o.rng }); if (!good.length) continue; const tune = o.rng.pick(good);
+    let tune; if (o.chorale) tune = givenTune(o.chorale, o.lines, o.T, comp[0]); else { const good = bestTunes({ bars: o.bars, T: o.T, range: comp[0], rng: o.rng }); if (!good.length) continue; tune = o.rng.pick(good); }
     // each voice keeps to a tenth or a little more; that of the top voice holds the tune
     const low = tune.from + Math.min(...tune.lines.flatMap((l) => l.degrees)), high = tune.from + Math.max(...tune.lines.flatMap((l) => l.degrees));
     const own = comp.map(([a, b], v) => { if (b - a <= 9) return [a, b]; const x = v ? a + Math.round((b - a - 9) * (v === comp.length - 1 ? 0 : 0.3) + (b - a - 9) * 0.6 * o.rng.next()) : Math.max(a, Math.min(low, Math.max(high - 9, Math.round((low + high) / 2 - 4.5)))); return [x, Math.min(b, Math.max(x + 9, v ? 0 : high))]; });
@@ -49,11 +51,14 @@ export function overTune(o) {
 }
 function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null }, spent) {
   const most = spent.weaves + LIMIT.each, noChords = (l) => T.name === 'lydian' && mod7(l.degrees[0]) === 3; // no triad in root position stands on or under the raised fourth
-  const L = bars * 8, names = VOICES[count], bass = count - 1, how = treatments(tune.lines.length, SECTIONS[bars], rng, (k) => noChords(tune.lines[k])), n = how.length;
+  const L = bars * 8, names = VOICES[count], bass = count - 1, given = Boolean(tune.given); let how = given ? null : treatments(tune.lines.length, SECTIONS[bars], rng, (k) => noChords(tune.lines[k]));
   const ending = rng.pick(bars > 16 ? [[24, 12, 8], [16, 12, 8], [16, 8, 4]] : [[16, 12, 8], [16, 8, 4], [12, 8, 4]]), [Tf, four, last] = ending.map((x) => L - x);
+  if (given) how = givenTreatments(tune, SECTIONS[bars] + (bars > 16 ? 1 : 0), Tf, rng, (l) => tune.from + Math.min(...l.degrees) >= comp[0][0] && tune.from + Math.max(...l.degrees) <= comp[0][1]);
+  if (!how) return why('treatments'); const n = how.length;
 
   // the clock: every line needs its own length and some beats before it
-  const plan = how.map(({ line, kind }) => { const units = sum(tune.lines[line].rhythm.slice(0, -1)); return { line, kind, body: kind === 'rise' ? 36 : FACTOR[kind] === 2 ? 4 * units : 2 * units + 2, pre: { points: 12, before: 16, firmus: 0, rise: 4, chords: 8 }[kind] }; });
+  const plan = how.map(({ line, kind }) => { const units = sum(tune.lines[line].rhythm.slice(0, -1)); return { line, kind, body: given ? bodyOf(tune.lines[line], kind) : kind === 'rise' ? 36 : FACTOR[kind] === 2 ? 4 * units : 2 * units + 2, pre: { points: 12, before: 16, firmus: 0, rise: 4, chords: 8 }[kind] }; });
+  if (given) for (const p of plan) if ((p.body + p.pre) % 4) p.pre += 2; // after an upbeat of half a unit
   let spare = Tf - sum(plan.map((p) => p.body + p.pre)); if (spare < 0) return why('length');
   spare -= spare % 2;
   const room = { points: 24, before: 24, firmus: 8, rise: 4, chords: 0 }; // what each can take in addition
@@ -72,10 +77,10 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
   const arrives = (t) => plan.some((p) => p.at === t);
   /** The same letter with another sign in another voice, up to two quarters away. */
   const crossed = (v, notes) => {
-    const s = notes[0].s - 4, e = notes.at(-1).e + 4;
+    const s = notes[0].s - 4, e = notes.at(-1).e + 4, near = given ? 3 : 4; // the notes of a real tune cannot give way
     for (let w = 0; w < count; w++) if (w !== v) for (const x of F[w]) {
       if (x.s > e) break; if (!x.p || x.e < s) continue; const d = dOf(x.p) % 7, sign = x.p % 3;
-      for (const y of notes) if (y.p % 3 !== sign && dOf(y.p) % 7 === d && y.s <= x.e + 4 && x.s <= y.e + 4) return true;
+      for (const y of notes) if (y.p % 3 !== sign && dOf(y.p) % 7 === d && y.s <= x.e + near && x.s <= y.e + near) return true;
     }
     return false;
   };
@@ -103,6 +108,10 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
   /** The line in voice v from time s on, `f` ticks to a unit; the clausula gets its suspension. */
   function statement(v, line, s, f, octave) {
     const l = tune.lines[line], d0 = tune.from - 7 * octave, out = []; let t = s; const N = l.degrees.length, up = T.step(mod7(l.goal)), raise = l.rise && T.step(mod7(l.goal + 6)) === 2 && up !== 1 ? 1 : 0;
+    if (given) { // every note as the chorale has it; only the clausula shifts the beat between its last notes
+      const dur = values(l, f), ps = pitches(l, d0, raise); if (l.rise) { dur[N - 3] += f === 2 ? 2 : dur[N - 2] - 2; dur[N - 2] = 2; } else if (f === 2 && l.stretch) dur[N - 2] = 4; dur[N - 1] = 8;
+      ps.forEach((p, i) => { out.push({ s: t, e: t + dur[i], p, kind: 'tune', ...(i ? {} : { first: true }) }); t += dur[i]; }); out.at(-1).held = true; return out;
+    }
     l.degrees.forEach((d, i) => {
       let dur = l.rhythm[i] * f, p = natural(d0 + d);
       if (i === N - 1) dur = 8; else if (l.rise) { if (i === N - 3) dur += 2; if (i === N - 2) { dur = 2; p += raise; } } else if (i === N - 2) dur = 4;
@@ -114,11 +123,23 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
   const octaves = (v, line) => { const out = []; for (let o = 0; o < 4; o++) { const l = tune.lines[line].degrees, lo = tune.from - 7 * o + Math.min(...l), hi = tune.from - 7 * o + Math.max(...l); if (lo >= comp[v][0] && hi <= comp[v][1]) out.push(o); } return out; };
 
   /** The clausula at the end of a line. `own` = the voice that ends the tune there, or null. */
-  function close(p, own, final) {
-    const l = tune.lines[p.line], at = p.at, i = mod7(l.goal), letter = T.degreeAt(i), up = T.step(i), down = T.step(i + 6), phrygian = up === 1, raise = !phrygian && down === 2 ? 1 : 0, found = [];
-    const line = (role, d) => (role === 'cantizans' ? [{ s: at - 6, e: at - 2, p: natural(d) }, { s: at - 2, e: at, p: natural(d - 1) + raise }, { s: at, e: at + 4, p: natural(d) }] : role === 'tenorizans' ? [{ s: at - 4, e: at, p: natural(d + 1) }, { s: at, e: at + 4, p: natural(d) }] : null)?.map((x) => ({ ...x, kind: role }));
-    const able = (role, v) => { const out = []; for (let d = comp[v][0] + 1; d < comp[v][1]; d++) if (d % 7 === letter) { const notes = line(role, d); if ((!points.length || first[v] < at - 6) && free(v, notes[0].s, at + 4) && inside(v, notes) && reach(v, notes[0].s, notes[0].p) && agrees(v, notes)) out.push({ v, d, notes }); } return out; };
-    const tail = own && { v: own.v, d: dOf(own.notes.at(-1).p), notes: own.notes.slice(l.rise ? -3 : -2), shared: true }, voices = names.map((_, v) => v).filter((v) => v !== own?.v);
+  function close(p, own, final, next) {
+    const l = tune.lines[p.line]; if (!given) return settle(p, own, final, l.goal, l.rise ? 'cantizans' : 'tenorizans');
+    // a real line may end in another way than a clausula: then two other voices close, on a degree whose chord holds its last note
+    const usual = T.cadences.map((c) => T.index(c)), i = mod7(l.goal), lead = T.step(i) > 1 && T.step(i + 6) === 2 ? 1 : 0, usable = l.end === 'fall' || l.end === 'rise' || (l.end === 'up' && l.signs.at(-2) === lead), found = [];
+    if (usable && usual.includes(i)) found.push(...settle(p, own, final, l.goal, l.end === 'fall' ? 'tenorizans' : 'cantizans', l.end === 'up' ? 0.05 : 1));
+    if (!final) for (const k of usual) if ([0, 2, 4].includes(mod7(i - k))) found.push(...settle(p, own, final, k, null, (l.end === 'fall' || l.end === 'rise' ? 0.12 : 1) * (cadences.length && cadences.every((c) => c.i === k) ? 0.2 : 1)));
+    // where nothing closes for certain, the next line has to do it before ten bars are over; the others may sing on under the last note
+    const real = (c) => c.z || [c.x.v, c.y?.v].includes(bass), sure = found.filter(real), whole = sure.filter((c) => c.y), late = !final && next - (cadences.findLast(real)?.at ?? 0) > 80, all = late ? (whole.length ? whole : sure) : found.some((c) => c.y) ? found.filter((c) => c.y) : found;
+    if (all.length) return take(rng.weighted(all), final);
+    return final || late ? null : {};
+  }
+  /** Ways to close on `goal` at the end of a line; `role` = what the voice with the tune does there. `share`: how gladly. */
+  function settle(p, own, final, goal, role, share = 1) {
+    const l = { goal, rise: role === 'cantizans' }, at = p.at, i = mod7(l.goal), letter = T.degreeAt(i), up = T.step(i), down = T.step(i + 6), phrygian = up === 1, raise = !phrygian && down === 2 ? 1 : 0, found = [];
+    const line = (role, d, long) => (role === 'cantizans' ? long ? [{ s: at - 10, e: at - 6, p: natural(d) }, { s: at - 6, e: at, p: natural(d - 1) + raise }, { s: at, e: at + 4, p: natural(d) }] : [{ s: at - 6, e: at - 2, p: natural(d) }, { s: at - 2, e: at, p: natural(d - 1) + raise }, { s: at, e: at + 4, p: natural(d) }] : role === 'tenorizans' ? [{ s: at - 4, e: at, p: natural(d + 1) }, { s: at, e: at + 4, p: natural(d) }] : null)?.map((x) => ({ ...x, kind: role }));
+    const able = (role, v) => { const out = []; for (let d = comp[v][0] + 1; d < comp[v][1]; d++) if (d % 7 === letter) for (const long of given && role === 'cantizans' ? [false, true] : [false]) { const notes = line(role, d, long), under = long && own.notes.find((x) => x.s === at - 8); if (long && !(under && T.rel(under.p, notes[0].p) === 4)) continue; if ((!points.length || first[v] < at - 6) && free(v, notes[0].s, at + 4) && inside(v, notes) && reach(v, notes[0].s, notes[0].p) && agrees(v, notes)) out.push({ v, d, notes }); } return out; };
+    const tail = own && role && { v: own.v, d: dOf(own.notes.at(-1).p), notes: own.notes.slice(l.rise ? -3 : -2), shared: true }, voices = names.map((_, v) => v).filter((v) => v !== own?.v);
     const xs = tail && l.rise ? [tail] : voices.flatMap((v) => able('cantizans', v)), ys = tail && !l.rise ? [tail] : voices.flatMap((v) => able('tenorizans', v));
     for (const x of xs) for (const y of ys) {
       const gap = x.d - y.d; if (x.v === y.v || ![0, 7, 14, -7].includes(gap) || (final && x.v === bass) || !together(x.notes, y.notes, T, () => true, arrives)) continue;
@@ -130,17 +151,30 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
       }
       if (!final) found.push({ ...base, weight: count === 3 ? 4 : 1 });
     }
-    if (!found.length) return null;
-    const c = rng.weighted(found); for (const r of [c.x, c.y, c.z]) if (r && !r.shared) { r.notes.at(-1).arrival = true; add(r.v, r.notes); }
+    if (given && !final && (!tail || l.rise) && !phrygian && (!points.length || first[bass] <= at - 6) && free(bass, at - 4, at + 4)) for (const x of xs) if (x.v !== bass) for (let d = comp[bass][0]; d <= comp[bass][1]; d++) if (d % 7 === letter) for (const five of [d - 3, d + 4]) { // over the tune in another role the falling step may be missing
+      const notes = [{ s: at - 4, e: at, p: natural(five), kind: 'bassizans' }, { s: at, e: at + 4, p: natural(d), kind: 'bassizans' }];
+      if (inside(bass, notes) && singable(notes[0].p, notes[1].p, T) && reach(bass, at - 4, notes[0].p) && together(x.notes, notes, T, () => false, arrives) && agrees(bass, notes)) found.push({ at, i, phrygian, x, z: { v: bass, d, notes }, evades: false, weight: count === 3 ? 0.6 : 0.2 });
+    }
+    if (given) return found.map((x) => ({ ...x, weight: x.weight * share }));
+    return found.length ? take(rng.weighted(found), final) : null;
+  }
+  function take(c, final) {
+    for (const r of [c.x, c.y, c.z]) if (r && !r.shared) { r.notes.at(-1).arrival = true; add(r.v, r.notes); }
     if (final) c.last = true; cadences.push(c); return c;
   }
 
+  const givenRhythms = (l) => { const plain = values(l, 2 * l.pace); return [plain, [plain[0] === 2 ? 4 : 2, ...plain.slice(1)]].filter((r) => !points.some((q) => q.line === tune.lines.indexOf(l) && q.how === plan[points.length]?.kind && q.subject.rhythm[0] === r[0])); };
+  /** The beginning of a real line at another level; signs of its own only at the pitch of the tune. The last note is long enough to lead on. */
+  function beginning(l, s, d0, rhythm, m, same) {
+    const out = []; let t = s; for (let k = 0; k < m; k++) { const dur = k === m - 1 ? Math.max(2, rhythm[k]) : rhythm[k]; out.push({ s: t, e: t + dur, p: natural(d0 + l.degrees[k] - l.degrees[0]) + (same ? l.signs[k] : 0) }); t += dur; }
+    return out.every((x, k) => !k || singable(out[k - 1].p, x.p, T)) && tritoneFree(out.map((x) => x.p), T) ? out : null;
+  }
   /** As many heads as find room between `from` and `to`; `must` of them are needed. `done` = what the point has already. */
   function heads(p, i, { from, to, must, want, model, opening, fixed, any = false }) {
-    const l = tune.lines[p.line], size = fixed ? fixed.steps.length : Math.min(l.degrees.length - 1, 7); let best = null;
-    const rhythms = fixed ? [fixed.rhythm] : headRhythms(l.rhythm), steps = l.degrees.map((d) => d - l.degrees[0]), start = [F.map((x) => x.slice()), first.slice()];
+    const l = tune.lines[p.line], sizes = given && !fixed ? l.heads : null, size = fixed ? fixed.steps.length : sizes ? Math.max(...sizes) : Math.min(l.degrees.length - 1, 7); let best = null;
+    const rhythms = fixed ? [fixed.rhythm] : given ? givenRhythms(l) : headRhythms(l.rhythm), steps = l.degrees.map((d) => d - l.degrees[0]), start = [F.map((x) => x.slice()), first.slice()];
     for (let k = 0; k < (best ? 12 : 9); k++) {
-      const answer = k % 3 ? 4 : 3, rhythm = rhythms.length > 1 && model?.factor !== 1 && k % 2 ? rhythms[1] : rhythms[0], done = [], taken = new Set(model ? [model.v] : fixed?.voices), times = []; let t = from;
+      const answer = k % 3 ? 4 : 3, rhythm = rhythms.length > 1 && model?.factor !== 1 && k % 2 ? rhythms[1] : rhythms[0] ?? [], done = [], taken = new Set(model ? [model.v] : fixed?.voices), times = []; let t = from;
       if (opening) times.push(t); while (times.length < want * 3) { t += rng.weighted([{ k: 2, weight: 3 }, { k: 4, weight: 6 }, { k: 6, weight: 4 }, { k: 8, weight: 4 }, { k: 12, weight: 1 }]).k; if (t > to) break; times.push(t); }
       /** One head at time s, if a voice is free for it. */
       const enter = (s) => {
@@ -152,7 +186,7 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
           for (let d0 = comp[v][0]; d0 <= comp[v][1]; d0++) {
             const level = mod7(d0 - tune.from - l.degrees[0]); if (!any && level && level !== answer) continue;
             for (const m of new Set([size, size - 1, 5, 4])) {
-              if (m < 4 || m > size || !place[m]) continue; const notes = entryNotes(s, d0, { rhythm: rhythm.slice(0, m), steps: steps.slice(0, m) }, T);
+              if (m < 4 || m > size || !place[m] || (sizes && !sizes.includes(m))) continue; const notes = sizes ? beginning(l, s, d0, rhythm, m, !level) : entryNotes(s, d0, { rhythm: rhythm.slice(0, m), steps: steps.slice(0, m) }, T);
               if (!notes || !inside(v, notes) || !onward(v, notes.at(-1)) || !agrees(v, notes)) continue;
               options.push({ v, at: s, d0, notes, weight: (m >= 5 ? 3 : 1) * (level === 0 ? 1.5 : 1) * (done.some((e) => e.v === v) ? 0.3 : 1) / (1 + 0.4 * Math.abs(d0 + mean(steps.slice(0, m)) - mean(comp[v]))) }); break;
             }
@@ -210,7 +244,7 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
       const start = [F.map((x) => x.slice()), first.slice()]; let r = null, own = null;
       for (let k = 0; k < 6 && !own; k++) { restore(start); r = rise(p); if (!r) return why('rise'); own = lineEnd(p); }
       if (!own) return why('rise without the end of its line'); add(own.v, own.notes);
-      if (!close(p, own, false)) return why('close');
+      if (!close(p, own, false, plan[i + 1]?.at)) return why('close');
       const h = heads(p, i, { from: p.start + 6, to: p.at - 8, must: 1, want: count, fixed: { steps: r.steps, rhythm: r.rhythm, times: r.entries.map((e) => e.at), voices: r.entries.map((e) => e.v) }, any: true }); if (!h) return why('rise heads');
       const entries = [...r.entries, ...h.done].sort((a, b) => a.at - b.at);
       points.push({ ...point, by: r.by, own, loose: h.done, entries, start: entries[0].at, subject: { steps: r.steps, rhythm: r.rhythm, exact: 4 } }); return true;
@@ -218,19 +252,23 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
     const holders = names.map((v, k) => ({ v: k, weight: p.kind === 'chords' ? (k ? 0 : 1) : (final && k === bass ? 0 : CARRIES[v]) * (k === carrier ? 0.5 : 1) })).filter((x) => x.weight && octaves(x.v, p.line).length); let own = null;
     if (!holders.length) return why('compass');
     for (let k = 0; k < 6 && !own; k++) { const { v } = rng.weighted(holders), notes = statement(v, p.line, p.start, f, rng.pick(octaves(v, p.line))); if (inside(v, notes) && vacant(v, p.start, p.at + 8) && agrees(v, notes)) own = { v, s: p.start, notes, line: p.line, factor: f / 2 }; }
-    if (!own) return why('tune place'); carrier = own.v; add(own.v, own.notes);
+    if (!own && given) { // where the notes are given, every voice and octave is tried
+      const ways = holders.flatMap(({ v, weight }) => octaves(v, p.line).map((o) => ({ v, notes: statement(v, p.line, p.start, f, o), weight }))).filter(({ v, notes }) => inside(v, notes) && vacant(v, p.start, p.at + 8) && agrees(v, notes));
+      if (ways.length) { const { v, notes } = rng.weighted(ways); own = { v, s: p.start, notes, line: p.line, factor: f / 2 }; }
+    }
+    if (!own) return why('tune place', i); carrier = own.v; add(own.v, own.notes);
     if (p.kind === 'chords') {
       if (F.some((x, v) => v !== own.v && !vacant(v, p.start, p.at))) return why('chords');
-      const c = close(p, own, final); if (!c) return why('close'); if (final) end = c;
+      const c = close(p, own, final, plan[i + 1]?.at); if (!c) return why('close', i); if (final) end = c;
       for (let v = 1; v < count; v++) { // chord for chord with the tune, here and there a gap for a passing note
         const until = F[v].find((x) => x.s >= p.start)?.s ?? p.at - 4, items = own.notes.slice(0, -1).filter((x) => x.s < until).map((x, k) => ({ s: x.s, e: Math.min(x.e, until), p: 0, any: true, kind: 'block', ...(k ? {} : { first: true }) }));
         F[v].push(...items.filter((_, k) => !k || k % 2 === 0 || rng.next() < 0.8)); F[v].sort((a, b) => a.s - b.s);
       }
       points.push({ ...point, kind: 'block', start: p.start, close: p.at, times: [], own, loose: [], entries: [], subject: { steps: [], rhythm: [], exact: 0 } }); return true;
     }
-    const c = close(p, own, final); if (!c) return why('close'); if (final) end = c;
+    const c = close(p, own, final, plan[i + 1]?.at); if (!c) return why('close', i); if (final) end = c;
     const opening = i === 0 && p.start > 0, from = i ? p.from - 6 : opening ? 0 : own.factor === 2 ? 0 : 2;
-    const h = heads(p, i, { from, to: p.at - 10, must: i && count > 3 ? 2 : count - 1, want: Math.max(count, Math.round((p.at - p.from) / 9)), model: own, opening }); if (!h) return why('heads');
+    const h = heads(p, i, { from, to: p.at - 10, must: i && count > 3 ? 2 : count - 1, want: Math.max(count, Math.round((p.at - p.from) / 9)), model: own, opening }); if (!h) return why('heads', i);
     const entries = [...h.done, ...(own.factor === 1 ? [{ v: own.v, at: own.s, notes: own.notes.slice(0, -2) }] : [])].sort((a, b) => a.at - b.at), exact = Math.min(...entries.map((e) => e.notes.length));
     const m = Math.max(...entries.map((e) => e.notes.length)); points.push({ ...point, own, loose: h.done, entries, start: Math.min(p.start, entries[0].at), subject: { steps: h.steps.slice(0, m), rhythm: h.rhythm.slice(0, m), exact } }); return true;
   }
@@ -266,9 +304,9 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
     const own = plan[i], before = save(), fresh = plan.slice(0, i).every((p) => p.line !== plan[i].line); let good = 0, bad = 0, drawn = 0;
     for (let k = 0; good < 2 && spent.weaves < most; k++) {
       if (k >= LIMIT.places || bad >= LIMIT.bad) { // the line resists: another one in its place, if it has not been heard yet
-        load(before); const other = fresh && !good && drawn < LIMIT.redraw ? otherLine(tune, plan[i].line, { T, rng }) : null; if (!other || (plan.some((p) => p.line === plan[i].line && p.kind === 'chords') && noChords(other.lines[plan[i].line]))) {
+        load(before); const other = !given && fresh && !good && drawn < LIMIT.redraw ? otherLine(tune, plan[i].line, { T, rng }) : null; if (!other || (plan.some((p) => p.line === plan[i].line && p.kind === 'chords') && noChords(other.lines[plan[i].line]))) {
           if (good || plan[i].kind !== 'rise' || [plan[i - 1], plan[i + 1]].some((p) => p?.kind === 'points')) break; // no sequence comes about: plain points in the same time
-          const body = FACTOR.points * 2 * sum(tune.lines[plan[i].line].rhythm.slice(0, -1)) + 2; plan[i] = { ...plan[i], kind: 'points', body, start: plan[i].at - body };
+          const body = given ? bodyOf(tune.lines[plan[i].line], 'points') : FACTOR.points * 2 * sum(tune.lines[plan[i].line].rhythm.slice(0, -1)) + 2; plan[i] = { ...plan[i], kind: 'points', body, start: plan[i].at - body };
         } else { before.tune = other; drawn++; }
         k = 0; bad = 0;
       }

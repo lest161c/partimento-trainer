@@ -67,7 +67,8 @@ export function points({ ex, view }, say) {
     if (missing.length && real[0] === p) bad('entries_count', 'The first motif does not pass through this voice', from, missing);
     else if (E.length + long.length < Math.min(3, V.length)) bad('entries_count', 'Fewer than three entries in a point of imitation', from);
     else if (missing.length > (['monteverdi', 'praetorius'].includes(manner) && V.length > 3 ? 1 : 0)) say('entries_count', 'warning', 'The motif does not pass through this voice', from, missing);
-    for (const o of real.slice(0, real.indexOf(p))) if (o.subject.length === p.subject.length && o.subject.every((s, j) => s.step === p.subject[j].step && num(s.dur) === num(p.subject[j].dur)) && !(firmus.length && o.line === p.line && o.treatment !== p.treatment)) bad('new_motif', 'This point has the motif of an earlier one', from);
+    // two lines of a real chorale may begin alike
+    for (const o of real.slice(0, real.indexOf(p))) if (o.subject.length === p.subject.length && o.subject.every((s, j) => s.step === p.subject[j].step && num(s.dur) === num(p.subject[j].dur)) && !(firmus.length && o.line === p.line && o.treatment !== p.treatment) && !(ex.motet.tune?.chorale && o.line !== p.line)) bad('new_motif', 'This point has the motif of an earlier one', from);
   });
   if (manner === 'monteverdi' && P.length < Math.floor(ex.bars / 8) + 1) say('entries_count', 'warning', 'Few points for this manner, in which every phrase has its own', 0);
   const all = real.reduce((n, p) => n + p.entries.length, 0) + firmus.filter((c) => c.factor > 1).length, want = Math.ceil(({ 12: 6, 16: 8, 24: 8, 32: 10 }[ex.bars] ?? 6) * (V.length / 4));
@@ -102,7 +103,10 @@ export function cadences({ ex, view }, say) {
       if (role === 'tenorizans' && c.kind === 'phrygian' && semis !== 11) bad('The falling step of a Phrygian cadence should be a semitone', p.start, [v], [p]);
       if (role === 'cantizans' && c.kind !== 'plagal') {
         let s = p.prev, k = 0; while (s && k++ < 5 && !on(s)) s = s.prev;
-        if (!(s && t - s.end <= 2.5 && held.has(s)) && view.old) say('cadence_suspension', 'warning', 'Cadence without a prepared suspension', t, [v], [p]);
+        if (!(s && t - s.end <= (s.end === p.start ? 3 : 2.5) && held.has(s)) && view.old) { // the tune of a real chorale may rise into its last note without one: nothing can be changed there
+          const own = ex.motet.tune?.chorale && ex.motet.cantus?.some((o) => o.voice === v && o.notes.some((id) => n?.ids.includes(id)) && o.notes.some((id) => p.ids.includes(id)));
+          say('cadence_suspension', own ? 'info' : 'warning', 'Cadence without a prepared suspension', t, [v], [p]);
+        }
       }
     }
     if (['authentic', 'phrygian'].includes(c.kind)) {

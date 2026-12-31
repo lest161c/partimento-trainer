@@ -22,6 +22,13 @@ test('motet: choice, score, practice', { timeout: 200000 }, async (t) => {
       assert.deepEqual(await p.eval('[...document.querySelectorAll("#bars input")].filter((i) => !i.disabled).map((i) => i.value)'), ['12', '16', '24', '32']);
       await p.click('genre-pavane'); assert.ok(!await shown(p, 'church-mode')); assert.equal(await p.eval('[...document.getElementById("metre").options].some((o) => o.disabled)'), false); assert.match(await text(p, 'summary'), /major|minor/);
     });
+    await t.test('a chorale can be chosen with the manner Praetorius only; it sets the church mode', async () => {
+      await p.click('genre-motet'); assert.ok(!await shown(p, 'motet-tune')); await set(p, 'manner', 'praetorius'); assert.ok(await shown(p, 'motet-tune')); assert.equal(await p.eval(`'tune' in ${S}.motet`), false);
+      await set(p, 'motet-tune', 'aus_tiefer_not'); assert.deepEqual(await p.eval(`[${S}.motet.tune, ${S}.key.mode, document.getElementById('church-mode').value, document.getElementById('church-mode').disabled]`), ['aus_tiefer_not', 'minor', 'phrygian', true]);
+      assert.equal(await text(p, 'motet-tune-hint'), 'Melody as in Wittenberg 1524. It is in the Phrygian mode and sets the church mode.');
+      await p.click('generate'); await p.until(DRAWN); await wait(500); assert.match(await text(p, 'exercise-title'), /Phrygian$/); assert.match(await p.eval('document.querySelector(".exercise-sub").textContent'), /^Chorale "Aus tiefer Not schrei ich zu dir" \(Wittenberg 1524\), lines 1 and 2, 24 bars of 2\/2, in the manner of Praetorius$/);
+      await p.click('tab-settings'); await set(p, 'motet-tune', 'new'); assert.equal(await p.eval(`'tune' in ${S}.motet`), false); assert.equal(await p.eval('document.getElementById("church-mode").disabled'), false); await set(p, 'manner', 'palestrina');
+    });
     await t.test('all voices with their rests, entries and labels', async () => {
       await openExample(p); assert.match(await text(p, 'exercise-title'), /D Dorian$/); assert.ok(await p.eval('document.getElementById("practice-view-realisation-full").checked'));
       const rests = await p.eval('JSON.stringify("SATB".split("").map((v) => { const n = partimento.practice.exercise.notes[v].filter((x) => !x.pitch); return [n.length, n.filter((x) => document.getElementById(x.id)?.getBoundingClientRect().width > 0).length]; }))');

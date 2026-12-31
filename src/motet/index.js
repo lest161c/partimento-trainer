@@ -2,6 +2,7 @@
 // Plan (points, entries, motifs, clausulae) -> weave (free lines around them) -> small notes -> Exercise.
 import { rng as stream } from '../shared/random.js';
 import { churchModeOf } from '../shared/motet.js';
+import { choraleOf, linesFor } from '../shared/chorales.js';
 import { MANNER } from './manner.js';
 import { tuning } from './tuning.js';
 import { planMotet } from './plan.js';
@@ -32,7 +33,7 @@ export function composeMotet(settings, { attempt = 0, trace } = {}) {
     adorn(lines, plan, T, rng, manner.adorned);
     return assemble({ settings, attempt, plan, lines, T, church, manner: name });
   };
-  if (manner.tune) { const found = overTune({ bars: settings.bars, count, T, manner, rng, trace }); if (!found) throw none(); return finish(found); }
+  if (manner.tune) { const chorale = choraleOf(settings), found = overTune({ bars: settings.bars, count, T, manner, rng, trace, ...(chorale ? { chorale, lines: linesFor(chorale, settings.bars, count) } : {}) }); if (!found) throw none(); return finish(found); }
   const own = grows(name), budget = { nodes: NODES }, fifthEnd = own && rng.next() < manner.bassizansFinal, broad = own && [0, 1, 2, 3].map(() => rng.next() < manner.longFirst);
   let brief = manner.callShare ? { calls: settings.bars > 12 && rng.next() < manner.callShare } : null, reserve = null;
   for (let n = 0, woven = 0; n < PLANS && woven < WEAVES && budget.nodes > 0; n++) {

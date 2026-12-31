@@ -26,7 +26,7 @@ export interface Settings {
   closing: 'auto' | 'cad_simple' | 'cad_compound' | 'cad_double' | 'sch_cudworth';
   tempo: 'auto' | number; // beats per minute, beat = METRES[metre].beat
   seed: number; // uint32
-  motet?: { churchMode: 'auto' | ChurchMode; manner: 'palestrina' | 'monteverdi' | 'schuetz' | 'praetorius' }; // only with form.id 'points' (SPEC-MOTET.md)
+  motet?: { churchMode: 'auto' | ChurchMode; manner: 'palestrina' | 'monteverdi' | 'schuetz' | 'praetorius'; tune?: 'any' | string }; // tune: only for praetorius, id of a chorale (src/shared/chorales.js) or 'any'; absent = a new tune; only with form.id 'points' (SPEC-MOTET.md)
   surplus?: 'draw'; // more blocks than fit are a pool to draw from; without it the heaviest are kept (settings from before there was a pool)
 }
 export type BlockRole = 'opening' | 'drill' | 'link' | 'modulation' | 'confirm' | 'closing' | 'coda';
@@ -129,8 +129,8 @@ export interface MotetFacts {
     roles: Partial<Record<VoiceId, 'cantizans' | 'tenorizans' | 'bassizans' | 'altizans'>>;
     stops: VoiceId[]; // voices that rest after the arrival
   }[];
-  /** The tune: steps against the final in the scale of the mode, lengths in units (a quarter when sung in the values of the other voices). */
-  tune?: { lines: { steps: number[]; lengths: number[]; close: Degree }[] };
+  /** `chorale` and `names`: a real chorale and the numbers of its lines in the stanza. The tune: steps against the final in the scale of the mode, lengths in units (a quarter when sung in the values of the other voices). */
+  tune?: { chorale?: string; names?: string[]; lines: { steps: number[]; lengths: number[]; close: Degree }[] };
   /** Whole lines of the tune in one voice, every length times `factor`; the last two or three notes may give way to the clausula. factor 2 and more = cantus firmus. */
   cantus?: { voice: VoiceId; line: number; factor: number; from?: number; start: Frac; notes: string[] }[]; // from: only the end of the line, from this note on
   liberties?: { note: string; kind: 'diminished_fourth' | 'chromatic_step' | 'restruck_suspension' }[]; // Schütz only, at most three, in order of time; note = id of the attack that takes the liberty

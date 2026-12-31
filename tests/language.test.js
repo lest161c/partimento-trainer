@@ -14,7 +14,9 @@ import { figurationLine, figurationName, paintedLine } from '../src/ui/figure-me
 import { BACH } from '../src/library/bach.js';
 import { OCTAVES, PART_NAMES } from '../src/library/octaves.js';
 import { BY_BACH, HIS_BASS, MELODY_IDS, buildMelody } from '../src/library/melody.js';
-import { CHURCH_MODES, MANNERS as MOTET_MANNERS } from '../src/shared/motet.js';
+import { CHURCH_MODES, MANNERS as MOTET_MANNERS, choraleText } from '../src/shared/motet.js';
+import { CHORALES } from '../src/shared/chorales.js';
+import { normaliseSettings } from '../src/shared/settings.js';
 import { motetHint, motetLine } from '../src/ui/motet.js';
 import { blockTitle } from '../src/ui/form-map.js';
 import { generate } from '../src/generate.js';
@@ -112,6 +114,21 @@ test('a motet: modes, manners, names of its parts and what the panel says have G
   assert.deepEqual([...missing], []);
   assert.equal(say('Motet in B♭ Dorian'), 'Motette in B-Dorisch'); assert.equal(say('Cadence on B'), 'Kadenz auf H');
   assert.equal(say('24 bars of 2/2, 4 points of imitation, in the manner of early Monteverdi'), '24 Takte im 2/2-Takt, 4 Imitationsabschnitte, in der Manier des frühen Monteverdi');
+});
+test('the chorales of a motet: titles, prints, what the page says about them and the file have German', () => {
+  const missing = new Set(), look = (text) => { const list = [], out = say(text, list); for (const m of list) missing.add(m); return out; };
+  for (const c of CHORALES) {
+    look(c.title); look(c.print); const label = CHURCH_MODES[c.mode].label;
+    for (const text of [`Melody as in ${c.print}. It is in the ${label} mode and sets the church mode.`, `The seed draws one that fits, now "${c.title}". It is in the ${label} mode and sets the church mode.`, `Melody: J. Zahn, Die Melodien der deutschen evangelischen Kirchenlieder, no. ${c.zahn}`]) assert.doesNotMatch(look(text), /\b(?:the|mode|as in|no\.)\b/, text);
+    const s = (bars, voices, churchMode) => normaliseSettings({ ...genreSettings('motet', {}), bars, texture: { voices }, motet: { manner: 'praetorius', tune: c.id, churchMode } });
+    for (const x of [s(12, 3, 'lydian'), s(16, 4, 'aeolian'), s(32, 3, 'auto')]) for (const i of x.issues) look(i.message);
+    const ex = { bars: 24, metre: '4/4', motet: { manner: 'praetorius', points: [], tune: { chorale: c.id, names: c.lines.map((l) => l.name), lines: c.lines } } };
+    assert.match(look(motetLine(ex)), /^Choral „.*“ \(.*\), Zeilen 1, .* und .*, 24 Takte im 4\/4-Takt, in der Manier von Praetorius$/); assert.match(look(choraleText(ex)), /^Choral „/);
+  }
+  for (const text of ['Tune', 'New tune', 'Any chorale', 'The program invents a tune of two to four lines.', 'Unknown chorale, set to "New tune"', 'Line 4-5, long notes: tenor', 'Line 4-5, rising motif', 'Line 4-5, falling motif', 'Line 4-5, in chords', 'Line 4-5 of the tune in the soprano, all voices move together.', 'Line 4-5 of the tune is imitated. The bass sings all of it. Entries: alto, bass.', 'Line 4-5 of the tune: first its beginning in the other voices, then the whole line in long notes in the alto. Entries: tenor, bass.', 'Loop Line 4-5, tune: alto, G Mixolydian', 'The beginning of line 4-5 rises step by step in close imitation. The tenor sings the whole line.',
+    'Line 4-5 of the tune in long notes in the tenor. The other voices enter with its beginning. Entries: soprano, alto.']) look(text);
+  assert.deepEqual([...missing], []);
+  assert.equal(say('"Vom Himmel hoch, da komm ich her" does not go into 12 bars with 3 voices; set to 24'), '„Vom Himmel hoch, da komm ich her“ passt mit 3 Stimmen nicht in 12 Takte; eingestellt sind 24.');
 });
 test('every message of the checker of motets has German', () => {
   // Texts that the checker puts together from parts are written out here.

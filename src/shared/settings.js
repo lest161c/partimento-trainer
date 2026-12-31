@@ -5,7 +5,7 @@ import { LANGUAGES } from './languages.js';
 import { degreePc } from './pitch.js';
 import { FORM_BY_ID, RETURNS, SCHEME, lengthsOf, planOf } from './forms.js';
 import { GENRE_BY_ID, isGenre } from './genres.js';
-import { CHURCH_MODES, isMotet, normaliseMotet } from './motet.js';
+import { CHURCH_MODES, isMotet, modeOfTune, normaliseMotet } from './motet.js';
 import { drawBlocks, drawMeans } from './combinations.js';
 import { MEANS_BY_ID, relationLabel, relationOf, relationsFor, writable } from './modulations.js';
 
@@ -47,10 +47,10 @@ function normaliseForm(s, language, say) {
 
 /** A motet has no building blocks, no related keys and no style to choose: what stands there is left aside without a word, because the page says
  *  so once for all (controls.js). The church mode decides the third over the final, before the final is spelled. */
-function clearForMotet(src, key, say) {
-  const mode = src.motet?.churchMode, third = Object.hasOwn(CHURCH_MODES, mode ?? '') ? CHURCH_MODES[mode].key : null;
+function clearForMotet(src, { key, bars, seed, texture }, say) {
+  const tune = modeOfTune({ ...src, bars: src.bars ?? bars, seed: src.seed ?? seed, texture: { ...texture, ...src.texture } }), mode = tune ?? src.motet?.churchMode, third = Object.hasOwn(CHURCH_MODES, mode ?? '') ? CHURCH_MODES[mode].key : null;
   Object.assign(src, { blocks: [], closing: 'auto', style: 'ren_motet', modulation: { enabled: false, targets: [], count: 'auto', means: 'auto' } });
-  if (third && { ...key, ...src.key }.mode !== third) { src.key = { ...key, ...src.key, mode: third }; say('motet_mode', 'info', 'mode', `${CHURCH_MODES[mode].label} has a ${third} third over its final`); }
+  if (third && { ...key, ...src.key }.mode !== third) { src.key = { ...key, ...src.key, mode: third }; if (!tune) say('motet_mode', 'info', 'mode', `${CHURCH_MODES[mode].label} has a ${third} third over its final`); }
 }
 
 /** @returns {{settings: object, issues: {id:string, severity:'error'|'warning'|'info', control:string, message:string}[]}}
@@ -67,7 +67,7 @@ export function normaliseSettings(input = {}, { draw = 0 } = {}) {
   if (!known) say('invalid_value', 'warning', 'language', `Unknown value, set to ${language}`);
   src.language = language;
   const motet = isMotet({ language, form: typeof src.form === 'string' ? { id: src.form } : src.form });
-  if (motet) clearForMotet(src, d.key, say);
+  if (motet) clearForMotet(src, d, say);
   d.style = stylesOf(language)[0];
   if (language !== 'baroque') { d.metre = STYLES[d.style].metres[0]; d.blocks = L.defaultBlocks.map((id) => ({ id, weight: 2 })); }
   const s = { ...d, ...src, key: { ...d.key, ...src.key }, modulation: { ...d.modulation, ...src.modulation }, texture: { ...d.texture, ...src.texture } };
