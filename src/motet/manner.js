@@ -24,7 +24,8 @@ const PALESTRINA = {
   together: 0.7, // what it costs when all voices strike together
   still: 1.6, // what a beat costs on which no voice strikes
   long: 1, short: 1, // factor on the cost of long and of short values
+  leap: 1, syncope: 0, chords: 1, // factor on the cost of leaps; what a note held across a beat costs; how much full chords in root position count
 };
 /** Over a tune of its own (tune.js, chorale.js): plainer lines, more chords, repeated notes welcome. */
-const PRAETORIUS = { ...PALESTRINA, tune: true, repeat: 0.9, together: 0.15, suspension: 1.3, rest: [1, 6], breath: 26 };
+const PRAETORIUS = { ...PALESTRINA, tune: true, repeat: 0.9, together: 0, suspension: 0.4, rest: [1, 6], breath: 26, leap: 0.65, syncope: 1.3, chords: 3.2 };
 export const MANNER = { palestrina: PALESTRINA, praetorius: PRAETORIUS };

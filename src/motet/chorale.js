@@ -13,7 +13,7 @@ import { entryNotes } from './subject.js';
 import { weave } from './weave.js';
 
 const VOICES = { 3: ['S', 'A', 'B'], 4: ['S', 'A', 'T', 'B'] }, COMPASS = { S: [28, 39], A: [24, 35], T: [21, 32], B: [17, 29] }, WIDEST = 16;
-const CARRIES = { S: 6, A: 1, T: 4, B: 2.5 }; // who has the long notes
+const CARRIES = { S: 5, A: 1, T: 8, B: 4 }; // who has the long notes
 const FACTOR = { points: 1, before: 2, firmus: 2, rise: 1, chords: 2 };
 const sum = (l) => l.reduce((a, b) => a + b, 0);
 
@@ -24,7 +24,7 @@ function treatments(n, sections, rng) {
   const lines = [...Array(n).keys()]; while (lines.length < sections) { const k = rng.next() < 0.6 ? 0 : n - 1; if (lines.filter((x) => x === k).length < 2) lines.push(k); else lines.push(rng.int(n)); lines.sort((a, b) => a - b); }
   const draw = (o) => rng.weighted(Object.entries(o).map(([k, weight]) => ({ k, weight }))).k;
   for (;;) {
-    const out = lines.map((line, i) => ({ line, kind: i === lines.length - 1 ? draw({ before: 3, firmus: 3, chords: 3 }) : lines[i + 1] === line ? draw(i ? { points: 3, rise: 2 } : { points: 1 }) : lines[i - 1] === line ? draw({ before: 2, firmus: 4 }) : i ? draw({ points: 3, before: 3, firmus: 3, rise: 3, chords: n > 2 ? 1 : 0 }) : draw({ points: 3, before: 4, firmus: 4 }) }));
+    const out = lines.map((line, i) => ({ line, kind: i === lines.length - 1 ? draw({ before: 3, firmus: 3, chords: 3 }) : lines[i + 1] === line ? draw(i ? { points: 3, rise: 4 } : { points: 1 }) : lines[i - 1] === line ? draw({ before: 2, firmus: 4 }) : i ? draw({ points: 3, before: 3, firmus: 3, rise: 6, chords: n > 2 ? 1 : 0 }) : draw({ points: 3, before: 4, firmus: 4 }) }));
     const count = (k) => out.filter((x) => x.kind === k).length;
     if (out.every((x, i) => x.kind !== out[i - 1]?.kind) && count('rise') < 2 && count('chords') < 2 && count('before') < 3 && count('before') + count('firmus') > 0) return out;
   }
@@ -32,8 +32,8 @@ function treatments(n, sections, rng) {
 /** Ways to sing the head: as in the tune, or with a longer or a shorter first note. */
 const headRhythms = (r) => { const plain = r.map((x) => 2 * x); return [plain, [r[0] === 1 ? 4 : 2, ...plain.slice(1)]]; };
 
-const SEARCH = { width: 40, caps: [16, 7, 5, 3], again: 0 }; // narrow, because every line is tried at once and placed anew if it fails
-const LIMIT = { tunes: 40, plans: 5, places: 10, each: 40, weaves: 400 }; // by number, never by time
+const SEARCH = { width: 40, caps: [16, 7, 5, 4], again: 0 }, CHORDS = { width: 60, caps: [16, 8, 9, 7], again: 0 }; // narrow, because every line is tried at once and placed anew if it fails
+const LIMIT = { tunes: 40, plans: 5, places: 10, bad: 5, each: 40, weaves: 400 }; // by number, never by time
 
 /** Tune, plan and weaving. Every line is woven as soon as it is placed, on top of what is there: a line that does not work is placed anew. */
 export function overTune(o) {
@@ -57,7 +57,7 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
   let spare = Tf - sum(plan.map((p) => p.body + p.pre)); if (spare < 0) return why('length');
   spare -= spare % 2;
   const room = { points: 24, before: 24, firmus: 8, rise: 4, chords: 0 }; // what each can take in addition
-  const able = () => plan.filter((p) => room[p.kind] > (p.more ?? 0));
+  const able = () => plan.filter((p) => room[p.kind] > (p.more ?? 0) && p.body + p.pre + (p.more ?? 0) < 72); // no way without a close is longer than nine bars
   while (spare >= 4) { const l = able(); if (!l.length) return why('length'); const p = rng.pick(l); p.more = (p.more ?? 0) + 4; spare -= 4; }
   if (spare) plan[0].odd = spare;
   let at = 0; for (const p of plan) { p.from = at; at += p.body + p.pre + (p.more ?? 0) + (p.odd ?? 0); p.at = at; p.start = p.at - p.body; if (p.at % 4 || p.start % 2) return why('beat'); }
@@ -116,7 +116,7 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
         const notes = [{ s: at - 4, e: at, p: natural(five), kind: 'bassizans' }, { s: at, e: at + 4, p: natural(d), kind: 'bassizans' }];
         if (inside(bass, notes) && singable(notes[0].p, notes[1].p, T) && reach(bass, at - 4, notes[0].p) && [x, y].every((r) => together(r.notes, notes, T, () => false, arrives)) && agrees(bass, notes)) found.push({ ...base, z: { v: bass, d, notes }, weight: 3 / (1 + Math.abs(d - 22) * 0.15) });
       }
-      if (!final) found.push({ ...base, weight: 0.5 });
+      if (!final) found.push({ ...base, weight: count === 3 ? 4 : 1 });
     }
     if (!found.length) return null;
     const c = rng.weighted(found); for (const r of [c.x, c.y, c.z]) if (r && !r.shared) { r.notes.at(-1).arrival = true; add(r.v, r.notes); }
@@ -124,14 +124,15 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
   }
 
   /** As many heads as find room between `from` and `to`; `must` of them are needed. `done` = what the point has already. */
-  function heads(p, { from, to, must, want, model, opening, fixed, any = false }) {
+  function heads(p, i, { from, to, must, want, model, opening, fixed, any = false }) {
     const l = tune.lines[p.line], size = fixed ? fixed.steps.length : Math.min(l.degrees.length - 1, 7); let best = null;
     const rhythms = fixed ? [fixed.rhythm] : headRhythms(l.rhythm), steps = l.degrees.map((d) => d - l.degrees[0]), start = [F.map((x) => x.slice()), first.slice()];
     for (let k = 0; k < (best ? 12 : 9); k++) {
       const answer = k % 3 ? 4 : 3, rhythm = rhythms.length > 1 && model?.factor !== 1 && k % 2 ? rhythms[1] : rhythms[0], done = [], taken = new Set(model ? [model.v] : fixed?.voices), times = []; let t = from;
       if (opening) times.push(t); while (times.length < want * 3) { t += rng.weighted([{ k: 2, weight: 3 }, { k: 4, weight: 6 }, { k: 6, weight: 4 }, { k: 8, weight: 4 }, { k: 12, weight: 1 }]).k; if (t > to) break; times.push(t); }
-      for (const [index, s] of times.entries()) {
-        if (done.length >= want) break; if (model?.s === s || fixed?.times.includes(s)) continue;
+      /** One head at time s, if a voice is free for it. */
+      const enter = (s) => {
+        if (model?.s === s || fixed?.times.includes(s) || (rhythm[0] > 2 && s % 4 && rng.next() < 0.6)) return false; // a long first note seldom across the beat
         const options = [];
         for (let v = 0; v < count; v++) {
           if ((model && v === model.v && s < p.at) || (taken.size < count && taken.has(v))) continue;
@@ -144,9 +145,11 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
             }
           }
         }
-        if (!options.length) { if (opening && !index) break; continue; }
-        const e = rng.weighted(options); add(e.v, marked(e.notes, 'motif')); done.push(e); taken.add(e.v);
-      }
+        if (!options.length) return false;
+        const e = rng.weighted(options); add(e.v, marked(e.notes, 'motif')); done.push(e); taken.add(e.v); return true;
+      };
+      if (i && !fixed) { const early = k % 2 ? [4, 6, 2, 8] : [6, 2, 4, 8], x = early.find((x) => enter(from + x)); if (x) for (let j = 0; j < times.length; j++) times[j] += x; } // the next line begins while the last one closes
+      for (const [index, s] of times.entries()) { if (done.length >= want) break; if (s <= to && !enter(s) && opening && !index) break; }
       const ok = done.length >= must && (!opening || done[0]?.at === from) && (points.length || taken.size === count), score = done.length + 0.15 * sum(done.map((e) => e.notes.length)) + taken.size;
       if (ok && (!best || score > best.score)) best = { score, done, rhythm, steps, F: F.map((x) => x.slice()), first: first.slice() };
       restore(start);
@@ -177,7 +180,7 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
     const final = i === n - 1, f = FACTOR[p.kind] === 2 ? 4 : 2, point = { kind: 'imitation', line: p.line, how: p.kind };
     if (p.kind === 'rise') {
       const r = rise(p); if (!r) return why('rise'); if (!close(p, null, false)) return why('close');
-      const h = heads(p, { from: p.start + 6, to: p.at - 8, must: 1, want: count, fixed: { steps: r.steps, rhythm: r.rhythm, times: r.entries.map((e) => e.at), voices: r.entries.map((e) => e.v) }, any: true }); if (!h) return why('rise heads');
+      const h = heads(p, i, { from: p.start + 6, to: p.at - 8, must: 1, want: count, fixed: { steps: r.steps, rhythm: r.rhythm, times: r.entries.map((e) => e.at), voices: r.entries.map((e) => e.v) }, any: true }); if (!h) return why('rise heads');
       const entries = [...r.entries, ...h.done].sort((a, b) => a.at - b.at);
       points.push({ ...point, by: r.by, loose: h.done, entries, start: entries[0].at, subject: { steps: r.steps, rhythm: r.rhythm, exact: 4 } }); return true;
     }
@@ -196,7 +199,7 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
     }
     const c = close(p, own, final); if (!c) return why('close'); if (final) end = c;
     const opening = i === 0 && p.start > 0, from = i ? p.from - 6 : opening ? 0 : own.factor === 2 ? 0 : 2;
-    const h = heads(p, { from, to: p.at - 10, must: i && count > 3 ? 2 : count - 1, want: Math.max(count, Math.round((p.at - p.from) / 9)), model: own, opening }); if (!h) return why('heads');
+    const h = heads(p, i, { from, to: p.at - 10, must: i && count > 3 ? 2 : count - 1, want: Math.max(count, Math.round((p.at - p.from) / 9)), model: own, opening }); if (!h) return why('heads');
     const entries = [...h.done, ...(own.factor === 1 ? [{ v: own.v, at: own.s, notes: own.notes.slice(0, -2) }] : [])].sort((a, b) => a.at - b.at), exact = Math.min(...entries.map((e) => e.notes.length));
     const m = Math.max(...entries.map((e) => e.notes.length)); points.push({ ...point, own, loose: h.done, entries, start: Math.min(p.start, entries[0].at), subject: { steps: h.steps.slice(0, m), rhythm: h.rhythm.slice(0, m), exact } }); return true;
   }
@@ -229,23 +232,23 @@ function planOver(tune, comp, { bars, count, T, manner, rng, why = () => null },
   const save = () => ({ F: F.map((l) => l.slice()), first: first.slice(), points: points.slice(), cadences: cadences.slice(), carrier, end });
   const load = (x) => { restore([x.F, x.first]); points.splice(0, 99, ...x.points); cadences.splice(0, 99, ...x.cadences); carrier = x.carrier; end = x.end; };
   function go(i, open) {
-    const before = save(); let good = 0;
-    for (let k = 0; k < LIMIT.places && good < 2 && spent.weaves < most; k++) {
+    const before = save(); let good = 0, bad = 0;
+    for (let k = 0; k < LIMIT.places && good < 2 && bad < LIMIT.bad && spent.weaves < most; k++) {
       load(before); if (!place(i)) continue;
       const final = i === n - 1; let w = null;
       for (let mend = 0; mend < 4 && spent.weaves < most; mend++) {
         const p = points.at(-1); p.times = p.entries.map((e) => e.at); p.voices = p.entries.map((e) => e.v); if (p.entries.length) p.start = Math.min(p.own?.s ?? 999, p.times[0]);
         if (F.some((l) => !l[0]?.first)) { why('silent voice'); break; }
         const placed = save(); if ((final && !finish()) || !rests()) break;
-        spent.weaves++; w = weave(whole(), T, manner, rng, final ? { ...SEARCH, resume: open } : { ...SEARCH, resume: open, cut: plan[i].at - 14, until: plan[i].at + 2 });
+        spent.weaves++; const how = p.kind === 'block' ? CHORDS : SEARCH; w = weave(whole(), T, manner, rng, final ? { ...how, resume: open } : { ...how, resume: open, cut: plan[i].at - 14, until: plan[i].at + 2 });
         why(`${w.lines || w.open ? 'good' : 'woven'} ${p.how} ${mend}`); if (w.lines || w.open) break;
         // it does not go on at this moment: take out a head that sounds there, if enough are left
-        load(placed); const near = p.loose.filter((e) => e.at <= w.stuck + 3 && e.notes.at(-1).e >= w.stuck - 2 && p.entries.length + (p.own?.factor > 1 ? 1 : 0) > (i ? 3 : count) && (i || p.entries.filter((o) => o.v === e.v).length > 1)); if (!near.length) break;
+        load(placed); const near = p.loose.filter((e) => e.at && e.at <= w.stuck + 3 && e.notes.at(-1).e >= w.stuck - 2 && p.entries.length + (p.own?.factor > 1 ? 1 : 0) > (i ? 3 : count) && (i || p.entries.filter((o) => o.v === e.v).length > 1)); if (!near.length) break;
         const out = near.sort((a, b) => a.notes.length - b.notes.length || b.at - a.at)[0], to = out.notes.at(-1).s; F[out.v] = F[out.v].filter((x) => x.kind !== 'motif' || x.s < out.at || x.s > to);
         const entries = p.entries.filter((e) => e !== out), exact = Math.min(...entries.map((e) => e.notes.length)); points[points.length - 1] = { ...p, entries, loose: p.loose.filter((e) => e !== out), subject: { ...p.subject, exact } };
         first[out.v] = F[out.v].find((x) => x.first)?.s ?? Infinity;
       }
-      if (final && w?.lines) return { plan: whole(), lines: w.lines }; if (!w?.open) continue;
+      if (final && w?.lines) return { plan: whole(), lines: w.lines }; if (!w?.open) { if (w) bad++; continue; }
       good++; const r = go(i + 1, w.open); if (r) return r;
     }
     load(before); return null;

@@ -14,7 +14,7 @@ const RHYTHMS = {
 const LINES = { 12: [[2, 5, 6, 1]], 16: [[3, 5, 6, 3], [2, 7, 8, 1]], 24: [[3, 7, 8, 3], [4, 5, 6, 2]], 32: [[4, 7, 8, 1]] };
 /** Where inner lines close, by letter over the final, with weight; only degrees on which the mode closes at all. */
 const CLOSE = { 0: 3, 4: 5, 3: 2, 2: 3, 6: 2, 5: 2, 1: 1 };
-const STEPS = [{ n: 0, weight: 11 }, { n: 1, weight: 30 }, { n: -1, weight: 34 }, { n: 2, weight: 7 }, { n: -2, weight: 7 }, { n: 3, weight: 4 }, { n: -3, weight: 2 }, { n: 4, weight: 2 }, { n: -4, weight: 1 }];
+const STEPS = [{ n: 0, weight: 15 }, { n: 1, weight: 30 }, { n: -1, weight: 34 }, { n: 2, weight: 9 }, { n: -2, weight: 9 }, { n: 3, weight: 6 }, { n: -3, weight: 3 }, { n: 4, weight: 4 }, { n: -4, weight: 1 }];
 const pair = (a, i) => a[i] - a[i - 1];
 /** The head as steps: what the ear recognises. */
 const head = (l, n = 4) => l.degrees.slice(1, n).map((x, i) => x - l.degrees[i]);
@@ -29,7 +29,7 @@ function judgeLine(d, T, from, rise) {
   for (let i = 3; i < d.length; i++) if (d[i] === d[i - 2] && d[i - 1] === d[i - 3] && d[i] !== d[i - 1]) return null; // to and fro
   let score = 0; const tops = d.filter((x, i) => x === hi && d[i - 1] !== x).length, turns = moves.filter((x) => x).filter((x, i, l) => i && x * l[i - 1] < 0).length;
   score += tops === 1 ? 2 : tops === 2 ? 0 : -3; score -= Math.abs(turns - (size > 5 ? 2 : 1.5)) * 1.1;
-  score += leaps.length === 1 ? 1.5 : leaps.length === 2 ? 0.7 : 0; score += same === 1 ? 0.8 : 0;
+  score += leaps.length === 1 ? 1.3 : leaps.length === 2 ? 1.2 : 0; score += same === 1 ? 0.8 : same ? 0.5 : 0;
   const into = moves.at(-2); score += into === -1 ? 1 : Math.abs(into) > 1 ? -0.7 : 0.4; // the close is reached by step
   score += new Set(d).size >= 5 ? 0.8 : new Set(d).size < 4 ? -2 : 0;
   // the head must be more than a piece of a scale: a leap, a repeated note or a turn within the first four notes

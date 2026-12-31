@@ -29,7 +29,7 @@ export function weave(plan, T, manner, rng, { width = 70, caps = [24, 9, 6, 5], 
     if (!a.p) return 0;
     const iv = dOf(p) - dOf(a.p), size = Math.abs(iv), old = a.prev?.p ? dOf(a.p) - dOf(a.prev.p) : 0, was = a.e - a.s;
     if (!singable(a.p, p, T) || (a.prev?.p && !smooth(a.prev.p, a.p, p, T))) return NONE;
-    let c = [manner.repeat, 0, 1.2, 1.7, 2.3, 4, 9, 4][size];
+    let c = [manner.repeat, 0, 1.2, 1.7, 2.3, 4, 9, 4][size]; if (size > 1) c *= manner.leap;
     if (size !== 1 && (dur === 1 || was === 1) && !fixed) { if (!(size === 0 && was === 1 && dur > 1)) return NONE; }
     if (Math.abs(old) >= 4) { if (iv * old > 0) c += 3; else if (size === 0) c += 1.5; }
     else if (Math.abs(old) >= 2 && size >= 2) { if (iv * old > 0) c += 2.5; else c += 1.2; }
@@ -54,7 +54,7 @@ export function weave(plan, T, manner, rng, { width = 70, caps = [24, 9, 6, 5], 
     else if (dur === 4) c = (beat ? 0.9 : 0.75) + (was === 4 ? 0.25 : was > 4 ? 0.5 : 0);
     else if (dur === 6) c = (beat ? 2.2 : 1.9) * manner.long + (was >= 4 ? 0.8 : 0);
     else c = (t % 8 ? 3.4 : 2.6) * manner.long + (was >= 4 ? 1 : 0);
-    return c;
+    return beat && dur > 2 ? c + manner.syncope : c;
   }
   const make = (a, v, t, p, dur, item) => {
     const iv = a.p ? dOf(p) - dOf(a.p) : 0, old = a.p && a.prev?.p ? dOf(a.p) - dOf(a.prev.p) : 0, on = iv * old > 0;
@@ -94,16 +94,17 @@ export function weave(plan, T, manner, rng, { width = 70, caps = [24, 9, 6, 5], 
     if (manner.breath && !owed && t % 2 === 0 && was >= 4 && end - t >= 24 && a.c > 2 && t - a.b >= manner.breath && !inBlock(t)) out.push({ n: { p: 0, s: t, e: t + 2, b: 0, prev: a, r: 0, q: 0, k: 0, from: 0, lo: a.lo, hi: a.hi, fixed: false }, cost: 1.2 - Math.min(3, (t - a.b - manner.breath) * 0.08), step: 0, owed: 0 });
     if (room <= 0) return out;
     if (item?.first && room < 1) return out;
-    const odd = t % 2, low = Math.max(wide[v][0], dOf(a.p) - 7), high = Math.min(wide[v][1], dOf(a.p) + 7), mid = (comp[v][0] + comp[v][1]) / 2;
+    const odd = t % 2, low = Math.max(wide[v][0], dOf(a.p) - 7), high = Math.min(wide[v][1], dOf(a.p) + 7), mid = (comp[v][0] + comp[v][1]) / 2, within = [];
+    for (let d = low; d <= high; d++) if (pays(owed, d - dOf(a.p))) for (let x = d % 7 === T.fa ? -1 : 0; x <= 0; x++) if (singable(a.p, natural(d) + x, T)) within.push(natural(d) + x); // what the voice can sing at all, whatever the length
     for (const dur of LENGTHS) {
       if (dur > room || (odd && dur !== 1) || (dur === 8 && t % 4)) continue;
       if (t % 2 === 0 && was === 1 && a.s % 2 === 0) continue;
       if (owed === 1 && dur === 3) continue; if (owed === 2 && dur !== 1) continue; if ((owed === 3 || owed === 6) && dur < 2) continue;
       if (dur === 1 && !odd && t + 2 > end) continue; if (dur === 3 && t + 4 > end) continue; // the short partner must find its place
       const cr = rhythm(a, t, dur), left = end - t - dur;
-      for (let d = low; d <= high; d++) for (let x = d % 7 === T.fa ? -1 : 0; x <= 0; x++) {
-        const p = natural(d) + x, iv = d - dOf(a.p); if (!pays(owed, iv)) continue;
-        let c = line(a, v, t, p, dur, false); if (c >= NONE) { if (!((owed === 5 && iv === -2) && singable(a.p, p, T))) continue; c = 0.6; }
+      for (const p of within) {
+        const d = dOf(p), x = p - natural(d), iv = d - dOf(a.p);
+        let c = line(a, v, t, p, dur, false); if (c >= NONE) { if (!(owed === 5 && iv === -2)) continue; c = 0.6; }
         if (a.p % 3 === 0 && iv > 0) continue; if (x) c += 3; if (a.p % 3 === 2 && iv !== 1) continue;
         c += cr + Math.max(0, Math.abs(d - mid) - 4) * 0.35;
         if (item?.p && !item.first) { // on the way to a fixed note
@@ -164,7 +165,7 @@ export function weave(plan, T, manner, rng, { width = 70, caps = [24, 9, 6, 5], 
       let third = 0, fifth = 0, sixth = 0, other = 0; const lowD = dOf(n[low].p);
       for (let v = 0; v < N; v++) if (n[v].p) { const g = mod7(dOf(n[v].p) - lowD); if (g === 2) third++; else if (g === 4) fifth++; else if (g === 5) sixth++; else if (g) other++; }
       if (sounding > 2 && !other) st.six = sixth && !fifth ? st.six + 1 : 0;
-      if (sounding > 2) { if (!other) c += third && fifth && !sixth ? -0.6 : sixth && third ? (N === 3 ? 1.3 : 0.9) + 0.6 * (st.six - 1) : third || sixth ? 1.6 : 2.6; if (third > 2) c += 1; if (t === last && !third) c += fifth ? 1.5 : 20; }
+      if (sounding > 2) { if (!other) c += manner.chords * (third && fifth && !sixth ? -0.6 : sixth && third ? (N === 3 ? 1.3 : 0.9) + 0.6 * (st.six - 1) : third || sixth ? 1.6 : 2.6); if (third > 2) c += 1; if (t === last && !third) c += fifth ? 1.5 : 20; }
       else if (sounding === 2 && !third && !sixth && !other) c += t === last ? 0 : 0.7;
       if (inBlock(t)) c += (N - hits) * 0.7;
       else {
