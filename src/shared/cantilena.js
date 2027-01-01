@@ -255,9 +255,12 @@ const spelled = (pc, d) => ({ step: pc.step, alter: pc.alter, octave: Math.floor
 const num = (p) => ({ p, m: midi(p), d: dia(p) });
 const scaleOf = (key) => (key.mode === 'major' ? ['1', '2', '3', '4', '5', '6', '7'] : ['1', '2', '3', '4', '5', '6', '7', '#6', '#7']);
 
+/** How long a note outside the chord may wait for its step in a combination: a beat; two in slow time and in waltz and mazurka, where the sixth over the chord is at home. */
+const longest = (settings) => (!settings.idea || !ownPlays(settings) ? Infinity : Number(settings.tempo) <= 66 || ['waltz', 'mazurka'].includes(settings.genre) ? 2 * SLOT : SLOT);
+
 /** Everything that may sound at one attack. type: F frame, C chord, A leaning on the frame, N scale, X chromatic. */
 function candidatesFor(o, end, f, before, lower, limits) {
-  const { lo, hi, span, chromatic } = limits, voices = Object.entries(lower), out = [], named = (pc) => f.named?.has(pcKey(pc)) !== false, F = { ...num(f.pitch), sounds: named(f.pitch) };
+  const { lo, hi, span, chromatic, longest } = limits, voices = Object.entries(lower), out = [], named = (pc) => f.named?.has(pcKey(pc)) !== false, F = { ...num(f.pitch), sounds: named(f.pitch) };
   if (f.prepared && o.frame) return [{ ...F, type: 'F', cost: 0 }];
   let floor = lo, ceiling = hi, bassTop = 0;
   const alto = lower.A ?? lower.T;
@@ -271,7 +274,7 @@ function candidatesFor(o, end, f, before, lower, limits) {
   const scale = scaleOf(f.key).map((d) => ({ d, pc: degreePc(f.key, d) })).filter(({ pc }) => !foreign(pc) && (!both || both.has(pcKey(pc))));
   out.push({ ...F, type: 'F', cost: 0 });
   if (o.frame) {
-    const leans = !f.bare && end < f.tick + f.ticks && end - o.tick <= 2 * SLOT && end - o.tick <= (f.ticks * 2) / 3;
+    const leans = !f.bare && end < f.tick + f.ticks && end - o.tick <= Math.min(longest, 2 * SLOT) && end - o.tick <= (f.ticks * 2) / 3;
     if (o.lean !== false && leans) for (const { d, pc } of scale) for (const k of [1, -1]) {
       if (steps.has(pc.step) || ((F.d + k) % 7) !== (dia({ ...pc, octave: 7 }) % 7)) continue;
       const p = spelled(pc, F.d + k), gap = midi(p) - F.m;
@@ -281,8 +284,8 @@ function candidatesFor(o, end, f, before, lower, limits) {
     return out;
   }
   for (const c of chord) for (let k = 4; k <= 6; k++) add({ ...c.pc, octave: k }, 'C', c.tense && c.doubled ? 5 : c.tense ? 0.7 : 0, { tense: c.tense, sounds: named(c.pc) && (c.doubled || pcKey(c.pc) === pcKey(f.pitch)) });
-  for (const { d, pc } of scale) if (!steps.has(pc.step)) for (let k = 4; k <= 6; k++) add({ ...pc, octave: k }, 'N', 0, { up: d[0] === '#', six: d === '#6', down: f.key.mode === 'minor' && /^[67]$/.test(d) });
-  if (chromatic) for (const c of out.filter((x) => x.sounds)) for (const k of [-1, 1]) { // a semitone beside a chord note
+  if (end - o.tick <= longest) for (const { d, pc } of scale) if (!steps.has(pc.step)) for (let k = 4; k <= 6; k++) add({ ...pc, octave: k }, 'N', 0, { up: d[0] === '#', six: d === '#6', down: f.key.mode === 'minor' && /^[67]$/.test(d) });
+  if (chromatic && end - o.tick <= longest) for (const c of out.filter((x) => x.sounds)) for (const k of [-1, 1]) { // a semitone beside a chord note
     const p = spelled({ step: 'CDEFGAB'[((c.d + k) % 7 + 7) % 7], alter: 0 }, c.d + k); p.alter = c.m + k - midi(p);
     if (!steps.has(p.step) && !scale.some(({ pc }) => pcKey(pc) === pcKey(p))) add(p, 'X', k < 0 ? 0.6 : 1);
   }
@@ -421,7 +424,7 @@ export function archOf(phrases, frameBars, random, settings) {
  *  frames: {tick, ticks, pitch, key, chord: [{pc, tense, doubled}], prepared, heavy, bare, goal: key of the cadence that ends there or null, named: the tones the harmony names, if some are not, sung: null|{tick,ticks,p,role}[], like: frame|null, event}
  *  @returns {null | {tick, ticks, p, role, event, join, frame}[]} notes and rests without gaps */
 export function sing({ frames, lower, phrases, settings, rich, second, random, total }) {
-  const M = METRES[settings.metre], spb = M.frame === 'd' ? 4 : 3, [lo, most] = rangesFor(settings.language).S, hi = most - 2, limits = { lo, hi, span: HAND_SPANS[settings.texture.handSpan], chromatic: settings.difficulty > 1 || rich > 1 };
+  const M = METRES[settings.metre], spb = M.frame === 'd' ? 4 : 3, [lo, most] = rangesFor(settings.language).S, hi = most - 2, limits = { lo, hi, span: HAND_SPANS[settings.texture.handSpan], chromatic: settings.difficulty > 1 || rich > 1, longest: longest(settings) };
   for (const list of Object.values(lower)) for (const n of list) if (n.p) Object.assign(n, { m: midi(n.p), d: dia(n.p) });
   // the chord with which one pattern joins the next returns as well, though it may last longer or lead elsewhere
   const tones = (f) => new Set(f.chord.map((c) => pcKey(c.pc))), within = (a, b) => [...a].every((x) => b.has(x));

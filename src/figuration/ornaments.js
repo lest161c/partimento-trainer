@@ -1,6 +1,6 @@
 // Ornaments: small notes around the notes of one voice. The main note always remains, the other voices stay as they are, and whatever would
 // make parallels, augmented steps or a crossing is refused. SPEC-PRACTICE.md, section 1.
-import { RANGES } from '../shared/constants.js';
+import { METRES, RANGES } from '../shared/constants.js';
 import { add, cmp, div, frac, mul, sub, toNumber } from '../shared/fraction.js';
 import { dia, midi, pcDegree, samePitch } from '../shared/pitch.js';
 import { scaleNote } from '../realise/diminish.js';
@@ -66,11 +66,12 @@ export const fit = (n, next) => Boolean(n.pitch && !n.with && cmp(n.dur, [1, 1])
 /** Paints ornaments on one voice. `wants(note, painted so far)` -> [{id, play, ...}] in order of preference; the first clean one is taken. `strict`: the other voices are painted too.
  *  @returns {{notes: object[], painted: {note: object, want: object}[]}} */
 export function decorate(ex, all, V, wants, quick, strict = false) {
+  const romantic = ex.settings?.language === 'romantic', beat = METRES[ex.metre].beat, brief = (s) => (romantic && (ex.tempo?.bpm ?? 72) > 66 && s.start && s.lens.length === 1 && cmp(s.lens[0], beat) > 0 ? { ...s, lens: [beat] } : s); // a romantic appoggiatura leans for two beats only in slow time
   const S = all[V], { harmonies } = ex, others = Object.keys(all).filter((v) => v !== V), out = [], painted = [], pitchAt = (v, t) => at(all[v], t)?.pitch;
   S.forEach((n, i) => {
     const next = S[i + 1] ?? null, stop = end(n), h = harmonies.findLast((x) => cmp(x.start, n.start) <= 0);
     const list = h && fit(n, next) ? wants(n, painted) : [];
-    for (const want of list) for (const shape of shapesOf(want.id, n, next ? dia(next.pitch) - dia(n.pitch) : 0, quick, want.play, want.variant)) {
+    for (const want of list) for (const shape of shapesOf(want.id, n, next ? dia(next.pitch) - dia(n.pitch) : 0, quick, want.play, want.variant).map(brief)) {
       if (shape.start ? n.tieStop : n.tieStart || !next) continue;
       const made = build(n, next, shape, h, stop);
       if (made) { painted.push({ note: n, want }); return out.push(...made); }
@@ -119,7 +120,7 @@ export function decorate(ex, all, V, wants, quick, strict = false) {
       const between = before?.pitch && !samePitch(line[0].pitch, n.pitch) && (parallel(onBeat, ago, line[0].pitch, now) || parallel(onBeat, first, line[0].pitch, now));
       const onward = !samePitch(line[0].pitch, n.pitch) && parallel(line[0].pitch, now, goal, then);
       const inside = line.some((x, k) => k && parallel(line[k - 1].pitch, all[v].findLast((y) => cmp(y.start, x.start) < 0)?.pitch, x.pitch, pitchAt(v, x.start)));
-      const chords = chord && !samePitch(line[0].pitch, n.pitch) && harmonies.some((h) => cmp(h.start, n.start) === 0) && parallel(at(out, chord)?.pitch, pitchAt(v, chord), line[0].pitch, now); // a running voice lies between: from chord to chord as well
+      const chords = chord && !samePitch(line[0].pitch, n.pitch) && harmonies.some((h) => cmp(h.start, n.start) === 0) && parallel(at(out, chord)?.pitch, pitchAt(v, chord), line[0].pitch, now) || romantic && chord && before?.pitch && !samePitch(line[0].pitch, n.pitch) && parallel(before.pitch, pitchAt(v, chord), line[0].pitch, now); // a running voice lies between: from chord to chord as well
       return !into && !between && !chords && !onward && !outOf && !inside;
     });
   }

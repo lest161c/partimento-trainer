@@ -133,7 +133,7 @@ export const MORE = {
     c.near = set.map(midi);
     if (n === 1) return c.put('B', 0, 1, chord);
     const deep = x.first && c.opens(x) && low - 12 >= 28 && x.over === x.pcs, rest = !deep && c.bar(x) % 4 === 1 && n > 3 ? 1 : 0;
-    const half = c.compound ? 3 : 2, moved = c.romantic && n >= 4 * half ? sway(x, set, { from: low + (low < 46 ? 7 : 3), to: Math.min(x.top - 2, low + c.reach), reach: 12, way: c.turn++ % 2 ? -1 : 1 }) : []; // the chord moves inside before it moves on
+    const half = c.compound ? 3 : 2, next = c.list[c.list.indexOf(x) + 1], goes = !next?.pcs || next.pcs.length === x.pcs.length && next.pcs.every((p) => x.pcs.some((q) => semi(p) === semi(q))), moved = c.romantic && n >= (goes ? 3 : 4) * half ? sway(x, set, { from: low + (low < 46 ? 7 : 3), to: Math.min(x.top - 2, low + c.reach), reach: 12, way: c.turn++ % 2 ? -1 : 1 }) : []; // the chord moves inside before it moves on
     play('B', Array.from({ length: n - rest }, (_, k) => [k, 1 + (rest && k === n - 2 ? 1 : 0), deep && !k ? [raise(x.low, -1)] : moved.length && k >= Math.ceil(n / half / 2) * half ? [x.low, ...moved] : chord]), x, c);
   },
   /** One note of the harmony in even eighths in the middle, the fifth of the key where it belongs to the chord; bass and a third voice move slowly round it. */

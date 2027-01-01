@@ -4,7 +4,7 @@ import { rulesFor, unheard, wantedAt } from '../shared/heard.js';
 import { rng as makeRng } from '../shared/random.js';
 import { planOf, dramaticPlans, parsePhrase } from '../shared/forms.js';
 import { FAR_RELATIONS, relationWeight, MEANS_BY_ID } from '../shared/modulations.js';
-import { movesFor, relatedKey, FOLLOW, join } from './library.js';
+import { movesFor, relatedKey, FOLLOW, join, sharedFifths } from './library.js';
 import { context, linksFor, singable } from './plan.js';
 import { byTheBar, closeWeight, isFull, isLight, isShortLead, isTight, isWide, keepsHead, longPhrases } from './breadth.js';
 
@@ -22,6 +22,7 @@ const NEAR = { major: ['V', 'vi', 'IV'], minor: ['III', 'v', 'iv'] };
 const WANTS = { 7: '1', '#7': '1', 4: '3', 2: '13' };
 const sings = (x, m) => m.idiom !== 'chromatic' || !x.fixed || !m.fixed || x.end !== 'D' || !WANTS[x.lastGuide] || WANTS[x.lastGuide].includes(m.firstGuide);
 const follows = (x, m) => sings(x, m) && (m.start === 'Q' ? x.end === 'T' && x.cadence : FOLLOW[x.end]?.includes(m.start));
+const shares = (x, m) => join(x, m)?.elided && !sharedFifths(x, m);
 
 /** Keys for the roles near, other and third. Without modulation every part stays at home. */
 function chooseKeys(ctx, rng, sections) {
@@ -90,6 +91,7 @@ function fill(ctx, rng, spec) {
         const short = head && s.copied === head.length && n === head.length + (lead ? 1 : 0) && s.pos - 1 < Math.min(2, bars / 2); // the return would be cut off
         const j = !s.x ? { elided: false } : n && short && m.layout !== 'roomy' ? (follows(s.x, m) ? { elided: false } : null) : n ? join(s.x, m) : follows(s.x, m) ? { elided: false } : null;
         if (!j || (lead && n === 1 && !j.elided)) continue;
+        if (romantic && j.elided && sharedFifths(s.x, m)) continue;
         let weight = close === 'c' ? w : w * (sel ? (used.has(m.block) ? 1 : romantic ? 9 : 5) : used.has(m.block) ? 0.25 : 1);
         if (m.block === s.x?.block) weight *= 0.05;
         if (romantic && !ctx.quick && !n && bars === 4 && (m.end === 'D' || m.bars > 2)) weight *= 0.25; // leaves no room for a broad close
@@ -147,13 +149,13 @@ function recolour(ctx, rng, got) {
   const bars = got.reduce((a, x) => a + x.m.bars - (x.elided ? 1 : 0), 0), spares = (m) => bars - m.bars >= 2; // two bars of the tune stay as they were
   if (ctx.quick && it.elided && !isFull(it.m)) { // the same tune, but now the dominant takes a whole bar; if need be the pattern before the close makes room
     const wides = [...new Set([...ctx.colours, ...ctx.closing.map((o) => o.m)])].filter((m) => keepsHead(m) && spares(m) && !ctx.putOff.has(m.block) && m.mode === it.m.mode);
-    const wide = wides.filter((m) => m.bars === it.m.bars && join(before, m)?.elided), mid = got.at(-2);
+    const wide = wides.filter((m) => m.bars === it.m.bars && shares(before, m)), mid = got.at(-2);
     if (wide.length) { put(wide); return false; }
-    const room = got.length > 2 && !mid.link && mid.elided ? wides.filter((m) => m.bars === it.m.bars + mid.m.bars - 1 && join(got.at(-3).m, m)?.elided) : [];
+    const room = got.length > 2 && !mid.link && mid.elided ? wides.filter((m) => m.bars === it.m.bars + mid.m.bars - 1 && shares(got.at(-3).m, m)) : [];
     if (room.length && got.at(-3).m.bars > 1) { got.splice(-2, 1); put(room); return false; }
   }
   if (ctx.settings.closing !== 'auto') return true;
-  const others = ctx.colours.filter((m) => m.id !== it.m.id && m.mode === it.m.mode && m.bars === it.m.bars && (!before || (it.elided ? join(before, m)?.elided : follows(before, m))));
+  const others = ctx.colours.filter((m) => m.id !== it.m.id && m.mode === it.m.mode && m.bars === it.m.bars && (!before || (it.elided ? shares(before, m) : follows(before, m))));
   const alike = others.filter((m) => m.slots.join() === it.m.slots.join() && bass(m) === bass(it.m)), far = alike.filter((m) => m.block !== it.m.block), same = far.length ? far : alike, list = same.length ? same : ctx.quick && it.elided && isShortLead(it.m) ? others.filter(isShortLead) : it.m.layout === 'roomy' && it.elided ? others.filter((m) => m.layout === 'roomy') : [];
   if (list.length) put(list);
   return same.length > 0 || !list.length;
