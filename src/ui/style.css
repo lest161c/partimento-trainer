@@ -213,6 +213,7 @@ body[data-page=practice] #app { flex: 1; min-height: 0; }
 .verdict ul { margin: 0; padding: 0; list-style: none; }
 .verdict li button { text-align: left; color: var(--ink); text-decoration: none; min-height: 34px; }
 .analysis ol { margin: 0; padding: 0; list-style: none; } .analysis li { display: grid; grid-template-columns: 11.5em minmax(0, 1fr); gap: 0 12px; padding: 7px 0; border-top: 1px solid var(--line); } .analysis li:first-child { border-top: 0; } .analysis p { margin: 0; line-height: 1.5; overflow-wrap: break-word; }
+.span .name { font-style: inherit; } .ways-closed .untold .name, .ways-closed .map-blocks .untold span { visibility: hidden; } .chord-names { font-family: var(--serif); font-size: 1.05em; }
 .analysis li button { align-self: start; display: flex; align-items: center; gap: 8px; } .analysis .letter { min-width: 1.9em; padding: 2px 5px; text-align: center; border-radius: 3px; color: var(--ink); background: color-mix(in srgb, var(--part) 30%, var(--sheet)); } .analysis-keys { font-weight: 600; } .analysis-turn { color: var(--muted); }
 @media (max-width: 560px) { .analysis li { grid-template-columns: 1fr; } }
 .verdict li.error b { color: var(--upper); } .verdict li.warning b { color: var(--warn); }

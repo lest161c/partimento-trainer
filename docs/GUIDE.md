@@ -88,7 +88,7 @@ Each scale opens as a small piece in the manner of the composer, with a metre, a
 - **I. Player.** Stop, step back, play, step forward, loop, tempo.
 - **J. Realisation.** Hidden, top voice only, or shown. **Uncover** shows everything for a moment.
 - **K. Picture.** Opens the panel described below.
-- **Analysis.** Under the score, closed at first. It lists each part with its keys, its patterns and the way into a new key. In melodies and historical basses this is the reading of the program, not of the composer.
+- **Analysis.** Under the score, closed at first. It lists each part with its keys, its patterns, in melodies also its chords, and the way into a new key. In melodies and historical basses this is the reading of the program, not of the composer.
 
 "View, sound" holds the rest: which labels are shown, the size of the score, the metronome, the count-in and ten sounds, among them harpsichord, piano, organs and strings.
 

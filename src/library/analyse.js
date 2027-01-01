@@ -40,7 +40,8 @@ export function formOf(letters) {
     if (n === 3 * k && part(0, k) === part(2, k) && part(0, k) !== part(1, k)) return 'ternary';
     if (n === 2 * k && part(0, k) === part(1, k) && letters.slice(0, k).join() !== letters.slice(k).join()) return 'period';
   }
-  for (let k = 1; 2 * k < n; k++) if (part(0, k) === part(1, k) && !L.slice(2 * k).every((x) => L.slice(0, k).includes(x))) return 'bar';
+  // one line twice is no pair of Stollen: each of them has at least two lines
+  for (let k = 2; 2 * k < n; k++) if (part(0, k) === part(1, k) && !L.slice(2 * k).every((x) => L.slice(0, k).includes(x))) return 'bar';
   return null;
 }
 
@@ -74,7 +75,9 @@ function partsOfBass(ex, arrivals) {
 
 /** Function of a root: tonic, subdominant, dominant. */
 const FUNCTION = { 1: 'T', 6: 'T', 3: 'T', 4: 'S', 2: 'S', 5: 'D', 7: 'D' };
-/** What the harmony does where no pattern of the catalogue stands. */
+/** The chords of a stretch, each once in a row. */
+export const chordsOf = (harmonies) => harmonies.map((h) => h.numeral).filter(Boolean).filter((x, i, l) => x !== l[i - 1]);
+/** What the harmony does where no pattern of the catalogue stands and its chords cannot be named. */
 function wayOf(groups) {
   const f = groups.map((g) => FUNCTION[g.root]).filter(Boolean), end = f.at(-1);
   if (!end || (end === 'T' && f[0] === 'T')) return { label: 'Around the tonic', short: 'T' };
@@ -149,7 +152,8 @@ export function analyse(ex) {
       if (tonic && tonic.q1 < at[i + 1] - E) at.splice(i + 1, 0, tonic.q1);
       const q1 = at[i + 1], here = own.filter((g) => g.q0 < q1 - E);
       if (turns) blocks.push({ id: k.key === keys[0].key ? 'mod_back' : 'mod_out', role: 'modulation', label: '', q0, q1, key: k.key, relation: k.relation });
-      else blocks.push({ id: '', role: 'filler', ...wayOf(here), q0, q1, key: k.key, relation: k.relation });
+      else blocks.push({ id: '', role: 'filler', ...wayOf(here), // the chords replace this below
+        q0, q1, key: k.key, relation: k.relation });
     }
   };
   let free = 0;
@@ -157,9 +161,10 @@ export function analyse(ex) {
   if (free < length - E) { const last = H.at(-1); if (blocks.length && free >= last.q0 + E) blocks.at(-1).q1 = length; else between(free, length); }
   blocks[0].q0 = 0; blocks.at(-1).q1 = length;
   // less than a bar between two patterns is no place of its own: it leads to the cadence that follows or prolongs the tonic before it; beside other patterns this holds for a single beat
-  const M = METRES[ex.metre], bar = num(M.bar), beat = num(M.beat), part = (q) => sections.findLastIndex((s) => s.q0 <= q + E), closing = (b) => /^(cad_|ren_|sch_converging)/.test(b?.id ?? '');
+  const M = METRES[ex.metre], bar = num(M.bar), beat = num(M.beat), part = (q) => sections.findLastIndex((s) => s.q0 <= q + E), closing = (b) => Boolean(b?.close) || /^(cad_|ren_|sch_converging)/.test(b?.id ?? '');
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i], size = b.q1 - b.q0, prev = blocks[i - 1], next = blocks[i + 1];
+    if (next && b.role === 'filler' && !H.some((h) => h.q0 >= b.q0 - E && h.q0 < b.q1 - E)) { next.q0 = b.q0; blocks.splice(i--, 1); continue; } // rests before an upbeat
     if (b.role === 'drill' || size > bar - E || (b.role === 'modulation' && size > beat + E)) continue;
     const beside = (x) => x?.role === 'drill' && x.key === b.key && part(x.q0) === part(b.q0), still = read.groups.filter((g) => g.q0 < b.q1 - E && g.q1 > b.q0 + E).every((g) => g.degree === '1');
     if (beside(next) && (closing(next) || size <= beat + E)) { next.q0 = b.q0; blocks.splice(i--, 1); }
@@ -175,8 +180,13 @@ export function analyse(ex) {
     const move = (d) => pcDegree(key, degreePc(h.key, d)), bass = move(h.bass), tones = h.tones.map(move);
     return bass && tones.every(Boolean) ? { ...h, block, key, bass, tones, ...(h.note ? { note: h.note.replace(/\. /, ' in the home key. ') } : {}) } : { ...h, block };
   });
+  harmonies.forEach((h, i) => { if (read.numerals[i]) h.numeral = read.numerals[i]; });
+  for (const b of blocks) {
+    const chords = b.role === 'filler' ? chordsOf(harmonies.filter((h, i) => H[i].q0 >= b.q0 - E && H[i].q0 < b.q1 - E)) : [];
+    if (chords.length) { b.label = chords.length > 6 ? [...chords.slice(0, 3), '…', ...chords.slice(-2)].join(' – ') : chords.join(' – '); b.short = chords.length > 1 ? `${chords[0]}–${chords.at(-1)}` : chords[0]; }
+  }
   const form = melody ? formOf(sections.map((s) => s.letter)) : null;
   return { ...ex, harmonies, keys: keys.map((k) => ({ ...k, start: time(k.start), end: time(k.end) })),
-    blocks: blocks.map(({ q0, q1, ...b }, index) => ({ index, variant: '', drilled: b.role === 'drill' && Boolean(b.id), answerOf: null, ...b, start: time(q0), end: time(q1) })),
+    blocks: blocks.map(({ q0, q1, close, ...b }, index) => ({ index, variant: '', drilled: b.role === 'drill' && Boolean(b.id), answerOf: null, ...b, start: time(q0), end: time(q1) })),
     outline: { form, sections: (sections.length > 1 ? sections : []).map((s) => ({ letter: s.letter, start: time(s.q0), end: time(s.q1) })) } };
 }

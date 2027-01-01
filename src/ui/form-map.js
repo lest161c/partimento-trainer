@@ -6,6 +6,8 @@ import { MEANS_BY_ID, meansOf } from '../shared/modulations.js';
 import { huesOf } from './form-picture.js';
 import { keyText, pcText } from './text.js';
 
+/** Is the name of this place made of chords? They are the solution of a melody. */
+export const tellsChords = (b) => b.role === 'filler' || /^Close on/.test(b.label ?? '');
 export function blockTitle(exercise, b) {
   if (exercise?.motet) return motetLabel(exercise, b.label).replace(/ ([A-G])(b+|#+)$/, (_, step, signs) => ` ${step}${signs.replaceAll('b', '♭').replaceAll('#', '♯')}`);
   if (b.role !== 'modulation') return b.label ?? standaloneLabel(b.id, b.variant);
@@ -48,7 +50,7 @@ export function formMap({ onBar, onRange, onBlock }) {
       keys.replaceChildren(...i.keys.map((k) => el('span', { class: `hue-${k.relation}${k.passing ? ' passing' : ''}`, style: `left:${pct(k.q0)};width:${pct(k.q1 - k.q0)}`, title: `${keyText(k.key)}${k.passing ? ', in passing' : ''}`, text: keyText(k.key) })));
       blocks.replaceChildren(...i.blocks.map((b, n) => {
         const q1 = i.blocks[n + 1] ? Math.min(b.q1, i.blocks[n + 1].q0) : b.q1, name = blockTitle(i.exercise, b);
-        return el('button', { type: 'button', class: b.drilled ? 'drilled' : '', style: `left:${pct(b.q0)};width:${pct(q1 - b.q0)}`, title: `Loop: ${name}`, 'aria-pressed': 'false', 'aria-label': `Loop ${name}, ${keyText(b.key)}`, onclick: () => onBlock(n) }, el('span', { class: 'long', text: name }), el('span', { class: 'short', text: shortTitle(b, i.exercise) }));
+        return el('button', { type: 'button', class: `${b.drilled ? 'drilled' : ''}${tellsChords(b) ? ' untold' : ''}`, style: `left:${pct(b.q0)};width:${pct(q1 - b.q0)}`, title: `Loop: ${name}`, 'aria-pressed': 'false', 'aria-label': `Loop ${name}, ${keyText(b.key)}`, onclick: () => onBlock(n) }, el('span', { class: 'long', text: name }), el('span', { class: 'short', text: shortTitle(b, i.exercise) }));
       }));
     },
     setLoop(range, block) {
