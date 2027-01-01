@@ -129,7 +129,7 @@ const dotted = (c) => c.rhythm.includes(0.75), even = (c) => new Set(c.three).si
   mazurka: (list) => share(list, dotted) > 0.5 && share(list, (c) => c.place === 1) > 0.1 && share(list, (c) => c.place === 1) < 0.5,
 };
 const TWELVE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-for (const id of Object.keys(STYLE)) test(`${id}: its own rhythm of chords and melody at the close`, () => assert.ok(STYLE[id](closesIn(id, TWELVE))));
+for (const id of Object.keys(STYLE)) test(`${id}: its own rhythm of chords and melody at the close`, () => assert.ok(STYLE[id](closesIn(id, id === 'mazurka' ? [...TWELVE, ...TWELVE.map((x) => x + 12)] : TWELVE)))); // arrivals on the second beat are about one in seven: twelve mazurkas are too few to count them
 test('with the closes of another style these claims fail', () => {
   for (const [id, manner, foreign] of [['nocturne', 'chopin', 'french'], ['nocturne', 'chopin', 'corelli'], ['waltz', 'chopin_waltz', 'chopin_mazurka'], ['mazurka', 'chopin_mazurka', 'chopin_waltz'], ['waltz', 'chopin_waltz', 'french']]) {
     const own = CLOSES[manner];
