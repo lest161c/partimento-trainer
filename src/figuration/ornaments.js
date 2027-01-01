@@ -75,7 +75,7 @@ export function decorate(ex, all, V, wants, quick, strict = false) {
       const made = build(n, next, shape, h, stop);
       if (made) { painted.push({ note: n, want }); return out.push(...made); }
     }
-    return out.push({ start: n.start, dur: n.dur, pitch: n.pitch, harmony: n.harmony, role: n.role, join: n.tieStop, ...(n.with ? { with: n.with } : {}) });
+    return out.push({ start: n.start, dur: n.dur, pitch: n.pitch, harmony: n.harmony, role: n.role, join: n.tieStop, ...(n.with ? { with: n.with } : {}), ...(n.frame ? { frame: true } : {}), ...(n.summit ? { summit: true } : {}) });
   });
   return { notes: writeVoice(V, out, ex.metre), painted };
 

@@ -18,7 +18,7 @@ export function attacks(exercise) {
       const now = members(n).map((x) => {
         const m = midi(x.pitch), tied = n.tieStop && open.find((o) => o.midi === m);
         if (tied) { tied.end = end; tied.ids.push(x.id); return tied; }
-        const a = { id: x.id, voice, midi: m, start, end, ids: [x.id] }; out.push(a); return a;
+        const a = { id: x.id, voice, midi: m, start, end, ids: [x.id], ...(n.role === 'passing' && voice !== 'S' ? { light: true } : {}) }; out.push(a); return a;
       });
       open = n.tieStart ? now : [];
     }
@@ -27,13 +27,13 @@ export function attacks(exercise) {
 }
 
 /** The same as they sound: under the pedal the accompaniment rings to the end of its harmony, or until the same key is struck again.
- *  The melody keeps its own length, so that a line does not blur. */
+ *  The melody keeps its own length, so that a line does not blur; nor does a passing note between two chords. */
 export function sounding(exercise) {
   const all = attacks(exercise);
   const ends = pedalled(exercise).flat().map((h) => [toNumber(h.start), toNumber(h.end)]);
   if (!ends.length) return all;
   return all.map((a) => {
-    const until = a.voice === 'S' ? a.end : ends.find(([from, to]) => from <= a.end - 1e-6 && to >= a.end - 1e-6)?.[1] ?? a.end;
+    const until = a.voice === 'S' || a.light ? a.end : ends.find(([from, to]) => from <= a.end - 1e-6 && to >= a.end - 1e-6)?.[1] ?? a.end;
     const again = all.find((b) => b.midi === a.midi && b.start > a.start + 1e-6)?.start ?? Infinity;
     return until > a.end ? { ...a, end: Math.max(a.end, Math.min(until, again)) } : a;
   });

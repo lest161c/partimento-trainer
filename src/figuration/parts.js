@@ -11,7 +11,7 @@ export const compoundOf = (metre) => METRES[metre].beat[0] === 3 && METRES[metre
 export function copy(list, from, to) {
   return list.filter((n) => cmp(n.start, to) < 0 && cmp(end(n), from) > 0).map((n) => {
     const s = later(n.start, from), e = earlier(end(n), to);
-    return { start: s, dur: sub(e, s), pitch: n.pitch, harmony: n.harmony, role: n.role, join: cmp(n.start, from) < 0 || n.tieStop, ...(n.with ? { with: n.with } : {}) };
+    return { start: s, dur: sub(e, s), pitch: n.pitch, harmony: n.harmony, role: n.role, join: cmp(n.start, from) < 0 || n.tieStop, ...(n.with ? { with: n.with } : {}), ...(n.frame && s === n.start ? { frame: true } : {}), ...(n.summit && s === n.start ? { summit: true } : {}) };
   });
 }
 /** Quarter notes in a second. */

@@ -4,6 +4,7 @@ import { add, sub, cmp, mul, div, frac, toNumber } from '../shared/fraction.js';
 import { degreePc, fifths, members, samePitch, signatureAlter, STEPS, dia } from '../shared/pitch.js';
 import { CHORALE_BY_ID } from '../shared/chorales.js';
 import { CHURCH_MODES, choraleText, motetLabel } from '../shared/motet.js';
+import { tuneBelow } from '../shared/staves.js';
 import { pedalled } from '../shared/sustain.js';
 import { modeDegree } from './degrees.js';
 export { parseMusicXml } from './read.js';
@@ -80,7 +81,7 @@ export function toMusicXml(exercise, options = {}) {
   const o = { ...DEFAULT_OPTIONS, ...options }, ex = exercise, M = METRES[ex.metre], homeSig = ex.fifths, church = ex.churchMode?.name; // in a church mode the key is only the third over the final
   DIVISIONS = Object.values(ex.notes).some((l) => l.some((n) => n.dur[1] > 4)) ? 8 : 4;
   const upper = o.realisation === 'none' ? [] : ex.voices.map((v) => v.id).filter((v) => v !== 'B' && (o.realisation === 'full' || v === 'S'));
-  const two = upper.length > 0, out = [], low = new Set(['B', ...ex.voices.filter((v) => v.staff === 2 && upper.includes(v.id)).map((v) => v.id)]), staffOf = (v) => (low.has(v) ? 2 : 1);
+  const two = upper.length > 0, out = [], low = new Set(['B', ...ex.voices.filter((v) => v.staff === 2 && upper.includes(v.id)).map((v) => v.id)]), staffOf = (v, n) => (low.has(v) || (v === 'S' && tuneBelow(ex, n.start)) ? 2 : 1);
   const line = (depth, text) => out.push('  '.repeat(depth) + text);
   const barStart = (b) => mul(M.bar, frac(b));
 
@@ -94,11 +95,11 @@ export function toMusicXml(exercise, options = {}) {
 
   // accidentals, bar by bar over all voices of a staff in order of time
   const accidental = new Map();
-  for (const staff of [upper.filter((v) => !low.has(v)), [...upper.filter((v) => low.has(v)), 'B']]) {
+  for (const [staff, number] of [[upper.filter((v) => !low.has(v)), 1], [[...upper.filter((v) => low.has(v) || (v === 'S' && ex.figuration?.below)), 'B'], 2]]) {
     let before = new Map();
     for (let b = 0; b < ex.bars; b++) {
       const state = new Map(), from = barStart(b), to = barStart(b + 1);
-      const list = staff.flatMap((v, k) => ex.notes[v].filter((n) => n.pitch && cmp(n.start, from) >= 0 && cmp(n.start, to) < 0).flatMap(members).map((n) => ({ n, k })));
+      const list = staff.flatMap((v, k) => ex.notes[v].filter((n) => n.pitch && cmp(n.start, from) >= 0 && cmp(n.start, to) < 0 && staffOf(v, n) === number).flatMap(members).map((n) => ({ n, k })));
       list.sort((x, y) => cmp(x.n.start, y.n.start) || x.k - y.k);
       const last = new Map();
       for (const { n } of list) {
@@ -224,9 +225,9 @@ export function toMusicXml(exercise, options = {}) {
     if (!full) { line(4, `<type>${type}</type>`); if (dots) line(4, '<dot/>'); }
     const acc = accidental.get(n.id);
     if (acc) line(4, `<accidental${acc.cautionary ? ' cautionary="yes"' : ''}>${acc.kind}</accidental>`);
-    if (n.pitch && low.size > 1 && two && low.has(v)) line(4, `<stem>${v === 'B' ? 'down' : 'up'}</stem>`);
-    else if (n.pitch && v !== 'B' && upper.length > 1) line(4, `<stem>${v === 'S' ? 'up' : 'down'}</stem>`);
-    if (two) line(4, `<staff>${staffOf(v)}</staff>`);
+    if (n.pitch && two && (low.size > 1 || tuneBelow(ex, n.start)) && staffOf(v, n) === 2) line(4, `<stem>${v === 'B' ? 'down' : 'up'}</stem>`);
+    else if (n.pitch && v !== 'B' && upper.length > 1 && !tuneBelow(ex, n.start)) line(4, `<stem>${v === 'S' ? 'up' : 'down'}</stem>`);
+    if (two) line(4, `<staff>${staffOf(v, n)}</staff>`);
     if (!chord) (beams.get(n.id) ?? []).forEach((m, i) => line(4, `<beam number="${i + 1}">${m}</beam>`));
     const stressed = v === 'S' && !more && !chord && n.pitch && !n.tieStop && stress.get(n.start.join('/'));
     if (n.tieStop || n.tieStart || stressed) line(4, `<notations>${n.tieStop ? '<tied type="stop"/>' : ''}${n.tieStart ? '<tied type="start"/>' : ''}${stressed ? `<articulations><${stressed}/></articulations>` : ''}</notations>`);
