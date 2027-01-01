@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { TICKS, reduce } from '../../src/import/index.js';
-import { brokenChords, figureText, meaning } from '../../src/import/harmony.js';
-import { chordOf } from '../../src/library/build.js';
+import { barTicks, brokenChords, chordOf, figureText, meaning, readChords } from '../../src/import/harmony.js';
+import { buildSource } from '../../src/library/build.js';
+import { degreePc, pcKey, pitchName } from '../../src/shared/pitch.js';
+import { rng } from '../../src/shared/random.js';
 import { line, score } from './scores.js';
 
 /** Upper parts from top to bottom, then the bass -> figures as "time=figure", times in quarters. */
@@ -38,6 +40,11 @@ test('suspensions are kept with their resolution: 4-3, 7-6, 9-8, and the tied ba
   assert.equal(read(['F5:1.5 E5:0.5 E5:2', 'C5:1 G4:1 G4:2', 'F3:1 C4:0.5 C3:0.5 C3:2'], C), '1=4 1.5=3'); // half a beat each, over a bass note that belongs to the chord before
   assert.equal(read(['D5:2 D5:1 C5:1|C5:4', 'B4:2 G4:2|G4:4', 'G4:2 E4:2|E4:4', 'G3:2 C3:2|C3:4'], C), '2=9 3=8|');
   assert.equal(read(['E5:2 D5:2|D5:2 C5:2', 'C5:2 B4:2|G4:2 G4:2', 'G4:2 G4:2|B4:2 C5:2', 'C3:2 C3:2~|C3:0.5 B2:1.5 C3:2'], C).split('|')[0], '2=7/4/2');
+});
+test('the fourth at a cadence is resolved, however short its third is, on the last half beat', () => {
+  assert.equal(read(['C5:2 C5:1.75 B4:0.25|C5:4', 'E4:2 D4:2|E4:4', 'G4:2 G4:2|G4:4', 'C3:2 G3:2|C3:4'], C), '2=4 3.5=3|');
+  assert.equal(read(['A4:2 A4:0.75 G#4:0.25 A4:1', 'E4:2 B3:1 C4:1', 'C3:2 E3:0.5 E2:0.5 A2:1'], { key: { tonic: 'A', mode: 'minor' } }), '0=6 2=4 2.5=#');
+  assert.equal(read(['D5:2 C5:2', 'A4:2 A4:2', 'G3:2 A3:2'], C).includes('3'), false); // no resolution in the parts: none is invented
 });
 test('a running bass: the notes on the beat and those with a harmony of their own carry chords, the others run through', () => {
   assert.equal(read(['E5:2 D5:2', 'C5:2 B4:2', 'G4:2 G4:2', 'C3:0.5 D3:0.5 E3:0.5 C3:0.5 G3:0.5 A3:0.5 B3:0.5 G3:0.5'], C), '2='); // the empty figure: a triad on the beat, where a short note could still belong to the chord before
@@ -83,4 +90,15 @@ test('resolutions over the same bass name what moves', () => {
 test('metres in three and in dotted quarters', () => {
   assert.equal(read(['C5:3|B4:3|C5:3', 'E4:3|F4:3|E4:3', 'G4:3|G4:3|G4:3', 'C3:3|D3:3|E3:3'], { ...C, metre: '3/4' }), '|0=4/3|0=6');
   assert.equal(read(['C5:1.5 B4:1.5|C5:3', 'E4:1.5 F4:1.5|E4:3', 'G4:1.5 G4:1.5|G4:3', 'C3:0.5 E3:0.5 G3:0.5 G3:0.5 F3:0.5 D3:0.5|C3:3'], { ...C, metre: '6/8' }), '1.5=7|');
+});
+test('the import and the library read the same chords from a bass and its figures, also over rests', () => {
+  const texts = ['6', '7', '6/5', '4/3', '4/2', '#', 'b', '9', '5/4', '3', '7/#', '#6', ''], set = (list) => [...new Set(list.map(pcKey))].sort().join(' ');
+  for (let i = 0; i < 120; i++) {
+    const r = rng(i, 'reader'), metre = ['4/4', '3/4', '6/8', '4/2'][i % 4], full = barTicks(metre) / 60, sig = r.int(9) - 4, bass = [], figures = new Map(), bars = Array.from({ length: 6 }, (_, b) => {
+      const words = []; for (let t = 0; t < full;) { const d = Math.min(full - t, r.pick([4, 8, 16, 24, 32, 64])), at = (b * full + t) * 60; if (r.int(4)) { const pitch = { step: r.pick([...'CDEFGAB']), alter: 0, octave: 3 }; bass.push({ start: at, dur: d * 60, pitch }); words.push(`${pitchName(pitch)}:${d}`); } else words.push(`r:${d}`); if (r.int(2)) figures.set(at, r.pick(texts)); if (d > 8 && !r.int(4)) figures.set(at + d * 30, r.pick(texts)); t += d; } return words.join(' '); });
+    if (!bass.length) continue;
+    const text = bars.map((_, b) => [...figures].filter(([t]) => Math.floor(t / 60 / full) === b).map(([t, f]) => `${(t / 60) % full}=${f}`).join(' ')).join('|');
+    const { exercise } = buildSource({ version: 1, title: '', composer: '', metre, fifths: sig, key: { tonic: 'C', mode: 'major' }, notes: bars.join('|'), figures: text, given: 'printed', firstBar: 1 });
+    assert.deepEqual(readChords(bass, figures, metre, sig, bars.length * full * 60).map((h) => [h.start / TICKS, set([h.bass, ...h.tones.map((t) => t.pc)])]), exercise.harmonies.map((h) => [h.start[0] / h.start[1], set([h.bass, ...h.tones].map((d) => degreePc(h.key, d)))]), `${i}: ${bars.join('|')} ${text}`);
+  }
 });

@@ -89,7 +89,7 @@ function figuresOf(e, before, unclear) {
  * So in 537 of 540 places in chorales by Bach and trio sonatas by Corelli where the note sounds in another part. The stroke the other way through a 5 is the French diminished fifth.
  */
 const LARGE = { 2: 2, 3: 4, 4: 6, 5: 7, 6: 9, 7: 11, 9: 2, 10: 4, 11: 6, 12: 7, 13: 9, 14: 11 };
-function settle(figures, bass, fifths) {
+export function settle(figures, bass, fifths) {
   for (const f of figures) if (f.stroke && f.accidental === null && bass) {
     const n = f.number ?? 3, step = STEPS[(STEPS.indexOf(bass.step) + n - 1) % 7], own = step === bass.step ? bass.alter : signatureAlter(fifths, step);
     const size = (alter) => (((midi({ step, alter, octave: 4 }) - midi({ ...bass, octave: 4 })) % 12) + 12) % 12;
@@ -102,7 +102,7 @@ function settle(figures, bass, fifths) {
 const offsetOf = (e, part) => { const d = num(val(e, 'offset')) * TICKS / part.divisions; return Math.abs(d) <= LONGEST_BAR ? d : 0; };
 const newPart = (id) => ({ id, bars: [], divisions: 1, transpose: new Map(), drums: new Set(), staves: 1, percussion: 0, ornaments: 0, hidden: 0, unclear: null, unclearCount: 0, before: [], syllables: 0, words: 0 });
 function readBar(e, part) {
-  const bar = { number: line(e.attrs.number, 16), implicit: e.attrs.implicit === 'yes', notes: [], figures: [], typed: [], end: 0, noteEnd: 0, time: null, key: null, later: {}, closes: false, endingStart: false, endingStop: false, tempo: null };
+  const bar = { number: line(e.attrs.number, 16), implicit: e.attrs.implicit === 'yes', notes: [], figures: [], typed: [], end: 0, noteEnd: 0, time: null, key: null, later: {}, closes: false, endingStart: false, endingStop: false, tempos: [] };
   const edges = new Map(), hidden = [];
   let at = 0, last = null, lastVoice = '1', waiting = [];
   // the same moment reached by another voice gets the same number, also when a program rounded its triplets
@@ -156,7 +156,7 @@ function readBar(e, part) {
     } else if (c.name === 'attributes') attributes(c, part, bar, at);
     else if (c.name === 'direction' || c.name === 'sound') {
       const sound = c.name === 'sound' ? c : kid(c, 'sound'), words = kids(c, 'direction-type').flatMap((d) => kids(d, 'words')).map((w) => line(w.text, 40)).filter(Boolean);
-      bar.tempo ??= tempoOf(sound, c);
+      const tempo = tempoOf(sound, c); if (tempo) bar.tempos.push({ start: Math.round(Math.max(0, at + offsetOf(c, part))), tempo });
       if (words.length && part.staves === 1) { part.words++; typedAt(bar, snap(Math.max(0, at + offsetOf(c, part))), 0, words, true); }
     } else if (c.name === 'barline') {
       const style = val(c, 'bar-style'), repeat = kid(c, 'repeat')?.attrs.direction, ending = kid(c, 'ending')?.attrs.type;
@@ -189,7 +189,7 @@ function metreOf(time) {
   if (sum > 128) return null;
   return time.attrs.symbol === 'cut' && sum === 4 && unit === 4 ? '2/2' : `${sum}/${unit}`;
 }
-const metreTicks = (metre) => { const [n, d] = metre.split('/').map(Number); return n * 4 * TICKS / d; };
+export const metreTicks = (metre) => { const [n, d] = metre.split('/').map(Number); return n * 4 * TICKS / d; };
 function tempoOf(sound, direction) {
   let t = num(sound?.attrs.tempo);
   if (!(t > 0)) { const m = kids(direction, 'direction-type').map((d) => kid(d, 'metronome')).find(Boolean), unit = m && typeTicks(val(m, 'beat-unit')); t = unit ? num(val(m, 'per-minute')) * unit / TICKS * (kid(m, 'beat-unit-dot') ? 1.5 : 1) : NaN; }
@@ -304,7 +304,8 @@ function scoreOf(text, named) {
       const index = measures++;
       for (const c of kids(e, 'part')) {
         const part = partOf(c.attrs.id ?? '');
-        if (c.children.length > MOST_IN_A_BAR || part.bars.length > index) continue;
+        if (c.children.length > MOST_IN_A_BAR) throw new ImportError('too-big');
+        if (part.bars.length > index) continue;
         room(1 + index - part.bars.length);
         while (part.bars.length < index) readBar({ attrs: NO_ATTRS, children: [] }, part); // a part that is not there in every bar
         readBar({ attrs: e.attrs, children: c.children }, part);
@@ -334,7 +335,7 @@ function scoreOf(text, named) {
   if (second) add('endings', { bar: second.number });
 
   typedFigures(all, (n) => add('figures-from-text', { n }));
-  const names = new Map(listed.map((p) => [p.attrs.id, partName(p)])), score = { ...naming(root), parts: [], bars: out, length: at, tempo: null, notices: [] };
+  const names = new Map(listed.map((p) => [p.attrs.id, partName(p)])), score = { ...naming(root), parts: [], bars: out, length: at, tempos: [], notices: [] };
   for (const p of all) {
     const name = names.get(p.id) ?? '', part = { id: String(p.id), name, staves: p.staves, notes: [], figures: [] };
     p.bars.forEach((b, i) => {
@@ -352,7 +353,9 @@ function scoreOf(text, named) {
     if (p.unclear !== null) { const n = noted.get('figures-unclear'); if (n) n.n += p.unclearCount; else add('figures-unclear', { bar: raw[p.unclear]?.number, n: p.unclearCount }); }
   }
   for (const [code, key] of [['ornaments', 'ornaments'], ['hidden-notes', 'hidden']]) { const n = all.reduce((s, p) => s + p[key], 0); if (n) add(code, { n }); }
-  score.tempo = raw.slice(0, 2).flatMap((_, i) => all.map((p) => p.bars[i]?.tempo)).find(Boolean) ?? null;
+  // the same mark often stands in several parts: the first that has one at a place counts
+  const tempos = new Map(); for (const p of all) p.bars.forEach((b, i) => { for (const m of b.tempos) { const start = Math.min(places[i] + m.start, at); if (!tempos.has(start)) tempos.set(start, { start, tempo: m.tempo }); } });
+  score.tempos = [...tempos.values()].sort((a, b) => a.start - b.start).filter((m, i, l) => !i || l[i - 1].tempo !== m.tempo);
   score.notices = [...noted.values()];
   return score;
 }
@@ -380,8 +383,10 @@ function settleAll(part, bars) {
     if (!f.figures.some((x) => x.stroke)) continue;
     while (b + 1 < bars.length && bars[b + 1].start <= f.start) b++;
     while (i < part.notes.length && part.notes[i].start < bars[b].start) i++;
-    let bass = null;
-    for (let k = i; k < part.notes.length && part.notes[k].start <= f.start; k++) { const n = part.notes[k]; if (n.start + n.dur > f.start && (!bass || midi(n.pitch) < midi(bass))) bass = n.pitch; }
+    let bass = null, left = null; // left: what sounded last, for a figure over a rest
+    const see = (n) => { const end = n.start + n.dur; if (end > f.start) { if (!bass || midi(n.pitch) < midi(bass)) bass = n.pitch; } else if (!left || end > left.end || (end === left.end && midi(n.pitch) < midi(left.pitch))) left = { end, pitch: n.pitch }; };
+    for (let k = Math.max(0, i - 8); k < part.notes.length && part.notes[k].start <= f.start; k++) see(part.notes[k]);
+    bass ??= left?.pitch ?? null;
     settle(f.figures, bass, bars[b].fifths);
   }
 }

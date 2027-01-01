@@ -2107,6 +2107,7 @@ export const de = {
     // the check
     'The step into this chord breaks a voice-leading rule': 'Der Schritt in diesen Akkord verletzt eine Stimmführungsregel',
     'No position of the hand was found for this chord': 'Für diesen Akkord wurde kein Griff gefunden',
+    'Not every figure could be played in this chord': 'In diesem Akkord ließ sich nicht jede Ziffer greifen',
     'Consecutive octaves': 'Antiparallele Oktaven',
     'Consecutive fifths': 'Antiparallele Quinten',
     'Parallel fifths (diminished to perfect)': 'Quintparallelen (vermindert zu rein)',

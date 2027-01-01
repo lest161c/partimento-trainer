@@ -28,8 +28,8 @@ export const PIECE_BY_ID = Object.fromEntries(PIECES.map((p) => [p.id, p]));
 const Q = 64; // time is counted in whole numbers: a quarter has 64 parts (1/16 of a quarter times 4, so that thirds of dotted notes stay whole)
 const time = (n) => frac(n, Q);
 const barTicks = (metre) => toNumber(METRES[metre].bar) * Q;
-/** Smallest note that carries a chord of its own without a figure. */
-const unitOf = (metre) => ({ '3/8': Q / 2, '6/8': Q * 1.5, '12/8': Q * 1.5, '9/8': Q * 1.5 }[metre] ?? Q);
+/** Smallest note that carries a chord of its own without a figure, in quarters. */
+export const unitOf = (metre) => ({ '3/8': 1 / 2, '6/8': 1.5, '12/8': 1.5, '9/8': 1.5 }[metre] ?? 1);
 
 /** Text of the data file -> notes {start, dur, pitch, tie} and figures {at, text}. A foreign bar at the end is stretched to whole bars of the main metre. */
 export function parsePiece(p) {
@@ -81,14 +81,52 @@ function usual(ns, tritone) {
 const semis = (bass, pc) => (((midi({ ...pc, octave: 4 }) - midi({ ...bass, octave: 4 })) % 12) + 12) % 12;
 const above = (bass, n, fifthsOf) => { const step = STEPS[(STEPS.indexOf(bass.step) + n - 1) % 7]; return { step, alter: step === bass.step ? bass.alter : signatureAlter(fifthsOf, step) }; };
 
-/** Chord over a bass note: {tones: [{pc, n, printed}]}. */
-export function chordOf(bass, text, sig) {
+/** Chord over a bass note: {tones: [{pc, n, printed}]}. own (imported scores): a sign that makes the third major asks for a perfect fifth, as in the dominant it stands for; the library keeps its reading. */
+export function chordOf(bass, text, sig, own = false) {
   const marks = text === null ? [] : parseFigure(text), given = new Map(marks.map((m) => [m.n, m]));
   const pcOf = (n) => { const pc = above(bass, n, sig), m = given.get(n) ?? (n === 9 ? given.get(2) : n === 3 ? given.get(10) : undefined); return m && m.alter !== null && m.alter !== undefined ? { ...pc, alter: m.alter } : pc; };
   const tritone = given.has(4) && !given.has(5) && !given.has(6) && !given.has(3) && semis(bass, pcOf(4)) === 6;
   let set = complete(new Set(given.keys()), tritone);
   if (!marks.length && semis(bass, pcOf(5)) !== 7) set = [3, 6]; // no figure, and the fifth would be diminished: the sixth is meant
-  return { tones: set.map((n) => ({ n, pc: pcOf(n), printed: given.has(n) })) };
+  const tones = set.map((n) => ({ n, pc: pcOf(n), printed: given.has(n) })), third = tones.find((t) => t.n === 3), fifth = tones.find((t) => t.n === 5);
+  if (own && third?.printed && given.get(3).alter !== null && semis(bass, third.pc) === 4 && fifth && !fifth.printed && semis(bass, fifth.pc) === 6) fifth.pc = { ...fifth.pc, alter: fifth.pc.alter + 1 };
+  return { tones };
+}
+
+/**
+ * Reads a bass and its figures as a player does, chord by chord. The library and the import (src/import/harmony.js) share it, so that a figure means the same to both.
+ * @param {{start, dur, pitch}[]} bass what sounds, ties joined, no rests
+ * @param {{main, unit, sig, own, end}} x main: length of a bar; unit: smallest note with a chord of its own; own: imported score; end: length of the whole
+ */
+export function newReader(bass, { main, unit, sig, own = false, end = Infinity }) {
+  const out = [], rests = own ? bass.flatMap((n, i) => (bass[i + 1]?.start - n.start - n.dur >= main ? [{ from: n.start + n.dur, to: bass[i + 1].start }] : [])) : [];
+  let k = 0;
+  const at = (t) => { while (k && bass[k].start > t) k--; while (k + 1 < bass.length && bass[k + 1].start <= t) k++; const n = bass[k]; return n && n.start <= t && n.start + n.dur > t ? n : null; };
+  /** Where a figure counts. Over a rest: in an imported score over the note just left, for the hands go on; after a rest of a bar or more, before the first note, and in the library over the note that follows, unless that has a figure. null: nowhere. */
+  const place = (t, taken) => {
+    if (at(t)) return t;
+    const last = bass[k], next = last?.start <= t ? bass[k + 1] : last;
+    if (own && last?.start <= t && (next?.start ?? end) - last.start - last.dur < main) return t;
+    return next && !taken(next.start) ? next.start : null;
+  };
+  /** What the chord is at t; null: the last one goes on. */
+  const peek = (t, text) => {
+    const n = at(t) ?? bass[k], last = out.at(-1), pc = { step: n.pitch.step, alter: n.pitch.alter }, same = Boolean(last && samePc(last.bass, pc)), onset = n.start === t;
+    if (text === null && last && !rests.some((r) => r.from >= last.start && r.to <= t)) {
+      if (same && (t % main !== 0 || !onset)) return null;
+      if (n.dur < unit && (t % unit !== 0 || same || last.tones.some((x) => samePc(x.pc, pc)))) return null;
+    }
+    // a third printed over a held note resolves what was there before
+    return { start: t, pitch: n.pitch, bass: pc, tones: same && text === null ? last.tones : chordOf(pc, text, sig, own).tones, held: same && !onset, text };
+  };
+  return { at, place, out, peek, take: (t, text) => { const h = peek(t, text); if (h) out.push(h); return h; } };
+}
+/** Every chord of a bass. @param {Map<number, string>} figures time -> text @returns {{start, pitch, bass, tones, held, text}[]} */
+export function readBass(bass, figures, x) {
+  const reader = newReader(bass, x), own = new Map();
+  for (const [t, text] of figures) { const to = reader.place(t, (s) => figures.has(s)); if (to !== null) own.set(to, text); }
+  for (const t of [...new Set([...bass.map((n) => n.start), ...own.keys()])].sort((a, b) => a - b)) reader.take(t, own.get(t) ?? null);
+  return reader.out;
 }
 
 /** Unfigured basses: rule of the octave where the bass moves by step, plain triads where it leaps. */
@@ -114,7 +152,8 @@ function ruleOfTheOctave(list, sig) {
 const RELATED = (home) => [{ key: home, relation: home.mode === 'major' ? 'I' : 'i' }, ...Object.entries(RELATIONS[home.mode]).map(([relation, r]) => ({ key: { tonic: degreePc(home, r.degree), mode: r.mode }, relation })),
   { key: { tonic: home.tonic, mode: home.mode === 'major' ? 'minor' : 'major' }, relation: home.mode === 'major' ? 'i' : 'I' }];
 
-const ALL_KEYS = ['major', 'minor'].flatMap((mode) => STEPS.flatMap((step) => [-1, 0, 1].map((alter) => ({ tonic: { step, alter }, mode })))).filter((k) => Math.abs(fifths(k)) <= 7);
+/** Every key with at most seven signs. */
+export const ALL_KEYS = ['major', 'minor'].flatMap((mode) => STEPS.flatMap((step) => [-1, 0, 1].map((alter) => ({ tonic: { step, alter }, mode })))).filter((k) => Math.abs(fifths(k)) <= 7);
 /** A key outside the circle of relatives, named as on the Compose page, or by its degree. */
 function farRelation(home, key) {
   const same = (r) => r.mode === key.mode && samePc(degreePc(home, r.degree), key.tonic), known = Object.entries(FAR_RELATIONS[home.mode]).find(([, r]) => same(r));
@@ -160,28 +199,11 @@ export function homeKey(p) {
   return { tonic, mode: Math.abs(major - p.fifths) <= Math.abs(minor - p.fifths) ? 'major' : 'minor' };
 }
 
-/** One entry per chord: {start, dur, pitch, bass, tones, held, text}. p.silences (imported scores): long rests, after which a chord begins anew. */
+/** One entry per chord: {start, dur, pitch, bass, tones, held, text}. */
 function harmonies(p, parsed, home) {
-  const unit = unitOf(p.metre), sounding = [];
+  const sounding = [];
   for (const n of parsed.notes) { const l = sounding.at(-1); if (l?.tie && n.pitch && l.pitch && pcKey(l.pitch) === pcKey(n.pitch) && l.pitch.octave === n.pitch.octave) { l.dur += n.dur; l.tie = n.tie; } else sounding.push({ ...n }); }
-  const at = (t) => sounding.findLast((n) => n.start <= t), figure = new Map();
-  for (const f of parsed.figures) { // a figure over a rest belongs to the note that follows
-    let n = at(f.at), t = f.at;
-    if (!n.pitch) { const next = sounding.find((x) => x.start > f.at && x.pitch); if (next && !parsed.figures.some((g) => g.at === next.start)) { n = next; t = next.start; } else continue; }
-    figure.set(t, f.text);
-  }
-  const times = [...new Set([...sounding.filter((n) => n.pitch).map((n) => n.start), ...figure.keys()])].sort((a, b) => a - b), out = [], main = barTicks(p.metre);
-  for (const t of times) {
-    const n = at(t), text = figure.get(t) ?? null, last = out.at(-1), bass = { step: n.pitch.step, alter: n.pitch.alter }, same = last && samePc(last.bass, bass), onset = n.start === t;
-    if (text === null && last && !p.silences?.some((r) => r.from >= last.start && r.to <= t)) {
-      const inChord = same || last.tones.some((x) => samePc(x.pc, bass)), light = n.dur < unit;
-      if (same && (t % main !== 0 || !onset)) continue;
-      if (light && (t % unit !== 0 || inChord)) continue;
-    }
-    // a third printed over a held note resolves what was there before
-    const { tones } = same && text === null && last ? { tones: last.tones } : chordOf(bass, text, p.fifths);
-    out.push({ start: t, pitch: n.pitch, bass, tones, held: Boolean(last && same && !onset), text });
-  }
+  const out = readBass(sounding.filter((n) => n.pitch), new Map(parsed.figures.map((f) => [f.at, f.text])), { main: barTicks(p.metre), unit: unitOf(p.metre) * Q, sig: p.fifths, own: Boolean(p.given), end: parsed.length });
   out.forEach((h, i) => { h.dur = (out[i + 1]?.start ?? parsed.length) - h.start; });
   if (p.given ? p.given === 'octave' : !p.figures) { // single figures that the reader has set stand against the rule
     const bare = out.map((h) => ({ ...h, tones: h.text === null ? null : h.tones }));
@@ -258,7 +280,7 @@ function build(p, { id, title, piece, home, parsed, ruled, voicing }) {
   });
   const events = list.map((h, i) => ({ key: h.key, bass: harmoniesOut[i].bass, held: h.held, strength: strength[Math.floor(h.start / slot) % strength.length] ?? 1, start: false, block: 0,
     at: time(h.start), dur: time(h.dur), harmony: harmoniesOut[i], voicesMax: midi(h.pitch) >= 64 ? 3 : undefined,
-    tones: h.tones.filter((t) => degree(h.key, t.pc)).map((t) => ({ degree: degree(h.key, t.pc), guide: false, dir: 0, optional: t.n === 5 && h.tones.some((x) => x.n === 7 || x.n === 9), ...(own ? { added: !t.printed } : {}) })) }));
+    tones: h.tones.filter((t) => degree(h.key, t.pc)).map((t) => ({ degree: degree(h.key, t.pc), guide: false, dir: 0, optional: t.n === 5 && h.tones.some((x) => x.n === 7 || x.n === 9), ...(own ? { added: !t.printed, keep: t.printed } : {}) })) }));
   const alone = list.map((h) => midi(h.pitch) >= SOLO), bass = list.map((h, i) => (own ? { ...h.pitch, octave: Math.max(h.pitch.octave, 2) } : alone[i] ? { ...h.pitch, octave: h.pitch.octave - 1 } : h.pitch)), end = events.at(-1); // under a pedal note the hands stay where they are
   if (end.bass === '1' && voicing === 0) end.top = '1';
   // a source may begin in the middle of a suspension, and go on with one after a rest or a solo: it is not prepared there
@@ -271,7 +293,7 @@ function build(p, { id, title, piece, home, parsed, ruled, voicing }) {
     r = solve(events, bass, settings, { soft: 60, rules, layers });
     if (r.voices) break;
     const e = events[r.failAt]; // no hand position holds all of it: fewer voices, then fewer tones
-    if (e.top) delete e.top; else if (rules[r.failAt]) delete rules[r.failAt]; else if (!e.voicesMax) e.voicesMax = 3; else if (e.voicesMax === 3 && midi(bass[r.failAt]) >= 67) e.voicesMax = 2; else if (e.tones.some((t) => !t.optional)) (e.tones.findLast((t) => !t.optional && t.added) ?? e.tones.findLast((t) => !t.optional)).optional = true; else if (own && e.voicesMax > 2) e.voicesMax--; else if (own) { e.mute = true; events[r.failAt + 1]?.tones.forEach((t) => { t.free = true; }); } else break;
+    if (e.top) delete e.top; else if (rules[r.failAt]) delete rules[r.failAt]; else if (e.tones.some((t) => t.keep)) e.tones.forEach((t) => { if (t.keep) t.short = true; t.keep = false; }); else if (!e.voicesMax) e.voicesMax = 3; else if (e.voicesMax === 3 && midi(bass[r.failAt]) >= 67) e.voicesMax = 2; else if (e.tones.some((t) => !t.optional)) (e.tones.findLast((t) => !t.optional && t.added) ?? e.tones.findLast((t) => !t.optional)).optional = true; else if (own && e.voicesMax > 2) e.voicesMax--; else if (own) { e.mute = true; events[r.failAt + 1]?.tones.forEach((t) => { t.free = true; }); } else break;
   }
   if (!r.voices) throw Object.assign(new Error(`no realisation at bar ${Math.floor(list[r.failAt].start / barTicks(p.metre)) + 1}`), { code: 'NO_SOLUTION' });
   alone.forEach((solo, i) => { if (solo) r.voices[i] = [null, null, null]; else if (alone[i - 1] || events[i - 1]?.mute) r.forced[i] = false; });
@@ -300,7 +322,12 @@ function build(p, { id, title, piece, home, parsed, ruled, voicing }) {
   // what the realisation could not solve by rule is said openly
   const findings = r.forced.flatMap((f, i) => (f && !alone[i] && !events[i].mute ? [{ rule: 'realisation', severity: 'warning', message: `The step into this chord breaks a voice-leading rule, bar ${Math.floor(list[i].start / barTicks(p.metre)) + 1}`, start: time(list[i].start), end: time(list[i].start + list[i].dur), voices: ['S'], notes: ['S', 'A', 'T'].map((v) => notes[v].find((n) => n.start.join() === time(list[i].start).join())?.id).filter(Boolean), block: harmoniesOut[i].block }] : []));
   const forced = findings.length;
-  if (own) events.forEach((e, i) => { if (e.mute && !alone[i]) findings.push({ rule: 'realisation', severity: 'warning', message: `No position of the hand was found for this chord, bar ${Math.floor(list[i].start / barTicks(p.metre)) + 1}`, start: time(list[i].start), end: time(list[i].start + list[i].dur), voices: ['S'], notes: notes.B.filter((n) => n.start.join() === time(list[i].start).join()).map((n) => n.id), block: harmoniesOut[i].block }); });
+  const tell = (i, text) => findings.push({ rule: 'realisation', severity: 'warning', message: `${text}, bar ${Math.floor(list[i].start / barTicks(p.metre)) + 1}`, start: time(list[i].start), end: time(list[i].start + list[i].dur), voices: ['S'], notes: notes.B.filter((n) => n.start.join() === time(list[i].start).join()).map((n) => n.id), block: harmoniesOut[i].block });
+  if (own) events.forEach((e, i) => {
+    if (alone[i]) return;
+    if (e.mute) tell(i, 'No position of the hand was found for this chord');
+    else if (e.tones.some((t) => t.short) && list[i].tones.some((t) => t.printed && t.n % 7 !== 1 && !r.numbers[i].has(((t.n - 1) % 7) + 1))) tell(i, 'Not every figure could be played in this chord');
+  });
   return { exercise, report: { ok: true, errors: 0, warnings: findings.length, findings }, forced };
 }
 /** Where the bass rests for a bar or more the chords end with its last note. */

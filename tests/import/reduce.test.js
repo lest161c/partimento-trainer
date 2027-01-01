@@ -1,7 +1,7 @@
 // Score -> Source: the bass, its bars, printed figures, corrections. All music here is written for these tests.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ImportError, TICKS, describe, noticeText, reduce, typedFigure } from '../../src/import/index.js';
+import { ImportError, TICKS, describe, noticeText, reduce, typedFigures } from '../../src/import/index.js';
 import { readChords } from '../../src/import/harmony.js';
 import { lowestLine } from '../../src/import/reduce.js';
 import { buildSource } from '../../src/library/build.js';
@@ -110,14 +110,15 @@ test('corrections: one figure replaces another, the empty one is a plain triad, 
   const r = edit({ '0:16': '6 4 3', '0:32': '', '1:0': '♯' });
   assert.equal(r.source.figures, '16=6/4/3 32=|0=#');
   assert.deepEqual(r.chords.find((c) => c.at === '0:16'), { at: '0:16', bar: 1, text: '6/4/3', printed: false });
-  const bad = edit({ '0:16': 'hello', '7:0': '6', 'x': '6', '0:900': '6', '1:0': '11' });
+  const bad = edit({ '0:16': 'hello', '1:0': '11', '7:0': '6', 'x': '6', '0:900': '6' });
   assert.equal(bad.source.figures, '16=6 32=6|');
-  assert.deepEqual(codes(bad), ['figure-refused', 'figure-refused', 'figure-refused', 'figure-refused', 'figure-refused']);
+  assert.deepEqual(codes(bad), ['figure-refused', 'figure-refused', 'figure-nowhere', 'figure-nowhere', 'figure-nowhere']);
   assert.match(noticeText(bad.notices[0]), /not a figure that can be read, bar 1\. /);
 });
 test('what may be typed for a figure', () => {
-  for (const [typed, text] of [['6', '6'], ['65', '6/5'], ['5 6', '6/5'], ['6#', '#6'], ['#6', '#6'], ['4+/2', '#4/2'], ['♭7', 'b7'], ['7 ♮', '7/n'], ['', ''], [' ', ''], ['3#', '#3'], ['6\n4', '6/4'], ['642', '6/4/2'], ['##', '##']]) assert.equal(typedFigure(typed), text, typed);
-  for (const bad of ['a', '1', '0', '66', '6/6', '#/3', '10', '6/5/4/3/2/7', '<b>', null, 6, '6'.repeat(50)]) assert.equal(typedFigure(bad), null, String(bad));
+  for (const [typed, text] of [['6', '6'], ['65', '6/5'], ['5/6', '6/5'], ['6 5', '6/5'], ['4/3', '4/3'], ['6#', '#6'], ['#6', '#6'], ['4+/2', '#4/2'], ['♭7', 'b7'], ['7 ♮', '7/n'], ['', ''], [' ', ''], ['3#', '#3'], ['6\n4', '6/4'], ['642', '6/4/2'], ['##', '##']]) assert.deepEqual(typedFigures(typed), [text], typed);
+  for (const [typed, list] of [['7 6', ['7', '6']], ['98', ['9', '8']], ['4 #', ['4', '#']], ['7 #6', ['7', '#6']], ['56', ['5', '6']], ['5/4 - 3', ['5/4', '3']], ['6/4 – 5/3', ['6/4', '5/3']]]) assert.deepEqual(typedFigures(typed), list, typed);
+  for (const bad of ['a', '1', '0', '66', '6/6', '#/3', '10', '6/5/4/3/2/7', '<b>', null, 6, '6'.repeat(50), '-', '7 -', '-6', '7 - q']) assert.equal(typedFigures(bad), null, String(bad));
 });
 test('the original upper parts go along if they are at most three simple lines; doublings are left out', () => {
   const bass = 'C3:2 G3:2', four = score([{ id: 'S', notes: 'E5:2 D5:2' }, { id: 'V', notes: 'E5:2 D5:2' }, { id: 'T', notes: 'G4:2 G4:2' }, { id: 'A', notes: 'C5:2 B4:2' }, { id: 'B', notes: bass }, { id: 'X', notes: 'C2:2 G2:2' }]), o = { bass: 'B', from: 0, to: 0, figures: 'parts' };
@@ -157,6 +158,67 @@ test('a bass that enters late is where the suggested excerpt begins', () => {
   const s = score([{ id: 'B', notes: `${'r:4|'.repeat(50)}C3:2 G3:2|G2:2 C3:2` }]), { suggested } = describe(s);
   assert.deepEqual([suggested.from, suggested.to], [50, 51]);
   assert.equal(reduce(s, suggested).source.notes, 'C3:32 G3:32|G2:32 C3:32');
+});
+const hand = (bass, upper, more) => { const s = score([{ id: 'P', staves: [upper, bass] }], more); return reduce(s, { ...describe(s).suggested, figures: 'parts' }).source; };
+test('an upbeat does not shift the bar lines under a left hand: Alberti bass and waltz', () => {
+  const alberti = 'C3:0.5 G3:0.5 E3:0.5 G3:0.5 C3:0.5 G3:0.5 E3:0.5 G3:0.5|B2:0.5 G3:0.5 D3:0.5 G3:0.5 C3:2', over = 'E5:4|D5:2 C5:2', plain = hand(alberti, over), after = hand(`r:1|${alberti}`, `G4:1|${over}`, { lengths: [1, 4, 4], upbeat: true });
+  assert.equal(plain.notes, 'C3:64|B2:32 C3:32'); assert.equal(after.notes.split('|').slice(1).join('|'), plain.notes);
+  // a waltz: chords after the beat, as a second voice on the same staff
+  const waltz = (start) => { const s = score([{ id: 'P', staves: [`${start ? 'G4:1|' : ''}E5:3|F5:3`, `${start ? 'r:1|' : ''}C3:1 G3:1 G3:1|D3:1 A3:1 A3:1`] }], { metre: '3/4', ...(start && { lengths: [1, 3, 3], upbeat: true }) }); for (const n of s.parts[0].notes.filter((n) => n.staff === 2 && n.pitch.octave === 3 && 'GA'.includes(n.pitch.step))) s.parts[0].notes.push({ ...n, pitch: { ...n.pitch, step: n.pitch.step === 'G' ? 'C' : 'D', octave: 4 } }); s.parts[0].notes.sort((a, b) => a.start - b.start); return reduce(s, describe(s).suggested).source.notes; };
+  assert.equal(waltz(false), 'C3:48|D3:48'); assert.equal(waltz(true), 'r:32 r:16|C3:48|D3:48'.replace('r:32 r:16', 'r:48'));
+  assert.equal(hand('C3:0.5 G3:0.5 E3:0.5 G3:0.5', 'E5:2', { metre: '4/8', lengths: [2] }).metre, '2/4');
+});
+test('a printed figure over a short rest belongs to the bass note just left, to the next one only where the parts say so', () => {
+  const over = (upper, figures, bass = 'C3:1 r:1 D3:1 G2:1') => printed(bass, figures, upper);
+  const held = over(['B4:1 A4:1 A4:1 B4:1', 'E4:2 F4:1 D4:1'], { '0:0': '7', '0:1': '6', '0:2': '6' });
+  assert.equal(held.source.figures, '0=7 16=6 32=6'); assert.deepEqual(codes(held), []);
+  const sounds = buildSource(held.source).exercise; assert.ok(sounds.notes.S.concat(sounds.notes.A, sounds.notes.T).some((n) => n.pitch?.step === 'A' && n.start[0] / n.start[1] === 1), 'the sixth is struck over the rest');
+  assert.equal(over(['C5:1 B4:2 B4:1', 'E4:1 D4:2 D4:1', 'G4:1 F4:2 D4:1'], { '0:1': '6' }).source.figures, '32=6'); // B-D-F is the sixth chord of the D that follows
+  assert.equal(over(['C5:4'], { '0:1': '6' }, 'r:2 D3:1 G2:1').source.figures, '32=6'); // nothing sounded before
+  const long = printed('C3:4|r:4|D3:2 G2:2', { '1:0': '6', '2:0': '7' }, ['C5:4|C5:4|C5:4']);
+  assert.deepEqual([long.source.figures, long.notices], ['||0=7', [{ code: 'figures-unplaced', n: 1, bar: '2' }]]);
+});
+test('a lone sharp is a major triad with its perfect fifth, whatever the signature says; a printed 5 stays', () => {
+  const chord = (figure) => { const { exercise: x } = buildSource(printed('F#3:2 B2:2', { '0:0': figure }, [], { fifths: 1 }).source), [h] = x.harmonies; return h.tones.map((d) => pcKey(degreePc(h.key, d))).join(); }, key = (...list) => list.map(([step, alter]) => pcKey({ step, alter })).join();
+  assert.equal(chord('#'), key(['A', 1], ['C', 1])); assert.equal(chord('7/#'), key(['A', 1], ['C', 1], ['E', 0])); assert.equal(chord('5/#'), key(['A', 1], ['C', 0]));
+  const s = score([{ id: 'S', notes: 'A#4:2 B4:2' }, { id: 'A', notes: 'C#5:2 D5:2' }, { id: 'B', notes: 'F#3:2 B2:2' }], { fifths: 1 });
+  assert.equal(reduce(s, { bass: 'B', from: 0, to: 0, figures: 'parts' }).source.figures, '0=#');
+});
+test('a line of extension ends where the parts go on, and nothing is invented where no figure says the held chord', () => {
+  // the line after a sharp, and both parts have moved on to the new bass note
+  assert.equal(printed('D3:2 G3:1 C3:1', { '0:0': '#', '0:2': '--' }, ['F#4:2 G4:1 E4:1', 'A4:2 G4:1 G4:1']).source.figures, '0=#');
+  assert.equal(printed('C3:2 F3:1 C3:1', { '0:0': '6', '0:2': '--' }, ['A4:4', 'E4:4']).source.figures, '0=6 32=7');
+});
+test('the parts and the printed figures do not agree: the figures stay, and it is said', () => {
+  const r = printed('C3:1 D3:1 G2:2', { '0:1': '6' }, ['E4:1 F#4:1 G4:2', 'G4:1 B4:1 B4:2']);
+  assert.equal(r.source.figures, '16=6'); assert.deepEqual(r.notices, [{ code: 'figures-against-parts', n: 1, bar: '1' }]);
+});
+test('a piano score of two sections has its harmony in both hands', () => {
+  const left = 'C3:1 G3:1 C3:1 G3:1', s = score([{ id: 'P', staves: ['E5:4|D5:4|E5:4|D5:4', Array(4).fill(left).join('|')] }]);
+  s.bars[2].fifths = s.bars[3].fifths = 1; for (const n of s.parts[0].notes.filter((n) => n.pitch.step === 'G')) s.parts[0].notes.push({ ...n, pitch: { step: 'E', alter: 0, octave: 4 } }); s.parts[0].notes.sort((a, b) => a.start - b.start);
+  const { suggested } = describe(s); assert.equal(suggested.figures, 'parts'); assert.equal(reduce(s, suggested).parts, true);
+  assert.equal(reduce(score([{ id: 'B', notes: 'C3:4' }]), { bass: 'B', from: 0, to: 0, figures: 'octave' }).parts, false);
+});
+test('two figures typed for one note divide it; later corrections count inside', () => {
+  const edit = (bass, edits, more = {}) => printed(bass, {}, ['C5:4'], { ...more, options: { edits, figures: 'octave' } });
+  assert.equal(edit('D3:2 G3:2', { '0:0': '7 6', '0:32': '4 #' }).source.figures, '0=7 16=6 32=4 48=#');
+  assert.deepEqual(edit('D3:2 G3:2', { '0:0': '7 6' }).chords.map((c) => [c.at, c.text]).slice(0, 2), [['0:0', '7'], ['0:16', '6']]);
+  assert.equal(edit('D3:1.5 C3:0.5 G3:2', { '0:0': '76' }).source.figures, '0=7 16=6'); // a dotted note: on the beat, then the rest of it
+  assert.equal(edit('D3:0.5 C3:1.5 G3:2', { '0:0': '7 6' }).source.figures, '0=7 4=6'); assert.equal(edit('D3:2 G3:2', { '0:16': '#6', '0:0': '7 6' }).source.figures, '0=7 16=#6');
+});
+test('parts of one name are numbered', () => { assert.deepEqual(describe(score([{ id: '1', name: 'Voice', notes: 'C5:4' }, { id: '2', name: 'Voice', notes: 'C4:4' }, { id: '3', name: 'Organ', notes: 'C3:4' }])).basses.map((b) => b.label), ['Organ', 'The lowest sounding note', 'Voice 2', 'Voice 1']); });
+test('the tempo of an excerpt is the last one marked before it, unless the metre has changed since', () => {
+  const s = score([{ id: 'B', notes: 'C3:4|D3:4|E3:4|F3:3|G3:3' }], { metres: ['4/4', '4/4', '4/4', '3/4', '3/4'], lengths: [4, 4, 4, 3, 3] }), of = (from, to) => reduce(s, { bass: 'B', from, to, figures: 'octave' }).source.tempo;
+  s.tempos = [{ start: 0, tempo: 40 }, { start: 4 * TICKS, tempo: 90 }];
+  assert.deepEqual([of(0, 2), of(1, 2), of(2, 2), of(3, 4)], [40, 90, 90, undefined]);
+  s.tempos.push({ start: 12 * TICKS, tempo: 120 }); assert.equal(of(4, 4), 120);
+  s.tempos = [{ start: TICKS, tempo: 70 }]; assert.equal(of(0, 2), 70, 'a mark that comes a little late');
+});
+test('a part with very many notes is read in linear time', () => {
+  const s = score([{ id: 'S', notes: 'C5:4' }, { id: 'B', notes: 'C3:4' }]), n = 130000;
+  s.bars = Array.from({ length: n / 16 }, (_, i) => ({ ...s.bars[0], number: String(i + 1), start: i * 4 * TICKS })); s.length = s.bars.length * 4 * TICKS;
+  for (const p of s.parts) p.notes = Array.from({ length: n }, (_, i) => ({ ...p.notes[0], start: (i * TICKS) / 4, dur: TICKS / 4 }));
+  const began = Date.now(); assert.equal(reduce(s, describe(s).suggested).source.notes.split('|').length, 32); assert.ok(Date.now() - began < 15000, `${Date.now() - began} ms`); // measured: below one second
 });
 test('a score is never changed by reading it', () => {
   const s = score([{ id: 'S', notes: 'E5:2 D5:2~|D5:4' }, { id: 'B', notes: 'C3:2 G3:2|G2:4', figures: { '0:2': '#7' } }]), before = JSON.stringify(s);

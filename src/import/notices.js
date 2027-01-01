@@ -40,8 +40,11 @@ const REMARKS = {
   'bass-goes-on': (n) => `Broken chords and chords after the beat are not taken for the bass: their lowest note goes on, from ${bar(n)}.`,
   'no-printed-figures': () => 'This part has no printed figures. They are read from the other parts.',
   'no-figures-here': () => 'No figures are printed in these bars.',
+  'figures-unplaced': (n) => `${count(n, 'figure stands', 'figures stand')} where the bass rests and no chord was found for ${n.n === 1 ? 'it' : 'them'}, ${n.n === 1 ? '' : 'the first in '}${bar(n)}.`,
+  'figures-against-parts': (n) => `${n.n === 1 ? 'In 1 chord' : `In ${n.n ?? 'some'} chords`} the printed figures and the parts have different accidentals, ${n.n === 1 ? '' : 'the first in '}${bar(n)}. The figures are kept as printed.`,
   'only-a-bass': () => 'Nothing else sounds over this bass. Its chords follow the rule of the octave.',
   'figure-refused': (n) => `This is not a figure that can be read${n.bar ? `, ${bar(n)}` : ''}. Write numbers from 2 to 9, with #, b or n before them, for example 6/5 or #.`,
+  'figure-nowhere': (n) => `A correction stands where the bass has no note${n.bar ? `, ${bar(n)}` : ''}. It was left out.`,
 };
 const SENTENCES = new Map([...Object.entries(ERRORS), ...Object.entries(REMARKS)]);
 

@@ -125,6 +125,20 @@ test('where no position of the hand is found, bass and figures stand alone, and 
   assert.ok(!x.notes.S.some((n) => n.pitch)); assert.equal(text(x.harmonies[0].figures), '6'); assert.equal(report.findings[0].message, 'No position of the hand was found for this chord, bar 1');
   const say = translator(de); assert.equal(say(report.findings[0].message), 'Für diesen Akkord wurde kein Griff gefunden, Takt 1'); assert.equal(say(ORIGINAL_PARTS), 'Die Originalstimmen');
 });
+test('what is printed is played: the fifth of a 6/5 is never left out, and where it cannot be played it is said', () => {
+  const C = (x) => x.harmonies.find((h) => text(h.figures) === '6/5'), bass = ['C3', 'D3', 'E3', 'F3', 'G3', 'A3', 'B3', 'Eb3', 'Bb2', 'A2'];
+  for (const first of bass) for (const next of bass) for (const before of ['', '6', '7']) {
+    const { exercise: x } = buildSource(source({ fifths: -1, notes: `${next}:32 ${first}:32|${next}:64`, figures: `${before && `0=${before} `}32=6/5|` })), h = C(x), fifth = degreePc(h.key, h.bass), sounds = ['S', 'A', 'T'].map((v) => x.notes[v].find((n) => toNumber(n.start) <= 2 && toNumber(add(n.start, n.dur)) > 2)?.pitch);
+    assert.ok(sounds.some((p) => p && ('CDEFGAB'.indexOf(p.step) - 'CDEFGAB'.indexOf(fifth.step) + 7) % 7 === 4), `${next} ${first} ${before}`);
+  }
+  const { report } = buildSource(source({ notes: 'C3:64|C3:64|C3:64', figures: '0=7/6/5/4|0=6/5/#4/2|' })); assert.ok(report.findings.some((f) => f.message === 'Not every figure could be played in this chord, bar 1'));
+  assert.equal(translator(de)('Not every figure could be played in this chord, bar 1'), 'In diesem Akkord ließ sich nicht jede Ziffer greifen, Takt 1');
+});
+test('the original parts stay as they are under every figuration', () => {
+  const r = buildSourceWithVoicings(source({ upper: [{ voice: 'S', notes: 'C5:16 B4:16 C5:32|D5:32 B4:32|C5:64' }, { voice: 'A', notes: 'G4:32 G4:32|G4:64|G4:64' }, { voice: 'T', notes: 'E4:32 C4:32|C4:32 D4:32|E4:64' }] })), own = r.voicings[0].exercise; let painted = 0;
+  for (const m of MANNERS) { const choice = { ...mannerChoice(m.id), amount: 'all' }, before = JSON.stringify(own); assert.equal(JSON.stringify(figurate(own, choice)), before, m.id); if (figurate({ ...own, piece: { ...own.piece, original: false } }, choice) !== own) painted++; }
+  assert.ok(painted > 5);
+});
 test('made-up sources of every kind open, in every version', () => {
   const figures = ['6', '7', '6/5', '4/3', '4/2', '#', 'b', 'n', '9', '9/6', '7/6', '5/4', '6/4', '#6', 'b7', '##', 'bb', '9/7/5', '7/#4/2', '6/b', '5/2', '10/8', ''], metres = ['4/4', '2/2', '3/4', '6/8', '12/8', '2/4', '3/2', '3/8', '9/8', '6/4', '4/2'];
   for (let i = 0; i < 88; i++) {
@@ -146,7 +160,7 @@ test('a damaged source is refused, and nothing foreign comes through', () => {
   const bad = (more, why) => assert.throws(() => buildSource(source(more)), (e) => e.code === 'DAMAGED_SOURCE', why);
   for (const x of [null, 3, 'x', [], {}]) assert.throws(() => cleanSource(x), { code: 'DAMAGED_SOURCE' });
   bad({ version: 2 }, 'version'); bad({ metre: '5/4' }, 'metre'); bad({ metre: 'constructor' }, 'metre'); bad({ fifths: 8 }, 'signature'); bad({ key: { tonic: 'H', mode: 'major' } }, 'key'); bad({ key: null }, 'key'); bad({ notes: 'C3:64|C3:63', figures: '' }, 'short bar'); bad({ notes: 'C3:64|', figures: '' }, 'empty bar');
-  bad({ notes: '<b>:64', figures: '' }, 'word'); bad({ notes: 'r:64', figures: '' }, 'only rests'); bad({ figures: '0=6' }, 'bars of figures'); bad({ figures: '64=6||' }, 'behind the bar'); bad({ figures: '0=x||' }, 'figure'); bad({ notes: Array(97).fill('C3:64').join('|'), figures: '' }, 'too long'); bad({ upper: [{ voice: 'B', notes: 'C4:64|C4:64|C4:64' }] }, 'voice'); bad({ upper: [{ voice: 'S', notes: 'C4:64' }] }, 'length of a part');
+  bad({ notes: '<b>:64', figures: '' }, 'word'); bad({ notes: 'r:64', figures: '' }, 'only rests'); bad({ figures: '0=6' }, 'bars of figures'); bad({ figures: '64=6||' }, 'behind the bar'); bad({ figures: '0=x||' }, 'figure'); bad({ notes: Array(64).fill('C3:64').join('|'), figures: Array(64).fill(Array.from({ length: 64 }, (_, t) => `${t}=6`).join(' ')).join('|') }, 'more figures than anybody writes'); bad({ notes: Array(97).fill('C3:64').join('|'), figures: '' }, 'too long'); bad({ upper: [{ voice: 'B', notes: 'C4:64|C4:64|C4:64' }] }, 'voice'); bad({ upper: [{ voice: 'S', notes: 'C4:64' }] }, 'length of a part');
   const clean = cleanSource({ ...source(), evil: 1, title: 'a\u0000b', given: 'evil', tempo: 9999, firstBar: 'x' });
   assert.ok(!('evil' in clean)); assert.equal(clean.title, 'a b'); assert.equal(clean.given, 'printed'); assert.equal(clean.tempo, 240); assert.equal(clean.firstBar, 1); assert.equal(midi(buildSource(source()).exercise.notes.B[0].pitch), 48);
 });

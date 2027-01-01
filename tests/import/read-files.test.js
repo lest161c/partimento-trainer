@@ -92,11 +92,21 @@ test('numbers that are none, endless or negative do no harm', async () => {
 test('hostile text is read in linear time and with bounded depth', async () => {
   const many = 400000, began = Date.now();
   await fails('<score-partwise>' + '<a>'.repeat(many), 'damaged');
-  for (const junk of ['<a b="', '<', '< ', '<a ', '&', '<!--', '<![CDATA[', '</x>', '<a =', 'a'.repeat(5) + '<!DOCTYPE [']) assert.ok(readXml(`<score-partwise>${junk.repeat(many / 4)}`).root, junk);
+  for (const junk of ['<a b="', '<', '< ', '<a ', '&', '<!--', '<![CDATA[', '</x>', '<a =', 'a'.repeat(5) + '<!DOCTYPE [', '<!a>', '<?a?>', '<!a [b]>']) assert.ok(readXml(`<score-partwise>${junk.repeat(many / 4)}`).root, junk);
+  assert.ok(readXml(`<score-partwise>${'<!a>'.repeat(1e6)}`).root); // without a bracket in the whole file
   await fails(`<score-partwise>${body.replace(note, note.repeat(20001))}</score-partwise>`, 'too-big');
   await fails(`<score-partwise><part id="P1">${'<measure/>'.repeat(100001)}</part></score-partwise>`, 'too-big');
   await fails(`<score-timewise>${'<measure/>'.repeat(60000)}<measure>${Array.from({ length: 90 }, (_, i) => `<part id="${i}"/>`).join('')}</measure></score-timewise>`, 'too-big');
   assert.ok(Date.now() - began < 20000, `${Date.now() - began} ms`);
+});
+test('the limits: parts, elements in a bar of a part, depth, elements outside bars', async () => {
+  const parts = (n) => `<score-partwise>${Array.from({ length: n }, (_, i) => `<part id="${i}"><measure>${time}${note}</measure></part>`).join('')}</score-partwise>`;
+  assert.equal(count(await readScore(bytes(parts(100)))), 100); await fails(parts(101), 'too-big');
+  const timewise = (n) => `<score-timewise><measure><part id="P1">${time}${note}${'<print/>'.repeat(n)}</part></measure></score-timewise>`;
+  assert.equal(count(await readScore(bytes(timewise(19000)))), 1); await fails(timewise(20001), 'too-big');
+  const deep = (n) => `<score-partwise>${'<a>'.repeat(n)}${'</a>'.repeat(n)}${body}</score-partwise>`;
+  assert.equal(count(await readScore(bytes(deep(190)))), 2); await fails(deep(201), 'damaged');
+  await fails(`<score-partwise>${'<a/>'.repeat(2000001)}${body}</score-partwise>`, 'too-big');
 });
 test('every notice is a sentence', () => {
   assert.ok(NOTICE_EXAMPLES.length > 25);

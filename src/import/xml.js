@@ -44,7 +44,10 @@ export function readXml(text, { take = '', onTake = () => {}, onRoot = () => {} 
     if (c === 33 || c === 63) { // <! and <?
       const cdata = text.startsWith('<![CDATA[', lt), mark = text.startsWith('<!--', lt) ? '-->' : cdata ? ']]>' : c === 63 ? '?>' : '>';
       let from = lt + 2;
-      if (mark === '>') { const open = text.indexOf('[', lt), gt = text.indexOf('>', lt); if (open >= 0 && open < gt) { from = text.indexOf(']', open); if (from < 0) { cut = true; break; } } }
+      if (mark === '>') { // the search for a bracket ends at the next ">": through the whole file, many of these would take for ever
+        const gt = text.indexOf('>', lt); if (gt < 0) { cut = true; break; }
+        const open = text.slice(lt, gt).indexOf('['); if (open >= 0) { from = text.indexOf(']', lt + open); if (from < 0) { cut = true; break; } }
+      }
       const stop = text.indexOf(mark, mark === '-->' ? lt + 4 : from);
       if (stop < 0) { cut = true; break; }
       if (cdata) addText(lt + 9, stop, true);

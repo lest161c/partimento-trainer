@@ -93,6 +93,9 @@ test('figures: numbers, accidentals before and after, a sign alone, several on o
   const grace = await read([[attr() + fb([num(6)]) + `<note><grace/>${p('E3')}</note>` + n('D3', 4)]]);
   assert.equal(figures(grace.parts[0]), '0=6');
 });
+test('a stroke over a rest is worked out from the bass note just left', async () => {
+  const s = await read([[attr() + n('A2', 1) + fb([num(6, '<suffix>backslash</suffix>')]) + n('r', 1) + n('G2', 2)]]); assert.equal(s.parts[0].figures[0].figures[0].accidental, 1);
+});
 test('strokes and plus raise from the signature; the slash through 5 is the diminished fifth', async () => {
   const one = async (bass, fifths, k, suffix) => (await read([[attr({ fifths }) + fb([num(k, `<suffix>${suffix}</suffix>`)]) + n(bass, 4)]])).parts[0].figures[0].figures[0];
   assert.deepEqual(await one('A2', 0, 6, 'backslash'), { number: 6, accidental: 1, stroke: 'backslash' });
@@ -127,6 +130,7 @@ test('title and composer from the fields, from the page, or none', async () => {
   assert.deepEqual(await of('<movement-title>Untitled score</movement-title>' + credit('Small Piece', 'justify="center" font-size="24"') + credit('for two', 'justify="center" font-size="12"') + credit('© 2020', 'justify="right"') + credit('arr. K.', 'justify="right"') + credit('Music by C. Muster', 'justify="right"')), ['Small Piece', 'C. Muster']);
 });
 test('tempo in quarters', async () => {
-  const d = (x) => `<direction>${x}</direction>`, of = async (x) => (await read([[attr() + d(x) + n('C4', 4)]])).tempo;
-  assert.equal(await of('<sound tempo="72"/>'), 72); assert.equal(await of('<direction-type><metronome><beat-unit>quarter</beat-unit><beat-unit-dot/><per-minute>40</per-minute></metronome></direction-type>'), 60); assert.equal(await of(''), null);
+  const d = (x) => `<direction>${x}</direction>`, of = async (x) => (await read([[attr() + d(x) + n('C4', 4)]])).tempos[0]?.tempo;
+  assert.equal(await of('<sound tempo="72"/>'), 72); assert.equal(await of('<direction-type><metronome><beat-unit>quarter</beat-unit><beat-unit-dot/><per-minute>40</per-minute></metronome></direction-type>'), 60); assert.equal(await of(''), undefined);
+  const s = await read([[attr() + d('<sound tempo="72"/>') + n('C4', 4), n('C4', 2) + d('<sound tempo="100"/>') + n('C4', 2)], [attr() + d('<sound tempo="72"/>') + n('C3', 4), n('C3', 4)]]); assert.deepEqual(s.tempos, [{ start: 0, tempo: 72 }, { start: 6 * TICKS, tempo: 100 }]);
 });

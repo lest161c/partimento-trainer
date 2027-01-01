@@ -1,6 +1,7 @@
 // Figures from the parts that sound over a bass, and what figures mean to the builder of the library. SPEC-IMPORT.md, section 1.
 // Time is in ticks from the start of the source (TICKS in a quarter); figures stand on a grid of 1/16 of a quarter.
-import { chordOf } from '../library/build.js';
+import { chordOf as chord, newReader, readBass, unitOf } from '../library/build.js';
+import { SIGNS } from '../library/source.js';
 import { METRES } from '../shared/constants.js';
 import { toNumber } from '../shared/fraction.js';
 import { STEPS, dia, midi, samePc, signatureAlter } from '../shared/pitch.js';
@@ -8,49 +9,29 @@ import { STEPS, dia, midi, samePc, signatureAlter } from '../shared/pitch.js';
 const QUARTER = 960;
 export const GRID = QUARTER / 16;
 export const barTicks = (metre) => toNumber(METRES[metre].bar) * QUARTER;
-/** Smallest note that carries a chord of its own without a figure; as unitOf in build.js. */
-export const unitTicks = (metre) => QUARTER * ({ '3/8': 1 / 2, '6/8': 1.5, '12/8': 1.5, '9/8': 1.5 }[metre] ?? 1);
+/** Smallest note that carries a chord of its own without a figure. */
+export const unitTicks = (metre) => QUARTER * unitOf(metre);
+/** What a figure means over a bass in an imported score. */
+export const chordOf = (bass, text, sig) => chord(bass, text, sig, true);
 const numberOver = (bass, pc) => ((STEPS.indexOf(pc.step) - STEPS.indexOf(bass.step) + 7) % 7) + 1;
 const stepOver = (bass, n) => STEPS[(STEPS.indexOf(bass.step) + n - 1) % 7];
 const code = (pc) => STEPS.indexOf(pc.step) * 5 + pc.alter + 2;
 const plainAlter = (bass, n, sig) => { const step = stepOver(bass, n); return step === bass.step ? bass.alter : signatureAlter(sig, step); };
 
 // ---- what a player reads ----
+const frame = (metre, sig, end) => ({ main: barTicks(metre), unit: unitTicks(metre), sig, own: true, end });
 /**
- * The chords the library will read from a bass and its figures: the same rules as `harmonies` in build.js, without keys and hands.
- * @param {{start, dur, pitch}[]} bass sounding notes, ties joined @param {Map<number, string>} figures time -> text
+ * The chords the library will read from a bass and its figures.
+ * @param {{start, dur, pitch}[]} bass sounding notes, ties joined @param {Map<number, string>} figures time -> text @param {number} end length of the source, which tells how long the last rest is
  * @returns {{start, bass, tones: {n, pc}[], text: string|null}[]}
  */
-export function readChords(bass, figures, metre, sig) {
-  const reader = newReader(bass, metre, sig), own = new Map();
-  for (const [t, text] of figures) { // a figure over a rest belongs to the note that follows
-    if (reader.at(t)) own.set(t, text); else { const next = bass.find((n) => n.start > t); if (next && !figures.has(next.start)) own.set(next.start, text); }
-  }
-  for (const t of [...new Set([...bass.map((n) => n.start), ...own.keys()])].sort((a, b) => a - b)) reader.take(t, own.get(t) ?? null);
-  return reader.out;
-}
-function newReader(bass, metre, sig) {
-  const main = barTicks(metre), unit = unitTicks(metre), out = [];
-  let k = 0;
-  const at = (t) => { while (k && bass[k].start > t) k--; while (k + 1 < bass.length && bass[k + 1].start <= t) k++; const n = bass[k]; return n && n.start <= t && n.start + n.dur > t ? n : null; };
-  const silent = (from, to) => bass.some((n, i) => bass[i + 1] && n.start + n.dur >= from && bass[i + 1].start <= to && bass[i + 1].start - n.start - n.dur >= main);
-  /** What the chord is at t; null: the last one goes on. */
-  const peek = (t, text) => {
-    const n = at(t) ?? bass[k], last = out.at(-1), pc = { step: n.pitch.step, alter: n.pitch.alter }, same = last && samePc(last.bass, pc);
-    if (text === null && last && !silent(last.start, t)) {
-      if (same && (t % main !== 0 || n.start !== t)) return null;
-      if (n.dur < unit && (t % unit !== 0 || same || last.tones.some((x) => samePc(x.pc, pc)))) return null;
-    }
-    const tones = same && text === null ? last.tones : chordOf(pc, text, sig).tones.map(({ n: number, pc: tone }) => ({ n: number, pc: tone }));
-    return { start: t, bass: pc, tones, text };
-  };
-  return { at, out, peek, take: (t, text) => { const h = peek(t, text); if (h) out.push(h); return h; } };
-}
+export const readChords = (bass, figures, metre, sig, end) => readBass(bass, figures, frame(metre, sig, end));
+/** Where the library takes a figure that stands over a rest; null: nowhere. */
+export const placeIn = (bass, metre, sig, end) => newReader(bass, frame(metre, sig, end)).place;
 /** The pitch classes of a chord with its bass, as one comparable text. */
 export const meaning = (h) => [...new Set([h.bass, ...h.tones.map((t) => t.pc)].map(code))].sort((a, b) => a - b).join();
 
 // ---- how a player writes ----
-const SIGNS = { '-2': 'bb', '-1': 'b', 0: 'n', 1: '#', 2: '##' };
 const FORMS = { 35: [[5], [3], [5, 3]], 36: [[6]], 46: [[6, 4]], 357: [[7]], 356: [[6, 5]], 346: [[4, 3], [6, 4, 3]], 246: [[4, 2], [6, 4, 2]], 45: [[4], [5, 4]], 359: [[9]], 379: [[9, 7]], 459: [[9, 4]], 369: [[9, 6]], 247: [[7, 4, 2]], 245: [[5, 2], [5, 4, 2]], 457: [[7, 4]], 3579: [[9, 7, 5]] };
 /** The shortest figures that mean exactly these tones in chordOf, or null. `before`: the chord over the same bass just left; what moves is written. */
 export function figureText(bass, tones, sig, before = null) {
@@ -61,18 +42,20 @@ export function figureText(bass, tones, sig, before = null) {
   }
   const altered = ns.filter((n) => own.get(n).alter !== plainAlter(bass, n, sig));
   if (ns.join('') === '346' && altered.includes(3)) forms.shift(); // 6/4/b is clearer than 4/b
-  const write = (form) => [...new Set([...form, ...altered])].sort((a, b) => b - a).map((n) => (altered.includes(n) ? SIGNS[own.get(n).alter] + (n === 3 ? '' : n) : n)).join('/');
+  const write = (form, signs = altered) => [...new Set([...form, ...signs])].sort((a, b) => b - a).map((n) => (signs.includes(n) ? SIGNS[own.get(n).alter] + (n === 3 ? '' : n) : n)).join('/');
   const right = (text) => { const c = chordOf(bass, text, sig).tones; return c.length === ns.length && c.every((t) => own.has(t.n) && samePc(t.pc, own.get(t.n))); };
   // over a new bass the accidental of the third is enough; after another chord it stands for the third as well
   if (altered.length && ns.join('') === '35') forms.splice(forms.length > 4 ? 1 : 0, 0, []);
-  return forms.map(write).find((t) => t && right(t)) ?? null;
+  // the perfect fifth over a raised third goes without saying: "#", not "#5/#"
+  const fewer = altered.includes(3) && altered.includes(5) ? altered.filter((n) => n !== 5) : null;
+  return [...(fewer ? forms.map((f) => write(f.filter((n) => n !== 5), fewer)) : []), ...forms.map((f) => write(f))].find((t) => t && right(t)) ?? null;
 }
 /**
  * Desired chords -> figures, written only where the reader would not play them anyway.
  * @param {{start, bass, tones}[]} wanted in order of time; at every bass note and every change
  */
 export function writeFigures(bass, wanted, metre, sig) {
-  const reader = newReader(bass, metre, sig), out = new Map();
+  const reader = newReader(bass, frame(metre, sig)), out = new Map();
   for (const w of wanted) {
     const last = reader.out.at(-1), plain = reader.peek(w.start, null), now = plain ?? last;
     const same = last && samePc(last.bass, w.bass), meant = now && meaning(now) === w.meaning;
@@ -268,8 +251,8 @@ export function chordsOf({ bass, upper, metre, fifths: sig }, w = WEIGHTS) {
   const path = []; let j = N;
   while (j > 0 && !best[j]) j--;
   for (; j > 0; j = best[j].from) path.unshift({ from: best[j].from, to: j, ns: best[j].ns, chord: best[j].chord });
-  const out = [];
-  for (const p of path) {
+  const out = [], resolutions = []; // resolutions: suspended fourths with their resolution
+  for (const [i, p] of path.entries()) {
     const root = under[p.from].n.pitch, tones = p.chord.map((c, q) => ({ n: p.ns[q], pc: fromCode(c) })), pc = { step: root.step, alter: root.alter }, all = meaning({ bass: pc, tones });
     out.push({ start: times[p.from], bass: pc, tones, meaning: all });
     for (let q = p.from + 1; q < p.to; q++) if (under[q].onset) {
@@ -278,8 +261,22 @@ export function chordsOf({ bass, upper, metre, fifths: sig }, w = WEIGHTS) {
       const moved = over(root, p.chord, mine, sig), insists = under[q].n.dur >= unit || (times[q] % unit === 0 && !p.chord.includes(code(mine)));
       if (moved && insists) out.push({ start: times[q], bass: mine, tones: moved, meaning: meaning({ bass: mine, tones: moved }) });
     }
+    // A fourth that goes down to the third while the bass stays is always resolved, however short the third is: at cadences it is the leading note. Prints set it on the last half beat.
+    const four = p.ns.includes(4) && !p.ns.includes(6) && !p.ns.includes(2) ? p.chord[p.ns.indexOf(4)] : null;
+    if (four === null) continue;
+    let q = p.from; while (q < N && samePc(under[q].n.pitch, pc)) q++;
+    const until = times[q], on = path[i + 1] && times[path[i + 1].from] < until ? path[i + 1] : null, third = notes.find((m) => m.from === 1 && m.start > times[p.from] && m.start < until && numberOver(pc, m.pitch) === 3 && notes.some((f) => f.line === m.line && code(f.pitch) === four && f.start < m.start && f.start + f.dur >= m.start - 1));
+    if (!third || (on && (on.ns.includes(3) || times[on.from] <= third.start))) continue;
+    const early = Math.floor(third.start / half) * half, at = early > times[p.from] ? early : third.start;
+    if (at % GRID) continue;
+    const resolved = tones.map((t) => (t.n === 4 ? { n: 3, pc: { step: third.pitch.step, alter: third.pitch.alter } } : t));
+    resolutions.push({ start: at, until, bass: pc, tones: resolved, meaning: meaning({ bass: pc, tones: resolved }) });
   }
-  return out;
+  for (const { until, ...e } of resolutions) {
+    for (const h of out) if (h.start >= e.start && h.start < until) Object.assign(h, { tones: e.tones, meaning: e.meaning });
+    if (!out.some((h) => h.start === e.start)) out.push(e);
+  }
+  return out.sort((a, b) => a.start - b.start);
 }
 const fromCode = (c) => ({ step: STEPS[Math.floor(c / 5)], alter: (c % 5) - 2 });
 const semis = (a, b) => (((midi({ ...b, octave: 4 }) - midi({ ...a, octave: 4 })) % 12) + 12) % 12;

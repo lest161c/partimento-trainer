@@ -20,7 +20,7 @@ export function score(parts, { fifths = 0, mode = null, metre = '4/4', metres = 
   const count = (parts[0].notes ?? parts[0].staves[0]).split('|').length, [n, d] = metre.split('/').map(Number), long = (i) => (lengths?.[i] ?? (n * 4) / d) * TICKS, bars = [];
   let at = 0;
   for (let i = 0; i < Math.max(count, ...parts.map((p) => (p.notes ?? p.staves[0]).split('|').length)); i++) { bars.push({ number: numbers?.[i] ?? String(i + 1), start: at, length: long(i), metre: metres?.[i] ?? metre, fifths, mode, upbeat: upbeat && i === 0 }); at += long(i); }
-  return { title: 'Exercise', composer: 'Nobody', bars, length: at, tempo: null, notices: [], parts: parts.map((p) => ({ id: p.id, name: p.name ?? '', staves: p.staves?.length ?? 1,
+  return { title: 'Exercise', composer: 'Nobody', bars, length: at, tempos: [], notices: [], parts: parts.map((p) => ({ id: p.id, name: p.name ?? '', staves: p.staves?.length ?? 1,
     notes: (p.staves ?? [p.notes]).flatMap((text, i) => line(text, { staff: i + 1, voice: String(i + 1) })).sort((a, b) => a.start - b.start),
     figures: Object.entries(p.figures ?? {}).map(([place, text]) => { const [bar, q] = place.split(':').map(Number); return { start: bars[bar].start + q * TICKS, dur: null, ...(text === '--' ? { hold: true, figures: [] } : { figures: figure(text) }) }; }) })) };
 }

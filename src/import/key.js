@@ -1,12 +1,12 @@
 // The home key of an excerpt: signature, first and last bass note, and which notes sound how long. What a file says about the mode counts little: many programs always write "major".
-import { STEPS, degreePc, fifths, pcDegree, samePc } from '../shared/pitch.js';
+import { ALL_KEYS } from '../library/build.js';
+import { degreePc, fifths, pcDegree, samePc } from '../shared/pitch.js';
 
 /** How much each degree belongs to a key (after Temperley, for spelled notes). The leading note of minor is a degree of its own. */
 const PROFILE = {
   major: { 1: 5, 2: 3.5, 3: 4.5, 4: 4, 5: 4.5, 6: 3.5, 7: 4, '#4': 2, b7: 1.5, '#1': 1.5, '#5': 1.5, '#2': 1, b3: 1, b6: 1 },
   minor: { 1: 5, 2: 3.5, 3: 4.5, 4: 4, 5: 4.5, 6: 3.5, 7: 2, '#7': 4, '#6': 2, '#4': 2, '#3': 1.5, b2: 1 },
 };
-const KEYS = ['major', 'minor'].flatMap((mode) => STEPS.flatMap((step) => [-1, 0, 1].map((alter) => ({ tonic: { step, alter }, mode })))).filter((k) => Math.abs(fifths(k)) <= 7);
 /** Old scores write minor with one flat less or one sharp more, major seldom with one sharp less. */
 const FAR = (key, sig) => { const d = fifths(key) - sig; return d === 0 ? 0 : key.mode === 'minor' && d === -1 ? 0.15 : Math.abs(d) === 1 ? (key.mode === 'major' ? 0.6 : 0.4) : 0.25 * Math.abs(d) + 0.4; };
 
@@ -26,6 +26,6 @@ export function keyOf({ bass, upper, fifths: sig, mode, whole, start }) {
     else if (samePc(last, fifth) && closing.some((n) => samePc(n.pitch, lead))) s += key.mode === 'minor' ? (whole ? 0.45 : 0.2) : 0.1;
     return s + (key.mode === mode ? 0.05 : 0);
   };
-  const best = KEYS.map((key) => ({ key, s: score(key) })).sort((a, b) => b.s - a.s)[0].key;
+  const best = ALL_KEYS.map((key) => ({ key, s: score(key) })).sort((a, b) => b.s - a.s)[0].key;
   return { tonic: best.tonic.step + (best.tonic.alter > 0 ? '#' : best.tonic.alter < 0 ? 'b' : ''), mode: best.mode };
 }

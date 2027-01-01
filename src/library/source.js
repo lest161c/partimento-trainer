@@ -4,7 +4,10 @@ import { frac, toNumber } from '../shared/fraction.js';
 import { samePitch } from '../shared/pitch.js';
 import { pieces } from '../realise/rhythm.js';
 
-export const MAX_BARS = 96, GIVEN = ['printed', 'parts', 'octave'];
+/** How a source writes an accidental. */
+export const SIGNS = { '-2': 'bb', '-1': 'b', 0: 'n', 1: '#', 2: '##' };
+export const MAX_BARS = 96, MAX_FIGURES = 2000;
+const GIVEN = ['printed', 'parts', 'octave'];
 const WORD = /^(?:r|[A-G](?:##?|bb?)?[0-8]):([1-9]\d{0,2})~?$/, FIGURE = /^(\d{1,3})=(?:(?:(?:##|bb|[#bn])?\d{1,2}|##|bb|[#bn])(?:\/(?:(?:##|bb|[#bn])?\d{1,2}|##|bb|[#bn])){0,5})?$/, TONIC = /^([A-G])(#|b)?$/;
 const words = (x) => (typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 200) : '');
 const damaged = (why) => Object.assign(new Error(`this source cannot be read: ${why}`), { code: 'DAMAGED_SOURCE' });
@@ -27,6 +30,7 @@ export function cleanSource(x) {
   if (!/[A-G]/.test(notes)) throw damaged('the bass only rests');
   if (figures && over.length !== bars) throw damaged('figures');
   over.forEach((bar, i) => { for (const f of bar.split(' ').filter(Boolean)) { const m = FIGURE.exec(f); if (!m || Number(m[1]) >= length) throw damaged(`figures of bar ${i + 1}`); } });
+  if (figures.split('=').length > MAX_FIGURES + 1) throw damaged('too many figures'); // more than one on every sixteenth: a page would stand still over them
   const upper = (Array.isArray(x.upper) ? x.upper : []).slice(0, 3).map((u) => { if (!['S', 'A', 'T'].includes(u?.voice)) throw damaged('parts'); return { voice: u.voice, notes: line(u.notes, bars) }; }).filter((u) => /[A-G]/.test(u.notes));
   return { version: 1, title: words(x.title), composer: words(x.composer), metre: x.metre, fifths: x.fifths, key: { tonic: { step: tonic[1], alter: { '#': 1, b: -1 }[tonic[2]] ?? 0 }, mode: x.key.mode }, notes, figures,
     given: GIVEN.includes(x.given) ? x.given : figures ? 'printed' : 'octave', firstBar: Number.isInteger(x.firstBar) && Math.abs(x.firstBar) < 1e5 ? x.firstBar : 1,
