@@ -25,8 +25,8 @@ Comparison with 344 real scores (65 lyric pieces, 14 waltzes, 56 mazurkas): `run
 |---|---|---|---|
 | A Textures | `romantic-textures2`, `textures2` | `src/figuration/piano*.js`, `patterns.js`, `accompany.js`, `tests/textures-romantic.test.js` | |
 | B Presets, tune, closes | `romantic-presets`, `presets` | `src/figuration/scenes.js`, `closes*.js`, `sung-return.js`, `manners.js`, `plan.js`, `src/shared/{combinations,genres,settings,cantilena}.js`, `src/engine`, their tests | |
-| C German | `romantic-german`, `german` | `src/ui/lang/de.js`, `tests/language.test.js` | |
-| D Measures | `romantic-measures`, `measures` | `tools/research/texture.mjs`, `tests/romantic-presets.test.js` | |
+| C German | `romantic-german`, `german` | `src/ui/lang/de.js`, `tests/language.test.js` | merged: 144 phrases, 4 tests; texts changed later need theirs |
+| D Measures | `romantic-measures`, `measures` | `tools/research/texture.mjs`, `tests/romantic-presets.test.js` | merged: tool and 14 tests, 13 fail on the old presets as they should |
 | Merge, guide, pictures, whole suite, browser, independent review | `romantic`, `main` | the rest | |
 
 ## Conditions
