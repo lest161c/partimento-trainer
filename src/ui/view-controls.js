@@ -2,10 +2,10 @@
 import { el, select, radios, setRadio, check } from './dom.js';
 import { SOUNDS } from './audio.js';
 import { PICTURES } from './pictures.js';
-import { FIGURATIONS, FIGURATION_GROUPS } from '../figuration/index.js';
+import { figurationLine, mannerSelect } from './figure-menu.js';
 
-/** @param {{view: () => object, onChange: () => void, prefix?: string}} o */
-export function viewControls({ view, onChange, prefix = '' }) {
+/** @param {{view: () => object, onChange: () => void, prefix?: string, language?: () => string}} o */
+export function viewControls({ view, onChange, prefix = '', language = () => 'baroque' }) {
   const id = (x) => prefix + x, set = (fn) => { fn(view()); onChange(); }, syncs = [];
   const flag = (name, text, get, put) => { const c = check(id(name), text, (v) => set((s) => put(s, v))); syncs.push((s) => { c.firstChild.checked = get(s); }); return c; };
   const own = (name, text, k) => flag(name, text, (s) => s[k], (s, v) => { s[k] = v; });
@@ -17,10 +17,11 @@ export function viewControls({ view, onChange, prefix = '' }) {
   syncs.push((s) => { sound.value = s.sound; });
   const picture = select(id('view-picture'), [['none', 'None'], ...PICTURES.map((p) => [p.id, p.label])], (v) => set((s) => { s.picture = v; }));
   syncs.push((s) => { picture.value = s.picture; });
+  /** A manner only; single figures are ticked in the menu of the practice page. */
   const figuration = () => {
-    const list = el('select', { id: id('view-figuration'), onchange: (e) => set((s) => { s.figuration.kind = e.target.value; }) }, FIGURATION_GROUPS.map(([g, label]) => el('optgroup', { label }, FIGURATIONS.filter((f) => f.group === g).map((f) => el('option', { value: f.id, text: f.label })))));
-    syncs.push((s) => { list.value = s.figuration.kind; });
-    return el('div', { class: 'field' }, el('label', { for: id('view-figuration'), text: 'Figuration or ornament to drill' }), list);
+    const list = mannerSelect(id('view-figuration'), { language, choice: () => view().figuration, onPick: (c) => set((s) => { s.figuration = c; }) }), note = el('p', { class: 'help', id: id('view-figuration-note') });
+    syncs.push((s) => { list.sync(); note.textContent = `${figurationLine(s.figuration)} Single figures are chosen on the practice page, under "Figuration".`; });
+    return el('div', { class: 'field' }, el('label', { for: id('view-figuration'), text: 'Figurations and ornaments in the manner of' }), list.root, note);
   };
   const realisation = () => choice('view-realisation', 'Realisation', [['none', 'Hidden'], ['guide', 'Top voice'], ['full', 'Shown']], (s) => s.realisation, (s, v) => { s.realisation = v; });
   return {

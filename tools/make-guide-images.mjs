@@ -31,8 +31,8 @@ async function home() {
 async function settings() {
   const p = await openPage(url, { width: 1280, height: 860 });
   try {
-    await p.click('tab-settings'); await set(p, 'seed', '7'); await wait(300);
-    await mark(p, { A: ['#language', -16, 6], B: ['#genre', -16, 6], C: ['#preset', -14, 6], D: '#generate' }); await take(p, 'settings');
+    await p.click('tab-pieces'); await p.click('book-combi'); await p.eval('scrollTo(0, 300)'); await wait(300); await take(p, 'recipes'); await p.click('tab-settings'); await set(p, 'seed', '7'); await wait(300);
+    await mark(p, { A: ['#draw-language', -16, 6], B: ['#language', -16, 6], C: ['#genre', -16, 6], D: '#generate' }); await take(p, 'settings');
     await unmark(p); await p.eval('scrollTo(0, document.getElementById("part-form").getBoundingClientRect().top + scrollY - 90)'); await wait(300); await take(p, 'forms');
     await p.eval('scrollTo(0, document.getElementById("blocks-none").getBoundingClientRect().top + scrollY - 90)'); await wait(300); await take(p, 'blocks');
   } finally { await p.close(); }
@@ -61,8 +61,8 @@ async function figures() {
   try {
     await open(p, 'fenaroli-1', '1-1'); await p.click('practice-view-realisation-full'); await wait(400);
     const line = async (name) => { await wait(500); const r = JSON.parse(await p.eval('(() => { const b = document.querySelector(".score-frame").getBoundingClientRect(); return JSON.stringify({ x: b.x, y: b.y, width: b.width, height: 330 }); })()')); const s = await p.send('Page.captureScreenshot', { format: 'png', clip: { ...r, scale: 0.8 } }); writeFileSync(`${out}figure-${name}.png`, Buffer.from(s.data, 'base64')); };
-    await line('plain'); for (const k of ['arp_wave', 'alberti', 'lh_wide', 'trill', 'mixed']) { await p.click(`figure-${k}`); await line(k); }
-    await p.click('figure-alberti'); await p.eval('document.getElementById("figure-menu").showPopover()'); await wait(300); await take(p, 'figure-menu', '#figure-menu', 10);
+    await line('plain'); for (const k of ['arp_wave', 'alberti', 'lh_wide', 'trill', 'mixed']) { await p.click('figure-none'); await p.click(`figure-${k}`); await p.click('figure-amount-all'); await line(k); }
+    await set(p, 'figure-manner', 'galant'); await line('manner'); await p.eval('document.getElementById("figure-menu").showPopover()'); await wait(300); await take(p, 'figure-menu', '#figure-menu', 10);
   } finally { await p.close(); }
 }
 async function pictures() {
@@ -80,10 +80,17 @@ async function dances() {
     await dance('romantic', 'waltz'); await p.click('practice-view-realisation-full'); await wait(500); await take(p, 'figure-waltz', '.score-frame');
   } finally { await p.close(); }
 }
+async function motet() {
+  const p = await openPage(url, { width: 1366, height: 900 });
+  try {
+    await p.click('tab-settings'); await p.click('language-renaissance'); await p.click('genre-motet'); await p.eval("partimento.state.settings.key = { tonic: 'D', mode: 'minor' }");
+    await set(p, 'church-mode', 'dorian'); await set(p, 'manner', 'palestrina'); await set(p, 'seed', '12'); await p.click('generate'); await drawn(p); await wait(4800); await take(p, 'motet');
+  } finally { await p.close(); }
+}
 async function phone() {
   const p = await openPage(url, { width: 390, height: 844, touch: true });
   try { await open(p, 'handel', 'handel-4'); await p.click('picture'); await wait(900); await take(p, 'phone'); } finally { await p.close(); }
 }
-const parts = { settings, library, home, practice, figures, pictures, phone, dances }, wanted = process.argv.slice(2).filter((n) => parts[n]); // names: only these parts
+const parts = { settings, library, home, practice, figures, pictures, phone, dances, motet }, wanted = process.argv.slice(2).filter((n) => parts[n]); // names: only these parts
 if (wanted.length) for (const n of wanted) await parts[n]();
-else { await Promise.all([settings(), library(), home()]); await Promise.all([practice(), figures()]); await Promise.all([pictures(), phone(), dances()]); }
+else { await Promise.all([settings(), library(), home()]); await Promise.all([practice(), figures()]); await Promise.all([pictures(), phone(), dances(), motet()]); }

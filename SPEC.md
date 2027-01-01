@@ -408,7 +408,7 @@ Two pages, Settings and Practice, switched at the top (choices made while buildi
 ### 14.1 Settings (all change `Settings`)
 | Control id | Type | Options | Default |
 |---|---|---|---|
-| preset | select | `PRESETS`, first entry "Custom" | Custom |
+| preset | select | combinations (SPEC-PRACTICE.md 11), first entry "Pick one" | none |
 | tonic / mode | select / radio | `TONICS[mode]` / major, minor | C / major |
 | metre | select | `METRES` | 4/4 |
 | bars | radio | `LENGTHS` | 16 |

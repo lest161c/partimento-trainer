@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generate, generateWithVoicings } from '../../src/generate.js';
-import { formsFor, lengthsOf, planOf } from '../../src/shared/forms.js';
-import { genresFor, genreSettings } from '../../src/shared/genres.js';
+import { FORM_BY_ID, formsFor, lengthsOf, planOf } from '../../src/shared/forms.js';
+import { genreFiguration, genresFor, genreSettings } from '../../src/shared/genres.js';
 import { LANGUAGES } from '../../src/shared/languages.js';
 import { normaliseSettings } from '../../src/shared/settings.js';
 import { figurate } from '../../src/figuration/index.js';
@@ -21,10 +21,11 @@ export function sameTop(ex) {
   });
   return all ? same / all : 1;
 }
+/** A form with `own` (points of imitation) has no plan of phrases to compare with; tests/forms/motet.test.js looks at its parts. */
 function sound(ex, report, name) {
   assert.equal(report.errors, 0, name);
   assert.ok(ex.form, `${name}: ${ex.plan.dropped}`);
-  assert.deepEqual(ex.form.sections.map((s) => s.letter), planOf(ex.settings.form, ex.plan.frameBars).map(([l]) => l), name);
+  if (!FORM_BY_ID[ex.settings.form.id]?.own) assert.deepEqual(ex.form.sections.map((s) => s.letter), planOf(ex.settings.form, ex.plan.frameBars).map(([l]) => l), name);
   assert.equal(cmp(ex.form.sections.at(-1).end, ex.length), 0, name);
   for (const p of ex.form.phrases) assert.ok(p.like === null || p.like < ex.form.phrases.indexOf(p), name);
 }
@@ -48,9 +49,11 @@ export function everyForm(language) {
       sound(ex, report, g.id);
       assert.deepEqual(ex.plan.dropped.filter((d) => !d.startsWith('relaxed')), [], g.id);
       assert.ok(ex.title.startsWith(`${g.label} in `));
-      const played = figurate(ex, { kind: g.figuration ?? 'none' });
+      const played = figurate(ex, genreFiguration(g.id));
       assert.ok(parseMusicXml(toMusicXml(played)), g.id);
-      if (g.figuration) assert.notEqual(JSON.stringify(played.notes), JSON.stringify(ex.notes), g.id);
+      if (!g.manner && !g.patterns) { assert.equal(played, ex, g.id); continue; }
+      assert.notEqual(JSON.stringify(played.notes), JSON.stringify(ex.notes), g.id);
+      for (const f of g.patterns ?? []) assert.ok(played.figuration.patterns.includes(f), `${g.id}: ${f} is heard`);
     }
   });
   test(`${language}: other upper voices bring the returns back as well`, () => {

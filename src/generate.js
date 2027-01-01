@@ -3,6 +3,8 @@ import { compose } from './engine/index.js';
 import { check } from './check/index.js';
 import { eachRealisation } from './realise/index.js';
 import { normaliseSettings } from './shared/settings.js';
+import { isMotet } from './shared/motet.js';
+import { composeMotet } from './motet/index.js';
 
 import { flatness } from './shared/cantilena.js';
 import { withExpression } from './shared/expression.js';
@@ -41,7 +43,7 @@ const errorRules = (report) => [...new Set(report.findings.filter((f) => f.sever
 /** Other upper voices over the same bass that pass the checker: [{label, exercise, report}] */
 export const otherVoicings = (exercise) => [...goodVoicings(exercise)];
 function* goodVoicings(exercise, options) {
-  if (!exercise.harmonies?.length) return;
+  if (!exercise.harmonies?.length || isMotet(exercise.settings)) return; // the voices of a motet are the piece itself
   for (const r of eachRealisation(exercise, options)) {
     if (r.exercise === exercise) continue;
     for (let e = r.exercise; e; e = r.simpler.next().value) { // a melody that breaks a rule gives way to a plainer one
@@ -80,7 +82,7 @@ function search({ settings, issues }) {
   const open = (attempt) => accepted < enough + (best && wanting(best.exercise) ? (lost(best.exercise) ? 3 : 1) * MORE : 0) || (settings.genre === 'waltz' && attempt < 8 && best.exercise.blocks.at(-1).role !== 'coda');
   for (let attempt = 0; attempt < MAX_ATTEMPTS && open(attempt); attempt++) {
     let exercise;
-    try { exercise = withExpression(compose(settings, { attempt })); } catch (e) {
+    try { exercise = isMotet(settings) ? composeMotet(settings, { attempt }) : withExpression(compose(settings, { attempt })); } catch (e) {
       if (e.code !== 'NO_SOLUTION') throw e;
       rejected.push({ attempt, rules: ['no_solution'] });
       if (rejected.length === HOPELESS && rejected.every((r) => r.rules[0] === 'no_solution') && !best) break;
@@ -94,7 +96,7 @@ function search({ settings, issues }) {
       found = { exercise: better.exercise, report: better.report, repaired: true };
     }
     accepted++;
-    const rough = roughness(found.report, found.exercise);
+    const rough = isMotet(settings) ? found.report.warnings : roughness(found.report, found.exercise);
     const coda = found.exercise.blocks.at(-1).role === 'coda', value = rough - (coda && !lost(found.exercise) ? codaWorth(settings) : 0);
     if (!best || value < best.value) best = { ...found, value, attempts: attempt + 1 };
     if (rough < (settings.language === 'romantic' ? 1 : 0.2) && (coda || settings.genre !== 'waltz')) break; // good enough; a melody nearly always lacks a little of something

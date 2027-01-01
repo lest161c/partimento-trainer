@@ -1,4 +1,8 @@
-# Partimento trainer
+<img src="src/ui/initial.svg" alt="Woodcut-like initial P with vines and a singing bird" width="150">
+
+# Practica Partimenti
+
+*A partimento trainer.* The name follows Gaffurius's *Practica musicae* (Milan, 1496).
 
 You choose what you want to practise: a key, the building blocks, a style, a length. The program composes a new, short partimento that drills exactly these things. It shows the piece as a moving score, plays it, and saves it as MusicXML.
 
@@ -22,13 +26,14 @@ The [guide](docs/GUIDE.md) explains every page with pictures.
 - **Dances and other kinds of pieces**, from the pavane and the minuet to the nocturne and the fantasia, each in a real musical form.
 - **Changes of key**, each period with its own ways.
 - **The rule of the octave** as 13 composers and teachers might play it.
-- **Melodies to harmonise**, from hymns to famous tunes by Chopin, Mendelssohn and Schumann.
+- **Melodies to harmonise**, 28 of them by or through Bach, with what he wrote as the solution.
+- **Romantic melodies to harmonise**, 21 famous tunes by Chopin, Mendelssohn and Schumann.
 - **91 historical basses** by Fenaroli and Handel.
 - **Figurations and ornaments**, from the Alberti bass to the nocturne arpeggio and the trill.
 
 ## Four harmonic languages
 
-Each language has its own clichés to train, its own styles and presets, and its own rules for the check.
+Each language has its own clichés to train, its own styles and combinations, and its own rules for the check.
 
 - **Baroque and galant:** rule of the octave, cadences, sequences, galant schemata.
 - **Renaissance:** clausulae, under-third cadence, fauxbourdon, passamezzo and folia. Every dissonance is a prepared suspension.
@@ -44,7 +49,8 @@ One choice is enough: "Baroque, minuet" or "Romantic, waltz". It sets metre, tem
 ![A minuet with its parts over the score and in the form line](docs/images/form.png)
 
 - **42 kinds of pieces:** 16 baroque, 9 Renaissance, 11 romantic, 6 impressionist.
-- **11 forms:** period, sentence, two-part, rounded two-part, three-part (da capo), song form, rondo, ritornello, bar form, dance in strains, variations on a ground. Or type your own, such as ABACA.
+- **12 forms:** period, sentence, two-part, rounded two-part, three-part (da capo), song form, rondo, ritornello, bar form, dance in strains, variations on a ground, points of imitation. Or type your own, such as ABACA.
+- **Motets** made of points of imitation, in six church modes and four manners (Palestrina, early Monteverdi, Schütz, Praetorius). The voices enter one after another with the same motif. You can practise from the lowest voice with figures, as an organist did. `SPEC-MOTET.md` has the rules and the scores they were measured on.
 - **What comes back sounds the same**, or returns with ornaments. A part can be looped by its letter.
 - **Eight dance rhythms** for the inner voices, among them waltz, sarabande, polonaise and siciliana.
 
@@ -63,6 +69,15 @@ Each rule opens as a small finished piece in the manner of its composer: Beethov
 Another book has 17 hymns and songs to harmonise. The melody is given and you find the bass and the chords. Then you can compare: three suggestions, from plain triads to applied dominants, and the setting from the hymn book. This is not partimento, but a usual exercise of harmony classes.
 
 A second one has 21 famous tunes by Chopin, Mendelssohn and Schumann, among them Träumerei, the Nocturne op. 9 no. 2 and the Spring Song. There are up to four suggestions for each and, for most, the composer's own bass and chords. `SPEC-LIBRARY.md` names the source of every tune.
+## Combinations
+
+77 sets of building blocks that work well together, each with a form, a length and a metre that have room for it, and with a hint for the next step. **Random composition** at the top of every page composes one of them at once. "Draw a combination" on the Compose page can be limited to a period and a kind, such as cadences, dances or changes of key. The book "Recipes" in the Library shows all of them and explains how to make your own.
+
+If you tick more blocks than an exercise can hold, even all of them, every exercise draws a few that go well together.
+
+## Schema puzzle
+
+Drag patterns onto the bars of real basses and melodies, from Pachelbel's canon to Mozart's K. 545. A fitting piece answers with a singing bowl, a wrong one with a knock on wood and a hint. 15 puzzles in four levels, opened from Home.
 
 ## Library
 
@@ -74,9 +89,17 @@ It holds 91 historical basses. Handel wrote 21 short figured basses for his less
 
 The bass and the printed figures are the composers'. The upper voices, keys and pattern names are suggestions of this program, and so are the figures in Book 4. The source, the corrections and what is left out are in `SPEC-LIBRARY.md`.
 
+## Language
+
+The switch at the top right shows the interface in English or German. Without a choice of your own, the language of your browser counts. German uses German note names (H, B, Fis, fis-Moll) and the terms of German music theory; the library search understands both languages. Printed scores and MusicXML files follow the language of the page. The guide is in English.
+
+A further language is one more file like `src/ui/lang/de.js` and one line in `src/ui/language.js`. For languages without a file, the translation built into most browsers works on the page as well, but it does not know the musical terms.
+
 ## Figurations and ornaments
 
-Any exercise or piece can be drilled in another figuration: arpeggios and broken chords in the right hand; Alberti bass, rocking and wide arpeggios, broken octaves and drum bass in the left; romantic piano textures such as the nocturne arpeggio, the song without words, soft repeated chords, a low waltz bass or a melody in octaves; dance rhythms in the inner voices; or ornaments: appoggiatura, mordent, turn, trill, slide, passing and neighbour notes, divisions. "Write out two bars only" gives you the model, and you go on.
+Several figures can be mixed. They are painted into fitting places of the harmony (cadences, long notes, leaps, sequences, whole phrases for an accompaniment), and the rest stays as composed. Sixteen manners, from Ortiz and Diruta to Chopin and Ravel, are ready palettes; `docs/FIGURATION-SOURCES.md` names the sources and marks our own decisions.
+
+A single figure can also be drilled through a whole piece: arpeggios and broken chords in the right hand; Alberti bass, rocking and wide arpeggios, broken octaves and drum bass in the left; dance rhythms in the inner voices; or ornaments: appoggiatura, mordent, turn, trill, slide, passing and neighbour notes, divisions. "Write out two bars only" gives you the model, and you go on.
 
 ![Alberti bass under a melody](docs/images/figure-alberti.png)
 
@@ -86,12 +109,12 @@ Beside the score you can open a Tonnetz, a circle of fifths, a chromatic circle,
 
 ## Use
 
-1. **Home** offers ready choices. For your own, open **Compose**: pick a preset or make your own choices: harmonic language, key and related keys, building blocks (rule of the octave, cadences, bass motions, galant schemata, suspensions, pedal points, imitation, divided bass), style, difficulty, length, metre, number of voices and hand span. If two choices do not go together, the page says so next to the control.
+1. **Home** offers ready choices. For your own, open **Compose**: draw a combination, pick one, or make your own choices: harmonic language, key and related keys, building blocks (rule of the octave, cadences, bass motions, galant schemata, suspensions, pedal points, imitation, divided bass), style, difficulty, length, metre, number of voices and hand span. If two choices do not go together, the page says so next to the control.
 2. **Compose.** The same settings and seed always give the same piece. "Compose with a new seed" gives a new one.
 3. **Practice.** Play, step from chord to chord, change the tempo, or loop some bars or one building block. The realisation can be hidden, reduced to the top voice or shown in full. "Uncover" shows the solution for a moment. "Voicing" offers other solutions over the same bass. "Next key" moves the piece through the circle of fifths, and "New variant" stays in that key. If you change the settings later, the page says that the exercise on view is older.
 4. **Export.** MusicXML (all voices, bass and top voice, or bass only), MIDI, print, or a link that brings back this exercise in this key.
 
-Keys: Space play, arrows step, Home start, L loop, R uncover, N new variant, K next key, F next figuration, P next picture, S save. On the Compose page Ctrl+Enter composes.
+Keys: Space play, arrows step, Home start, L loop, R uncover, N new variant, K next key, F drill the next figuration, P next picture, S save. On the Compose page Ctrl+Enter composes.
 
 `examples/` holds nine exercises as MusicXML, each with its settings. "Open a settings file" loads such a file.
 
@@ -119,7 +142,9 @@ npm run build              # writes dist/partimento-trainer.html
 npm test                   # needs the build; the browser test also needs Chromium
 npm run batch -- 2000      # random settings, results in runs/batch.csv
 npm run batch -- 400 0 4 romantic   # the same in one language, runs/batch-romantic.csv
-npm run batch -- presets   # all presets in all keys, results in runs/presets.csv
+npm run batch -- presets   # all combinations in all keys, results in runs/presets.csv
+node tools/check-combinations.mjs   # composes every version of every combination
+node tools/make-initial.mjs         # draws the capital P and the icon
 npm run samples            # writes examples/
 npm run guide              # takes the pictures for docs/GUIDE.md, needs Chromium
 npm run site               # writes site/, the online version
@@ -145,7 +170,7 @@ The program is a drill machine, not a composer. Judge its pieces as exercises.
 - **Dances are recipes, too.** Metre, tempo, form and rhythm follow common descriptions; the choice of patterns is ours. The program cannot write upbeats, which a real gavotte, bourrée or allemande has. Repeats are not written as repeat signs.
 - **Styles are recipes.** They change openings, metre, rhythm, ornaments and favourite blocks. They do not imitate a composer or a period.
 - **The languages are vocabularies.** The new ones know fewer patterns than the baroque one. Renaissance pieces use major and minor, not the church modes.
-- **Ornaments and figurations are formulas.** They keep the harmony and avoid new parallels, but they do not follow the style of a period. The running bass of the toccata repeats a few figures.
+- **Ornaments and figurations are formulas.** They keep the harmony and avoid new parallels. The manners choose figures and places after historical sources, but the weights and many places are our own decisions, and no manner writes like its composer. The running bass of the toccata repeats a few figures.
 - **Imitation is one entry.** The bass answers the subject, and its head usually returns once in a related key, but not always. There is no fugue.
 - **Short pieces and many wishes conflict.** Related keys last four bars or more from 12 bars on, if there is room. If not, a key becomes shorter or is left out, or a block is dropped. The page names a key wish that failed completely and says when blocks were left out.
 - **A few settings have no solution**, 4 of 2000 in our random test. The page then asks for other settings.
@@ -167,4 +192,5 @@ The code of this project is under the [MIT licence](LICENSE). Parts by others ke
 
 - Verovio, which is included in the built page, is under the [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html). Its source is at [github.com/rism-digital/verovio](https://github.com/rism-digital/verovio).
 - The recorded sounds (VCSL, VSCO 2 CE) are CC0.
+- 23 Bach chorales are adapted from the [Bach Chorales Figured Bass dataset](https://github.com/juyaolongpaul/Bach_chorale_FB) by Ju, Margot, McKay, Dahn and Fujinaga, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The Air (Mutopia, typeset by Jeff Covey) and "Komm, süßer Tod" (Wikipedia) in `src/library/bach.js` are under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - The historical music is in the public domain. The sources of the editions are listed in [SPEC-LIBRARY.md](SPEC-LIBRARY.md).

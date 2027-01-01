@@ -1,5 +1,6 @@
 // The first page: what would you like to practise? Every choice leads straight to music or to the page where it is found.
 import { FIGURATIONS, FIGURATION_GROUPS } from '../figuration/index.js';
+import { BACH } from '../library/bach.js';
 import { HYMNS } from '../library/hymns.js';
 import { ROMANTIC } from '../library/romantic-melodies.js';
 import { PIECES, parsePiece } from '../library/build.js';
@@ -9,14 +10,15 @@ import { openById, isPiece } from '../library/index.js';
 import { lineOf } from '../library/melody.js';
 import { DEFAULT_SETTINGS, STYLES, stylesOf } from '../shared/constants.js';
 import { LANGUAGES } from '../shared/languages.js';
-import { GENRE_BY_ID, genreSettings, genresFor } from '../shared/genres.js';
+import { GENRE_BY_ID, genreFiguration, genreSettings, genresFor } from '../shared/genres.js';
 import { COMBINATIONS, combinationsFor, drawCombination } from '../shared/combinations.js';
 import { MEANS_BY_ID, meansFor, relationLabel, relationsFor, writable } from '../shared/modulations.js';
 import { dia } from '../shared/pitch.js';
 import { el, radios, setRadio } from './dom.js';
+import { drillChoice } from './figure-menu.js';
 import { incipit, incipitOf } from './pieces.js';
 import { listSaved } from './saved.js';
-import { keyFromSettings, keyText } from './text.js';
+import { keyFromSettings, keyOfSettings, keyText } from './text.js';
 
 const EASY = { major: ['C', 'G', 'F', 'D', 'Bb', 'A', 'Eb'], minor: ['A', 'D', 'E', 'G', 'C', 'B'] };
 const draw32 = () => crypto.getRandomValues(new Uint32Array(1))[0], any = (list) => list[draw32() % list.length];
@@ -33,8 +35,8 @@ export function modulationDrill(language, ids) {
     modulation: { enabled: true, targets: reach(keyFromSettings({ tonic, mode })), count: 'auto', means: ids.length ? ids : 'auto' } };
 }
 
-/** @param {{state: object, onCompose: (settings: object, figuration?: string) => void, onPage: (page: string) => void, onBook: (book: string) => void, onContinue: () => void}} o */
-export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue }) {
+/** @param {{state: object, onCompose: (settings: object, figuration?: object) => void, onPage: (page: string) => void, onBook: (book: string) => void, onContinue: () => void}} o */
+export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue, puzzles }) {
   let language = 'baroque', genre = null, open = null, last = null; // last = the combination drawn before
   const notes = (list) => list.filter((n) => n.pitch).slice(0, 9).map((n) => [dia(n.pitch), n.dur / 8]);
   const first = PIECES[0], fenaroli = parsePiece(first).notes.filter((n) => n.pitch).slice(0, 9).map((n) => [dia(n.pitch), n.dur / 64]);
@@ -47,20 +49,22 @@ export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue }
   const lead = el('section', { class: 'home-lead', 'aria-labelledby': 'home-compose' },
     el('h2', { id: 'home-compose', text: 'A new partimento' }),
     el('p', { text: 'The program writes a bass with figures. You play the rest, then compare.' }), pick, kinds, hint,
-    el('div', { class: 'row' }, el('button', { type: 'button', class: 'primary', id: 'home-new', text: 'Compose one for me', onclick: () => (genre ? onCompose(ofGenre(), GENRE_BY_ID[genre].figuration) : onTry(last = drawCombination({ language, seed: draw32(), not: last }))) }),
+    el('div', { class: 'row' }, el('button', { type: 'button', class: 'primary', id: 'home-new', text: 'Compose one for me', onclick: () => (genre ? onCompose(ofGenre(), genreFiguration(genre, state.view.figuration)) : onTry(last = drawCombination({ language, seed: draw32(), not: last }))) }),
       el('button', { type: 'button', id: 'home-settings', text: 'Choose what it drills', onclick: () => onPage('settings') })));
   function ofGenre() {
-    const mode = GENRE_BY_ID[genre].mode ?? any(['major', 'major', 'minor']);
-    return genreSettings(genre, { key: { tonic: any(EASY[mode]), mode } });
+    const x = GENRE_BY_ID[genre], mode = x.mode ?? any(x.finals ? ['major', 'minor'] : ['major', 'major', 'minor']);
+    return genreSettings(genre, { key: { tonic: any((x.finals ?? EASY)[mode]), mode } });
   }
   const tile = (id, title, text, picture, onclick, panel = false) => el('li', {}, el('button', { type: 'button', class: 'home-tile', id: `home-${id}`, onclick, 'aria-expanded': panel ? 'false' : null, 'aria-controls': panel ? 'home-panel' : null },
     el('span', { class: 'home-words' }, el('b', { text: title }), el('span', { text })), picture));
   const toggle = (id) => () => { open = open === id ? null : id; draw(); if (open) panel.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
-  const shelf = el('span', {});
+  const shelf = el('span', {}), puzzleText = el('span', {});
   const tiles = el('ul', { class: 'home-tiles' },
     tile('keys', 'Changes of key', 'Common chords, Fonte and Monte, German sixths, gliding chords: each way by itself', incipit([[24, 1], [25, 1], [26, 2]].map(([d, l]) => [d - 4, l])), toggle('keys'), true),
     tile('octave', 'Rule of the octave', `One scale, ${OCTAVES.length} composers, from Palestrina to Debussy`, incipit(scale), () => onBook('octave')),
+    el('li', {}, el('button', { type: 'button', class: 'home-tile', id: 'home-puzzle', onclick: () => onPage('puzzle') }, el('span', { class: 'home-words' }, el('b', { text: 'Schema puzzle' }), puzzleText), incipit([[25, 2], [24, 2], [23, 2], [22, 2]]))),
     tile('melody', 'Harmonise a melody', 'The tune is given. Find the bass and the chords', incipit(tune, true), () => onBook('melody')),
+    tile('bach', 'Bach\'s melodies', `${BACH.length} famous tunes. The solution is what Bach wrote`, incipit(notes(lineOf(BACH[0], 'S')), true), () => onBook('bach')),
     tile('romantic', 'Romantic melodies', `${ROMANTIC.length} famous tunes by Chopin, Mendelssohn and Schumann. Find the harmony, then compare it with theirs`, incipit(notes(lineOf(ROMANTIC[0], 'S')), true), () => onBook('romantic')),
     tile('pieces', 'Historical basses', 'Fenaroli\'s partimenti and Handel\'s exercises, 91 pieces', incipit(fenaroli), () => onBook('fenaroli-1')),
     tile('combi', 'Combinations to try', `${COMBINATIONS.length} sets of blocks that work well together, with hints for making your own`, incipit([18, 20, 22, 21, 19, 22, 18].map((d) => [d, 1])), () => onBook('combi')),
@@ -79,9 +83,9 @@ export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue }
       el('ul', { class: 'ways' }, ways.map((x) => el('li', {}, el('button', { type: 'button', id: `way-${x.id}`, onclick: () => onCompose(modulationDrill(language, [x.id])) },
         el('b', { text: x.label }), el('span', { text: x.hint }), el('small', { text: `Level ${x.difficulty}. From ${where(x)}` })))))];
   }
-  const figuresPanel = () => [el('header', {}, el('h2', { text: 'Figurations and ornaments' }), el('p', { text: 'An easy piece in plain harmony, played in the figure you choose. On the practice page you can change figure, speed and place.' })),
+  const figuresPanel = () => [el('header', {}, el('h2', { text: 'Figurations and ornaments' }), el('p', { text: 'An easy piece in plain harmony, with one figure wherever it fits: a drill. On the practice page you can mix several, or take the manner of a composer.' })),
     FIGURATION_GROUPS.filter(([id]) => id !== 'plain').map(([id, label]) => [el('h3', { text: label }), el('ul', { class: 'ways' }, FIGURATIONS.filter((f) => f.group === id).map((f) => el('li', {},
-      el('button', { type: 'button', id: `figure-${f.id}`, onclick: () => onCompose({ ...base('baroque'), key: { tonic: any(EASY.major), mode: 'major' }, difficulty: 1, blocks: blocks('ro_up', 'cad_compound'), modulation: { enabled: true, targets: ['V'], count: 'auto', means: ['pivot'] } }, f.id) },
+      el('button', { type: 'button', id: `figure-${f.id}`, onclick: () => onCompose({ ...base('baroque'), key: { tonic: any(EASY.major), mode: 'major' }, difficulty: 1, blocks: blocks('ro_up', 'cad_compound'), modulation: { enabled: true, targets: ['V'], count: 'auto', means: ['pivot'] } }, drillChoice(f.id, state.view.figuration)) },
         el('b', { text: f.label }), el('span', { text: f.hint })))))])];
   function draw() {
     setRadio(pick, language); setRadio(second, language);
@@ -89,11 +93,12 @@ export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue }
       onchange: () => { genre = x.id || null; draw(); document.getElementById(`home-genre-${x.id || 'any'}`)?.focus(); } }), el('span', { text: x.label }))));
     hint.textContent = genre ? `${GENRE_BY_ID[genre].hint}. ${GENRE_BY_ID[genre].bars} bars of ${GENRE_BY_ID[genre].metre}.` : `${LANGUAGES[language].period.replace(/^a/, 'A')}. ${LANGUAGES[language].hint}. The surprise is one of ${combinationsFor(language).length} combinations that work well together.`;
     const n = listSaved().length; shelf.textContent = n ? `${n} saved ${n === 1 ? 'piece' : 'pieces'}` : 'Empty so far. "Save" on the practice page puts a piece here';
+    const [done, all] = puzzles(); puzzleText.textContent = `Drag the patterns onto real basses and melodies. ${done ? `${done} of ${all} solved` : `${all} puzzles`}`;
     const past = state.shown;
     goOn.hidden = !past;
     if (past) {
       let what = 'your last exercise';
-      try { what = isPiece(past.piece) ? openById(past.piece).exercise.title : `${past.settings.genre && GENRE_BY_ID[past.settings.genre] ? GENRE_BY_ID[past.settings.genre].label : 'an exercise'} in ${keyText(keyFromSettings({ ...past.settings.key, tonic: past.tonic ?? past.settings.key.tonic }))}`; } catch { /* only the name is missing */ }
+      try { what = isPiece(past.piece) ? openById(past.piece).exercise.title : `${past.settings.genre && GENRE_BY_ID[past.settings.genre] ? GENRE_BY_ID[past.settings.genre].label : 'an exercise'} in ${keyText({ ...keyOfSettings(past.settings), tonic: keyFromSettings({ tonic: past.tonic ?? past.settings.key.tonic }).tonic })}`; } catch { /* only the name is missing */ }
       goOn.replaceChildren(el('b', { text: 'Go on where you stopped' }), el('span', { text: what }));
     }
     for (const id of ['keys', 'figures']) document.getElementById(`home-${id}`)?.setAttribute('aria-expanded', String(open === id));

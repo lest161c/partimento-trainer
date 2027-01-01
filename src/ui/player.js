@@ -63,7 +63,7 @@ export class Player {
   time(q) { return this.anchor.t + ((this.pace.to(q) - this.pace.to(this.anchor.q)) * this.spq) / this.speed; }
   sound(a, q, t) {
     const until = Math.min(a.end, this.range()[1]);
-    if (this.audible(a.voice, q)) this.audio.note(a.midi, t, ((this.pace.to(until) - this.pace.to(q)) * this.spq) / this.speed, a.voice, (this.balance[a.voice] ?? 1) * this.loud(a.start ?? q));
+    if (this.audible(a.voice, q)) this.audio.note(a.midi, t, ((this.pace.to(until) - this.pace.to(q)) * this.spq) / this.speed, a.voice === 'L' ? 'B' : a.voice, (this.balance[a.voice] ?? 1) * this.loud(a.start ?? q)); // L: the lowest line of a motet, played as its bass
   }
   schedule() {
     if (!this.running) return;

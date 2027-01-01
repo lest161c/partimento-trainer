@@ -1,9 +1,10 @@
 // Melodies to harmonise: the melody stays untouched, the suggestions keep the rules, the phrases close where the verse closes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { BACH } from '../src/library/bach.js';
 import { HYMNS } from '../src/library/hymns.js';
 import { ROMANTIC } from '../src/library/romantic-melodies.js';
-import { GRADES, MELODY_IDS, buildMelody, isRomantic, lineOf } from '../src/library/melody.js';
+import { BY_BACH, GRADES, HIS_BASS, MELODY_IDS, buildMelody, isBach, isRomantic, lineOf } from '../src/library/melody.js';
 import { isPiece, kindOf, nextById, openById } from '../src/library/index.js';
 import { check } from '../src/check/index.js';
 import { midi, pcDegree } from '../src/shared/pitch.js';
@@ -38,7 +39,7 @@ test('no suggestion breaks a rule of voice leading between its own voices', () =
   });
 });
 test('the simplest grade has no seventh chords except where the melody needs one', () => {
-  for (const id of MELODY_IDS.filter((x) => !isRomantic(x))) {
+  for (const id of MELODY_IDS.filter((x) => !isBach(x) && !isRomantic(x))) {
     const { exercise: x } = buildMelody(id, 0);
     for (const h of x.harmonies) {
       const sung = x.notes.S.filter((n) => n.pitch && toNumber(n.start) > toNumber(h.start) && toNumber(n.start) < toNumber(h.start) + toNumber(h.dur)).map((n) => pcDegree(x.key, n.pitch));
@@ -59,7 +60,39 @@ test('every version can be written as MusicXML and offers at least three harmoni
 test('the library knows its ids and nothing else', () => {
   assert.equal(kindOf('1-1'), 'historical'); assert.equal(kindOf('melody-st-anne'), 'melody'); assert.equal(kindOf('octave-bach-major-up'), 'octave');
   for (const bad of ['constructor', '__proto__', 'melody-', '', null, 3, {}]) assert.equal(isPiece(bad), false, String(bad));
-  const books = [MELODY_IDS.filter((id) => !isRomantic(id)), MELODY_IDS.filter(isRomantic)];
-  assert.deepEqual(books.map((b) => b.length), [HYMNS.length, ROMANTIC.length]);
-  for (const book of books) assert.equal(nextById(book.at(-1)), book[0]); // the next melody comes from the same book
+  const books = [MELODY_IDS.filter((id) => !isBach(id) && !isRomantic(id)), MELODY_IDS.filter(isBach), MELODY_IDS.filter(isRomantic)];
+  assert.deepEqual(books.map((b) => b.length), [HYMNS.length, BACH.length, ROMANTIC.length]);
+  for (const book of books) assert.equal(nextById(book.at(-1)), book[0], 'each book is a round of its own');
+});
+
+// Bach's melodies: the solution is what he wrote
+const written = (h, v) => tune(lineOf(h, v).map((n, i, l) => ({ pitch: n.pitch, dur: [n.dur, 8], tieStop: Boolean(i && l[i - 1].tie) })));
+test('Bach: every voice fills the piece, ids are new, sources are named', () => {
+  assert.equal(new Set([...HYMNS, ...BACH].map((h) => h.id)).size, HYMNS.length + BACH.length); assert.ok(BACH.length >= 20);
+  for (const h of BACH) {
+    const sum = (v) => h[v].split(' ').reduce((s, w) => s + parseFloat(w.split(':')[1]), 0), voices = h.figures ? ['S', 'B'] : ['S', 'A', 'T', 'B'];
+    for (const v of voices) assert.equal(sum(v), h.phrases.reduce((a, b) => a + b), `${h.id} ${v}`);
+    if (h.figures) { assert.equal(h.figures.split(' ').length, h.B.split(' ').length, h.id); assert.ok(!h.A && !h.T); }
+    assert.match(h.bwv, /^\d+(\/\d+)?$/);
+  }
+});
+test('Bach: his own notes come first, untouched; inner voices are ours only where he left figures', () => {
+  for (const h of BACH) {
+    const { voicings, ...first } = made.get(`melody-${h.id}`), x = first.exercise;
+    assert.equal(first.label, h.figures ? HIS_BASS : BY_BACH); assert.equal(x.piece.bwv, h.bwv);
+    for (const v of h.figures ? ['S', 'B'] : ['S', 'A', 'T', 'B']) assert.deepEqual(tune(x.notes[v]), written(h, v), `${h.id} ${v}`);
+    assert.equal(Boolean(x.piece.ours), Boolean(h.figures), h.id);
+    for (const v of voicings) { assert.deepEqual(tune(v.exercise.notes.S), written(h, 'S'), `${h.id} ${v.label}`); assert.equal(v.forced, 0, `${h.id} ${v.label}`); }
+    for (const v of [first, ...voicings]) parseMusicXml(toMusicXml(v.exercise, { realisation: 'full', figures: 'full' }));
+    const H = x.harmonies; for (let i = 1; i < H.length; i++) assert.ok(Math.abs(toNumber(H[i - 1].start) + toNumber(H[i - 1].dur) - toNumber(H[i].start)) < 1e-9, `${h.id}: no hole before harmony ${i + 1}`);
+  }
+});
+test('Bach: places read by eye in the Bach-Gesellschaft edition', () => {
+  const at = (id, v, q) => { let t = 0; for (const w of BACH.find((h) => h.id === id)[v].split(' ')) { const [n, l] = w.replace('~', '').split(':'); if (q < t + Number(l)) return n; t += Number(l); } return null; };
+  assert.equal(at('wachet-auf', 'B', 13), 'C3'); assert.equal(at('wachet-auf', 'B', 82), 'G3'); // vol. 28, p. 284
+  assert.equal(at('allein-gott', 'T', 31), 'A3'); // vol. 23, p. 116
+});
+test('Bach: the first line of O Haupt is a Prinner, 6 5 4 3 over 4 3 2 1', () => {
+  const x = made.get('melody-o-haupt').exercise, on = (v, q) => pcDegree(x.key, x.notes[v].find((n) => toNumber(n.start) === q).pitch);
+  assert.deepEqual([4, 5, 6, 7].map((q) => on('S', q) + on('B', q)), ['64', '53', '42', '31']);
 });

@@ -108,7 +108,7 @@ test('every block appears in every mode it is offered in, in both frames', () =>
   }
 });
 test('combinations work in all keys of their modes', () => {
-  const faults = (x) => unmeant(x).filter((f) => !(x.form && /^repetition/.test(f))); // where a form says A A, the same block twice is meant
+  const faults = (x) => unmeant(x).filter((f) => !(x.form && /^(repetition|confirmed_late|return)/.test(f))); // proportions belong to the form: it says what is repeated, where a part closes and when home returns
   for (const p of COMBINATIONS) for (const mode of modesOf(p)) for (const [i, tonic] of (p.keys ?? TONICS[mode]).entries()) {
     if (!p.keys && (i + p.id.length) % 3) continue; // every third key for each; tools/batch.mjs presets takes all
     const s = normaliseSettings(combinationSettings(p.id, { keep: { tonic, mode }, seed: 2 })).settings; let x = null;

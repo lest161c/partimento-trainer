@@ -27,6 +27,8 @@ Blocks and styles of another language are taken out of the settings with a messa
 
 ## 3. Renaissance
 
+This chapter describes pieces made of blocks. Motets from points of imitation have a composer, a checker and rules of their own: SPEC-MOTET.md. The recipe "Broad phrases with clausulae" (`ren_motet_plan`, once "Motet") stays with blocks, because a recipe names the blocks that open, go on and close, and a motet has none.
+
 Triads and sixth chords; dissonance only as a prepared suspension. Links to other keys use a triad or sixth chord with the new leading note, never a dominant seventh.
 
 | Block | Pattern | Trains |
@@ -38,7 +40,7 @@ Triads and sixth chords; dissonance only as a prepared suspension. Links to othe
 | `ren_fauxbourdon` | falling sixth chords | three voices **[D]**: the fourth voice rests |
 | `ren_antico`, `ren_moderno`, `ren_folia` | grounds in the bass | nine harmonies, compact or broad |
 
-**[D]** The keys stay major and minor. Church modes are not modelled, although the period used them.
+**[D]** In pieces made of blocks the keys stay major and minor, although the period used church modes. Only motets have those.
 
 ## 4. Romantic
 

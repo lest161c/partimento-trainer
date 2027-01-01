@@ -2,19 +2,23 @@
 
 Our own decisions are marked **[D]**. Everything here is a layer over a finished exercise. The composer and the checker do not know it, and composed music stays as it was.
 
-## 1. Figurations (`src/figuration/index.js`) **[D]**
+## 1. Figurations (`src/figuration/`) **[D]**
 
-`figurate(exercise, {kind, pace, where, model})` returns a new exercise with other notes. `kind: 'none'` returns the same object. Harmonies, blocks and keys are not touched.
+`figurate(exercise, choice)` returns a new exercise in which several patterns are painted into chosen places. Everything between stays as composed. An empty choice returns the same object.
 
-- **Right hand:** the upper voices become one line. The pattern starts again with each harmony. The last chord is broken once and stays on its top note.
-- **Left hand:** the bass becomes a pattern of the bass and chord notes above it, always below the melody. The right hand keeps the top voice only; with broken octaves and the drum bass it keeps all voices. A harmony over a moving bass stays plain.
-- **Ornaments** change the top voice (one kind changes the bass), on notes of at least a quarter that are not part of a suspension. The main note always remains. Notes outside the chord follow the scale of the current key.
-- An ornament is left out if it would cause parallel fifths or octaves with another voice, cross the alto, or make an augmented step or a tritone leap.
-- **Speed:** "fitting" means about four notes to a chord, eighths if sixteenths would be faster than eight in a second. Ornaments use thirty-second notes, or sixteenths at a fast tempo.
-- **Two bars only** (`model`): figured up to the end of bar 2, then plain.
+- **Choice** (`choice.js`): `{manner, patterns, amount, pace, model, turn}`. `manner` is a palette from `manners.js` or `own`. `amount`: `cadence`, `few`, `some`, `all`. `turn` gives another distribution. Choices from before (`{kind, where}`) are understood and mean one pattern as a drill.
+- **Vocabulary** (`patterns.js`): each pattern has its natural places (`at`). Ornaments are data (`shapes`) or built in (`ornaments.js`).
+- **Manners** (`manners.js`): which patterns a composer, a school or a treatise uses, how often, and where. Sources and our own decisions: `docs/FIGURATION-SOURCES.md`.
+- **Places** (`places.js`): found in the form, the closes, sequences, pedals and the melody.
+- **Plan** (`plan.js`): accompaniments by phrase, ornaments note by note with a minimum distance. No voice is claimed twice at the same time. Legs of a sequence and phrases that return get the same figures. Seeded.
+- **Right hand:** the upper voices become one line. **Left hand:** the bass becomes a pattern of the bass and chord notes above it, below the melody; with broken octaves and the drum bass the right hand keeps all voices. A harmony over a moving bass stays plain. **Dance rhythms:** the inner voices strike again.
+- **Ornaments** change the top voice, a few the bass, on notes of at least a quarter that are not part of a suspension. The main note remains. An ornament that would cause parallel fifths or octaves, cross the alto, or make an augmented step or a tritone leap is replaced by another or left out.
+- **Speed:** "fitting" means about four notes to a chord, eighths if sixteenths would be faster than eight in a second.
+- **Two bars only** (`model`): painted up to the end of bar 2, then plain.
+- The result tells what was painted: `figuration.patterns` and `figuration.spans`.
 - The report below the score is about the exercise before the figuration.
 
-The choice belongs to the view (`view.figuration`), so it travels in links.
+The choice belongs to the view (`view.figuration`), so it travels in links and with saved pieces.
 
 ### 1.1 Romantic textures (`src/figuration/piano.js`) **[D]**
 
@@ -44,7 +48,7 @@ Group `romantic`. The melody stays as composed; all other voices are laid out an
 - **Moving bass:** its first note carries the harmony, passing notes in the bass are left out. If the first note does not belong to the harmony, or there is no harmony (a solo entry), the music stays as written.
 - **End:** in fast figures the bar before the last harmony moves half as fast. The last harmony goes up once and rests.
 - **Two staves:** B is always on the lower one, S on the upper one. Inner notes go to A (upper staff) if they lie high enough, else to T (lower staff). Hidden rests fill the voice that is silent.
-- `exercise.figuration.pedal` is true if the texture counts on the pedal throughout, or a list of stretches `{start, end}` if only some parts or the model bars do; `src/shared/sustain.js` reads it for print, MIDI and playback; `exercise.balance` keeps the accompaniment below the melody.
+- `exercise.figuration.pedal` lists the stretches `{start, end}` in which the texture counts on the pedal; `src/shared/sustain.js` reads it for print, MIDI and playback. `exercise.balance` keeps the accompaniment below the melody.
 
 **Changing with the form** (`scenes`) reads the kind of piece from the settings. The first part and its returns share a texture, every other part has its own:
 
@@ -62,6 +66,27 @@ Group `romantic`. The melody stays as composed; all other voices are laid out an
 | Funeral march | tolling bass | arpeggio (trio) |
 
 About one last return in three is loud, with the melody in octaves up to the coda. `loudReturn` (`src/shared/returns.js`) decides it from the seed alone; an intermezzo and a berceuse always return softly. If the right hand is busy in the first part, the arpeggio of the nocturne carries the octaves.
+
+Here the textures are painted by span like every other accompaniment: one texture for a section, another for a contrasting one.
+
+### 1.2 Dances of the suite (`src/figuration/suite.js`) **[D]**
+
+Group `suite`. A piece draws two bar rhythms for the melody and two motifs, turned upside down in the second part. Where the melody holds a note, another voice goes on in the motion of the dance. The sarabande rests on the second beat or dots the first. Basses of library pieces are not touched. The seven dances have their own diminutions switched off, so that motion is not written twice.
+
+
+### 1.3 Closes (`src/figuration/closes.js`) **[D]**
+
+A manner also writes the closes: ornaments alone cannot give a Chopin close its rhythm, because the composer sets the last chords in equal lengths.
+
+- **When:** every close of a composed exercise, if a manner is chosen. With `own` every close stays as composed. In library pieces (`exercise.piece`) no bass note and no chord moves.
+- **What:** `close-time.js` gives the last chords new lengths; their order, bass and figures stay. `closes.js` writes the melody, the arrival, the breath and the upbeat after it, and the inner voices. The left hand goes on or closes.
+- **Formulas:** `close-data.js`, per manner, with weights. The last step of the melody (7-1, 2-1, 3-1, 5-1, 1-1) is drawn first. `close-vary.js` changes a formula from piece to piece.
+- **Refused:** a candidate that cannot be notated, makes parallels, crosses, or lies beyond the hand (`close-judge.js`). The next one is tried. If none is left, the close stays as composed. Closes that clash with the left hand are written again, at most six times; the best attempt is kept.
+- **Returns:** phrases that return close alike. In the manners with a sung return the melody comes back with few changes (`sung-return.js`).
+- **Bass:** the last dominant before a full close has its root as the lowest note, also under the romantic textures.
+- **Trills:** the ornaments a manner plays at cadences stand on the last long note over the dominant.
+- **Motets** (`src/ui/motet.js`): only divisions of the top voice (`motetChoice`), by hand or from a manner. Their cadences are never rewritten.
+- `figuration.closes` lists what was written. Counts from the literature and our own decisions: `docs/FIGURATION-SOURCES.md`, "Closes".
 
 ## 2. Pictures (`src/ui/pictures.js`, `src/shared/chord.js`)
 
@@ -105,6 +130,7 @@ Labels over the score could stick out to the right and call up a scroll bar, whi
 - A book of its own holds 21 famous tunes by Chopin, Mendelssohn and Schumann (`romantic-melodies.js`, `romantic.js`, `romantic-harmony.js`), grouped by composer, easier ones first. Sources and simplifications: SPEC-LIBRARY.md, section 4. "Next melody" stays in the same book.
 - Their suggestions come in four grades: triads, sevenths, applied dominants, and borrowed or altered chords (minor subdominant, Neapolitan, German sixth, diminished sevenths). Each of the upper two grades shows at least one chord of its kind. **[D]**
 - "Chopin's own harmony": bass and chords from the score, alto and tenor by this program. *Auf Flügeln des Gesanges* and *Fröhlicher Landmann* have no such version, and the menu then offers the suggestions only.
+- **Bach's melodies** (`bach.js`) are a book of their own. His setting is the first version, "What Bach wrote". The suggestions follow only where they keep every rule; the Air and the Largo have none. Songs with figured bass (`figured` in `melody.js`): a bass note carries a chord if it has a figure or stands on a beat. Sources: SPEC-LIBRARY.md, 3.
 
 ## 8. Sounds (`src/ui/audio.js`, `src/ui/sounds/`, `tools/make-sounds.py`)
 
@@ -114,3 +140,33 @@ Labels over the score could stick out to the right and call up a scroll bar, whi
 
 - The page opens here, unless a link or an open exercise says otherwise. Loading again keeps the page that was open.
 - Each choice leads to music at once or to the place in the library. A drill of one way of modulating has 16 bars, two blocks and an easy key. **[D]**
+
+## 10. Schema puzzle (`src/ui/puzzle.js`, `src/library/puzzles.js`)
+
+A page of its own, opened from Home (`src/ui/puzzle.js`, data in `src/library/puzzles.js`). An excerpt of a real piece stands in the score with marked places; the reader drags building blocks onto them. All choices here are ours [D].
+
+- **Puzzles.** Twelve basses (Pachelbel's canon, Handel's exercises, Fenaroli, two Bach chorales) and eleven melodies ("Ah! vous dirai-je, maman", Mozart K. 545, three hymns, six Bach chorales). Basses and hymns come from the library. The canon, the song and K. 545 are written out in the data file; the notes of K. 545 were compared with the Mutopia edition, its trill is left out and its left hand reduced to the bass. The names of the patterns are our reading.
+- **Places** are spans in quarters, set by hand; they need not begin at a bar line. The tray holds one piece for each place and two or three that belong nowhere. `tests/puzzles.test.js` proves from the degrees and figures that exactly one kind of piece in the tray fits each place, so a sensible answer is never refused.
+- **Right:** the piece stays, with a singing bowl on the tonic. **Wrong:** a knock on wood, the piece glides back, and a sentence says which degrees stand there and what the piece asks for. Both sounds are computed (`audio.js`).
+- **Input:** drag with mouse or finger; or choose a piece, then a place, also with the keyboard; Escape lets go. "Listen" plays the bars with all voices. Solved puzzles are kept in `partimento-trainer/puzzles/v1`.
+
+## 11. Combinations (`src/shared/combinations.js`) **[D]**
+
+- A combination has places in order (opening, middle, close). Each place lists blocks that may replace each other. It also has form and length pairs, metres, a style or genre, an explanation and a hint. `versionsOf` lists all versions. `node tools/check-combinations.mjs` composes each of them; a version must give no warning, no mistake and no block without a place.
+- `combinationSettings(id, { seed, keep })` draws one version. `keep` is a key that stays if the mode allows it.
+- **Pool.** With `surplus: 'draw'`, more blocks than `FORM.maxBlocks` are a pool. `drawBlocks` takes a version of a combination that lies wholly in the pool, else an opening, a middle and a close. Focus "much" counts 10, "little" 0.2. Ways of changing the key are drawn likewise. `generate` draws again (up to 8 times) if something found no place, and at last leaves out what cannot be placed. The same seed gives the same piece.
+- Settings without `surplus` (old links) keep the heaviest blocks, as before.
+- The old list of 14 presets is part of the combinations, with the same ids.
+
+## 12. Name and initial
+
+"Practica Partimenti" is the title, "partimento trainer" stays in the page title and description for search engines. Storage keys, file names and addresses did not change. The initial P and the icon are drawn by `tools/make-initial.mjs`, without a font or a picture as a model.
+
+## 13. Language of the interface (`src/ui/language.js`, `src/ui/lang/`)
+
+- The program writes English only. `language.js` watches the page (MutationObserver) and shows each text and label in the chosen language; it remembers the English, so the way back needs no reload. No other part knows about it, except the library search (`shownText`).
+- `lang/de.js` holds phrases, rules and note names. `#` stands for a number, `{k}` for a key. `lang/translate.js` looks a text up whole, then by rule, then by sentence, then as a list of names. What is unknown stays English.
+- `translate="no"` and the engraved score are left alone. Single note names change only where a letter can only be a note (pictures, keyboard, circle, names of keys), because "B" is also a part of a form.
+- `tests/language.test.js` fails when a block, combination, form, dance, way of modulating, rule of the octave, figuration or checker message has no German, or when a German text loses a number or a key.
+- Print and MusicXML take their words through `shownText`. Only the checker's messages about damaged files (`structure.js`) are not translated.
+- Every new text needs its German in the same commit: `CLAUDE.md`.

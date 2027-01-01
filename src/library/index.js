@@ -1,7 +1,7 @@
 // One door to everything in the library that is built from an id: historical pieces, rules of the octave, melodies.
 import { PIECE_BY_ID, buildWithVoicings, nextPiece } from './build.js';
 import { buildOctave, buildSetting, nextOctave, parseOctaveId } from './octave.js';
-import { MELODY_BY_ID, buildMelody, nextMelody, versionsOf } from './melody.js';
+import { BY_BACH, GRADES, HIS_BASS, MELODY_BY_ID, buildMelody, isBach, nextMelody, versionsOf } from './melody.js';
 
 /** @returns {'historical'|'octave'|'melody'|null} */
 export const kindOf = (id) => (Object.hasOwn(PIECE_BY_ID, id) ? 'historical' : Object.hasOwn(MELODY_BY_ID, id) ? 'melody' : parseOctaveId(id) ? 'octave' : null);
@@ -15,7 +15,9 @@ export function openById(id) {
   if (kind === 'historical') return buildWithVoicings(id);
   if (kind === 'melody') {
     if (!melodies.has(id)) {
-      const versions = versionsOf(id).map(({ grade, label }) => ({ label, ...buildMelody(id, grade) })), seen = new Set();
+      // Bach's own harmony is the solution and comes first; a suggestion that would break a rule under his tune is left out; tunes for instruments get none
+      const suggestion = (g) => { try { const made = buildMelody(id, g); return made.forced ? [] : [{ label: GRADES[g], ...made }]; } catch (e) { if (e.code !== 'NO_SOLUTION') throw e; return []; } };
+      const versions = isBach(id) ? [{ label: MELODY_BY_ID[id].figures ? HIS_BASS : BY_BACH, ...buildMelody(id, 3) }, ...(MELODY_BY_ID[id].level === 3 && !MELODY_BY_ID[id].figures ? [] : [1, 0, 2].flatMap(suggestion))] : versionsOf(id).map(({ grade, label }) => ({ label, ...buildMelody(id, grade) })), seen = new Set();
       const [first, ...voicings] = versions.filter((v) => { const t = JSON.stringify(v.exercise.notes); return !seen.has(t) && seen.add(t); });
       melodies.set(id, { ...first, voicings });
     }

@@ -2,3 +2,7 @@ node_modules/
 dist/
 runs/
 site/
+# readings for comparison only: their licences do not allow passing them on
+tasks/*/data/a/
+tasks/*/data/b/
+tasks/*/data/c/

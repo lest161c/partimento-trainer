@@ -26,6 +26,7 @@ export interface Settings {
   closing: 'auto' | 'cad_simple' | 'cad_compound' | 'cad_double' | 'sch_cudworth';
   tempo: 'auto' | number; // beats per minute, beat = METRES[metre].beat
   seed: number; // uint32
+  motet?: { churchMode: 'auto' | ChurchMode; manner: 'palestrina' | 'monteverdi' | 'schuetz' | 'praetorius'; tune?: 'any' | string }; // tune: only for praetorius, id of a chorale (src/shared/chorales.js) or 'any'; absent = a new tune; only with form.id 'points' (SPEC-MOTET.md)
   surplus?: 'draw'; // more blocks than fit are a pool to draw from; without it the heaviest are kept (settings from before there was a pool)
 }
 export type BlockRole = 'opening' | 'drill' | 'link' | 'modulation' | 'confirm' | 'closing' | 'coda';
@@ -88,6 +89,9 @@ export interface Exercise {
   form?: FormSpans; // only when the settings ask for a form (SPEC-FORMS.md)
   expression?: Expression; // romantic only: how to play it
   returns?: (number | null)[]; // per harmony: index of the harmony it repeats
+  churchMode?: { name: ChurchMode; final: PitchClass }; // motets: key.mode is only the third over the final, `fifths` is the signature of the church mode
+  lowest?: Note[]; // motets: the lowest sounding voice as one gapless line, ids "L1", "L2" ...: the figured bass for practice
+  motet?: MotetFacts;
 }
 export interface Expression { // times in quarters from the beginning, each list in order
   dynamics: { at: Frac; mark: 'pp' | 'p' | 'mp' | 'mf' | 'f' | 'ff' }[]; hairpins: { from: Frac; to: Frac; kind: 'cresc' | 'dim' }[]; // never two at once
@@ -107,9 +111,37 @@ export interface CheckReport { ok: boolean; errors: number; warnings: number; fi
 export interface XmlOptions {
   realisation: 'none' | 'guide' | 'full'; figures: 'none' | 'sparse' | 'full';
   degrees: boolean; blockLabels: boolean; keyLabels: boolean;
+  say?: (text: string) => string; // names of blocks and keys and the title in the language of the page
+  treble?: boolean; // one staff only: a melody in the treble clef
 }
 export type TimelineEvent =
   | { t: number; type: 'noteOn' | 'noteOff'; note: string; voice: VoiceId; midi: number }
   | { t: number; type: 'bar'; bar: number } | { t: number; type: 'beat'; beat: number; strong: boolean }
   | { t: number; type: 'harmony'; harmony: string } | { t: number; type: 'block'; block: number }
   | { t: number; type: 'key'; key: number } | { t: number; type: 'end' };
+
+export type ChurchMode = 'dorian' | 'phrygian' | 'lydian' | 'mixolydian' | 'aeolian' | 'ionian';
+/** What the composer says it wrote; the checker verifies it against the notes. Times in quarters, note ids of attacks (not of tied continuations). */
+export interface MotetFacts {
+  manner: string;
+  points: {
+    kind: 'imitation' | 'block'; // block = a chordal passage, planned
+    start: Frac; end: Frac; // may overlap the next point
+    subject: { step: number; dur: Frac }[]; // steps against the first note, in the scale of the mode; durations as written
+    exact: number; // so many first notes are imitated by every entry (rhythm, and steps but for one tonal alteration)
+    entries: { voice: VoiceId; start: Frac; notes: string[] }[]; // in order of time; notes = ids of the imitated notes; Schütz: two at the same moment = a pair in thirds, sixths or tenths
+    // only over a tune (manner praetorius): the line it comes from (from 0), what is done with it, and by how many steps a repeated motif moves
+    line?: number; treatment?: 'points' | 'before' | 'firmus' | 'rise' | 'chords'; rise?: 1 | -1;
+  }[];
+  cadences: {
+    start: Frac; // the arrival
+    degree: Degree; kind: 'authentic' | 'phrygian' | 'plagal' | 'evaded';
+    roles: Partial<Record<VoiceId, 'cantizans' | 'tenorizans' | 'bassizans' | 'altizans'>>;
+    stops: VoiceId[]; // voices that rest after the arrival
+  }[];
+  /** `chorale` and `names`: a real chorale and the numbers of its lines in the stanza. The tune: steps against the final in the scale of the mode, lengths in units (a quarter when sung in the values of the other voices). */
+  tune?: { chorale?: string; names?: string[]; lines: { steps: number[]; lengths: number[]; close: Degree }[] };
+  /** Whole lines of the tune in one voice, every length times `factor`; the last two or three notes may give way to the clausula. factor 2 and more = cantus firmus. */
+  cantus?: { voice: VoiceId; line: number; factor: number; from?: number; start: Frac; notes: string[] }[]; // from: only the end of the line, from this note on
+  liberties?: { note: string; kind: 'diminished_fourth' | 'chromatic_step' | 'restruck_suspension' }[]; // Schütz only, at most three, in order of time; note = id of the attack that takes the liberty
+}

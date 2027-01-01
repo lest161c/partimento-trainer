@@ -9,5 +9,5 @@ A settings page on which a keyboard student chooses what to practise. The app th
 - Runs in the browser from local files, without a server or network at run time. Plain ES modules, no framework. Score drawing: Verovio from the generated MusicXML. Build step produces one self-contained `dist/partimento-trainer.html`.
 - The composing engine is rule-based and seeded: the same settings and seed give the same exercise.
 - The engine never relies on the interface. A separate checker, written independently, judges every exercise.
-- All exercises are newly composed. Historical rules are used as knowledge; no passages are copied from historical or modern editions.
+- All exercises are newly composed. Historical rules are used as knowledge; no passages are copied from historical or modern editions. One exception: a motet in the manner of Praetorius may be built on the melody, never the setting, of a real chorale from before 1620.
 - New project. The folders `../partimento` and `../partimento-demo` belong to other work and are read-only.

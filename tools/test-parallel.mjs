@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { globSync, mkdirSync, writeFileSync } from 'node:fs';
 
 const args = process.argv.slice(2).filter((a) => a !== '--no-ui'), size = Math.min(6, Number(args[0] ?? 3)), filter = args[1] ?? '', ui = !process.argv.includes('--no-ui');
-const LONG = { 'tests/engine/engine.test.js': ['an exercise with an error', 'every block appears', 'random settings give', 'related keys last|combinations work'], 'tests/combinations.test.js': ['everything ticked: no warning'] };
+const LONG = { 'tests/engine/engine.test.js': ['an exercise with an error', 'every block appears', 'random settings give', 'related keys last|combinations work'], 'tests/shared.test.js': [], 'tests/combinations.test.js': ['everything ticked: no warning'] };
 for (const l of ['romantic', 'baroque', 'renaissance', 'impressionist']) { LONG[`tests/forms/${l}.test.js`] = ['every form at every length']; LONG[`tests/languages/${l}.test.js`] = ['random settings']; }
 const files = globSync('tests/**/*.test.js').map((f) => f.replaceAll('\\', '/')).filter((f) => f.includes(filter) && (ui || !f.startsWith('tests/ui/')));
 const jobs = files.flatMap((f) => { const parts = LONG[f] ?? []; return parts.length ? [...parts.map((p) => [`--test-name-pattern=${p}`, f]), [`--test-skip-pattern=${parts.join('|')}`, f]] : [[f]]; });

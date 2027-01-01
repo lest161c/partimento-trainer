@@ -1,4 +1,4 @@
-# Guide to the partimento trainer
+# Guide to Practica Partimenti, the partimento trainer
 
 [Open the trainer](https://lest161c.github.io/partimento-trainer/). It runs in the browser and needs no account. You can also download it as one file, see the [README](../README.md).
 
@@ -71,6 +71,8 @@ Each scale opens as a small piece in the manner of the composer, with a metre, a
 2. Find a bass and chords at the keyboard.
 3. "With bass" adds a bass, "Shown" adds everything. Under **Harmony** you choose between three suggestions and the setting from the hymn book.
 
+**Bach's melodies** have a book of their own, also on **Home**: 24 chorales, the Air, the Largo for two violins and two songs. Under **Harmony** the first entry is what Bach wrote. Under the two songs, bass and figures are Bach's; he left the inner voices to the player, so those are a suggestion. Eight of the chorales are also in the schema puzzle.
+
 ## The practice page
 
 ![The practice page, with letters on its parts](images/practice.png)
@@ -93,9 +95,24 @@ Each scale opens as a small piece in the manner of the composer, with a metre, a
 
 ## Figurations and ornaments
 
-Press **Figuration**, or F for the next one. The harmony and the bass line stay the same. Only the way of playing changes.
+Press **Figuration**. The harmony stays the same; only the way of playing changes.
 
 ![The menu with all figurations and ornaments](images/figure-menu.png)
+
+You can use several figures at once. They are painted into places that suit them: a trill on the dominant before a close, a passing note into a leap of a third, one figure on every step of a sequence, a rocking left hand for a whole phrase. Everything between stays as composed.
+
+- **In the manner of** takes the figures of a composer or a treatise as a ready palette, for example Couperin's suites or Chopin's nocturnes. Dances and other kinds of pieces on the Compose page bring their own.
+- **Tick single figures** to change the palette, or to make your own mixture.
+- **How much is painted** goes from "At cadences only" to "Wherever it fits".
+- **Other places** distributes the same figures anew.
+- **Where they stand** lists the bars, and names the chosen figures that found no place in this piece.
+- **Plain chords** takes everything away.
+
+A manner also writes the cadences of composed pieces in its own rhythm: broad and late in a nocturne, with a trill in a baroque dance. Your own mixture leaves the cadences as composed. The basses of the library are never changed.
+
+![Fenaroli, Book 1, No. 1, in the manner of Quantz and C. P. E. Bach](images/figure-manner.png)
+
+To drill one figure through a whole piece, press F: it plays the next one alone, wherever it fits.
 
 The same four bars by Fenaroli (Book 1, No. 1), first plain:
 
@@ -119,7 +136,7 @@ The same four bars by Fenaroli (Book 1, No. 1), first plain:
 
 ![Waltz: the bass alone on the first beat](images/figure-waltz.png)
 
-**Trill.** Every note begins with its upper neighbour. For real music choose "At cadences".
+**Trill.** Every note begins with its upper neighbour. That is a drill. For real music choose "At cadences only".
 
 ![Trills in the top voice](images/figure-trill.png)
 
@@ -156,10 +173,24 @@ If you hide the figures and the upper voices, the picture shows only the bass. I
 
 ![The Compose page, with letters on its parts](images/settings.png)
 
-- **A. Harmonic language.** Baroque, Renaissance, romantic or impressionist. Each has its own patterns and its own rules.
-- **B. Dance or kind of piece.** The quick way: a minuet, a pavane, a nocturne. It fills in everything below.
-- **C. Preset.** A ready choice for one kind of pattern.
+- **A. Let the program choose.** Draws a combination of blocks that work well together and fills in everything below. Limit it to a period or a kind, or pick one from the list.
+- **B. Harmonic language.** Baroque, Renaissance, romantic or impressionist. Each has its own patterns and its own rules.
+- **C. Dance or kind of piece.** The quick way: a minuet, a pavane, a nocturne. It fills in everything below.
 - **D. Compose.** The same settings and seed always give the same piece. "Compose with a new seed" gives a new one.
+
+### Combinations and recipes
+
+![The book of recipes in the library](images/recipes.png)
+
+The book "Recipes" in the Library holds 77 combinations. Each says which block opens, which goes on and which closes. "Or" marks blocks that can replace each other. "Compose" plays one version at once, "Show the settings" lays it out on the Compose page, and "Then try" suggests the next step.
+
+To make your own:
+
+1. Take one block that opens, one or two that move, and one that closes. That is enough for 16 bars.
+2. Change one thing at a time: the middle block, the mode or the form.
+3. Not sure what fits? Tick many blocks, or press "Select all". Every exercise then draws a few that go well together. The focus "much" makes a block come up more often.
+
+**Random composition**, at the top of every page, needs no choice at all: a new piece, any period.
 
 ### Form
 
@@ -176,6 +207,32 @@ Some forms need a certain length or a second key. The page then changes this and
 
 ![A minuet: A travels to a new key, B finds the way back, A' closes](images/form.png)
 
+### Motets
+
+Choose the Renaissance language and the kind of piece "Motet", or the form "Points of imitation". A motet has no building blocks. Each phrase, called a point, has its own motif, and the voices enter with it one after another. The next point often begins before the last one has ended.
+
+- **Church mode** sets the scale. "Automatic" takes the mode that suits the tonic. Below the list you see the mode and its signature.
+- **Manner** names the composer whose habits the rules follow. All music is newly made; there is no text.
+  - *Palestrina:* imitative counterpoint after the habits of his masses, long points, calm lines.
+  - *Early Monteverdi:* many short points, after two motets of 1582. This is not the composer of the madrigals.
+  - *Schütz:* speaking motifs with repeated notes and groups that answer each other, after two motets and his small concertos. The continuo is missing.
+  - *Praetorius:* the program first makes a tune of its own, like a chorale, and treats it line by line. It is simpler than his own settings. Under **Tune** you can take a real chorale of his time instead, for example "Vom Himmel hoch"; it sets the church mode, and the line under the title names its first print and the lines that are used.
+- **Length:** 12, 16, 24 or 32 bars of 2/2 or 4/4, with three or four voices.
+- Related keys, building blocks, style, difficulty, pace, last cadence, hands and ornaments on the Compose page have no effect on a motet.
+
+![A motet: small arrows mark the voices that enter with the motif](images/motet.png)
+
+On the practice page:
+
+- A small arrow marks each entry of the motif. Rests are written in all voices, so that you see who enters next.
+- The brackets above the score name the points and the cadences. The panel "Now" tells which voices bring the motif and which voice has which clausula.
+- **Hidden** shows and plays only the lowest sounding voice, with figures. Whoever sings lowest, tenor or alto, is written there. Organists accompanied choirs from such a part.
+- **Top voice** adds the soprano. **Shown** gives all voices, and a motet opens this way.
+- The numbers in circles count from the final of the mode: in D Dorian, B is ⑥.
+- **Figuration** offers only ornaments for the top voice. Broken chords and dance rhythms would break up the voices. There are no other upper voices to choose, because the voices are the piece itself.
+
+A motet that you saved or shared earlier, made of blocks, still opens as it was.
+
 ### Key and patterns
 
 Press a field of the circle for the key, and tick the related keys that the exercise may visit. Below them you can tick **ways of changing the key**. With nothing ticked, the exercise takes what is usual in its language.
@@ -189,6 +246,10 @@ Further down you choose what the exercise drills:
 ![Building blocks as cards, each with a small picture of its bass](images/blocks.png)
 
 Each card shows the bass with its degrees in circles and the figures above. Two or three blocks are enough for one exercise.
+
+## English or German
+
+The switch at the top right changes the language at once, also in the middle of a piece. The browser remembers it. Names you give to your own pieces are left as they are.
 
 ## On the phone
 
@@ -207,10 +268,21 @@ The same page in one column. The player stays at the bottom.
 | R | Uncover or cover |
 | N | New variant or next piece |
 | K | Next key |
-| F | Next figuration, with Shift the one before |
+| F | Drill the next figuration, with Shift the one before |
 | P | Next picture |
 | S | Save |
 
 ## What it cannot do
 
-The upper voices, the names of patterns and the keys of historical pieces are suggestions of a program, not of the composer. Figurations and ornaments follow simple formulas and do not claim a historical style. If your teacher disagrees with the program, trust your teacher.
+The upper voices, the names of patterns and the keys of historical pieces are suggestions of a program, not of the composer. The manners follow what composers and treatises say or show about their figures, as far as we could read it; how often a figure appears, and many of the places, are our own choice. `FIGURATION-SOURCES.md` says which is which. If your teacher disagrees with the program, trust your teacher.
+
+## Schema puzzle
+
+![A bass with free places and a tray of pieces](images/puzzle.png)
+
+On **Home**, press "Schema puzzle". A real bass or melody stands in the score, with numbered places. Drag each piece from the tray to the place where it belongs. You can also press a piece and then a place.
+
+- A piece that fits drops in, with a singing bowl. One that does not gets a knock on wood, and the line above the tray says why.
+- The circles are the scale degrees. For a melody, compare them with the red discs on the pieces.
+- Some pieces belong nowhere.
+- "Listen" plays the music with all voices.

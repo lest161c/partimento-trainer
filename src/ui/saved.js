@@ -1,6 +1,7 @@
 // The reader's own shelf: saved pieces in the browser's storage, and as a file.
 // A composed exercise is kept note by note, not only as settings: a later version of the composer cannot change it.
-import { completeSettings, completeView } from './storage.js';
+import { cleanChoice } from '../figuration/index.js';
+import { completeSettings } from './storage.js';
 import { PIECE_BY_ID } from '../library/build.js';
 
 const STORE = 'partimento-trainer/pieces/v1', FORMAT = 'partimento-trainer-pieces';
@@ -21,9 +22,9 @@ export function cleanEntry(x) {
   if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !/^[\w-]{1,40}$/.test(x.id)) return null;
   const piece = typeof x.piece === 'string' && PIECE_BY_ID[x.piece] ? x.piece : null, data = typeof x.data === 'string' && /^[gj]:[\w+/=]+$/.test(x.data) ? x.data : null;
   if (!piece && !data) return null;
-  const about = x.about && typeof x.about === 'object' ? x.about : {}, view = completeView({ figuration: x.figuration });
+  const about = x.about && typeof x.about === 'object' ? x.about : {};
   return { id: x.id, name: string(x.name).trim() || 'Untitled', tags: cleanTags(Array.isArray(x.tags) ? x.tags : []), saved: Number.isFinite(x.saved) ? x.saved : 0, piece, data, settings: completeSettings(x.settings),
-    tonic: typeof x.tonic === 'string' ? x.tonic : null, voicing: Number.isInteger(x.voicing) && x.voicing > 0 ? x.voicing : 0, figuration: view.figuration,
+    tonic: typeof x.tonic === 'string' ? x.tonic : null, voicing: Number.isInteger(x.voicing) && x.voicing > 0 ? x.voicing : 0, figuration: cleanChoice(x.figuration),
     about: { key: string(about.key), metre: string(about.metre), bars: Number.isInteger(about.bars) ? about.bars : 0, tags: cleanTags(Array.isArray(about.tags) ? about.tags : []), incipit: Array.isArray(about.incipit) ? about.incipit.slice(0, 12).filter((n) => Array.isArray(n) && n.length === 2 && n.every(Number.isFinite)) : [] } };
 }
 /** The saved pieces, newest first. */

@@ -43,14 +43,14 @@ test('home: start, drills, books, going on', { timeout: 240000 }, async (t) => {
     });
     await t.test('figurations, and the next exercise is plain again', async () => {
       await p.click('tab-home'); await p.click('home-figures'); await p.click('figure-alberti'); await drawn(p);
-      assert.equal(await p.eval('partimento.state.view.figuration.kind'), 'alberti');
+      assert.deepEqual(await p.eval('partimento.state.view.figuration'), { manner: 'own', patterns: ['alberti'], amount: 'all', pace: 'auto', model: false, turn: 0 });
       await p.click('tab-home'); await p.click('home-new'); await drawn(p);
-      assert.notEqual(await p.eval('partimento.state.view.figuration.kind'), 'alberti');
+      assert.notDeepEqual(await p.eval('partimento.state.view.figuration.patterns'), ['alberti']);
     });
     await t.test('a dance as one choice; its parts can be looped; blocks refine it', async () => {
       await p.click('tab-home'); await p.click('home-language-romantic'); await p.click('home-genre-waltz'); await p.click('home-new'); await drawn(p);
       assert.ok((await p.eval('document.getElementById("exercise-title").textContent')).startsWith('Waltz in '));
-      assert.equal(await p.eval('partimento.state.view.figuration.kind'), 'scenes');
+      assert.ok(await p.eval('partimento.state.view.figuration.manner === "chopin_waltz" && partimento.practice.exercise.figuration.patterns.includes("waltz_low")'));
       assert.equal(await p.eval('[...document.querySelectorAll(".map-form button")].map((b) => b.textContent).join("")'), 'AABA');
       assert.ok(await p.eval('document.querySelectorAll(".sheet-over .part-letter, .part-letter").length >= 4'));
       await p.eval('document.querySelectorAll(".map-form button")[2].click()');
@@ -61,11 +61,12 @@ test('home: start, drills, books, going on', { timeout: 240000 }, async (t) => {
       await p.click('block-rom_aug6'); assert.ok(await p.eval('document.getElementById("genre-waltz").checked'));
       await p.click('form-ternary'); assert.equal(await p.eval('partimento.state.settings.form.id'), 'ternary');
       await p.click('language-baroque'); assert.ok(await p.eval('document.getElementById("genre-none").checked && document.getElementById("genre-waltz").closest("label").hidden && !document.getElementById("genre-gavotte").closest("label").hidden'));
-      await p.click('genre-gavotte'); assert.deepEqual(await p.eval('[partimento.state.settings.metre, partimento.state.settings.form.id]'), ['2/2', 'binary']);
+      await p.click('genre-gavotte'); assert.deepEqual(await p.eval('[partimento.state.settings.metre, partimento.state.settings.form.id, partimento.state.view.figuration.manner, document.getElementById("view-figuration").value]'), ['2/2', 'binary', 'french', 'french']);
+      await p.click('genre-none'); assert.deepEqual(await p.eval('[partimento.state.view.figuration.patterns.length, document.getElementById("view-figuration").value]'), [0, 'plain']);
       await p.click('tab-home'); await p.click('home-language-baroque'); await p.click('home-genre-any');
     });
     await t.test('the books open at the right place', async () => {
-      for (const [id, book] of [['octave', 'octave'], ['melody', 'melody'], ['romantic', 'romantic'], ['pieces', 'fenaroli-1'], ['combi', 'combi'], ['shelf', 'own']]) {
+      for (const [id, book] of [['octave', 'octave'], ['melody', 'melody'], ['bach', 'bach'], ['romantic', 'romantic'], ['pieces', 'fenaroli-1'], ['combi', 'combi'], ['shelf', 'own']]) {
         await p.click('tab-home'); await p.click(`home-${id}`);
         assert.equal(await p.eval(`document.body.dataset.page + document.getElementById("book-${book}").getAttribute("aria-pressed")`), 'piecestrue', id);
       }

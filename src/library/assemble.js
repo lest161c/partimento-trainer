@@ -15,7 +15,7 @@ const finding = (h, notes, bar) => ({ rule: 'realisation', severity: 'warning', 
 
 /** @param {{chords: {start:number, dur:number, pitch:object, bass:string, held:boolean, tones:object[], note?:string, topMidi?:number, from?:object, voices?:object[]}[], blocks: {id:string, label:string, from:number}[], time: (n:number)=>number[], soprano?: object[]}} o
  *  start and dur are whole numbers; `time` turns them into quarters. */
-export function assemble({ id, title, metre, key, fifths, bpm, chords, blocks, length, time, unitsPerBar, piece, colour = false, voicing = 0, soprano = null, lines = null }) {
+export function assemble({ id, title, metre, key, fifths, bpm, chords, blocks, length, time, unitsPerBar, piece, colour = false, voicing = 0, soprano = null, lines = null, bassLine = null }) {
   const M = METRES[metre], slot = toNumber(M.slot), beatOf = (c) => toNumber(time(c.start)) / slot;
   const settings = { language: 'baroque', texture: { voices: 4, position: 'auto', handSpan: soprano || lines ? 'tenth' : 'ninth' } };
   const harmonies = chords.map((c, i) => ({ id: `h${i + 1}`, start: time(c.start), dur: time(c.dur), block: Math.max(0, blocks.findLastIndex((b) => b.from <= i)), key: c.key ?? key, bass: c.bass, tones: c.tones.map(degreeOf), held: c.held, figures: [], ...(c.note ? { note: c.note } : {}) }));
@@ -37,6 +37,7 @@ export function assemble({ id, title, metre, key, fifths, bpm, chords, blocks, l
   harmonies.forEach((h, i) => { const heard = [...new Set((r.voices[i] ?? []).filter(Boolean).map((p) => pcDegree(h.key, p)).filter(Boolean))]; h.tones = heard.length ? heard : h.tones; }); // the figures speak of what sounds
   harmonies.at(-1).dur = time(length - chords.at(-1).start); // the last harmony lasts through the rests of the bar
   harmonies.forEach((h, i) => { h.figures = figuresFor(h.key, h, harmonies[i - 1], harmonies[i + 1], key); });
+  chords.forEach((c, i) => { if (c.figures) harmonies[i].figures = c.figures; }); // the composer's own
   const lead = chords[0].start ? ['S', 'A', 'T'].map(() => [{ start: [0, 1], dur: time(chords[0].start), pitch: null, harmony: null, role: 'rest' }]) : [], close = chords.at(-1).start + chords.at(-1).dur;
   const notes = lines ? {} : layVoices(events, bass, r.voices, ['S', 'A', 'T'], metre, lead), harmonyAt = (t) => harmonies[Math.max(0, chords.findLastIndex((c) => c.start <= t))].id;
   // every voice goes through the rhythm writer: printable values, ties over the bar line, rests before an upbeat and after the end
@@ -47,7 +48,7 @@ export function assemble({ id, title, metre, key, fifths, bpm, chords, blocks, l
     if (soprano) notes.S = written('S', soprano);
     const silence = (v) => writeVoice(v, [{ ...rest(close, length - close), harmony: harmonies.at(-1).id }], metre).map((n, i) => ({ ...n, id: `${v}${notes[v].length + i + 1}` }));
     if (close < length) for (const v of soprano ? ['A', 'T'] : ['S', 'A', 'T']) notes[v].push(...silence(v));
-    notes.B = written('B', [...(chords[0].start ? [{ start: 0, dur: chords[0].start, pitch: null }] : []), ...chords.map((c, i) => ({ start: c.start, dur: c.dur, pitch: c.pitch, tied: c.held && i > 0 })), ...(close < length ? [{ start: close, dur: length - close, pitch: null }] : [])]);
+    notes.B = written('B', bassLine ?? [...(chords[0].start ? [{ start: 0, dur: chords[0].start, pitch: null }] : []), ...chords.map((c, i) => ({ start: c.start, dur: c.dur, pitch: c.pitch, tied: c.held && i > 0 })), ...(close < length ? [{ start: close, dur: length - close, pitch: null }] : [])]);
   }
   const bars = Math.ceil(length / unitsPerBar), relation = key.mode === 'major' ? 'I' : 'i', all = time(length);
   const exercise = { version: 1, id, title, settings: { ...settings, seed: 0, metre, bars, key: { tonic: nameOf(key.tonic), mode: key.mode }, modulation: { enabled: false }, blocks: [] }, attempt: 0, metre, bars, length: all, key, fifths, tempo: { beat: M.beat, bpm },

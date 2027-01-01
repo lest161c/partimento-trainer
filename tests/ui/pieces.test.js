@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openPage, wait } from './browser.mjs';
+import { BACH } from '../../src/library/bach.js';
 
 const FILE = new URL('../../dist/partimento-trainer.html', import.meta.url).href;
 const drawn = (p) => p.until('document.body.dataset.page==="practice" && !document.body.classList.contains("busy") && document.querySelectorAll(".sheet g.note").length>0');
@@ -12,7 +13,7 @@ test('a Fenaroli piece can be opened, marked, moved, kept over a reload and dril
   try {
     await p.click('tab-pieces');
     const shown = () => p.eval('document.querySelectorAll("#pieces-page .piece").length');
-    assert.equal(await shown(), 16); assert.match(await p.eval('document.getElementById("library-found").textContent'), /^155 pieces/);
+    assert.equal(await shown(), 16); assert.match(await p.eval('document.getElementById("library-found").textContent'), /^183 pieces/);
     await p.click('learned-1-3');
     assert.match(await p.eval('document.querySelector("#pieces-page section[aria-label=\'Fenaroli, Book 1\']").textContent'), /1 of 16 learned/);
     await p.click('piece-1-3'); await drawn(p);
@@ -56,7 +57,7 @@ test('the shelf is searched by words and tags', async () => {
     await type('A♭ major #figured nothing-of-the-kind'); assert.deepEqual(await ids(), []);
     assert.match(await p.eval('document.querySelector(".nothing").textContent'), /Nothing on the shelf/);
     await type(''); await p.click('tag-minor'); await p.click('tag-3-4');
-    assert.deepEqual(await ids(), ['piece-2-12', 'piece-melody-op64-2']); // and the waltz in C sharp minor
+    assert.deepEqual((await ids()).sort(), ['piece-2-12', 'piece-melody-komm-suesser-tod', 'piece-melody-op64-2'].sort());
     await p.click('library-clear'); await p.click('book-fenaroli-4'); assert.equal((await ids()).length, 40);
     assert.deepEqual(p.problems, []);
   } finally { await p.close(); }
@@ -67,8 +68,8 @@ test('a composed exercise is kept note by note, with name, tags and figuration, 
   const field = (id, text) => p.eval(`document.getElementById('${id}').value = ${JSON.stringify(text)}`), notes = () => p.eval('JSON.stringify(window.partimento.practice.exercise.notes)');
   try {
     await p.click('tab-practice'); await drawn(p);
-    await p.click('figure-alberti'); await wait(300); await p.click('next-key'); await wait(500); await drawn(p);
-    const before = await notes();
+    await p.click('figure-alberti'); await p.click('figure-trill'); await p.click('figure-passing'); await wait(300); await p.click('next-key'); await wait(500); await drawn(p);
+    const before = await notes(), choice = await p.eval('partimento.state.view.figuration'); assert.deepEqual(choice.patterns, ['alberti', 'trill', 'passing']);
     await p.click('save-piece'); await field('save-name', 'Morning <b>study</b>'); await field('save-tags', 'Warm-up, #left hand'); await p.click('save-new'); await wait(500);
     assert.match(await title(p), /^Morning <b>study<\/b>, /);
     await p.click('figure-none'); await wait(200); await p.click('new-variant'); await wait(400); await drawn(p);
@@ -81,7 +82,7 @@ test('a composed exercise is kept note by note, with name, tags and figuration, 
     await p.eval(`${card}.click()`); await wait(500); await drawn(p);
     assert.equal(await notes(), before);
     await p.eval('location.reload()'); await wait(900); await drawn(p);
-    assert.equal(await notes(), before); assert.match(await title(p), /^Morning/);
+    assert.equal(await notes(), before); assert.deepEqual(await p.eval('partimento.state.view.figuration'), choice); assert.match(await title(p), /^Morning/);
     assert.ok(!/"saved"/.test(await p.eval('atob(location.hash.slice(3).replaceAll("-", "+").replaceAll("_", "/"))')), 'links do not point to a private shelf');
     // the same piece saved again stays one piece
     await p.click('save-piece'); await field('save-name', 'Evening'); await p.click('save-again'); await wait(400);
@@ -146,6 +147,23 @@ test('a romantic tune names composer and work, and compares with the composer', 
     assert.deepEqual(await p.eval('[...document.querySelectorAll("#voicing option")].map((x) => x.textContent)'), ['With sevenths', 'Triads and sixth chords', 'With applied dominants', 'With borrowed and altered chords', "Chopin's own"]);
     await p.click('practice-view-realisation-full'); await p.eval('{ const v = document.getElementById("voicing"); v.value = "4"; v.dispatchEvent(new Event("change", { bubbles: true })); }'); await wait(600); await drawn(p);
     assert.match(await p.eval('document.body.textContent'), /Chopin's own bass and chords, not checked/);
+    assert.deepEqual(p.problems, []);
+  } finally { await p.close(); }
+});
+test('a Bach melody: the tune alone, then what Bach wrote as the first solution', async () => {
+  const p = await openPage(FILE, { width: 1366, height: 950 });
+  const notes = () => p.eval('document.querySelectorAll(".sheet g.note").length'), text = (sel) => p.eval(`document.querySelector(${JSON.stringify(sel)}).textContent`);
+  try {
+    await p.click('home-bach'); assert.equal(await p.eval('document.querySelectorAll("#pieces-page .piece").length'), BACH.length); await p.shot('bach-book');
+    await p.click('piece-melody-o-haupt'); await p.until('document.querySelector("#exercise-title").textContent.startsWith("O Haupt")'); await wait(500); await drawn(p);
+    const alone = await notes(); assert.equal(alone, BACH.find((h) => h.id === 'o-haupt').S.split(' ').length); await p.shot('bach-alone');
+    assert.match(await text('.exercise-sub'), /The solution is Bach's, BWV 244\/54/); assert.equal(await text('#voicing option:checked'), 'What Bach wrote');
+    await p.click('practice-view-realisation-full'); await wait(500); assert.ok(await notes() > 3 * alone); await p.shot('bach-solution');
+    await p.click('new-variant'); await wait(500); await drawn(p); assert.match(await text('.exercise-sub'), /The solution is Bach's/);
+    for (const id of ['air', 'komm-suesser-tod', 'largo-doppelkonzert', 'wachet-auf']) {
+      await p.click('tab-pieces'); await p.click('book-bach'); await p.click(`piece-melody-${id}`); await wait(700); await drawn(p);
+      await p.click('practice-view-realisation-full'); await wait(500); await p.shot(`bach-${id}`); assert.ok(await notes() > 60, id);
+    }
     assert.deepEqual(p.problems, []);
   } finally { await p.close(); }
 });

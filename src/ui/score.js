@@ -1,8 +1,10 @@
 // Draws MusicXML with Verovio and lays the moving parts (cursor, key areas, block spans) over it.
 import { el } from './dom.js';
+import { shownText } from './language.js';
 import { keyText } from './text.js';
 import { blockTitle } from './form-map.js';
 import { relationLabel } from '../shared/modulations.js';
+import { huesOf } from './form-picture.js';
 
 let toolkit = null;
 /** The page starts Verovio in a script of its own; see index.html. */
@@ -31,7 +33,7 @@ export class Score {
     if (!tk.loadData(xml)) throw new Error('The score could not be read.');
     this.sheet.innerHTML = tk.renderToSVG(1);
     const drawing = this.sheet.querySelector('svg');
-    drawing.setAttribute('role', 'img'); drawing.setAttribute('aria-label', `Score, ${index.exercise.title}, ${index.bars} bars`);
+    drawing.setAttribute('role', 'img'); drawing.setAttribute('aria-label', shownText(`Score, ${index.exercise.title}, ${index.bars} bars`));
     this.index = index;
     this.measure();
     this.lay();
@@ -93,7 +95,7 @@ export class Score {
         el('span', { class: 'area-label' }, i ? `(${keyText(k.key)})` : keyText(k.key), k.relation !== home.relation && !i && el('i', { text: ` ${relationLabel(k.relation)}` })));
       area.span = k; return area;
     }));
-    const starts = new Map(index.sections.map((s) => [index.blocks.find((b) => b.q0 >= s.q0 - 1e-6), s.letter]));
+    const starts = new Map(index.exercise.motet ? [] : index.sections.map((s) => [index.blocks.find((b) => b.q0 >= s.q0 - 1e-6), s.letter]));
     const spans = index.blocks.flatMap((b, i) => {
       const next = index.blocks[i + 1], q1 = next ? Math.min(b.q1, next.q0) : b.q1; // a shared event is shown with the later block
       return this.pieces(b.q0, q1).map(({ s, left, right }, k) => {
@@ -102,7 +104,14 @@ export class Score {
       });
     });
     this.cursor.hidden = true;
-    this.under.replaceChildren(...areas); this.over.replaceChildren(...spans, this.cursor);
+    const base = this.page.getBoundingClientRect(), hues = huesOf(index.sections.map((s) => s.letter));
+    this.entries = index.entries.flatMap((e) => {
+      const head = e.id && this.note(e.id)?.querySelector('g.notehead')?.getBoundingClientRect();
+      if (!head) return [];
+      const mark = el('span', { class: `entry letter-${hues[e.point] ?? 0}`, style: `left:${head.left - base.left - 12}px;top:${(head.top + head.bottom) / 2 - base.top - 5}px` });
+      return [{ mark, bar: index.barAt(e.q), upper: !this.note(e.id).closest('g.staff').matches('.staff ~ .staff') }];
+    });
+    this.under.replaceChildren(...areas); this.over.replaceChildren(...spans, ...this.entries.map((e) => e.mark), this.cursor);
     this.areas = areas; this.spans = spans;
     // A label near the right edge ends there: anything that sticks out would call up a scroll bar and push the score about.
     const edge = this.page.getBoundingClientRect().right;
@@ -121,6 +130,7 @@ export class Score {
       a.classList.toggle('current', cursor && (s === now.block || s === now.key));
     }
     this.measures.forEach((m, i) => m.classList.toggle('veiled', veiled(i + 1)));
+    for (const e of this.entries) e.mark.classList.toggle('covered', e.upper && veiled(e.bar));
     const { i, system, x } = this.place(now.q);
     this.cursor.hidden = !cursor;
     this.cursor.style.cssText = `transform:translate(${x.toFixed(1)}px,${system.ceiling}px);height:${system.bottom - system.ceiling + 14}px`;
