@@ -7,19 +7,27 @@ import { PIECE_BY_ID } from '../library/build.js';
 
 const STORE = 'partimento-trainer/pieces/v1', FORMAT = 'partimento-trainer-pieces';
 const base64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
-const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+/** Stops as soon as there is more than `most`: a small packed text can hold very much. */
+async function through(bytes, stream, most = Infinity) {
+  const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader(), parts = []; let size = 0;
+  for (let r; !(r = await reader.read()).done;) { if ((size += r.value.length) > most) { reader.cancel().catch(() => {}); throw new Error('too big when unpacked'); } parts.push(r.value); }
+  const out = new Uint8Array(size); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
 export async function pack(data) {
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   return typeof CompressionStream === 'undefined' ? `j:${base64(bytes)}` : `g:${base64(await through(bytes, new CompressionStream('gzip')))}`;
 }
-export async function unpackData(text) {
+export async function unpackData(text, most = 20e6) {
   const bytes = Uint8Array.from(atob(text.slice(2)), (c) => c.charCodeAt(0));
-  return JSON.parse(new TextDecoder().decode(text.startsWith('g:') ? await through(bytes, new DecompressionStream('gzip')) : bytes));
+  return JSON.parse(new TextDecoder().decode(text.startsWith('g:') ? await through(bytes, new DecompressionStream('gzip'), most) : bytes));
 }
+/** A source of an imported score; the longest ones have about 20 000 characters. */
+export const unpackSource = (text) => unpackData(text, 1e6);
 export const cleanTags = (text) => [...new Set((Array.isArray(text) ? text : String(text).split(/[,#]/)).map((t) => String(t).trim().toLowerCase().slice(0, 30)).filter(Boolean))].slice(0, 12);
 const PACKED = /^[gj]:[\w+/=]+$/, MAX_SOURCE = 400000; // a source of 96 bars with three parts has about 5000 characters
-/** A folder or a composer: one line in the reader's own words. */
-export const cleanName = (x) => (typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80).trim() : '');
+/** A folder, a composer, or a title with at most 120 letters: one line in the reader's own words. */
+export const cleanName = (x, most = 80) => (typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, most).trim() : '');
 const string = (x, d = '') => (typeof x === 'string' ? x.slice(0, 120) : d);
 /** One entry from storage or from a file, or null if it cannot be used. */
 export function cleanEntry(x) {

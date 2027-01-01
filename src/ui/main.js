@@ -10,9 +10,10 @@ import { completeSettings, completeView, load, makeHash, readHash, save } from '
 import { normaliseSettings } from '../shared/settings.js';
 import { incipitOf, piecesPage } from './pieces.js';
 import { puzzlePage } from './puzzle.js';
-import { cleanName, cleanTags, listSaved, newId, pack, unpackData } from './saved.js';
+import { cleanName, cleanTags, listSaved, newId, pack, unpackData, unpackSource } from './saved.js';
 import { nextSaved } from './folders.js';
 import { importDialog } from './import.js';
+import { untouched } from './lang/translate.js';
 import { keyOfPiece, keyText } from './text.js';
 import { isMotet } from '../shared/motet.js';
 import { check } from '../check/index.js';
@@ -143,14 +144,14 @@ async function savePiece({ name, tags, composer, fresh }) {
     data: shown.piece || imported ? null : await pack(music), source: imported ? source : null, composer: imported ? cleanName(composer) : was?.composer ?? '', folder: was?.folder ?? '', about: { key: keyText(keyOfPiece(practice.exercise)), metre: ex.metre, bars: ex.bars, tags: pieces.tagsFor(ex), incipit: incipitOf(practice.exercise) } };
   if (!pieces.save(entry)) return say('The browser did not keep it: its storage is full or switched off. Use Export instead.');
   state.shown.saved = entry.id; practice.named(entry); store();
-  return say(`"${entry.name}" is on your shelf in the Library.`);
+  return say(`"${untouched(entry.name)}" is on your shelf in the Library.`);
 }
 async function openSaved(entry) {
   if (composing) return;
   let result;
   try {
     if (entry.piece) result = openById(entry.piece);
-    else if (entry.source) result = buildSourceWithVoicings({ ...await unpackData(entry.source), title: entry.name, composer: entry.composer });
+    else if (entry.source) result = buildSourceWithVoicings({ ...await unpackSource(entry.source), title: entry.name, composer: entry.composer });
     else { const exercise = { ...await unpackData(entry.data), plan: { frameBars: 0, items: [], dropped: [] } }; result = { exercise, report: check(exercise), voicings: [] }; }
     if (entry.piece !== undefined && kindOf(entry.piece) !== 'melody') viewFor(entry.piece, Boolean(result.exercise.motet));
     state.view.figuration = cleanChoice(entry.figuration);

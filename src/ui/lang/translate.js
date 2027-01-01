@@ -11,6 +11,10 @@ const MARK = /\b[A-G](?:♭|♯|-flat|-sharp|b|#)? (?:major|minor|Dorian|Phrygia
 /** "12 bars in G major" -> "# bars in {k}"; the parts taken out go back in the same order. */
 export const maskOf = (text) => text.replace(MARK, (m) => (/^\d/.test(m) ? '#' : '{k}'));
 
+/** The reader's own words inside a sentence (a title, a name) between two invisible signs, which Unicode has for foreign text: they stay as they are. */
+export const untouched = (text) => `\u2068${text}\u2069`;
+const OWN = /\u2068[^\u2068\u2069]*\u2069/g;
+
 /** @param {{words:Object<string,string>, same:string[], rules:[RegExp,string][], key:(step:string, sign:string, mode:string)=>string, and:string, or:string, quote:(text:string)=>string}} lang */
 export function translator(lang) {
   const exact = new Map([...lang.same.map((x) => [x, x]), ...Object.entries(lang.words)]), loose = new Map([...exact].map(([k, v]) => [k.toLowerCase(), v]));
@@ -70,7 +74,11 @@ export function translator(lang) {
     return k;
   }
   /** The text in the other language; what is not known stays as it is. `missing` collects it. */
-  return (text, missing = null) => {
+  return function say(text, missing = null) {
+    if (text.includes('\u2068')) { // one letter of the private range stands for each of them meanwhile
+      const own = []; const out = say(text.replace(OWN, (m) => (own.length < 200 ? String.fromCharCode(0xe100 + own.push(m) - 1) : m)).replaceAll('\u2068', ''), missing);
+      return out.replace(/[\ue100-\ue1c7]/g, (c) => own[c.charCodeAt(0) - 0xe100] ?? c);
+    }
     if (missing) return turn(text, missing);
     if (!known.has(text)) { if (known.size > 20000) known.clear(); known.set(text, turn(text, [])); }
     return known.get(text);

@@ -97,7 +97,7 @@ test('hostile text is read in linear time and with bounded depth', async () => {
   await fails(`<score-partwise>${body.replace(note, note.repeat(20001))}</score-partwise>`, 'too-big');
   await fails(`<score-partwise><part id="P1">${'<measure/>'.repeat(100001)}</part></score-partwise>`, 'too-big');
   await fails(`<score-timewise>${'<measure/>'.repeat(60000)}<measure>${Array.from({ length: 90 }, (_, i) => `<part id="${i}"/>`).join('')}</measure></score-timewise>`, 'too-big');
-  assert.ok(Date.now() - began < 20000, `${Date.now() - began} ms`);
+  assert.ok(Date.now() - began < 10000, `${Date.now() - began} ms`);
 });
 test('the limits: parts, elements in a bar of a part, depth, elements outside bars', async () => {
   const parts = (n) => `<score-partwise>${Array.from({ length: n }, (_, i) => `<part id="${i}"><measure>${time}${note}</measure></part>`).join('')}</score-partwise>`;

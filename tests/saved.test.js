@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 const kept = new Map();
 globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { if (v.length > 200000) throw new Error('full'); kept.set(k, v); } };
-const { cleanEntry, cleanTags, listFolders, listSaved, moveSaved, pack, putAllSaved, putSaved, readSavedFile, removeSaved, savedFile, unpackData } = await import('../src/ui/saved.js');
+const { cleanEntry, cleanTags, listFolders, listSaved, moveSaved, pack, putAllSaved, putSaved, readSavedFile, removeSaved, savedFile, unpackData, unpackSource } = await import('../src/ui/saved.js');
 const { FIGURATION_DEFAULT, mannerChoice } = await import('../src/figuration/index.js');
 const { generate } = await import('../src/generate.js');
 const { buildSourceWithVoicings } = await import('../src/library/build.js');
@@ -37,6 +37,9 @@ test('damaged and foreign data are refused', () => {
   for (const bad of [null, 'trill', [], { patterns: 'trill' }, { patterns: [null, 7, 'evil', '__proto__', 'none'], manner: 'constructor', amount: 'lots', turn: -1 }]) assert.deepEqual(cleanEntry(entry('a', { figuration: bad })).figuration, FIGURATION_DEFAULT);
   assert.throws(() => readSavedFile('{}')); assert.throws(() => readSavedFile('no'));
   assert.deepEqual(cleanTags(' Warm-up, #Minor,,warm-up '), ['warm-up', 'minor']);
+});
+test('unpacking stops when a small text holds too much', async () => {
+  const bomb = await pack({ notes: 'C'.repeat(3e6) }); assert.ok(bomb.length < 10000); await assert.rejects(unpackSource(bomb), /too big/); assert.equal((await unpackData(bomb)).notes.length, 3e6); await assert.rejects(unpackData(bomb, 2e6), /too big/);
 });
 test('imported scores: the source, composer and folder are kept, also through a file', async () => {
   const before = listSaved().length, source = { version: 1, title: 'Trial', composer: 'Nobody', metre: '9/8', fifths: 1, key: { tonic: 'G', mode: 'major' }, notes: 'G3:24 D3:24 E3:24|G3:72', figures: '24=6|', given: 'printed', firstBar: 12 };

@@ -70,7 +70,7 @@ The line above the preview says where the figures come from:
 | Figures read from the other parts | The score has no figures. The program reads the chords that sound over the bass, without passing notes. This is a suggestion. |
 | Figures by the rule of the octave | There is only a bass. |
 
-You can choose another bass, other bars, another source of the figures and another key. To correct a figure, press it or the bass note above it, type for example `6/5`, `7/#` or `#`, and press Enter. An empty field is a plain triad. Corrected places are marked.
+You can choose another bass, other bars, another source of the figures and another key. To correct a figure, press it or the bass note above it, type for example `6/5`, `7/#` or `#`, and press Enter. Two figures one after the other are typed with a space: `7 6`. An empty field is a plain triad. Corrected places are marked.
 
 On the practice page an imported piece works like the historical basses: other keys, drills, figurations. If the upper parts of the score are at most three single lines, you find them under **Voicing** as "The original parts".
 

@@ -82,7 +82,7 @@ test('several files are dropped: one without a composer asks, a PDF is refused, 
     await set(p, 'import-composer', 'C. Terzo', 'input'); assert.equal(await text(p, '#import-composer-all'), 'Use for all 2 files without a composer'); await p.click('import-composer-all'); assert.equal(await p.eval('document.querySelectorAll("#import-files small")[2].textContent'), '4 bars of 4/4');
     await p.eval('document.querySelectorAll("#import-files .import-file")[3].click()'); await p.until(`document.querySelector('.figure-spot')?.getAttribute('aria-label').startsWith('Bar 21,')`); assert.equal(await value(p, 'import-composer'), 'B. Nota', 'what the file says stays'); // numbered as in the score
     await set(p, 'import-folder', 'new'); await set(p, 'import-folder-new', 'Lessons', 'input'); await p.click('import-go'); await closed(p);
-    assert.match(await text(p, '#import-note'), /^3 pieces are on your shelf now\. 1 file could not be imported\./);
+    assert.match(await text(p, '#import-note'), /^3 pieces are on your shelf now\.\s*1 file could not be imported\.\s*bad\.pdf: A PDF or a picture cannot be read/);
     const names = () => p.eval('[...document.querySelectorAll(".folder .piece b")].map((b) => b.textContent).join()'); assert.equal(await names(), 'Aria,Piece 2,Piece 10', 'by composer, then by number');
     await p.eval('document.querySelectorAll(".folder .piece > button")[1].click()'); await drawn(p); assert.equal(await text(p, '#exercise-title'), 'C. Terzo: Piece 2, G major'); assert.match(await text(p, '.exercise-sub'), /Figures read from the other parts/);
     await p.click('new-variant'); await wait(500); await drawn(p); assert.match(await text(p, '#exercise-title'), /Piece 10/); await p.click('new-variant'); await wait(500); await drawn(p); assert.match(await text(p, '#exercise-title'), /^B\. Nota: Aria/); assert.match(await text(p, '.exercise-sub'), /^4 bars of 4\/4, from bar 21 of the score\./);
@@ -111,6 +111,47 @@ test('the choices: another bass, the rule of the octave, leaving with correction
     // closed and opened again in one breath: the late event of closing must not empty the new dialog
     await p.eval(`(() => { document.getElementById('import-cancel').click(); void partimento.importer.take(${files([['alone.xml', musicXml({ title: 'Alone', composer: 'D', parts: [['Basso', 'F', BASS.replace(/:(\d+):[\d/#]+/g, ':$1')]] })]])}); })()`); assert.equal(await p.eval('localStorage.getItem("partimento-trainer/pieces/v1")'), null); await ready(p); assert.match(await text(p, '#import-how'), /rule of the octave/); await p.click('import-go'); await closed(p); await p.click('import-practise'); await drawn(p); assert.match(await text(p, '.exercise-sub'), /Figures by the rule of the octave/);
     assert.deepEqual(p.problems, []);
+  } finally { await p.close(); }
+});
+
+test('a figure that is typed but not confirmed is kept; one that cannot be read stays open; two figures divide a note', async () => {
+  const p = await openPage(FILE, { width: 1366, height: 768 });
+  const type = (v) => p.eval(`document.getElementById('figure-input').value = ${JSON.stringify(v)}`), label = (at) => p.eval(spot(at, 'getAttribute("aria-label")')), figures = 'JSON.stringify(partimento.practice.exercise.harmonies.slice(0, 7).map((h) => h.figures.map((f) => f.number).join("/")))';
+  try {
+    await drop(p, [['trio.musicxml', TRIO]]); await ready(p);
+    await p.eval(spot('0:16')); await type('7'); await p.eval(spot('0:48')); await redrawn(p, '0:16', 'Bar 1, B: figure 7, corrected'); await p.until('document.activeElement.id === "figure-input"'); assert.match(await text(p, '#figure-editor label'), /^Figure in bar 1, D/);
+    await type('qq'); await p.eval(spot('0:0')); assert.match(await text(p, '#figure-editor [role=alert]'), /is not a figure/); assert.match(await text(p, '#figure-editor label'), /^Figure in bar 1, D/); await p.click('import-go'); assert.equal(await p.eval('document.getElementById("import-dialog").open'), true);
+    assert.equal(await p.eval('document.getElementById("figure-editor").getBoundingClientRect().bottom <= document.querySelector(".import-details").getBoundingClientRect().bottom + 1'), true, 'the message is in sight');
+    await set(p, 'import-from', '1'); assert.equal(await value(p, 'import-from'), '0', 'another excerpt waits too'); assert.match(await text(p, '#figure-editor [role=alert]'), /is not a figure/);
+    await type('7 6'); await p.click('figure-ok'); await redrawn(p, '0:48', 'Bar 1, D: figure 7, corrected'); assert.equal(await label('0:56'), 'Bar 1, D: figure 6'); await p.eval(spot('0:48')); assert.equal(await value(p, 'figure-input'), '7 6', 'as it was typed'); await p.click('figure-ok'); await wait(100); assert.equal(await count(p, '#figure-editor'), 0);
+    await p.eval(spot('1:0')); await type('5'); await p.click('import-go'); await closed(p); await p.click('import-practise'); await drawn(p); assert.equal(await p.eval(figures), '["","7","6/5","7","6","5","6"]'); assert.deepEqual(p.problems, []);
+  } finally { await p.close(); }
+});
+test('corrections: a part with an evil name, a short first bar; equal titles, remarks about other bars', async () => {
+  const p = await openPage(FILE, { width: 1366, height: 768 });
+  try {
+    await drop(p, [['evil.xml', TRIO.replaceAll('"P3"', '"__proto__"')]]); await ready(p); await p.eval(spot('0:16')); await p.eval('document.getElementById("figure-input").value = "7"'); await p.click('figure-ok'); await redrawn(p, '0:16', 'Bar 1, B: figure 7, corrected');
+    assert.equal(await p.eval('Object.keys(Object.prototype).length'), 0); await p.click('import-cancel'); assert.equal(await text(p, '#import-cancel'), 'Really discard?'); await p.click('import-cancel');
+    // bar 3 has only two quarters: at the head of an excerpt it stands behind rests, and its correction moves with it
+    const short = musicXml({ title: 'Short', composer: 'D', parts: [['Violino', 'G', 'D5:16 | B4:16 | C5:8 | B4:16 | D5:16'], ['Organo', 'F', 'G3:16 | G3:16:6 | C3:4 D3:4:6 | G2:16 | G2:16']] });
+    await drop(p, [['short.xml', short]]); await ready(p); await p.eval(spot('2:16')); await p.eval('document.getElementById("figure-input").value = "6 4"'); await p.click('figure-ok'); await redrawn(p, '2:16', 'Bar 3, D: figure 6 4, corrected');
+    await set(p, 'import-from', '2'); await redrawn(p, '0:48', 'Bar 3, D: figure 6 4, corrected'); assert.doesNotMatch(await text(p, '#import-remarks'), /figure/); await p.eval(spot('0:32')); await p.eval('document.getElementById("figure-input").value = "7"'); await p.click('figure-ok'); await redrawn(p, '0:32', 'Bar 3, C: figure 7, corrected');
+    await set(p, 'import-from', '0'); await redrawn(p, '2:0', 'Bar 3, C: figure 7, corrected'); await p.click('import-cancel'); await p.click('import-cancel');
+    // two files of one title; what the file says about bars outside the excerpt
+    const long = PLAIN('Movement', { composer: 'X' }).replaceAll('<measure number="4">', '<measure number="4"><note><grace/><pitch><step>A</step><octave>4</octave></pitch><type>eighth</type></note>');
+    await drop(p, [['a.xml', long], ['b.xml', long]]); await ready(p); assert.match(await text(p, '#import-files'), /X, a\.xml[^]*X, b\.xml/); assert.match(await text(p, '#import-remarks'), /3 grace notes/); assert.equal(await p.eval('document.getElementById("import-rest").hidden'), true);
+    await set(p, 'import-to', '2'); await wait(300); assert.match(await text(p, '#import-rest'), /^About the rest of the file3 grace notes/); assert.equal(await p.eval('document.getElementById("import-rest").hidden'), false); assert.deepEqual(p.problems, []);
+  } finally { await p.close(); }
+});
+test('while pieces are made nothing can be changed, and files that arrive then are read afterwards; long titles; the chosen file is in sight', async () => {
+  const p = await openPage(FILE, { width: 1366, height: 768 }), title = 'Sonata in G major for two violins and violone or cembalo, from the third book, the slow movement, in the old manner, no. 3'.slice(0, 120);
+  try {
+    assert.equal(title.length, 120); await drop(p, [...Array.from({ length: 9 }, (_, i) => [`bad${i}.pdf`, '%PDF-1']), ['good.xml', PLAIN(title, { composer: 'X' })], ['two.xml', PLAIN('Two', { composer: 'X' })]]); await ready(p);
+    assert.equal(await p.eval('(() => { const b = document.querySelector("#import-files [aria-pressed=true]").getBoundingClientRect(), l = document.getElementById("import-files").getBoundingClientRect(); return b.top >= l.top && b.bottom <= l.bottom; })()'), true);
+    const during = JSON.parse(await p.eval(`(() => { document.getElementById('import-go').click(); void partimento.importer.take(${files([['late.xml', PLAIN('Late', { composer: 'X' })]])}); return JSON.stringify([document.querySelector('.import-details').inert, document.getElementById('import-more').disabled, document.getElementById('import-status').textContent]); })()`));
+    assert.deepEqual(during, [true, true, 'These files are read when the import is finished.']);
+    await p.until('document.getElementById("import-dialog").open && document.getElementById("import-title").value === "Late"'); await ready(p); assert.equal(await p.eval('document.querySelector(".import-details").inert'), false); await p.click('import-go'); await closed(p);
+    const kept = JSON.parse(await p.eval('localStorage.getItem("partimento-trainer/pieces/v1")')); assert.deepEqual(kept.map((x) => x.name).sort(), ['Late', title, 'Two']); assert.deepEqual(p.problems, []);
   } finally { await p.close(); }
 });
 

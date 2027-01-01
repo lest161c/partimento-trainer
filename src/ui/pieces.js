@@ -1,5 +1,6 @@
 // The library: a shelf with books, a search with tags, and the reader's own pieces.
 import { shownText } from './language.js';
+import { untouched } from './lang/translate.js';
 import { COLLECTIONS, PIECES, homeKey, parsePiece, patternsOf } from '../library/build.js';
 import { OCTAVES } from '../library/octaves.js';
 import { buildOctave, octaveId, octaveRow, settingOf } from '../library/octave.js';
@@ -131,11 +132,11 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, onImpo
   }
   function card(e) {
     if (e.combi) return recipe(e);
-    const open = el('button', { type: 'button', id: `piece-${e.id}`, class: 'sheet-cover', 'aria-label': `${e.full}, ${e.key}, ${e.bars} bars of ${e.metre}`, onclick: () => (e.saved ? onOpenSaved(e.saved) : onOpen(e.id)) },
+    const open = el('button', { type: 'button', id: `piece-${e.id}`, class: 'sheet-cover', 'aria-label': `${e.saved ? untouched(e.full) : e.full}, ${e.key}, ${e.bars} bars of ${e.metre}`, onclick: () => (e.saved ? onOpenSaved(e.saved) : onOpen(e.id)) },
       e.saved?.composer && el('span', { class: 'sheet-by', text: e.saved.composer, translate: 'no' }), el('b', { text: book === null && !e.saved ? e.full : e.name, translate: e.saved && 'no' }), el('span', { class: 'sheet-key', text: e.key }), e.book === 'octave' && el('span', { class: 'sheet-kind', text: e.tags.includes('written rule') ? 'His own rule' : 'Our reading' }), incipit(e.incipit, e.treble), el('small', { text: `${e.bars} bars of ${e.metre}` }));
     const foot = e.saved
       ? el('div', { class: 'card-foot' }, el('span', { class: 'own-tags' }, e.saved.tags.map((t) => el('button', { type: 'button', class: 'tag', text: t, onclick: () => pickTag(t) }))), el('button', { type: 'button', class: 'quiet', id: `move-${e.id}`, text: 'Move', title: 'Move to a folder', onclick: () => askFolder(e.saved) }),
-        el('button', { type: 'button', class: 'quiet', id: `remove-${e.id}`, onclick: () => { if (asked !== e.id) { asked = e.id; draw(); return; } asked = null; removeSaved(e.id); own = saved(); draw(); say(`"${e.name}" was removed.`); }, text: asked === e.id ? 'Really remove?' : 'Remove' }))
+        el('button', { type: 'button', class: 'quiet', id: `remove-${e.id}`, onclick: () => { if (asked !== e.id) { asked = e.id; draw(); return; } asked = null; removeSaved(e.id); own = saved(); draw(); say(`"${untouched(e.name)}" was removed.`); }, text: asked === e.id ? 'Really remove?' : 'Remove' }))
       : el('label', { class: 'check' }, el('input', { type: 'checkbox', id: `learned-${e.id}`, 'aria-label': `${e.full}: learned`, checked: learned(e), onchange: (x) => { state.learned = x.target.checked ? [...new Set([...state.learned, e.id])] : state.learned.filter((y) => y !== e.id); onChange(); draw(); } }), el('span', { text: 'Learned' }));
     return el('li', { class: `piece${learned(e) ? ' is-learned' : ''}` }, open, foot);
   }
@@ -168,8 +169,9 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, onImpo
     book && el('p', { class: 'help', text: 'Many chorale tunes are older than Bach; the harmony is his. "Harmony" on the practice page starts with his setting. Where this program finds simpler chords that keep its rules, they stand below it for comparison. The same tunes come back in the schema puzzle.' })] };
   /** What was just imported, with the way to practise it. */
   const arrival = () => arrived && el('div', { class: 'arrived-note', id: 'import-note', role: 'status' },
-    el('p', {}, arrived.entries.length === 1 ? [el('b', { translate: 'no', text: titleOf(arrived.entries[0]) }), ' is on your shelf now.'] : `${arrived.entries.length} pieces are on your shelf now.`, arrived.failed > 0 && ` ${arrived.failed} ${arrived.failed === 1 ? 'file' : 'files'} could not be imported.`),
-    arrived.entries.length === 1 && el('button', { type: 'button', class: 'primary', id: 'import-practise', text: 'Practise it now', onclick: () => onOpenSaved(listSaved().find((x) => x.id === arrived.entries[0].id) ?? arrived.entries[0]) }));
+    el('p', {}, arrived.entries.length === 1 ? [el('b', { translate: 'no', text: titleOf(arrived.entries[0]) }), ' is on your shelf now.'] : `${arrived.entries.length} pieces are on your shelf now.`),
+    arrived.entries.length === 1 && el('button', { type: 'button', class: 'primary', id: 'import-practise', text: 'Practise it now', onclick: () => onOpenSaved(listSaved().find((x) => x.id === arrived.entries[0].id) ?? arrived.entries[0]) }),
+    arrived.failed.length > 0 && el('details', { id: 'import-failures', open: arrived.failed.length < 4 }, el('summary', { text: `${arrived.failed.length} ${arrived.failed.length === 1 ? 'file' : 'files'} could not be imported.` }), el('ul', {}, arrived.failed.map((x) => el('li', {}, el('b', { translate: 'no', text: x.file }), ': ', el('span', { text: x.why }))))));
   /** The shelf by folders; what lies in none comes last. */
   function folders(mine) {
     const names = listFolders(mine.map((e) => e.saved)), card2 = new Map(mine.map((e) => [e.id, e])), cards = (l) => el('ul', { class: 'pieces' }, l.map((x) => card(card2.get(x.id))));
