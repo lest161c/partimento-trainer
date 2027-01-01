@@ -161,7 +161,7 @@ function attempt(ex, close, lines, tails, o) {
     if (o.wide) free.arrival = y.ex.harmonies[close.arrive].start;
     const sign = signOf(y.ex, close, y.from), cost = judges.get(y.first)(y.ex) + (y.parts.length ? 0 : 1) + ([sign, ...Object.values(joints(y.ex, close, y.from))].some((x) => o.avoid.has(x)) ? 3 : 0);
     if (!best || cost < best.cost) best = { ...y, cost, sign };
-    if (!cost || ++n > (o.wide ? 120 : 60)) break; // sorted by calm the first formulas are much alike
+    if (!cost || ++n > (o.wide ? 120 : 60) || (best.cost < 1 && n > 3)) break; // sorted by calm the first formulas are much alike
   }
   return best && best.cost < 4 ? { ...best, line: best.parts.length ? textOf(best.parts) : null } : null;
 }
