@@ -35,3 +35,4 @@ Import any score in MusicXML and practise it as a partimento. If a basso continu
 
 - Build started: lane A (1, then 2) and lane B (3, then 4) side by side; then three reviews (music, page, code) and one round of corrections.
 - Added by the user: a printed continuo is always what the exercise is built on.
+- Baseline, 20963f0 on a clean copy with a fresh build: 821 of 821 tests pass. In the main checkout 13 of 819 failed; its `dist` is older than its last commits. Build before the browser tests.
