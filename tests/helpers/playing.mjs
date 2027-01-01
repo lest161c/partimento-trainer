@@ -21,12 +21,14 @@ export function struck(ex, v) {
 const under = (ex) => ['A', 'T', 'B'].flatMap((v) => struck(ex, v)), bar = (ex) => q(METRES[ex.metre].bar), beatOf = (ex) => (ex.metre.endsWith('/8') ? 1.5 : ex.metre === '2/2' ? 2 : 1), by = (list, of) => [...Map.groupBy(list, of)].sort((a, b) => a[0] - b[0]), round = (t) => Math.round(t * 1000) / 1000;
 
 const own = (h, p) => tones(h).includes(pc(p)) || (h.bass === '5' && h.tones.includes('3') && h.tones.includes('4') && pc(p) === midi({ ...degreePc(h.key, '2'), octave: 4 }) % 12) || (h.tones.every((d) => ['1', '3', 'b3'].includes(d)) && h.bass === '1' && pc(p) === midi({ ...degreePc(h.key, '5'), octave: 4 }) % 12); // the fifth that a chord leaves out
+/** A chord note that the harmony does not list, since no other voice has it: with it the chord is a triad or a seventh chord in thirds. */
+const left = (h, p) => { const l = [...new Set([...tones(h), pc(p)])]; return l.length > 2 && l.some((r) => { const s = l.map((x) => mod12(x - r)).sort((a, b) => a - b).join(); return ['0,3,7', '0,4,7', '0,3,6', '0,4,8', '0,4,10', '0,3,10', '0,4,11', '0,4,7,10', '0,3,7,10', '0,4,7,11', '0,3,6,10', '0,3,6,9'].includes(s); }); };
 /** Notes of the melody outside the sounding chord for more than one beat (two in slow time) that no step resolves, or for more than two beats at all. */
 export function frozen(ex) {
-  const S = struck(ex, 'S').filter((x) => x.n.role !== 'solo'), beat = beatOf(ex), slow = (ex.tempo?.bpm ?? 72) <= 66, out = [];
+  const S = struck(ex, 'S').filter((x) => x.n.role !== 'solo'), beat = beatOf(ex), slow = (ex.tempo?.bpm ?? 72) <= 66 || ['waltz', 'mazurka'].includes(ex.settings.genre), out = []; // in waltz and mazurka a sixth or ninth over the chord is at home, if it moves on by step
   S.forEach((x, i) => {
     for (let t = x.a; t < x.b - E;) {
-      let e = t; for (let h = at(ex, e); h && e < x.b - E && !own(h, x.n.pitch); h = at(ex, e)) e = Math.min(x.b, q(h.start) + q(h.dur));
+      let e = t; for (let h = at(ex, e); h && e < x.b - E && !own(h, x.n.pitch) && !(x.n.role === 'chord' && left(h, x.n.pitch)); h = at(ex, e)) e = Math.min(x.b, q(h.start) + q(h.dur));
       if (e > t + E) {
         const next = S[i + 1], step = e < x.b - E || (next && Math.abs(dia(next.n.pitch) - dia(x.n.pitch)) <= 1 && next.a < x.b + beat), long = e - t;
         if (long > (slow ? 2 : 1) * beat + E || (long > beat + E && !step)) out.push({ at: t, text: `${name(x.m[0])} for ${long} over ${at(ex, t).bass}:${at(ex, t).tones}` });

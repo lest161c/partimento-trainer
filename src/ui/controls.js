@@ -5,11 +5,12 @@ import { FORMS, FORM_BY_ID, RETURNS, lengthsOf, planOf, schemeOf } from '../shar
 import { CATEGORIES, COMBINATION_BY_ID, combinationSettings, combinationsFor, drawCombination, figurationOf, modesOf, rolesOf } from '../shared/combinations.js';
 import { GENRES, GENRE_BY_ID, genreFiguration, genreSettings } from '../shared/genres.js';
 import { figurationLine, plainChoice } from './figure-menu.js';
+import { simplerKey } from '../xml/spelling.js';
 import { CHORALES, choraleOf } from '../shared/chorales.js';
 import { MANNERS, CHURCH_MODES, DEFAULT_MOTET, MOTET_METRES, MOTET_VOICES, churchSignature, churchModeOf, isMotet, mannerName } from '../shared/motet.js';
 import { formPicture, pointsPicture } from './form-picture.js';
 import { LANGUAGES } from '../shared/languages.js';
-import { MEANS, MEANS_BY_ID, relationLabel, relationsFor, writable } from '../shared/modulations.js';
+import { FAR_RELATIONS, MEANS, MEANS_BY_ID, relationLabel, relationsFor, writable } from '../shared/modulations.js';
 import { normaliseSettings, frameBarsOf } from '../shared/settings.js';
 import { el, select, radios, setRadio, check, download } from './dom.js';
 import { circlePicker } from './circle.js';
@@ -214,7 +215,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
     targets.replaceChildren(...relationsFor(n.language, n.key.mode).filter((r) => writable(home, r)).map((r) => el('label', { class: 'chip' },
       el('input', { type: 'checkbox', id: `mod-targets-${r}`, checked: n.modulation.targets.includes(r), disabled: !n.modulation.enabled,
         onchange: (e) => { const on = e.target.checked; change((s) => { const list = norm().modulation.targets; s.modulation.targets = on ? [...list, r] : list.filter((x) => x !== r); }); } }),
-      el('span', {}, el('b', { text: relationLabel(r) }), ` ${keyText(relatedKey(home, r))}`))));
+      el('span', {}, el('b', { text: relationLabel(r) }), ` ${keyText(r in FAR_RELATIONS[home.mode] ? simplerKey(relatedKey(home, r)) : relatedKey(home, r))}`))));
     if (focus?.startsWith('mod-targets-')) document.getElementById(focus)?.focus();
     modOn.firstChild.checked = n.modulation.enabled; near.disabled = false;
     const max = formFor(frameBarsOf(n)).foreignKeys[1];
@@ -393,7 +394,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
     for (const [p, list] of bySlot) p.replaceChildren(...list.flatMap((i) => [`${i.message}. `, remedy(i, s)]).filter(Boolean));
     const home = keyFromSettings(n.key), names = n.blocks.map((b) => blockName(BLOCK_BY_ID[b.id]));
     summary.replaceChildren(el('b', { text: `${n.bars} bars of ${n.metre} in ${keyText(keyOfSettings(n))}` }), `, ${n.genre ? `${GENRE_BY_ID[n.genre].label.toLowerCase()}, ` : ''}${n.form && !isMotet(n) && !['auto', 'free'].includes(n.form.id) ? `${(FORM_BY_ID[n.form.id]?.label ?? schemeOf(n.form)).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}, ` : ''}${n.language === 'baroque' ? '' : `${LANGUAGES[n.language].label}, `}${isMotet(n) ? `in the manner of ${mannerName(n.motet.manner)}` : `${STYLES[n.style].label.toLowerCase()}, `}`,
-      isMotet(n) ? '' : n.modulation.enabled ? `may visit ${n.modulation.targets.map((t) => keyText(relatedKey(home, t))).join(', ')}` : 'without modulation', n.modulation.enabled && Array.isArray(n.modulation.means) ? ` by ${issues.some((i) => i.id === 'means_drawn') ? 'ways drawn from your choice' : listText(n.modulation.means.map((id) => MEANS_BY_ID[id].label.toLowerCase()))}` : '',
+      isMotet(n) ? '' : n.modulation.enabled ? `may visit ${n.modulation.targets.map((t) => keyText(t in FAR_RELATIONS[home.mode] ? simplerKey(relatedKey(home, t)) : relatedKey(home, t))).join(', ')}` : 'without modulation', n.modulation.enabled && Array.isArray(n.modulation.means) ? ` by ${issues.some((i) => i.id === 'means_drawn') ? 'ways drawn from your choice' : listText(n.modulation.means.map((id) => MEANS_BY_ID[id].label.toLowerCase()))}` : '',
       isMotet(n) ? '.' : issues.some((i) => i.id === 'blocks_drawn') ? `. Draws a few of your ${s.blocks.filter((x) => BLOCK_BY_ID[x.id]?.kind === 'pattern').length} blocks that go well together.` : `. Drills ${listText(names)}.`);
     const important = issues.filter((i) => i.severity !== 'info').map((i) => `${i.message}.`);
     const text = [note, ...important].filter(Boolean).join(' ');

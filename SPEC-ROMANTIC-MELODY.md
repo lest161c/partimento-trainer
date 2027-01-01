@@ -56,6 +56,15 @@ For each attack all possible notes are listed: frame, chord notes, scale, semito
 - notes below E flat 4 cost more, because they drown in the chords of the left hand;
 - a raised 6 in minor leads to the raised 7, unless the chord holds it.
 
+Pieces from a combination (`settings.idea`) follow four more rules; other pieces keep the whole compass and their leaps:
+
+- the tune lies higher (`compass`: the arch begins at A4, notes below it cost more), since the chords of the left hand fill the octave below;
+- a note outside the chord waits for its step a beat at most, two in slow time (up to 66) and in waltz and mazurka (`longest`);
+- no leap of a sixth or more there and straight back, also where the top is held first;
+- a phrase that is heard a second time turns elsewhere in its second half (`turns`).
+
+What each combination promises (the named pattern, and where it is heard) is data in `src/shared/heard.js`; the planner prefers plans that keep it and draws again up to five times. In print the tune has one slur for each phrase or half phrase (`src/xml/slurs.js`), and far keys are written with the fewer signs (`src/xml/spelling.js`).
+
 `flatness` weighs what a melody lacks: the high point, a range of 19 semitones, wide leaps. `compose` uses it to choose among three sung realisations, `generate` among attempts: two for a romantic piece, up to four more if the high point is missing, twelve if a wished pattern is.
 
 The hand position follows an arch as well (`archOf`): it rises to about two thirds of the piece, with a small arch per phrase, and keeps the melody apart from the alto.

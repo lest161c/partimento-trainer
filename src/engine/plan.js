@@ -77,7 +77,7 @@ function opensKey(m, voices) {
 
 /** Broad layouts are for closes. Where one chord fills a bar, only wide patterns stay, and chosen blocks that have no wide one. */
 function layouts(list, quick, chosen) {
-  if (!quick) return list.filter((m) => !m.layout || (m.layout !== 'full' && (m.cadence || m.block.startsWith('cad_'))));
+  if (!quick) return list.filter((m) => !m.layout || m.layout === 'waiting' || (m.layout !== 'full' && (m.cadence || m.block.startsWith('cad_'))));
   const calm = (m) => isWide(m) || isLight(m) || isShortLead(m), wide = new Set(list.filter(calm).map((m) => m.block)), kept = new Set(chosen.map((b) => b.id).filter((id) => !wide.has(id)));
   return list.filter((m) => calm(m) || (kept.has(m.block) && !m.layout));
 }
@@ -87,7 +87,7 @@ export function context(settings, relax, loosen = 0, quick = !relax && byTheBar(
   const metre = METRES[settings.metre], frame = metre.frame, F = frameBarsOf(settings), form = formFor(F);
   const home = { tonic: parseTonic(settings.key.tonic), mode: settings.key.mode };
   const style = STYLES[settings.style], level = settings.difficulty;
-  const L = languageOf(settings), romantic = settings.language === 'romantic', stock = {}, moves = (mode) => (stock[mode] ??= layouts(movesFor(mode, frame, settings.language ?? 'baroque').filter((m) => m.minVoices <= settings.texture.voices), quick, settings.blocks));
+  const L = languageOf(settings), romantic = settings.language === 'romantic', stock = {}, moves = (mode) => (stock[mode] ??= layouts(movesFor(mode, frame, settings.language ?? 'baroque').filter((m) => (settings.idea || m.layout !== 'waiting') && m.minVoices <= settings.texture.voices), quick, settings.blocks));
   let selected = settings.blocks.filter((b) => BLOCK_BY_ID[b.id].kind === 'pattern');
   const dropped = [];
   for (let n = 1; n <= Math.min(relax, 3); n++) dropped.push(`relaxed:${n}`);

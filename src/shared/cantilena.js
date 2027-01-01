@@ -50,8 +50,8 @@ const TUNES = {
   sighs: { cells: PAIRS, bare: true }, late_sighs: { cells: PAIRS, late: true, bare: true },
   still: { bare: true, cells: { 4: { open: ['12* 4+1', '12* 4-1', '16*', '8* 8+1', '12* 2+1 2-1'], answer: ['12* 4-1', '16*', '8*a 8-1'] }, 3: { open: ['8* 4+1', '12*', '8* 4-1', '8* 2+1 2-1'], answer: ['12*', '8* 4-1', '8*a 4-1'] }, 6: { open: ['10* 2+1', '12*', '6* 6-1', '12*'], answer: ['12*', '6*a 6-1', '10* 2-1'] } } },
   march: { bare: true, cells: { 4: { open: ['4* 3+0 1+0 8+0', '4* 4+1 3+0 1-1 4+1', '4* 4+0 3+1 1+0 4+0', '4* 3+0 1+0 4+2 4-1'], answer: ['4* 4-1 3-1 1+0 4-1', '8*a 8-1', '4* 3-1 1-1 8-1', '8* 3-1 1-1 4-1'] } } },
-  hymn: { bare: true, cells: { 4: { open: ['4* 4+1 3-1 1+1 4+0', '4* 4+1 4+1 4-1', '4* 4-1 3+1 1+1 4-1', '4* 4+2 4-1 4-1'], answer: ['4* 4-1 3+1 1-1 4-1', '4* 4-1 4-1 4+0', '4* 4+1 8-1'] } } },
-  dotted: { bare: true, cells: { 3: { open: ['3* 1+1 4+0 4+0', '3*a 1-1 4+2 4+0', '3* 1+1 4+3 4-1'], answer: ['12*', '8* 4r', '8*a 4-1'] } } },
+  hymn: { bare: true, cells: { 4: { open: ['4* 4+1 3-1 1+1 4+0', '4* 4+1 4+1 4-1', '4* 4-1 3+1 1+1 4-1', '4* 4+2 4-1 4-1'], answer: ['4* 4-1 3+1 1-1 4-1', '4* 4-1 4-1 4+0', '4* 4+1 4-1 4+0'] } } },
+  dotted: { bare: true, cells: { 3: { open: ['3* 1+1 8+1', '6* 6+1', '6* 2+1 4+2'], answer: ['12*', '8* 4r', '8*a 4-1'] } } },
   slow_waltz: { cells: { 3: { open: ['6* 2+1 2+1 2-1', '6* 2-1 2+2 2-1', '4* 2+1 2+1 4+2', '6*a 2-1 4+3', '4* 4+4 2-1 2-1'], second: ['4* 4+4 4-1', '2* 2+2 2+2 2+2 4-1', '8* 2+1 2-1', '6* 2+1 4+4'], answer: ['8*a 4-1', '6* 2-1 4-1', '4* 2-1 2-1 4-1', '12*'], other: ['4* 2+2 2+2 2-1 2-1', '4* 4+5 4-1'] } } },
   running: { cells: { 3: { open: ['2* 2+1 2+1 2+1 2-1 2-1', '2* 2-1 2-1 2-1 2+1 2+1', '4* 2+1 2-1 2-1 2-1', '2* 2+2 2+2 2+2 2-1 2-1'], answer: ['4* 2-1 2-1 2-1 2-1', '8*a 4-1', '2* 2-1 2-1 2-1 4+1'] } } },
 };
@@ -93,15 +93,18 @@ export function phrasesOf(bars, form = null, settings = null) {
   const before = (p, i) => form.phrases.slice(0, i).filter((q) => q.motif === p.motif).length;
   const dance = ['waltz', 'mazurka'].includes(settings?.genre);
   if (form) return form.phrases.map((p, i) => ({ from: p.from, bars: p.bars, motif: p.motif, richer: form.id !== 'ground' && p.like !== null && (settings.form?.returns === 'varied' || before(p, i) > 2 && before(p, i) % 2 === 1 && before(p, form.phrases.length) > 5),
-    later: before(p, i) > (dance ? 0 : 1), coda: p.close === 'coda', ...(dance ? { middle: p.motif[0] !== form.phrases[0].motif[0] && p.close !== 'coda' } : {}), known: form.id !== 'ground' && before(p, i) > 0, ...(form.id === 'ground' ? { variation: i } : {}) }));
+    later: before(p, i) > (dance ? 0 : 1), turns: Boolean(settings?.idea) && before(p, i) % 2 === 1 && p.bars > 1 && form.id !== 'ground', coda: p.close === 'coda', ...(dance ? { middle: p.motif[0] !== form.phrases[0].motif[0] && p.close !== 'coda' } : {}), known: form.id !== 'ground' && before(p, i) > 0, ...(form.id === 'ground' ? { variation: i } : {}) }));
   const out = [];
   for (let at = 0, k = 0; at < bars; k++) { const n = bars - at < 7 && bars - at > 4 ? bars - at : Math.min(4, bars - at); out.push({ from: at, bars: n, motif: 'aaba'[k % 4], section: k % 4 === 2 ? 1 : 0 }); at += n; }
   return out;
 }
 
+/** A piece from a combination has a tune, however easy it is, unless a plain top voice is wished for. */
+export const alwaysSings = (settings) => Boolean(settings.idea && ownPlays(settings)) && settings.upperDiminution !== 'none';
+
 /** How much the line may move: 0 plain, 1 simple, 2 rich. */
 export function richness(settings, level) {
-  if (level === 'none') return 0;
+  if (level === 'none') return alwaysSings(settings) ? 1 : 0;
   return level === 'florid' || (settings.upperDiminution === 'style' && settings.difficulty >= 4) ? 2 : 1;
 }
 
@@ -174,7 +177,7 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
     }
   }
   // what comes back has the rhythm of the first time, a varied return more notes
-  const closing = (f) => phrases.some((p) => p.later && f.tick >= (p.from + p.bars / 2) * bar && f.tick < (p.from + p.bars) * bar);
+  const closing = (f) => phrases.some((p) => (p.later || p.turns) && f.tick >= (p.from + p.bars / 2) * bar && f.tick < (p.from + p.bars) * bar);
   frames.forEach((f) => {
     const g = f.like, inside = (x) => [...on.values()].filter((o) => o.tick > x.tick && o.tick < x.tick + x.ticks);
     if (g && closing(f)) for (const o of [on.get(f.tick), ...inside(f)]) o.free = true;
@@ -252,9 +255,12 @@ const spelled = (pc, d) => ({ step: pc.step, alter: pc.alter, octave: Math.floor
 const num = (p) => ({ p, m: midi(p), d: dia(p) });
 const scaleOf = (key) => (key.mode === 'major' ? ['1', '2', '3', '4', '5', '6', '7'] : ['1', '2', '3', '4', '5', '6', '7', '#6', '#7']);
 
+/** How long a note outside the chord may wait for its step in a combination: a beat; two in slow time and in waltz and mazurka, where the sixth over the chord is at home. */
+const longest = (settings) => (!settings.idea || !ownPlays(settings) ? Infinity : Number(settings.tempo) <= 66 || ['waltz', 'mazurka'].includes(settings.genre) ? 2 * SLOT : SLOT);
+
 /** Everything that may sound at one attack. type: F frame, C chord, A leaning on the frame, N scale, X chromatic. */
 function candidatesFor(o, end, f, before, lower, limits) {
-  const { lo, hi, span, chromatic } = limits, voices = Object.entries(lower), out = [], named = (pc) => f.named?.has(pcKey(pc)) !== false, F = { ...num(f.pitch), sounds: named(f.pitch) };
+  const { lo, hi, span, chromatic, longest } = limits, voices = Object.entries(lower), out = [], named = (pc) => f.named?.has(pcKey(pc)) !== false, F = { ...num(f.pitch), sounds: named(f.pitch) };
   if (f.prepared && o.frame) return [{ ...F, type: 'F', cost: 0 }];
   let floor = lo, ceiling = hi, bassTop = 0;
   const alto = lower.A ?? lower.T;
@@ -268,7 +274,7 @@ function candidatesFor(o, end, f, before, lower, limits) {
   const scale = scaleOf(f.key).map((d) => ({ d, pc: degreePc(f.key, d) })).filter(({ pc }) => !foreign(pc) && (!both || both.has(pcKey(pc))));
   out.push({ ...F, type: 'F', cost: 0 });
   if (o.frame) {
-    const leans = !f.bare && end < f.tick + f.ticks && end - o.tick <= 2 * SLOT && end - o.tick <= (f.ticks * 2) / 3;
+    const leans = !f.bare && end < f.tick + f.ticks && end - o.tick <= Math.min(longest, 2 * SLOT) && end - o.tick <= (f.ticks * 2) / 3;
     if (o.lean !== false && leans) for (const { d, pc } of scale) for (const k of [1, -1]) {
       if (steps.has(pc.step) || ((F.d + k) % 7) !== (dia({ ...pc, octave: 7 }) % 7)) continue;
       const p = spelled(pc, F.d + k), gap = midi(p) - F.m;
@@ -278,8 +284,8 @@ function candidatesFor(o, end, f, before, lower, limits) {
     return out;
   }
   for (const c of chord) for (let k = 4; k <= 6; k++) add({ ...c.pc, octave: k }, 'C', c.tense && c.doubled ? 5 : c.tense ? 0.7 : 0, { tense: c.tense, sounds: named(c.pc) && (c.doubled || pcKey(c.pc) === pcKey(f.pitch)) });
-  for (const { d, pc } of scale) if (!steps.has(pc.step)) for (let k = 4; k <= 6; k++) add({ ...pc, octave: k }, 'N', 0, { up: d[0] === '#', six: d === '#6', down: f.key.mode === 'minor' && /^[67]$/.test(d) });
-  if (chromatic) for (const c of out.filter((x) => x.sounds)) for (const k of [-1, 1]) { // a semitone beside a chord note
+  if (end - o.tick <= longest) for (const { d, pc } of scale) if (!steps.has(pc.step)) for (let k = 4; k <= 6; k++) add({ ...pc, octave: k }, 'N', 0, { up: d[0] === '#', six: d === '#6', down: f.key.mode === 'minor' && /^[67]$/.test(d) });
+  if (chromatic && end - o.tick <= longest) for (const c of out.filter((x) => x.sounds)) for (const k of [-1, 1]) { // a semitone beside a chord note
     const p = spelled({ step: 'CDEFGAB'[((c.d + k) % 7 + 7) % 7], alter: 0 }, c.d + k); p.alter = c.m + k - midi(p);
     if (!steps.has(p.step) && !scale.some(({ pc }) => pcKey(pc) === pcKey(p))) add(p, 'X', k < 0 ? 0.6 : 1);
   }
@@ -338,6 +344,8 @@ function shapeCost(a, b, c, o, next) {
   if (x >= 4) cost += turned && y === 1 ? -0.5 : turned || !y ? 0.2 : 2.2;
   if (x >= 2 && y >= 2 && !turned) cost += [6, 8].includes(x + y) ? 2.5 : x + y > 7 ? 2 : 0.2;
   if (x >= 2 && y >= 2 && turned) cost += x >= 3 && y >= 3 ? 1.2 : 0.5;
+  if (o.calm && x >= 5 && y >= 5 && turned) { if (![a, b, c].every((n) => n.type === 'F')) return NO; cost += 60; } // there and back again without a reason
+  if (o.calm && x >= 5 && !y && !(next?.frame && c.type === 'F')) cost += 15; // and where it is held first, the way back would be forgotten
   if (into >= 5 && out <= -3) cost += 4; // a leap that only falls back is a hiccup
   if (into >= 5 && o.strong && out === -1 && 'FC'.includes(b.type)) cost -= 0.7; // the expressive leap
   if (a.m === c.m && x) cost += 0.6;
@@ -384,7 +392,9 @@ function path(on) {
   return out;
 }
 
-const LOW = 63;
+/** Where the tune of a combination begins: above its chords, which fill the octave below it. Other pieces use the whole compass. */
+export const compass = (settings) => (settings.idea && ownPlays(settings) ? { floor: settings.difficulty > 1 ? 69 : 66, low: settings.difficulty > 1 ? 69 : 66, swing: 8, pull: 1.1 } : { floor: 65, low: 63, swing: 5, pull: 0.5 });
+const TURN = 3;
 const CLIMBS = 16; // places that are tried
 /** Places for the one high point, best first: a chord note or a leaning note above all other frames, a beat long and on a beat, near 70 per cent of the piece, never in the coda (`ending`) and rather not where a known phrase begins (`recalled`).
  *  Not in music that comes back later, since its return would reach as high; but a return may leave its model there and rise above it, after the first note of a harmony. */
@@ -402,11 +412,11 @@ function summits(on, frames, total, ending, recalled) {
 }
 
 /** The arch the hand follows: from the middle of the voice up to the high point and back, with a smaller arch in every phrase. */
-export function archOf(phrases, frameBars, random) {
-  const peak = 0.64 + 0.12 * random.next();
+export function archOf(phrases, frameBars, random, settings) {
+  const { floor, swing } = compass(settings), peak = 0.64 + 0.12 * random.next();
   return (bar) => {
     const t = bar / frameBars, p = phrases.find((x) => x.from <= bar && x.from + x.bars > bar), k = p ? (bar - p.from) / p.bars : 0;
-    return 65 + 15 * (t < peak ? 0.75 * (t / peak) ** 1.3 + (t > peak - 0.12 ? 0.25 : 0) : 1 - 0.85 * ((t - peak) / (1 - peak)) ** 0.8) + 5 * Math.max(0, 1 - Math.abs(t - peak) * frameBars) + 5 * Math.sin(Math.PI * Math.min(1, k * 1.15)) - 2.5 + (p?.middle ? -5 : p?.middle === false ? 1 : 0) + (p?.variation === undefined ? 0 : p === phrases.at(-1) ? -12 : p === phrases.at(-2) ? 2 : 0); // the middle part lies elsewhere
+    return floor + (80 - floor) * (t < peak ? 0.75 * (t / peak) ** 1.3 + (t > peak - 0.12 ? 0.25 : 0) : 1 - 0.85 * ((t - peak) / (1 - peak)) ** 0.8) + 5 * Math.max(0, 1 - Math.abs(t - peak) * frameBars) + swing * Math.sin(Math.PI * Math.min(1, k * 1.15)) - swing / 2 + (p?.middle ? -5 : p?.middle === false ? 1 : 0) + (p?.variation === undefined ? 0 : p === phrases.at(-1) ? -12 : p === phrases.at(-2) ? 2 : 0); // the middle part lies elsewhere
   };
 }
 
@@ -414,7 +424,7 @@ export function archOf(phrases, frameBars, random) {
  *  frames: {tick, ticks, pitch, key, chord: [{pc, tense, doubled}], prepared, heavy, bare, goal: key of the cadence that ends there or null, named: the tones the harmony names, if some are not, sung: null|{tick,ticks,p,role}[], like: frame|null, event}
  *  @returns {null | {tick, ticks, p, role, event, join, frame}[]} notes and rests without gaps */
 export function sing({ frames, lower, phrases, settings, rich, second, random, total }) {
-  const M = METRES[settings.metre], spb = M.frame === 'd' ? 4 : 3, [lo, most] = rangesFor(settings.language).S, hi = most - 2, limits = { lo, hi, span: HAND_SPANS[settings.texture.handSpan], chromatic: settings.difficulty > 1 || rich > 1 };
+  const M = METRES[settings.metre], spb = M.frame === 'd' ? 4 : 3, [lo, most] = rangesFor(settings.language).S, hi = most - 2, limits = { lo, hi, span: HAND_SPANS[settings.texture.handSpan], chromatic: settings.difficulty > 1 || rich > 1, longest: longest(settings) };
   for (const list of Object.values(lower)) for (const n of list) if (n.p) Object.assign(n, { m: midi(n.p), d: dia(n.p) });
   // the chord with which one pattern joins the next returns as well, though it may last longer or lead elsewhere
   const tones = (f) => new Set(f.chord.map((c) => pcKey(c.pc))), within = (a, b) => [...a].every((x) => b.has(x));
@@ -431,7 +441,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
   const frameAt = (t) => frames.findLastIndex((f) => f.tick <= t);
   const prepare = (o, i, list) => {
     const end = list[i + 1]?.tick ?? total, k = frameAt(o.tick), f = frames[k];
-    o.ticks = end - o.tick; o.of = f; o.tied = Boolean(o.frame && f.prepared && i); o.strong = o.tick % SLOT === 0 && M.slotStrength[(o.tick / SLOT) % spb] > 1;
+    o.ticks = end - o.tick; o.of = f; o.calm = Boolean(settings.idea); o.tied = Boolean(o.frame && f.prepared && i); o.strong = o.tick % SLOT === 0 && M.slotStrength[(o.tick / SLOT) % spb] > 1;
     const g = frames[k - 1]; const gap = g ? Math.abs(dia(f.pitch) - dia(g.pitch)) : 9;
     o.closes = Boolean(o.frame && gap === 1 && pcDegree(f.key, f.pitch) === '1' && g.chord.some((c) => c.tense)); // the last step into 1 stays a step
     o.slips = Boolean(o.frame && g && gap === 0 && midi(g.pitch) - midi(f.pitch) === 1 && f.chord.some((c) => c.tense && pcKey(c.pc) === pcKey(f.pitch))); // a seventh that a sinking line brings is prepared by the note a semitone above
@@ -445,7 +455,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
   on.forEach(prepare);
   const dance = Boolean(GENRE[settings.genre]?.[3]);
   let top = null;
-  const places = summits(on, frames, total, (t) => phrases.some((p) => t >= (p.from + (p.coda || p.variation && p === phrases.at(-1) ? 0 : p.bars - 1)) * spb * SLOT && t < (p.from + p.bars) * spb * SLOT), (t) => phrases.some((p) => p.known && t >= p.from * spb * SLOT && t < (p.from + p.bars / 2) * spb * SLOT)), arch = archOf(phrases, total / (spb * SLOT), { next: () => 0.5 }), banned = new Set(), whole = on, roof = Math.max(...frames.map((f) => midi(f.pitch))) + 3;
+  const places = summits(on, frames, total, (t) => phrases.some((p) => t >= (p.from + (p.coda || p.variation && p === phrases.at(-1) ? 0 : p.bars - 1)) * spb * SLOT && t < (p.from + p.bars) * spb * SLOT), (t) => phrases.some((p) => p.known && t >= p.from * spb * SLOT && t < (p.from + p.bars / 2) * spb * SLOT)), arch = archOf(phrases, total / (spb * SLOT), { next: () => 0.5 }, settings), banned = new Set(), whole = on, roof = Math.max(...frames.map((f) => midi(f.pitch))) + 3;
   /** The attacks with room for this high point: it lasts a beat, and the way up and down is marked. */
   const climbing = (x) => {
     const down = x.o.tick + SLOT, list = whole.filter((o) => !(o.tick > x.o.tick && o.tick < down)).map((o) => ({ ...o, climb: undefined }));
@@ -458,14 +468,18 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
     return { list, top: { o: list[i], m: x.m } };
   };
   let place = null;
+  const { low } = compass(settings);
   const price = (wishes, list = on) => list.forEach((o, i) => o.cands.forEach((c) => {
     if (!c) return;
     c.price = c.cost + 0.05 * Math.max(0, Math.abs(c.m - arch(o.tick / (spb * SLOT))) - 4) + (c.type === 'A' && banned.has(o.of) ? NO : 0);
     if (top) { if (o === top.o && c.m === top.m) c.price -= 25; else if ((c.type !== 'F' || top.o.of === o.of) && c.m >= top.m) c.price += 12; else if (c.type !== 'F' && c.m === top.m - 1) c.price += 0.6; } else c.price += 4 * Math.max(0, c.m - roof); // rather no high point than one that sticks out
     if (top && o.tick < top.o.tick && o.tick >= top.o.tick - 6 * SLOT) c.price += 0.12 * Math.max(0, Math.abs(c.m - top.m + 2 + (1.2 * (top.o.tick - o.tick)) / SLOT) - 3); // the way up
-    c.price += 0.15 * Math.max(0, LOW - c.m); // below that the tune drowns in its chords
+    c.price += 0.15 * Math.max(0, low - c.m); // below that the tune drowns in its chords
     if (wishes?.[i] !== undefined) c.price += c.d === wishes[i] ? -4 : 0;
   }));
+  // a phrase that is sung a second time turns elsewhere in its second half: there every note but those of the hand position would rather be another
+  const turning = phrases.flatMap((p) => { const q = p.turns && phrases.find((x) => x.motif === p.motif); return q && q.bars === p.bars ? [{ from: (p.from + p.bars / 2) * spb * SLOT, to: (p.from + p.bars) * spb * SLOT, way: (p.from - q.from) * spb * SLOT }] : []; });
+  const elsewhere = () => turning.length && on.forEach((o) => { const t = turning.find((x) => o.tick >= x.from && o.tick < x.to), c = t && line[place.get(o.tick - t.way)]; if (c) for (const x of o.cands) if (x?.m === c.m) x.price += TURN; });
   let line = null;
   const reached = (list, l) => { // 3 left by step, 2 by a third, 1 reached or left by a leap, 0 not at all
     const i = l ? list.indexOf(top.o) : -1, up = i > 0 && l[i - 1] ? l[i].d - l[i - 1].d : 9, down = i > 0 && l[i + 1] ? l[i].d - l[i + 1].d : 9;
@@ -489,7 +503,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
       const wishes = on.map((o) => { const g = o.of.like, i = place.get(o.tick - o.of.tick + (g?.tick ?? 0)); return g && !o.extra && !o.free && i !== undefined && line[i] && on[i].of === g ? line[i].d + dia(o.of.pitch) - dia(g.pitch) : undefined; });
       wishes.forEach((w, i) => { const g = on[i].of.like; if (g && w !== undefined) wishes[place.get(on[i].tick - on[i].of.tick + g.tick)] ??= line[place.get(on[i].tick - on[i].of.tick + g.tick)].d; });
       if (top?.o.of.like) on.forEach((o, i) => { if (o.of === top.o.of && !o.frame) wishes[i] = undefined; }); // there the return goes its own way
-      price(wishes); line = path(on);
+      price(wishes); elsewhere(); line = path(on);
       if (!line) return null;
     }
     // appoggiaturas must not make parallels from harmony to harmony

@@ -157,6 +157,7 @@ function attempt(ex, close, lines, tails, o) {
   const all = function* () { if (home.length) yield* candidates(ex, close, lines, home, { ...o, formulas: true }); yield* candidates(ex, close, lines, tails, o); }; // most closes meet the bass on the tonic
   for (const y of all()) {
     if (o.places && placesIn(y.ex, close.phrase) !== o.places) continue; // ornaments may be new when a phrase returns, its chords stand where they stood
+    if (o.wide && stranded(y.ex, y.from, o.compound) && !stranded(ex, y.from, o.compound)) continue;
     if (!judges.has(y.first)) judges.set(y.first, judge(ex, y.first, last, free));
     if (o.wide) free.arrival = y.ex.harmonies[close.arrive].start;
     const sign = signOf(y.ex, close, y.from), cost = judges.get(y.first)(y.ex) + (y.parts.length ? 0 : 1) + ([sign, ...Object.values(joints(y.ex, close, y.from))].some((x) => o.avoid.has(x)) ? 3 : 0);
@@ -164,6 +165,11 @@ function attempt(ex, close, lines, tails, o) {
     if (!cost || ++n > (o.wide ? 120 : 60) || (best.cost < 1 && n > 3)) break; // sorted by calm the first formulas are much alike
   }
   return best && best.cost < 4 ? { ...best, line: best.parts.length ? textOf(best.parts) : null } : null;
+}
+/** Does a long note outside the chord shortly before a close lose the step it waits for, because the chords after it were moved? */
+function stranded(ex, from, compound) {
+  const beat = compound ? 1.5 : 1, near = sub(from, mul(frac(beat * 2), [2, 1])), S = ex.notes.S;
+  return S.some((n, i) => { const h = n.pitch && cmp(n.start, near) >= 0 && cmp(n.start, from) < 0 && toNumber(n.dur) > beat && harmonyAt(ex.harmonies, n.start), y = S[i + 1]; return h && !isTone(h, n.pitch) && !fifth(h, n.pitch) && !(y?.pitch && Math.abs(dia(y.pitch) - dia(n.pitch)) < 2); });
 }
 /** A close by its notes, to pass it over when it turned out badly with the accompaniment. */
 const signOf = (ex, close, from) => `${close.phrase}: ${ex.notes.S.filter((n) => cmp(n.start, from) >= 0 && cmp(n.start, close.to) < 0).map((n) => `${n.pitch && midi(n.pitch)}/${n.dur}`).join(' ')}`;
@@ -199,11 +205,12 @@ function* written(ex, close, parts, tails, o) {
   const { harmonies: H, notes, metre } = ex, a = close.arrive, from = H[a - parts.length].start, home = (close.kind === 'full' ? H[a - 1] : H[a]).key, S = notes.S, then = at(S, close.to), next = o.wide && then && !then.pitch ? null : then, length = sub(close.to, H[a].start), aim = at(S, H[a].start)?.pitch;
   if (!aim || at(S, H[a].start).role === 'solo' || (next && (!next.pitch || next.role === 'suspension' || next.tieStop))) return;
   const pc = degreePc(home, '1'), around = [aim, before(S, from)?.pitch ?? aim, next?.pitch ?? aim].reduce((x, p) => x + midi(p) / 3, 0), far = (p) => Math.abs(midi(p) + 3 - around), tonics = [-1, 0, 1].map((k) => ({ ...pc, octave: aim.octave + k })).sort((x, y) => far(x) - far(y));
+  const prior = before(S, from), over = prior?.pitch && harmonyAt(H, prior.start), waiting = over && toNumber(prior.dur) > (o.compound ? 1.5 : 1) && !isTone(over, prior.pitch) && !fifth(over, prior.pitch) ? prior.pitch : null; // a long note outside the chord waits for its step: the close begins with it
   const most = { upbeat: o.compound ? 1.5 : 1, rest: close.final ? 9 : toNumber(o.bar) / 2 };
   let n = 0;
   for (const tonic of tonics) for (const tail of tails) {
     const after = filled(read(tail.text)[0], length, most), line = after && sung(ex, [...parts.flat(), ...after], { from, tonic, home, next, to: close.to, wide: o.wide, arrive: H[a].start });
-    if (!line) continue;
+    if (!line || (o.wide && waiting && !(line[0].pitch && Math.abs(dia(line[0].pitch) - dia(waiting)) === 1))) continue;
     const arrival = line.findIndex((x) => eq(x.start, H[a].start));
     if (arrival < 0) continue; // the melody holds a note over the arrival
     if (o.fresh && arrival && line[arrival].pitch && samePitch(line[arrival].pitch, line[arrival - 1].pitch) && !isTone(H[a], line[arrival].pitch)) continue; // a sigh is struck, not repeated

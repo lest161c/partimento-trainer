@@ -5,7 +5,7 @@ import { BLOCKS, BLOCK_BY_ID, inLanguage, isKeyCadence } from '../shared/catalog
 import { shiftsAsBlock } from '../shared/languages.js';
 import { MEANS_BY_ID, meansFor, meansOf, relationOf } from '../shared/modulations.js';
 import { LINKS } from './pattern-links.js';
-import { degreePc, pcDegree, samePc } from '../shared/pitch.js';
+import { degreePc, midi, pcDegree, samePc } from '../shared/pitch.js';
 import { broadRhythms } from './breadth.js';
 
 export const PERFECT = BLOCKS.filter((b) => b.closes).map((b) => b.id);
@@ -53,7 +53,19 @@ function makeMove(block, variant, mode, frame, alt, name = variant.id, layout = 
     broad: total / events.length >= 1.9, average: total / events.length, dissonant: DISSONANT.has(id), plain: PLAIN.has(id),
   };
 }
-const cache = new Map();
+const cache = new Map(), WAITING = { 4: [2, 2, 2, 2, 4, 4], 3: [2, 1, 2, 1, 3, 3] };
+/** Two moves that share a chord keep the top note of the first one. Does it then run into the second chord in fifths or octaves with the bass? */
+export function sharedFifths(x, y) {
+  const k = `${y.mode} ${y.no} ${x.lastGuide}`;
+  if (!fifths.has(k)) fifths.set(k, runsInFifths(x.lastGuide, y));
+  return fifths.get(k);
+}
+const fifths = new Map();
+function runsInFifths(top, { mode, events: [first, second] }) {
+  if (!second || !top || first.bass === second.bass) return false;
+  const pc = (d) => midi({ ...degreePc({ tonic: { step: 'C', alter: 0 }, mode }, d), octave: 4 }) % 12, over = (t, bass) => (pc(t) - pc(bass) + 12) % 12, a = over(top, first.bass);
+  return (a === 7 || a === 0) && a === over(second.tones.find((t) => t.guide).degree, second.bass);
+}
 /** All moves of one mode ('major'|'minor') and frame ('d'|'t'), or only those of one harmonic language. */
 export function movesFor(mode, frame, language = null) {
   const k = mode + frame + (language ?? '');
@@ -64,6 +76,7 @@ export function movesFor(mode, frame, language = null) {
       const m = makeMove(block, v, mode, frame, alt);
       if (!m) continue;
       out.push(m);
+      if (block === 'ped_dominant' && v.id === 'basic') out.push(makeMove(block, v, mode, frame, alt, v.id, 'waiting', WAITING[m.spb])); // romantic: a phrase that only waits, its last seventh a whole bar
       const closes = m.cadence || block === 'cad_half' || block === 'cad_phrygian';
       if (m.idiom === 'chromatic' || (closes && inLanguage(block, 'romantic'))) for (const [layout, slots] of broadRhythms(m.events, m.slots, m.spb, closes)) out.push(makeMove(block, v, mode, frame, alt, v.id, layout, slots));
     }

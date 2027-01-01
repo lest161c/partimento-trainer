@@ -7,6 +7,8 @@ import { CHURCH_MODES, choraleText, motetLabel } from '../shared/motet.js';
 import { tuneBelow } from '../shared/staves.js';
 import { pedalled } from '../shared/sustain.js';
 import { modeDegree } from './degrees.js';
+import { phraseSlurs } from './slurs.js';
+import { spelled } from './spelling.js';
 export { parseMusicXml } from './read.js';
 
 export const DEFAULT_OPTIONS = { realisation: 'full', figures: 'full', degrees: true, blockLabels: true, keyLabels: true,
@@ -78,7 +80,7 @@ function expressionMarks({ dynamics, hairpins, words }) {
 
 /** @param {import('../shared/types').Exercise} exercise @param {Partial<import('../shared/types').XmlOptions>} [options] @returns {string} */
 export function toMusicXml(exercise, options = {}) {
-  const o = { ...DEFAULT_OPTIONS, ...options }, ex = exercise, M = METRES[ex.metre], homeSig = ex.fifths, church = ex.churchMode?.name; // in a church mode the key is only the third over the final
+  const o = { ...DEFAULT_OPTIONS, ...options }, ex = spelled(exercise), M = METRES[ex.metre], homeSig = ex.fifths, church = ex.churchMode?.name; // in a church mode the key is only the third over the final
   DIVISIONS = Object.values(ex.notes).some((l) => l.some((n) => n.dur[1] > 4)) ? 8 : 4;
   const upper = o.realisation === 'none' ? [] : ex.voices.map((v) => v.id).filter((v) => v !== 'B' && (o.realisation === 'full' || v === 'S'));
   const two = upper.length > 0, out = [], low = new Set(['B', ...ex.voices.filter((v) => v.staff === 2 && upper.includes(v.id)).map((v) => v.id)]), staffOf = (v, n) => (low.has(v) || (v === 'S' && tuneBelow(ex, n.start)) ? 2 : 1);
@@ -94,7 +96,7 @@ export function toMusicXml(exercise, options = {}) {
   const barOf = (t) => Math.floor(toNumber(div(t, M.bar)));
 
   // accidentals, bar by bar over all voices of a staff in order of time
-  const accidental = new Map();
+  const accidental = new Map(), anew = new Set(Object.values(ex.notes).flatMap((l) => l.filter((n, i) => n.tieStop && n.pitch && l[i - 1]?.pitch && n.pitch.step !== l[i - 1].pitch.step).map((n) => n.id))); // held over into the other spelling
   for (const [staff, number] of [[upper.filter((v) => !low.has(v)), 1], [[...upper.filter((v) => low.has(v) || (v === 'S' && ex.figuration?.below)), 'B'], 2]]) {
     let before = new Map();
     for (let b = 0; b < ex.bars; b++) {
@@ -105,7 +107,7 @@ export function toMusicXml(exercise, options = {}) {
       for (const { n } of list) {
         const id = dia(n.pitch), sig = signatureAlter(signature[b], n.pitch.step);
         last.set(id, n.pitch.alter);
-        if (n.tieStop) continue;
+        if (n.tieStop && !anew.has(n.id)) continue;
         const now = state.get(id) ?? sig;
         if (n.pitch.alter !== now) accidental.set(n.id, { kind: ACCIDENTAL[n.pitch.alter], cautionary: false });
         else if (!state.has(id) && before.has(id) && before.get(id) !== n.pitch.alter) accidental.set(n.id, { kind: ACCIDENTAL[n.pitch.alter], cautionary: true });
@@ -148,6 +150,8 @@ export function toMusicXml(exercise, options = {}) {
   const labels = o.blockLabels ? ex.blocks.filter((b) => b.drilled || b.label === 'Subject in the bass' || ex.motet).map((b) => ({ at: b.start, text: o.say(motetLabel(ex, b.label)) })) : [];
   const keyMarks = o.keyLabels ? ex.keys.map((k) => ({ at: k.start, text: o.say(keyText(k.key, church)) })) : [];
   const marks = two && ex.expression ? expressionMarks(ex.expression) : [], stress = new Map(two && ex.expression ? ex.expression.accents.map((a) => [a.at.join('/'), a.kind]) : []);
+  const slurs = new Map(); // of the tune, by note
+  if (upper.includes('S')) for (const { from, to } of phraseSlurs(ex)) { slurs.set(from, [...(slurs.get(from) ?? []), 'start']); slurs.set(to, [...(slurs.get(to) ?? []), 'stop']); }
   // One pedal per harmony, only for textures that rely on it.
   const pedal = two ? pedalled(ex).flatMap((run) => [...run.map((h, i) => ({ at: h.start, type: i ? 'change' : 'start' })), { at: run.at(-1).end, type: 'stop', end: true }]) : [];
   const writePedal = (n) => {
@@ -230,7 +234,8 @@ export function toMusicXml(exercise, options = {}) {
     if (two) line(4, `<staff>${staffOf(v, n)}</staff>`);
     if (!chord) (beams.get(n.id) ?? []).forEach((m, i) => line(4, `<beam number="${i + 1}">${m}</beam>`));
     const stressed = v === 'S' && !more && !chord && n.pitch && !n.tieStop && stress.get(n.start.join('/'));
-    if (n.tieStop || n.tieStart || stressed) line(4, `<notations>${n.tieStop ? '<tied type="stop"/>' : ''}${n.tieStart ? '<tied type="start"/>' : ''}${stressed ? `<articulations><${stressed}/></articulations>` : ''}</notations>`);
+    const slur = !chord && !more && slurs.get(n.id);
+    if (n.tieStop || n.tieStart || slur || stressed) line(4, `<notations>${n.tieStop ? '<tied type="stop"/>' : ''}${n.tieStart ? '<tied type="start"/>' : ''}${(slur || []).map((type) => `<slur number="1" type="${type}"${type === 'start' ? ' placement="above"' : ''}/>`).join('')}${stressed ? `<articulations><${stressed}/></articulations>` : ''}</notations>`);
     const degree = (v === 'B' || (ex.motet && low.has(v) && !lowestB(n))) && n.pitch && !more ? degreeOf(n) : null;
     if (degree) line(4, `<lyric number="1"><syllabic>single</syllabic><text>${escapeXml(degree)}</text></lyric>`);
     line(3, '</note>');
