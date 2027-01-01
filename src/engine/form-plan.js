@@ -54,6 +54,7 @@ const spare = (ctx, mode) => ((ctx.spare ??= {})[mode] ??= (() => { const known 
 /** All moves of one phrase, or null. `head`: moves that must come first. */
 function fill(ctx, rng, spec) {
   const { x: before, bars, from, to, lead, turn, close, last, first, head, like, used, closers, sectionStart } = spec, { barred } = ctx;
+  const dead = new Set(); // places from which no way leads to the end
   let nodes = 0;
   const linkRole = to.relation === ctx.homeId ? 'mod_back' : from.relation === ctx.homeId ? 'mod_out' : 'mod_on';
   // Romantic links may dwell for three bars; one that stops on the dominant ends its phrase there.
@@ -66,6 +67,9 @@ function fill(ctx, rng, spec) {
   const step = (s) => {
     if (s.pos === bars) return ends(s) ? s.items : null;
     if (++nodes > NODES) return null;
+    // what follows depends on nothing but this; the other languages keep their order of random numbers, and with it their pieces
+    const state = romantic ? `${s.pos} ${s.x?.no} ${s.key === to} ${s.copied} ${s.items.length}` : null;
+    if (dead.has(state)) return null;
     const opts = [], n = s.items.length;
     const put = (m, elided, w, kind = 'block') => { const pos = s.pos + m.bars - (elided ? 1 : 0); if (pos > bars || !(w > 0)) return; const rank = -Math.log(rng.next() + 1e-9) / w; if (pos < bars || ends({ pos, x: m, key: kind === 'link' ? to : s.key })) opts.push({ m, elided, pos, kind, rank }); };
     if (lead && !n) {
@@ -112,6 +116,7 @@ function fill(ctx, rng, spec) {
       if (r) return r;
       if (nodes > NODES) return null;
     }
+    if (romantic) dead.add(state);
     return null;
   };
   void first;
