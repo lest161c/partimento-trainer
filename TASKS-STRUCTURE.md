@@ -172,9 +172,9 @@ Further decisions follow from the reports.
 | 3 Composer | `src/sonata/` (the first planner, `src/partimento/`, was given up) | done |
 | 4 Motion and ornament | `src/sonata/vary.js`, `finish.js` | done |
 | 5 **The first piece** | genre `adagio`, home page, first visit, switch for the level of detail | done |
-| 6 Review by a critic in words | eight rounds | see the end of this file |
-| 7 **Composition page**, last of all | see below | open |
-| 8 Merge of `main`, German, full test run | | open |
+| 6 Review by a critic in words | eight rounds and a blind comparison | see the end of this file |
+| 7 **Composition page** | five groups of sections that fold, side list, search in both languages (`src/ui/sections.js`, `settings-search.js`) | done |
+| 8 Merge of `main`, German, full test run | | done |
 
 ### Packet 3, first stage
 
@@ -368,3 +368,5 @@ Integrated as form `sonata`, genre `adagio`. Everything above about `src/partime
 
 **Rounds 7 and 8.** Each better than the one before. Mended: suspensions left lying on a close, missing leading notes. Afterwards, not heard by the critic yet: a theme that leaves no higher note for the climax gives way to another.
 Open: the climax is often reached by a leap; 24 bars have not been judged since round 6; 3/4; more passages. Next: packet 7, then packet 8.
+
+**Climaxes that climb, two waves in 24 bars** (`src/sonata/climb.js`). Blind comparison with the version before, eight pairs, a fresh critic: seven for the new one. Open: several pieces in a row share the ladder of equal half notes; the bass under it often zigzags; 3/4; more passages.
