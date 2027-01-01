@@ -363,18 +363,18 @@ function barred(b, c, next) {
   if (b.type === 'A') return c?.type !== 'F' || next.frame;
   return !c || Math.abs(c.d - b.d) > 1 || Math.abs(c.m - b.m) > 2;
 }
-/** The best line for the attacks: one candidate for each. The prices of the steps do not change between the rounds of `sing` and are kept in o.steps. */
-function path(on) {
-  let best = null; const back = [];
+/** The best line for the attacks: one candidate for each. `held`: the notes that are settled already, by attack. The prices of the steps do not change between the rounds of `sing` and are kept in o.steps. */
+function path(on, held = []) {
+  let best = null; const back = [], open = on.map((o, i) => (held[i] === undefined ? o.cands.map((_, k) => k) : [o.cands.indexOf(held[i])]));
   for (let i = 0; i < on.length; i++) {
     const o = on[i], climb = o.climb, C = o.cands, P = i ? on[i - 1].cands : [null], Q = i > 1 ? on[i - 2].cands : [null], now = new Float64Array(P.length * C.length).fill(NO), from = new Int16Array(P.length * C.length);
     const steps = i && o.steps || Float64Array.from({ length: now.length }, (_, x) => { const p = P[Math.floor(x / C.length)], c = C[x % C.length]; return i ? (barred(p, c, o) ? NO : stepCost(p, c, o)) : 0; });
     if (i) o.steps = steps; // the first one of a passage has nothing before it
-    for (let j = 0; j < P.length; j++) for (let k = 0; k < C.length; k++) {
+    for (const j of i ? open[i - 1] : [0]) for (const k of open[i]) {
       const step = steps[j * C.length + k];
       if (step === NO) continue;
       let low = NO, q = 0;
-      if (i < 2) { low = i ? best[j] : 0; if (i) low += shapeCost(null, P[j], C[k], on[i - 1], o); } else for (let h = 0; h < Q.length; h++) {
+      if (i < 2) { low = i ? best[j] : 0; if (i) low += shapeCost(null, P[j], C[k], on[i - 1], o); } else for (const h of i > 1 ? open[i - 2] : [0]) {
         const old = best[h * P.length + j];
         if (old >= low + 3) continue;
         const t = old + shapeCost(Q[h], P[j], C[k], on[i - 1], o);
@@ -522,14 +522,16 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
   if (!line) return null;
   const mild = top && reached(on, line) > 1;
   place = new Map(on.map((o, i) => [o.tick, i]));
+  let held = []; // notes that a revision leaves as they are
+  const free = (i) => { for (let k = i - 3; k <= i + 3; k++) delete held[k]; };
   const compose = () => { for (let round = 0; round < 8; round++) {
-    if (round || worn.size) { price(null); line = path(on); }
+    if (round || worn.size) { price(null); line = path(on, held); }
     if (!line) return false;
     if (frames.some((f) => f.like)) { // second hearing: what returns sings the notes of the first time, moved into its key
       const wishes = on.map((o) => { const g = o.of.like, i = place.get(o.tick - o.of.tick + (g?.tick ?? 0)); return g && !o.extra && !o.free && i !== undefined && line[i] && on[i].of === g ? line[i].d + dia(o.of.pitch) - dia(g.pitch) : undefined; });
       wishes.forEach((w, i) => { const g = on[i].of.like; if (g && w !== undefined) wishes[place.get(on[i].tick - on[i].of.tick + g.tick)] ??= line[place.get(on[i].tick - on[i].of.tick + g.tick)].d; });
       if (top?.o.of.like) on.forEach((o, i) => { if (o.of === top.o.of && !o.frame) wishes[i] = undefined; }); // there the return goes its own way
-      price(wishes); elsewhere(); line = path(on);
+      price(wishes); elsewhere(); line = path(on, held);
       if (!line) return false;
     }
     // appoggiaturas must not make parallels from harmony to harmony
@@ -538,7 +540,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
       return v?.p && w?.p && v.m !== w.m && a.m !== b.m && [5, 8].includes(perfect(b, w)) && (perfect(a, v) === perfect(b, w) || perfect(a, v) === 6);
     }));
     if (!bad.length) break;
-    for (const f of bad) { banned.add(f); banned.add(frames[frames.indexOf(f) - 1]); }
+    for (const f of bad) { banned.add(f); banned.add(frames[frames.indexOf(f) - 1]); if (held.length) { free(place.get(f.tick)); free(place.get(frames[frames.indexOf(f) - 1].tick)); } }
   } return true; };
   if (!compose()) return null;
   if (settings.idea && !phrases.some((p) => p.variation !== undefined)) { // the whole line is looked at a few times, and the calmest one stays
@@ -546,6 +548,8 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
     let best = line, faults = weigh(line);
     for (let n = 0, now = faults; n < 4 && now.length; n++) {
       for (const { i, by } of now) { const at = worn.get(on[i].tick) ?? new Map(); at.set(line[i].m, (at.get(line[i].m) ?? 0) + by); worn.set(on[i].tick, at); }
+      held = [...line];
+      for (const { i } of now) { free(i); const o = on[i]; on.forEach((x, k) => { if (x.of !== o.of && (x.of.like ?? x.of) === (o.of.like ?? o.of) && x.tick - x.of.tick === o.tick - o.of.tick) free(k); }); } // also where the phrase comes back
       if (!compose()) break;
       now = weigh(line);
       if (now.length < faults.length && (!top || reached(on, line) >= Math.min(2, reached(on, best)))) [best, faults] = [line, now];
@@ -570,7 +574,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
   if (tuneOf(settings).bare) return Object.assign(out, { plain: out });
   const bars = (p) => ({ from: p.from * spb * SLOT, to: (p.from + p.bars) * spb * SLOT, close: (p.from + p.bars - 1) * spb * SLOT });
   const spans = phrases.map((p) => ({ ...bars(p), richer: p.richer, fresh: !frames.some((f) => f.like && f.tick >= bars(p).from && f.tick < bars(p).to) }));
-  return Object.assign(ornament(out, { frames, lower, phrases: spans, unit: METRES[settings.metre].slot[1] === 2 ? 2 : 3, second, rich, random, bar: SINGING.has(settings.genre) || tuneOf(settings).sings ? spb * SLOT : 0 }), { plain: out }); // `plain`: without ornaments, if they get in the way of another voice
+  return Object.assign(ornament(out, { frames, lower, phrases: spans, unit: METRES[settings.metre].slot[1] === 2 ? 2 : 3, second, rich, random, bar: SINGING.has(settings.genre) || tuneOf(settings).sings ? spb * SLOT : 0, trill: !settings.idea }), { plain: out }); // `plain`: without ornaments, if they get in the way of another voice
 }
 /** What a romantic melody lacks, from 0 (nothing) up: a high point that is climbed to, a wide range, now and then a wide leap. For comparing versions. */
 export function flatness(notes) {

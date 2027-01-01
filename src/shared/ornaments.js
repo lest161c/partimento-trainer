@@ -18,7 +18,7 @@ const FIGURES = {
 /** @param {{tick, ticks, p, role, event, join, frame, summit}[]} line notes without gaps
  *  @param {{frames, lower, phrases: {from, to, close, richer, fresh}[], unit, second, rich, random}} x  phrases in ticks, `close` where the last bar begins
  *  `fresh`: heard for the first time; what returns unvaried has the ornaments of its model */
-export function ornament(line, { frames, lower, phrases, unit, second, rich, random, bar = 0 }) {
+export function ornament(line, { frames, lower, phrases, unit, second, rich, random, bar = 0, trill = true }) {
   const u = second >= 0.1 ? unit : 2 * unit, voices = Object.values(lower), summit = line.findIndex((n) => n.summit), high = Math.max(...line.map((n) => (n.p ? midi(n.p) : 0)));
   const frameAt = (t) => frames.findLast((f) => f.tick <= t), sounds = (n) => n.p && frameAt(n.tick).named?.has(pcKey(n.p)) !== false && (pcKey(n.p) === pcKey(frameAt(n.tick).pitch) || voices.some((v) => v.some((o) => o.p && o.tick <= n.tick && o.tick + o.ticks > n.tick && pcKey(o.p) === pcKey(n.p))));
   const shuffled = (list) => list.map((x) => ({ x, at: random.next() })).sort((a, b) => a.at - b.at).map(({ x }) => x);
@@ -65,7 +65,7 @@ export function ornament(line, { frames, lower, phrases, unit, second, rich, ran
   }
   // a trill on the last long note over the last dominant, for those who have the fingers
   const goal = frames.findLast((f) => f.goal), at = goal ? line.findIndex((n) => n.tick + n.ticks === goal.tick) : -1;
-  if (rich > 1 && at > 0) { const x = fit(at, 'turn'), n = Math.floor(line[at].ticks / u); if (x && n >= 8 && n % 2 === 0) chosen.set(at, { kind: 'trill', ...x }); }
+  if (trill && rich > 1 && at > 0) { const x = fit(at, 'turn'), n = Math.floor(line[at].ticks / u); if (x && n >= 8 && n % 2 === 0) chosen.set(at, { kind: 'trill', ...x }); }
   return line.flatMap((n, i) => {
     const x = chosen.get(i);
     if (!x) return [n];
