@@ -93,7 +93,7 @@ export function phrasesOf(bars, form = null, settings = null) {
   const before = (p, i) => form.phrases.slice(0, i).filter((q) => q.motif === p.motif).length;
   const dance = ['waltz', 'mazurka'].includes(settings?.genre);
   if (form) return form.phrases.map((p, i) => ({ from: p.from, bars: p.bars, motif: p.motif, richer: form.id !== 'ground' && p.like !== null && (settings.form?.returns === 'varied' || before(p, i) > 2 && before(p, i) % 2 === 1 && before(p, form.phrases.length) > 5),
-    later: before(p, i) > (dance ? 0 : 1), coda: p.close === 'coda', ...(dance ? { middle: p.motif[0] !== form.phrases[0].motif[0] && p.close !== 'coda' } : {}), known: form.id !== 'ground' && before(p, i) > 0, ...(form.id === 'ground' ? { variation: i } : {}) }));
+    later: before(p, i) > (dance ? 0 : 1), turns: before(p, i) % 2 === 1 && p.bars > 1 && form.id !== 'ground', coda: p.close === 'coda', ...(dance ? { middle: p.motif[0] !== form.phrases[0].motif[0] && p.close !== 'coda' } : {}), known: form.id !== 'ground' && before(p, i) > 0, ...(form.id === 'ground' ? { variation: i } : {}) }));
   const out = [];
   for (let at = 0, k = 0; at < bars; k++) { const n = bars - at < 7 && bars - at > 4 ? bars - at : Math.min(4, bars - at); out.push({ from: at, bars: n, motif: 'aaba'[k % 4], section: k % 4 === 2 ? 1 : 0 }); at += n; }
   return out;
@@ -101,7 +101,7 @@ export function phrasesOf(bars, form = null, settings = null) {
 
 /** How much the line may move: 0 plain, 1 simple, 2 rich. */
 export function richness(settings, level) {
-  if (level === 'none') return 0;
+  if (level === 'none') return ownPlays(settings) ? 1 : 0;
   return level === 'florid' || (settings.upperDiminution === 'style' && settings.difficulty >= 4) ? 2 : 1;
 }
 
@@ -174,7 +174,7 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
     }
   }
   // what comes back has the rhythm of the first time, a varied return more notes
-  const closing = (f) => phrases.some((p) => p.later && f.tick >= (p.from + p.bars / 2) * bar && f.tick < (p.from + p.bars) * bar);
+  const closing = (f) => phrases.some((p) => (p.later || p.turns) && f.tick >= (p.from + p.bars / 2) * bar && f.tick < (p.from + p.bars) * bar);
   frames.forEach((f) => {
     const g = f.like, inside = (x) => [...on.values()].filter((o) => o.tick > x.tick && o.tick < x.tick + x.ticks);
     if (g && closing(f)) for (const o of [on.get(f.tick), ...inside(f)]) o.free = true;
@@ -338,6 +338,8 @@ function shapeCost(a, b, c, o, next) {
   if (x >= 4) cost += turned && y === 1 ? -0.5 : turned || !y ? 0.2 : 2.2;
   if (x >= 2 && y >= 2 && !turned) cost += [6, 8].includes(x + y) ? 2.5 : x + y > 7 ? 2 : 0.2;
   if (x >= 2 && y >= 2 && turned) cost += x >= 3 && y >= 3 ? 1.2 : 0.5;
+  if (x >= 5 && y >= 5 && turned) { if (![a, b, c].every((n) => n.type === 'F')) return NO; cost += 12; } // there and back again without a reason
+  if (x >= 5 && !y && !(next?.frame && c.type === 'F')) cost += 5; // and where it is held first, the way back would be forgotten
   if (into >= 5 && out <= -3) cost += 4; // a leap that only falls back is a hiccup
   if (into >= 5 && o.strong && out === -1 && 'FC'.includes(b.type)) cost -= 0.7; // the expressive leap
   if (a.m === c.m && x) cost += 0.6;
@@ -384,7 +386,7 @@ function path(on) {
   return out;
 }
 
-const LOW = 63;
+const LOW = 69;
 const CLIMBS = 16; // places that are tried
 /** Places for the one high point, best first: a chord note or a leaning note above all other frames, a beat long and on a beat, near 70 per cent of the piece, never in the coda (`ending`) and rather not where a known phrase begins (`recalled`).
  *  Not in music that comes back later, since its return would reach as high; but a return may leave its model there and rise above it, after the first note of a harmony. */
@@ -401,12 +403,13 @@ function summits(on, frames, total, ending, recalled) {
   return out.sort((a, b) => b.score - a.score).slice(0, CLIMBS);
 }
 
+const FLOOR = 69; // where the arch begins: the tune lies above its chords, which fill the octave below it
 /** The arch the hand follows: from the middle of the voice up to the high point and back, with a smaller arch in every phrase. */
 export function archOf(phrases, frameBars, random) {
   const peak = 0.64 + 0.12 * random.next();
   return (bar) => {
     const t = bar / frameBars, p = phrases.find((x) => x.from <= bar && x.from + x.bars > bar), k = p ? (bar - p.from) / p.bars : 0;
-    return 65 + 15 * (t < peak ? 0.75 * (t / peak) ** 1.3 + (t > peak - 0.12 ? 0.25 : 0) : 1 - 0.85 * ((t - peak) / (1 - peak)) ** 0.8) + 5 * Math.max(0, 1 - Math.abs(t - peak) * frameBars) + 5 * Math.sin(Math.PI * Math.min(1, k * 1.15)) - 2.5 + (p?.middle ? -5 : p?.middle === false ? 1 : 0) + (p?.variation === undefined ? 0 : p === phrases.at(-1) ? -12 : p === phrases.at(-2) ? 2 : 0); // the middle part lies elsewhere
+    return FLOOR + (80 - FLOOR) * (t < peak ? 0.75 * (t / peak) ** 1.3 + (t > peak - 0.12 ? 0.25 : 0) : 1 - 0.85 * ((t - peak) / (1 - peak)) ** 0.8) + 5 * Math.max(0, 1 - Math.abs(t - peak) * frameBars) + 8 * Math.sin(Math.PI * Math.min(1, k * 1.15)) - 4 + (p?.middle ? -5 : p?.middle === false ? 1 : 0) + (p?.variation === undefined ? 0 : p === phrases.at(-1) ? -12 : p === phrases.at(-2) ? 2 : 0); // the middle part lies elsewhere
   };
 }
 

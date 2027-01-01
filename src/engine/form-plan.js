@@ -57,12 +57,12 @@ function fill(ctx, rng, spec) {
   let nodes = 0;
   const linkRole = to.relation === ctx.homeId ? 'mod_back' : from.relation === ctx.homeId ? 'mod_out' : 'mod_on';
   // Romantic links may dwell for three bars; one that stops on the dominant ends its phrase there.
-  const romantic = ctx.settings.language === 'romantic', fits = (m) => m.bars === 2 || romantic && (m.end === 'T' ? m.bars === 3 && bars >= 4 && !(lead && head) : m.bars === 3 && turn && close === 'h');
+  const romantic = ctx.settings.language === 'romantic', fits = (m) => m.bars === 2 || romantic && (m.end === 'T' ? (m.bars === 3 || m.variant.endsWith('/aug6_long')) && bars >= 4 && !(lead && head) : m.bars === 3 && turn && close === 'h');
+  const lure = (m, n, pos) => (!spec.wanted ? 1 : spec.wanted(m, n, pos === bars) * LURE || 1);
   const links = (lead || turn ? linksFor(ctx, from.key, to.key, linkRole).filter(({ m }) => fits(m) && m.endOnZero && !(m.after === 'cadence' && !lead)) : [])
-    .map((x) => (!romantic ? x : { ...x, w: x.w * (x.m.end === 'D' ? 20 : 1) }));
+    .map((x) => (!romantic ? x : { ...x, w: x.w * (x.m.end === 'D' ? 20 : 1) * lure(x.m, 0, 0) }));
   const ends = (s) => s.pos === bars && s.key === to && s.x.endOnZero && s.x.lastSlots === s.x.spb && (last ? closers.has(s.x.id)
     : close === 'f' ? s.x.cadence && (!closers || closers.has(s.x.id)) : close === 'h' ? s.x.end === 'D' : close === 'x' || close === 'c' ? s.x.end === 'T' && !s.x.cadence : !s.x.cadence && ['D', 'T3', 'T'].includes(s.x.end));
-  const lure = (m, n, pos) => (!spec.wanted ? 1 : spec.wanted(m, n, pos === bars) * LURE || 1);
   const step = (s) => {
     if (s.pos === bars) return ends(s) ? s.items : null;
     if (++nodes > NODES) return null;

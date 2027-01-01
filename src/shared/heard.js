@@ -25,7 +25,7 @@ export const HEARD = {
   rom_long_wait: [at('ped_dominant', 'wait', { bars: 3 }), at('ped_dominant', 'any', { most: 1 }), { not: ['ped_tonic', 'sch_quiescenza'] }],
   rom_coda: [at('sch_quiescenza', 'coda'), at('rom_dominants')],
   rom_far_keys: [at('means:mediant', 'any', { times: 1 }), ...round('rom_round|rom_climb|rom_sigh6')],
-  rom_enharmonic: [at('means:aug6')],
+  rom_enharmonic: [at('means:aug6_long')],
   rom_openings: round('rom_round|rom_climb|rom_inner|rom_sigh6'),
   rom_dominant_colours: [at('rom_ninth|rom_dim_dominant'), at('rom_thirteenth|rom_supertonic')],
   rom_sixths: [at('rom_french'), at('rom_aug6')],
@@ -38,10 +38,12 @@ export const HEARD = {
 /** The rules that the chosen blocks can keep: somebody who takes a block away does not want to hear it. */
 export const rulesFor = (settings) => (HEARD[settings?.idea] ?? []).map((r) => (!r.any ? r : { ...r, any: r.any.filter((id) => id.startsWith('means:') || settings.blocks.some((b) => b.id === id)) })).filter((r) => !r.any || r.any.length);
 
+/** Does the name of a rule mean this block? "means:aug6" is any change of key of that kind, "means:aug6_long" only its long form. */
+const names = (id, block, variant) => (!id.startsWith('means:') ? block === id : /^mod_/.test(block) && (meansOf(variant) === id.slice(6) || variant.endsWith(`/${id.slice(6)}`)));
 /** The rules that a row of blocks breaks. `items`: [{ id, variant, bars, section, phrase }], `goal`: index of the last cadence, `sections`: their letters. */
 export function unheard(rules, { items, goal, sections }) {
   const last = sections.length - 1, coda = items.slice(goal + 1), returns = last > 0 && sections[last][0] === sections[0][0];
-  const is = (r, x) => r.any.some((id) => (id.startsWith('means:') ? /^mod_/.test(x.id) && meansOf(x.variant) === id.slice(6) : x.id === id)) && (!r.bars || x.bars >= r.bars);
+  const is = (r, x) => r.any.some((id) => names(id, x.id, x.variant)) && (!r.bars || x.bars >= r.bars);
   const wait = items.findLastIndex((x, i) => i < goal && (returns ? x.section < last : x.phrase < items[goal].phrase));
   const place = { start: (x, i) => i === 0, first: (x) => x.section === 0, later: (x) => x.section > 0, middle: (x) => x.section > 0 && x.section < last, last: (x) => x.section === last, goal: (x, i) => i === goal, coda: (x) => coda.includes(x), wait: (x, i) => i === wait, any: () => true };
   return rules.filter((r) => {
@@ -55,7 +57,7 @@ export function unheard(rules, { items, goal, sections }) {
 export function wantedAt(rules, { i, goal, section, sections, coda }) {
   const last = sections.length - 1, here = { first: section === 0, later: section > 0, middle: section > 0 && section < last, last: section === last, coda, any: true };
   const own = rules.filter((r) => r.any && !r.most && (here[r.at] || (r.at === 'start' && i === 0) || (r.at === 'goal' && i === goal) || r.at === 'wait'));
-  return (m, n, ends) => own.some((r) => r.any.includes(m.block) && (!r.bars || m.bars >= r.bars) && (r.at !== 'start' || n === 0) && (!['goal', 'wait'].includes(r.at) || ends));
+  return (m, n, ends) => own.some((r) => r.any.some((id) => names(id, m.block, m.variant)) && (!r.bars || m.bars >= r.bars) && (r.at !== 'start' || n === 0) && (!['goal', 'wait'].includes(r.at) || ends));
 }
 /** The same for a finished exercise: in words, or an empty list. */
 export function missing(ex) {

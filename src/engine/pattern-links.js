@@ -4,6 +4,8 @@
 const FIVE = ['1 1 1 1 4', '2 1 2 1 3'], FOUR = ['2 1 1 4', '1 1 1 3'], THREE = ['2 2 4', '2 1 3'], TWO = ['4 4', '3 3'], SUSPENDED = ['2 1 1 4', '3 2 1 3'];
 // Romantic: the same way with room to dwell, three bars instead of two, and longer turns of their own.
 const FIVE_BROAD = ['2 2 2 2 4', '2 1 2 1 3'], FOUR_BROAD = ['4 2 2 4', '3 2 1 3'], THREE_BROAD = ['4 4 4', '3 3 3'], TWICE = ['2 1 1 2 1 1 4', '1 1 1 1 1 1 3'];
+// The chord with two faces sounds for a whole bar, so that the ear has time to take it for the one thing before it turns out to be the other.
+const FACES = ['4 4 2 2 4', '3 3 2 1 3'];
 const link = (id, events, [d, t], extra = {}) => ({ id, events, d, t, ...extra });
 const TABLES = {
   // ---- to a close relative, old tonic diatonic in the new key
@@ -43,6 +45,7 @@ const TABLES = {
     link('aug6', '6(3* 1 6) ~(3* 1 #4) 5(3* 1 5) ~(2* #7 5) 1(1* 3 5)', FIVE), link('neapolitan', '6(1* 3 6) 4(b2* 4 6) 5(1* 3 5) ~(#7* 2 5) 1(1* 3 5)', FIVE),
     link('modal', '6(3* 1 6) +7(4* 2 7) +1(5* 3 1)', THREE),
     link('aug6_broad', '6(3* 1 6) ~(3* 1 #4) 5(3* 1 5) ~(2* #7 5) 1(1* 3 5)', FIVE_BROAD),
+    link('aug6_long', '6(3* 1 6) ~(3* 1 #4) 5(3* 1 5) ~(2* #7 5) 1(1* 3 5)', FACES),
     link('aug6_twice', '6(3* 1 6) ~(b5* 1 6) b2(4* b2 6) 6(#4* 1 3) 5(5* 1 3) ~(5* #7 2) 1(5* 1 3)', TWICE),
     link('neapolitan_broad', '6(1* 3 6) 4(b2* 4 6) 5(1* 3 5) ~(#7* 2 5) 1(1* 3 5)', FIVE_BROAD),
     link('dim7', '6(1* 3 6) ~(2* 4 #7) 5(3* 1 5) ~(2* #7 5) 1(1* 3 5)', FIVE)],
@@ -81,6 +84,7 @@ const TABLES = {
     link('augmented', 'b6(b3* 1 b6) ~(3* 1 b6) 1(3* 1 5)', THREE), link('planing', 'b6(b3* 1 b6) +b7(4* 2 b7) +1(5* 3 1)', THREE), link('wholetone', 'b6(b3* 1 b6) 5(b3* 7 5) 1(3* 1 5)', THREE), link('eleventh', 'b6(1* b3 b6) 5(1* 4 6) 1(1* 3 5)', THREE),
     link('mediant_held', 'b6(1* b3 b6) 1(1*) ~(1* 3 5)', THREE, { languages: ['romantic'] }),
     link('aug6_broad', 'b6(b3* 1 b6) ~(b3* 1 #4) 5(3* 1 5) ~(2* 7 5) 1(1* 3 5)', FIVE_BROAD),
+    link('aug6_long', 'b6(b3* 1 b6) ~(b3* 1 #4) 5(3* 1 5) ~(2* 7 5) 1(1* 3 5)', FACES),
     link('aug6_twice', 'b6(b3* 1 b6) ~(b5* 1 b6) b2(4* b2 b6) b6(#4* 1 b3) 5(5* 1 3) ~(5* 7 2) 1(5* 1 3)', TWICE),
     link('mixture_broad', 'b6(1* b3 b6) 4(1* 4 b6) 5(7* 2 5) 1(1* 3 5)', ['2 2 4 4', '2 1 3 3']),
     link('dim7', 'b6(1* b3 b6) ~(2* 4 7) 5(3* 1 5) ~(2* 7 5) 1(1* 3 5)', FIVE),
@@ -109,11 +113,11 @@ const TABLES = {
   'minor:3:minor': [link('dim7', '3(b5* 7 3) -#7(4* 2 6) 1(3* 1 5)', THREE, { fixed: true }),
     link('dim7_twice', '3(b5* 7 3) 2(4* 6 b1) 3(b5* 7 3) -#7(4* 2 6) 1(3* 1 5)', FIVE_BROAD, { fixed: true })], // iii to i
   // ---- a semitone and a tritone apart
-  'major:7:major': [link('aug6', '7(#2* 7 #4) -5(2* 7 4) 1(1* 3 5)', THREE), link('planing', '7(#4* #2 7) +1(5* 3 1)', TWO),
+  'major:7:major': [link('aug6', '7(#2* 7 #4) -5(2* 7 4) 1(1* 3 5)', THREE), link('aug6_long', '7(#2* 7 #4) -5(2* 7 4) 1(1* 3 5)', THREE_BROAD), link('planing', '7(#4* #2 7) +1(5* 3 1)', TWO),
     link('aug6_twice', '7(#2* 7 #4) -5(2* 7 #3) #4(#2* 7 6) 5(2* 7 4) 1(1* 3 5)', FIVE_BROAD),
     link('thirds', '7(7* #2 #4) -5(7* 2 5) -3(7* 3 5) -1(1* 3 5)', FOUR),
     link('thirds_broad', '7(7* #2 #4) -5(7* 2 5) -3(7* 3 5) -1(1* 3 5)', FOUR_BROAD)], // I to flat II
-  'major:7:minor': [link('aug6', '7(2* 7 #4) -5(2* 7 4) 1(1* 3 5)', THREE),
+  'major:7:minor': [link('aug6', '7(2* 7 #4) -5(2* 7 4) 1(1* 3 5)', THREE), link('aug6_long', '7(2* 7 #4) -5(2* 7 4) 1(1* 3 5)', THREE_BROAD),
     link('aug6_twice', '7(2* 7 #4) -5(2* 7 #3) #4(2* 7 6) 5(2* 7 4) 1(1* 3 5)', FIVE_BROAD),
     link('thirds', '7(7* 2 #4) -5(7* 2 5) -3(7* 3 5) -1(1* 3 5)', FOUR)], // i to flat II
   'major:b2:major': [link('neapolitan', 'b2(b2* 4 b6) 5(1* 3 5) ~(7* 2 5) 1(1* 3 5)', FOUR), link('planing', 'b2(b6* 4 b2) -1(5* 3 1)', TWO),
