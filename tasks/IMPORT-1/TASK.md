@@ -17,9 +17,9 @@ Import any score in MusicXML and practise it as a partimento. If a basso continu
 
 | Packet | Own files | State |
 |---|---|---|
-| 1 Reader: zip, MusicXML, errors | src/import/{zip,read-score,notices,index}.js, tests/import/read*.test.js | open |
+| 1 Reader: zip, MusicXML, errors | src/import/{zip,read-score,notices,index}.js, tests/import/read*.test.js | in work |
 | 2 Reduction: bass, printed figures, figures from the parts; measured on real scores | src/import/{reduce,harmony}.js, tools/compare-figures.mjs, tests/import/{reduce,harmony}*.test.js | open |
-| 3 Library: build from a source, original parts, more metres, saved entries, folders | src/library/build.js, src/ui/saved.js, src/shared/, tests | open |
+| 3 Library: build from a source, original parts, more metres, saved entries, folders | src/library/build.js, src/ui/saved.js, src/shared/, tests | in work |
 | 4 Page: dialog, drag and drop, shelf folders, practice page, German, guide | src/ui/, docs/, tests/ui/import.test.js, tests/language.test.js | open |
 | 5 Review: music, page, code | reports in this folder | open |
 | 6 Corrections | | open |
@@ -33,3 +33,5 @@ Import any score in MusicXML and practise it as a partimento. If a basso continu
 
 ## Log
 
+- Build started: lane A (1, then 2) and lane B (3, then 4) side by side; then three reviews (music, page, code) and one round of corrections.
+- Added by the user: a printed continuo is always what the exercise is built on.
