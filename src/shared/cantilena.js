@@ -50,6 +50,7 @@ const TUNES = {
   sighs: { cells: PAIRS, bare: true }, late_sighs: { cells: PAIRS, late: true, bare: true },
   still: { bare: true, cells: { 4: { open: ['12* 4+1', '12* 4-1', '16*', '8* 8+1', '12* 2+1 2-1'], answer: ['12* 4-1', '16*', '8*a 8-1'] }, 3: { open: ['8* 4+1', '12*', '8* 4-1', '8* 2+1 2-1'], answer: ['12*', '8* 4-1', '8*a 4-1'] }, 6: { open: ['10* 2+1', '12*', '6* 6-1', '12*'], answer: ['12*', '6*a 6-1', '10* 2-1'] } } },
   march: { bare: true, cells: { 4: { open: ['4* 3+0 1+0 8+0', '4* 4+1 3+0 1-1 4+1', '4* 4+0 3+1 1+0 4+0', '4* 3+0 1+0 4+2 4-1'], answer: ['4* 4-1 3-1 1+0 4-1', '8*a 8-1', '4* 3-1 1-1 8-1', '8* 3-1 1-1 4-1'] } } },
+  hymn: { bare: true, cells: { 4: { open: ['4* 4+1 3-1 1+1 4+0', '4* 4+1 4+1 4-1', '4* 4-1 3+1 1+1 4-1', '4* 4+2 4-1 4-1'], answer: ['4* 4-1 3+1 1-1 4-1', '4* 4-1 4-1 4+0', '4* 4+1 8-1'] } } },
   dotted: { bare: true, cells: { 3: { open: ['3* 1+1 4+0 4+0', '3*a 1-1 4+2 4+0', '3* 1+1 4+3 4-1'], answer: ['12*', '8* 4r', '8*a 4-1'] } } },
   slow_waltz: { cells: { 3: { open: ['6* 2+1 2+1 2-1', '6* 2-1 2+2 2-1', '4* 2+1 2+1 4+2', '6*a 2-1 4+3', '4* 4+4 2-1 2-1'], second: ['4* 4+4 4-1', '2* 2+2 2+2 2+2 4-1', '8* 2+1 2-1', '6* 2+1 4+4'], answer: ['8*a 4-1', '6* 2-1 4-1', '4* 2-1 2-1 4-1', '12*'], other: ['4* 2+2 2+2 2-1 2-1', '4* 4+5 4-1'] } } },
   running: { cells: { 3: { open: ['2* 2+1 2+1 2+1 2-1 2-1', '2* 2-1 2-1 2-1 2+1 2+1', '4* 2+1 2-1 2-1 2-1', '2* 2+2 2+2 2+2 2-1 2-1'], answer: ['4* 2-1 2-1 2-1 2-1', '8*a 4-1', '2* 2-1 2-1 2-1 4+1'] } } },
@@ -58,7 +59,7 @@ const TUNES = {
 const tuneOf = (settings) => (ownPlays(settings) ? TUNES[playOf(settings)?.tune] ?? {} : {});
 /** No closes and ornaments in short notes for this tune. */
 export const bareTune = (settings) => Boolean(settings && tuneOf(settings).bare);
-const UPBEAT_SHARE = 0.55; // of the pieces try to begin with an upbeat; not every first harmony has room for it
+const UPBEAT_SHARE = 0.7; // of the pieces try to begin with an upbeat; not every first harmony has room for it
 // Variations over a ground: notes in one bar of 6/8 (a bar of the frame has a third more), from plain to flowing, the last one calm again.
 const GROW = [3, 5, 8, 11];
 const SPLIT = { 4: [[4], [3, 1], [2, 1, 1], [1, 1, 1, 1]], 6: [[6], [4, 2], [2, 2, 2], [2, 2, 1, 1], [2, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1]] };
@@ -509,6 +510,11 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
     const role = o.tied && same ? 'suspension' : c.type === 'A' ? 'appoggiatura' : 'FC'.includes(c.type) ? 'chord' : was && line[i + 1] && Math.sign(c.d - was.d) === Math.sign(line[i + 1].d - c.d) ? 'passing' : 'neighbour';
     out.push({ tick: o.tick, ticks: o.ticks, p: c.p, role, event: f.event, join: Boolean(hold), frame: c.type === 'F' && (o.frame || on[i - 1].frame && was?.type === 'A'), ...(i === peak ? { summit: true } : {}), ...(o.hold ? { hold: o.hold } : {}) });
   });
+  // the same note and its neighbour twice over (x y x x y x) is a saw: the second time the note stays
+  for (let i = 0; i + 5 < out.length; i++) {
+    const w = out.slice(i, i + 6), same = (a, b) => a.p && b.p && midi(a.p) === midi(b.p);
+    if (w.every((n) => n.ticks === w[0].ticks && !n.join) && !same(w[0], w[1]) && [2, 3, 5].every((k) => same(w[0], w[k])) && same(w[1], w[4]) && !w[4].frame && !w[4].summit && w[4].event === w[3].event) { w[3].ticks += w[4].ticks; out.splice(i + 4, 1); }
+  }
   if (tuneOf(settings).bare) return Object.assign(out, { plain: out });
   const bars = (p) => ({ from: p.from * spb * SLOT, to: (p.from + p.bars) * spb * SLOT, close: (p.from + p.bars - 1) * spb * SLOT });
   const spans = phrases.map((p) => ({ ...bars(p), richer: p.richer, fresh: !frames.some((f) => f.like && f.tick >= bars(p).from && f.tick < bars(p).to) }));

@@ -18,8 +18,8 @@ export const PLAYS = {
     way('sixteenths', '4/4', [66, 80], 'rising_run', { tune: 'plain', shapes: 'period:8 sentence:16' }),
   ],
   rom_cadences: [ // the one preset in which a hymn is at home
-    way('chorale', '4/4', [44, 54], 'full_chords', { ...minor, tune: 'march', shapes: 'ternary:24' }),
-    way('sarabande', '3/4', [54, 66], 'low_gymnopedie free_voices', { tune: 'plain', shapes: 'ternary:24' }),
+    way('chorale', '4/4', [44, 54], 'full_chords', { ...minor, tune: 'hymn', shapes: 'ternary:24' }),
+    way('sarabande', '3/4', [54, 66], 'low_gymnopedie creeping_chords', { tune: 'plain', shapes: 'ternary:24' }),
     way('pulsing', '4/4', [54, 66], 'creeping_chords inner_arpeggio', { tune: 'still', shapes: 'ternary:24' }),
   ],
   rom_chromatic: [
@@ -29,7 +29,7 @@ export const PLAYS = {
   ],
   rom_song_plan: [
     way('inner', '4/4', [66, 80], 'inner_arpeggio after_beat', { shapes: 'ternary:24' }),
-    way('rocking', '6/8', [44, 54], 'barcarolle inner_arpeggio', { shapes: 'ternary:24 ternary:32' }),
+    way('rocking', '6/8', [44, 54], 'barcarolle after_beat', { shapes: 'ternary:24 ternary:32' }),
     way('duet', '6/8', [44, 54], 'duet after_held', { ...major, shapes: 'ternary:24 ternary:32' }),
     way('cello', '4/4', [63, 76], 'free_voices tune_below', { tune: 'plain', shapes: 'ternary:24' }),
   ],
@@ -40,7 +40,7 @@ export const PLAYS = {
     way('two_voices', '6/8', [40, 50], 'nocturne duet', { ...major, tune: 'song', shapes: 'ternary:32' }),
   ],
   rom_waltz_plan: [
-    way('brilliant', '3/4', [138, 168], 'waltz_low low_gymnopedie', { ...major, shapes: 'song:32' }),
+    way('brilliant', '3/4', [138, 168], 'waltz_low', { ...major, shapes: 'song:32' }),
     way('cello', '3/4', [96, 120], 'tune_below waltz_low', { ...minor, tune: 'slow_waltz', shapes: 'song:32' }),
     way('sixths', '3/4', [108, 126], 'waltz_low duet', { ...major, tune: 'slow_waltz', shapes: 'song:32' }),
     way('minor', '3/4', [126, 152], 'waltz_low double_grips', { ...minor, shapes: 'song:32' }),
@@ -53,19 +53,19 @@ export const PLAYS = {
   ],
   rom_funeral: [
     way('bells', '4/4', [46, 58], 'march nocturne', { tune: 'march', shapes: 'ternary:24 ternary:32', weight: 3 }),
-    way('procession', '4/4', [44, 52], 'full_chords', { tune: 'march', shapes: 'ternary:24' }),
+    way('procession', '4/4', [44, 52], 'full_chords', { tune: 'hymn', shapes: 'ternary:24' }),
     way('late_chords', '4/4', [46, 54], 'after_held inner_arpeggio', { tune: 'march', shapes: 'ternary:24' }),
   ],
   rom_fantasia_plan: [
     way('storm', '4/4', [80, 96], 'rising_run full_chords free_voices', { shapes: 'ABCA:32' }),
-    way('sweeping', '4/4', [66, 80], 'etude tune_below full_chords', { shapes: 'ABACA:32' }),
+    way('sweeping', '4/4', [66, 80], 'etude tune_below', { shapes: 'ABACA:32' }),
     way('pulsing', '12/8', [54, 66], 'soft_chords nocturne etude', { shapes: 'ABCA:32' }),
     way('octaves', '4/4', [72, 84], 'etude full_chords creeping_chords', { ...minor, tune: 'march', shapes: 'ABCA:32' }),
   ],
   rom_minor_colour: [ // the lowered 6 lies in an inner voice and has to be heard there
     way('drops', '4/4', [60, 72], 'repeated_note tune_below', { tune: 'song', shapes: 'ternary:24' }),
     way('band', '12/8', [50, 60], 'inner_arpeggio after_held', { tune: 'still', shapes: 'ternary:16 ternary:24' }),
-    way('intermezzo', '3/4', [72, 84], 'free_voices nocturne', { tune: 'plain', shapes: 'ternary:24' }),
+    way('intermezzo', '3/4', [72, 84], 'free_voices after_beat', { tune: 'plain', shapes: 'ternary:24' }),
   ],
   rom_creeping: [ // a tune that hardly moves, so that the bass is heard
     way('pulsing', '4/4', [54, 66], 'creeping_chords', { tune: 'still', shapes: 'sentence:16' }),
@@ -87,7 +87,7 @@ export const PLAYS = {
   rom_long_wait: [
     way('pulsing', '12/8', [60, 72], 'soft_chords', { tune: 'plain', shapes: 'sentence:24' }),
     way('drops', '4/4', [60, 72], 'repeated_note', { tune: 'song', shapes: 'sentence:24' }),
-    way('swelling', '4/4', [63, 76], 'nocturne etude', { tune: 'plain', shapes: 'sentence:24' }),
+    way('swelling', '4/4', [63, 76], 'nocturne repeated_note', { tune: 'plain', shapes: 'sentence:24' }),
   ],
   rom_coda: [
     way('speaking', '4/4', [50, 62], 'free_voices low_gymnopedie', { tune: 'plain', shapes: 'ternary:16 binary:16' }),
@@ -95,9 +95,9 @@ export const PLAYS = {
     way('running', '4/4', [66, 80], 'rising_run free_voices', { tune: 'plain', shapes: 'binary:16 ternary:24' }),
   ],
   rom_far_keys: [ // the change of key is a change of light
-    way('band', '12/8', [48, 58], 'inner_arpeggio nocturne', { tune: 'still', shapes: 'ternary:24' }),
+    way('band', '12/8', [48, 58], 'inner_arpeggio after_held', { tune: 'still', shapes: 'ternary:24' }),
     way('chorale', '4/4', [58, 68], 'stride full_chords', { tune: 'song', shapes: 'ternary:24' }),
-    way('broad', '12/8', [44, 52], 'soft_chords full_chords', { tune: 'plain', shapes: 'ternary:12' }),
+    way('broad', '12/8', [44, 52], 'soft_chords full_chords', { tune: 'plain', shapes: 'ternary:24' }),
   ],
   rom_enharmonic: [
     way('hollow', '12/8', [42, 52], 'nocturne creeping_chords', { ...minor, tune: 'still', shapes: 'ternary:24' }),
@@ -119,7 +119,7 @@ export const PLAYS = {
   rom_sixths: [
     way('stride', '4/4', [56, 66], 'stride full_chords', { ...minor, tune: 'late', shapes: 'ternary:24' }),
     way('split', '12/8', [44, 52], 'split_chord creeping_chords', { tune: 'song', shapes: 'ternary:24' }),
-    way('drops', '4/4', [60, 70], 'repeated_note inner_arpeggio', { tune: 'plain', shapes: 'ternary:24' }),
+    way('drops', '4/4', [60, 70], 'repeated_note after_held', { tune: 'plain', shapes: 'ternary:24' }),
   ],
   rom_descent: [
     way('pulsing', '4/4', [56, 66], 'creeping_chords nocturne', { tune: 'still', shapes: 'ternary:24' }),
@@ -143,7 +143,7 @@ export const PLAYS = {
   ],
   rom_epilogue: [
     way('bells', '4/4', [52, 63], 'after_held free_voices', { tune: 'plain', shapes: 'ternary:16 ternary:24' }),
-    way('band', '12/8', [44, 52], 'inner_arpeggio nocturne', { tune: 'still', shapes: 'ternary:16' }),
+    way('band', '12/8', [44, 52], 'inner_arpeggio after_held', { tune: 'still', shapes: 'ternary:16' }),
     way('intermezzo', '3/4', [63, 76], 'free_voices low_gymnopedie', { tune: 'plain', shapes: 'ternary:16 ternary:24' }),
   ],
   // ---- kinds of piece; without a combination their tempo is that of the genre
@@ -162,7 +162,7 @@ export const PLAYS = {
     way('wave6', '6/8', [36, 56], 'nocturne duet', { tune: 'song' }),
   ],
   waltz: [
-    way('brilliant', '3/4', [126, 200], 'waltz_low low_gymnopedie', { weight: 3 }),
+    way('brilliant', '3/4', [126, 200], 'waltz_low', { weight: 3 }),
     way('sixths', '3/4', [90, 200], 'waltz_low duet', major),
     way('minor', '3/4', [90, 200], 'waltz_low double_grips', minor),
     way('cello', '3/4', [80, 126], 'tune_below waltz_low', { ...minor, tune: 'slow_waltz' }),
@@ -179,12 +179,12 @@ export const PLAYS = {
   ],
   fantasia: [
     way('storm', '4/4', [60, 108], 'rising_run full_chords free_voices'),
-    way('sweeping', '4/4', [60, 108], 'etude tune_below full_chords'),
+    way('sweeping', '4/4', [60, 108], 'etude tune_below'),
     way('octaves', '4/4', [60, 108], 'etude full_chords creeping_chords', { ...minor, tune: 'march' }),
     way('pulsing', '12/8', [44, 76], 'soft_chords nocturne etude'),
   ],
   intermezzo: [
-    way('speaking', '4/4', [48, 80], 'free_voices nocturne', { tune: 'plain' }),
+    way('speaking', '4/4', [48, 80], 'free_voices after_beat', { tune: 'plain' }),
     way('syncopated', '4/4', [48, 80], 'after_held inner_arpeggio', { tune: 'plain' }),
     way('dense', '4/4', [48, 80], 'soft_chords free_voices', { tune: 'plain' }),
   ],
@@ -205,7 +205,7 @@ export const PLAYS = {
   ],
   funeral_march: [
     way('bells', '4/4', [40, 66], 'march nocturne', { weight: 3 }),
-    way('procession', '4/4', [40, 66], 'full_chords'),
+    way('procession', '4/4', [40, 66], 'full_chords', { tune: 'hymn' }),
     way('late_chords', '4/4', [40, 66], 'after_held inner_arpeggio'),
   ],
   // ---- any other piece in the romantic language, or a metre that none of the ways above has

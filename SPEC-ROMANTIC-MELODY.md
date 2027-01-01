@@ -31,6 +31,12 @@ The hand position (`voicing.js`) or the fixed guide of a block gives the top voi
 
 Triplets against eighths are not written: the notation of an exercise has no tuplets **[D]**. Groups of three and six occur in 6/8 and 12/8.
 
+**What the way of playing asks for** (`TUNES`, by `tune` in `src/figuration/scenes.js`) **[D]**: so many notes in a bar (`plain`, `song`, `legs`, `late`), or rhythms of its own: `still` (long notes over a moving accompaniment), `sighs` (pairs with the weight on the first note), `march`, `hymn`, `dotted`, `slow_waltz`, `running`. Tunes marked `bare` get no ornaments and no closes in notes shorter than a sixteenth.
+
+**Upbeat** **[D]**: a real incomplete bar would move every form, drill and block by a part of a bar. So the accompaniment begins on the beat, and the melody enters late in the first harmony and leads into the next one (`exercise.upbeat` = the moment of entry). Phrases that bring the first one back unchanged begin in the same way.
+
+**End** **[D]**: in the bar before the last the melody has its harmonies and at most one more note, and the last close takes the calmest formula that fits.
+
 ## 4. Pitch
 
 For each attack all possible notes are listed: frame, chord notes, scale, semitone neighbours of chord notes, and, at the beginning of a harmony, notes leaning on the frame. The cheapest path is found with a look at three notes at a time. What the prices say:

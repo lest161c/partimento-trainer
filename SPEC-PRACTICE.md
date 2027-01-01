@@ -50,20 +50,12 @@ Group `romantic`. The melody stays as composed; all other voices are laid out an
 - **Two staves:** B is always on the lower one, S on the upper one. Inner notes go to A (upper staff) if they lie high enough, else to T (lower staff). Hidden rests fill the voice that is silent.
 - `exercise.figuration.pedal` lists the stretches `{start, end}` in which the texture counts on the pedal; `src/shared/sustain.js` reads it for print, MIDI and playback. `exercise.balance` keeps the accompaniment below the melody.
 
-**Changing with the form** (`scenes`) reads the kind of piece from the settings. The first part and its returns share a texture, every other part has its own:
+**Changing with the form** (`scenes`) plays one of the **ways** of `src/figuration/scenes.js` **[D]**. `PLAYS` lists several for every romantic combination and every romantic kind of piece:
 
-| Piece | First part | Other parts |
-|---|---|---|
-| Nocturne, and pieces without a kind | arpeggio | soft chords, then chords after the beat |
-| Song without words | inner arpeggio | chords after the beat |
-| Barcarolle | barcarolle | inner arpeggio |
-| Impromptu | etude arpeggio | soft chords |
-| Intermezzo | soft chords | arpeggio |
-| Fantasia | arpeggio | soft chords, etude arpeggio |
-| Romance | duet | chords after the beat, soft chords |
-| Waltz | low bass and chords | the same with the melody in thirds and sixths |
-| Mazurka | open fifths | low bass and chords with thirds and sixths, then without |
-| Funeral march | tolling bass | arpeggio (trio) |
+- A way names its metres, tempi, modes and forms with their lengths, the texture of the first part and its returns (`first`), those of the contrasting parts in turn (`others`; none = one texture throughout), perhaps another one for the last return (`last`), and what the melody is like (`tune`, see SPEC-ROMANTIC-MELODY.md, section 3).
+- `playOf(settings)` is the only reader. It draws a way from the seed by `settings.idea` (the combination), else by `settings.genre`, else from `default`. It takes only ways that fit metre, mode and tempo; if none does, the tempo is given up first, then the mode.
+- The combination draws the way **first**; metre, tempo, length, form and mode follow from it. Choosing another combination, genre or language on the Compose page removes `idea`; key, seed and length leave it.
+- Full chords throughout (`full_chords`) are kept for the chorale and the procession of the funeral march. A funeral march gets no ornaments.
 
 About one last return in three is loud, with the melody in octaves up to the coda. `loudReturn` (`src/shared/returns.js`) decides it from the seed alone; an intermezzo and a berceuse always return softly. If the right hand is busy in the first part, the arpeggio of the nocturne carries the octaves.
 

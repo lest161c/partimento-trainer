@@ -14,6 +14,7 @@ import { COMBINATIONS, COMBINATION_BY_ID, combinationSettings, figurationOf } fr
 import { METRES } from '../../src/shared/constants.js';
 import { midi } from '../../src/shared/pitch.js';
 import { toNumber } from '../../src/shared/fraction.js';
+import { tuneBelow } from '../../src/shared/staves.js';
 import { completeSettings } from '../../src/ui/storage.js';
 
 const { playOf } = await import('../../src/figuration/scenes.js').catch((e) => { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; return { playOf: () => null }; });
@@ -44,7 +45,7 @@ export function pieceOf(ex) {
     for (const n of ex.notes[v.id]) for (const p of n.pitch ? [n.pitch, ...(n.with ?? [])] : []) {
       const m = midi(p), t = toNumber(n.start), d = toNumber(n.dur), o = open.get(m);
       if (n.tieStop && o && Math.abs(o[0] + o[1] - t) < 1e-6) { o[1] += d; continue; }
-      const q = [t, d, m, hand, v.id, v.id === 'S' && p === n.pitch]; open.set(m, q); notes.push(q);
+      const q = [t, d, m, v.id === 'S' && tuneBelow(ex, n.start) ? 1 : hand, v.id, v.id === 'S' && p === n.pitch]; open.set(m, q); notes.push(q);
     }
   }
   notes.sort((a, b) => a[0] - b[0] || a[2] - b[2]);
