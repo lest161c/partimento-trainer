@@ -16,7 +16,8 @@ import { dia } from '../shared/pitch.js';
 import { rolesList } from './controls.js';
 import { formPicture } from './form-picture.js';
 import { download, el, svg } from './dom.js';
-import { cleanTags, listSaved, putSaved, readSavedFile, removeSaved, savedFile } from './saved.js';
+import { folderField, inFolder, lastFolder, rememberFolder, titleOf } from './folders.js';
+import { cleanTags, listFolders, listSaved, moveSaved, putSaved, readSavedFile, removeSaved, savedFile } from './saved.js';
 import { blockName, degreeText, figureRows, keyText } from './text.js';
 
 const ROMAN = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
@@ -51,9 +52,9 @@ const BOOKS = [...COLLECTIONS.flatMap((c) => (c.id === 'handel'
   { id: 'combi', author: 'Combinations to try', title: 'Recipes', volume: '', kind: 'combi', parts: [] },
   { id: 'own', author: 'My shelf', title: 'Saved pieces', volume: '', parts: [] }];
 
-/** @param {{state: object, onOpen: (id: string) => void, onOpenSaved: (entry: object) => void, onChange: () => void, say: (text: string) => void}} o */
-export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say }) {
-  let entries = null, own = [], book = 'fenaroli-1', words = '', tags = new Set(), asked = null;
+/** @param {{state: object, onOpen: (id: string) => void, onOpenSaved: (entry: object) => void, onChange: () => void, onImport: () => void, say: (text: string) => void}} o */
+export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, onImport, say }) {
+  let entries = null, own = [], book = 'fenaroli-1', words = '', tags = new Set(), asked = null, unfolded = new Set([lastFolder()]), arrived = null; // arrived = what was just imported
   const label = (b) => (b.c ? b.id === 'handel' ? 'Handel' : `Fenaroli, Book ${b.parts[0].n}` : b.kind ? b.title : 'Saved pieces');
   function historical() {
     return PIECES.map((p) => {
@@ -76,7 +77,7 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
   const combinations = () => COMBINATIONS.map((x) => ({ id: `combi-${x.id}`, book: 'combi', combi: x, name: x.label, full: `${x.label} ${x.about}`, key: '', metre: metresOf(x).join(' '), bars: x.shape[0].bars,
     tags: ['combination', ...x.categories.map((c) => CATEGORIES.find((q) => q.id === c).label.toLowerCase()), LANGUAGES[x.language].label.toLowerCase(), ...modesOf(x), ...metresOf(x)] }));
   const collectionOf = (p) => COLLECTIONS.find((c) => c.id === p.collection).name(p);
-  const saved = () => listSaved().map((x) => ({ id: x.id, saved: x, book: 'own', name: x.name, full: x.name, key: x.about.key, metre: x.about.metre, bars: x.about.bars, tags: [...x.tags, 'saved', ...x.about.tags], incipit: x.about.incipit }));
+  const saved = () => listSaved().map((x) => ({ id: x.id, saved: x, book: 'own', name: x.name, full: titleOf(x), folder: x.folder, key: x.about.key, metre: x.about.metre, bars: x.about.bars, tags: [...x.tags, 'saved', ...x.about.tags], incipit: x.about.incipit }));
   const learned = (e) => !e.saved && state.learned.includes(e.id);
   const tagsOf = (e) => (learned(e) ? [...e.tags, 'learned'] : e.tags);
 
@@ -86,7 +87,7 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
   function hit(e) {
     const own2 = tagsOf(e), slugs = own2.flatMap((t) => [slug(t), alike(slug(shownText(t)))]);
     if (![...tags].every((t) => own2.includes(t))) return false;
-    const all = [e.full, e.name, e.key, e.metre, ...own2], text = plainText([...all, ...all.map(shownText)].join(' ')); // English and the language of the page
+    const all = [e.full, e.name, e.folder ?? '', e.key, e.metre, ...own2], text = plainText([...all, ...all.map(shownText)].join(' ')); // English and the language of the page
     return words.toLowerCase().split(/\s+/).filter(Boolean).every((w) => (w[0] === '#' && w.length > 1 ? slugs.some((s) => s.includes(alike(slug(w.slice(1))))) : w === '#' || text.includes(plainText(w))));
   }
   const searching = () => Boolean(words.trim() || tags.size);
@@ -101,12 +102,25 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
   }));
   const pages = el('div', { class: 'book-pages', id: 'book-pages' });
   const file = el('input', { type: 'file', id: 'shelf-file', accept: '.json,application/json', hidden: true, onchange: async () => {
-    const f = file.files[0]; file.value = ''; if (!f) return;
-    try { const n = readSavedFile(await f.text()); own = saved(); book = 'own'; draw(); say(n ? `${n} ${n === 1 ? 'piece' : 'pieces'} added to your shelf.` : 'Your shelf already holds these pieces.'); } catch (e) { say(`This file could not be used: ${e.message}.`); }
+    const f = file.files[0]; file.value = ''; if (f) say(await add(f));
   } });
+  /** Puts the pieces of a shelf file on the shelf. @returns {Promise<string>} what came of it */
+  async function add(f) {
+    try { const n = readSavedFile(await f.text()); own = saved(); book = 'own'; draw(); return n ? `${n} ${n === 1 ? 'piece' : 'pieces'} added to your shelf.` : 'Your shelf already holds these pieces.'; } catch (e) { return `This file could not be used: ${e.message}.`; }
+  }
+  // Moving a piece into another folder
+  let moving = null;
+  const target = folderField('move-folder'), moveName = el('b', { translate: 'no' });
+  const moveMenu = el('form', { id: 'move-menu', popover: 'auto', class: 'pop', onsubmit: (e) => {
+    e.preventDefault(); if (target.unnamed()) return;
+    const ok = moveSaved(moving, target.value); if (ok) { rememberFolder(target.value); unfolded.add(target.value); }
+    moveMenu.hidePopover(); own = saved(); draw(); document.getElementById(`move-${moving}`)?.focus();
+    say(ok ? 'The piece was moved.' : 'The browser did not keep it: its storage is full or switched off. Use Export instead.');
+  } }, el('h2', { text: 'Move to a folder' }), moveName, target.root, el('div', { class: 'row' }, el('button', { type: 'submit', class: 'primary', id: 'move-go', text: 'Move' }), el('button', { type: 'button', id: 'move-cancel', text: 'Cancel', onclick: () => moveMenu.hidePopover() })));
+  const askFolder = (x) => { moving = x.id; moveName.textContent = titleOf(x); target.sync(x.folder); moveMenu.showPopover(); document.getElementById('move-folder').focus(); };
   const root = el('main', { class: 'library', id: 'pieces-page', hidden: true },
     el('div', { class: 'library-search' }, search, found), chips,
-    el('div', { class: 'shelf', role: 'group', 'aria-label': 'Books' }, [...covers.values()].map((c) => c.root)), pages);
+    el('div', { class: 'shelf', role: 'group', 'aria-label': 'Books' }, [...covers.values()].map((c) => c.root)), pages, moveMenu);
 
   /** A combination as a recipe: what opens, what goes on, what closes, and what to change next. */
   function recipe(e) {
@@ -118,9 +132,9 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
   function card(e) {
     if (e.combi) return recipe(e);
     const open = el('button', { type: 'button', id: `piece-${e.id}`, class: 'sheet-cover', 'aria-label': `${e.full}, ${e.key}, ${e.bars} bars of ${e.metre}`, onclick: () => (e.saved ? onOpenSaved(e.saved) : onOpen(e.id)) },
-      el('b', { text: book === null && !e.saved ? e.full : e.name, translate: e.saved && 'no' }), el('span', { class: 'sheet-key', text: e.key }), e.book === 'octave' && el('span', { class: 'sheet-kind', text: e.tags.includes('written rule') ? 'His own rule' : 'Our reading' }), incipit(e.incipit, e.treble), el('small', { text: `${e.bars} bars of ${e.metre}` }));
+      e.saved?.composer && el('span', { class: 'sheet-by', text: e.saved.composer, translate: 'no' }), el('b', { text: book === null && !e.saved ? e.full : e.name, translate: e.saved && 'no' }), el('span', { class: 'sheet-key', text: e.key }), e.book === 'octave' && el('span', { class: 'sheet-kind', text: e.tags.includes('written rule') ? 'His own rule' : 'Our reading' }), incipit(e.incipit, e.treble), el('small', { text: `${e.bars} bars of ${e.metre}` }));
     const foot = e.saved
-      ? el('div', { class: 'card-foot' }, el('span', { class: 'own-tags' }, e.saved.tags.map((t) => el('button', { type: 'button', class: 'tag', text: t, onclick: () => pickTag(t) }))),
+      ? el('div', { class: 'card-foot' }, el('span', { class: 'own-tags' }, e.saved.tags.map((t) => el('button', { type: 'button', class: 'tag', text: t, onclick: () => pickTag(t) }))), el('button', { type: 'button', class: 'quiet', id: `move-${e.id}`, text: 'Move', title: 'Move to a folder', onclick: () => askFolder(e.saved) }),
         el('button', { type: 'button', class: 'quiet', id: `remove-${e.id}`, onclick: () => { if (asked !== e.id) { asked = e.id; draw(); return; } asked = null; removeSaved(e.id); own = saved(); draw(); say(`"${e.name}" was removed.`); }, text: asked === e.id ? 'Really remove?' : 'Remove' }))
       : el('label', { class: 'check' }, el('input', { type: 'checkbox', id: `learned-${e.id}`, 'aria-label': `${e.full}: learned`, checked: learned(e), onchange: (x) => { state.learned = x.target.checked ? [...new Set([...state.learned, e.id])] : state.learned.filter((y) => y !== e.id); onChange(); draw(); } }), el('span', { text: 'Learned' }));
     return el('li', { class: `piece${learned(e) ? ' is-learned' : ''}` }, open, foot);
@@ -152,17 +166,30 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
     book && el('p', { class: 'help', text: 'Play the melody, write or play your own bass, then compare it. Under "Harmony" are three suggestions of this program, from plain triads to applied dominants, and the setting from the hymn book. Melodies and settings: Mutopia Project, released by their typesetters under CC0. The composers\' names are given as the source gives them.' })],
   bach: () => [el('p', { text: 'Tunes that Bach wrote or made famous. Find a bass and chords of your own; the solution is what Bach himself wrote.' }),
     book && el('p', { class: 'help', text: 'Many chorale tunes are older than Bach; the harmony is his. "Harmony" on the practice page starts with his setting. Where this program finds simpler chords that keep its rules, they stand below it for comparison. The same tunes come back in the schema puzzle.' })] };
+  /** What was just imported, with the way to practise it. */
+  const arrival = () => arrived && el('div', { class: 'arrived-note', id: 'import-note', role: 'status' },
+    el('p', {}, arrived.entries.length === 1 ? [el('b', { translate: 'no', text: titleOf(arrived.entries[0]) }), ' is on your shelf now.'] : `${arrived.entries.length} pieces are on your shelf now.`, arrived.failed > 0 && ` ${arrived.failed} ${arrived.failed === 1 ? 'file' : 'files'} could not be imported.`),
+    arrived.entries.length === 1 && el('button', { type: 'button', class: 'primary', id: 'import-practise', text: 'Practise it now', onclick: () => onOpenSaved(listSaved().find((x) => x.id === arrived.entries[0].id) ?? arrived.entries[0]) }));
+  /** The shelf by folders; what lies in none comes last. */
+  function folders(mine) {
+    const names = listFolders(mine.map((e) => e.saved)), card2 = new Map(mine.map((e) => [e.id, e])), cards = (l) => el('ul', { class: 'pieces' }, l.map((x) => card(card2.get(x.id))));
+    if (!names.length) return mine.length > 0 && el('ul', { class: 'pieces' }, mine.map(card));
+    const loose = mine.filter((e) => !e.folder);
+    return [names.map(({ name, pieces: n }, i) => el('details', { class: 'folder', open: searching() || unfolded.has(name), ontoggle: (x) => { if (!searching()) x.target.open ? unfolded.add(name) : unfolded.delete(name); } },
+      el('summary', { id: `folder-${i}` }, el('b', { translate: 'no', text: name }), ' ', el('small', { text: `${n} ${n === 1 ? 'piece' : 'pieces'}` })), cards(inFolder(name, mine.map((e) => e.saved))))),
+    loose.length > 0 && [el('h3', { text: 'In no folder' }), el('ul', { class: 'pieces' }, loose.map(card))]];
+  }
   const notes = () => book === 'octave' && el('dl', { class: 'octave-notes' }, OCTAVES.flatMap((o) => [el('dt', {}, `${o.name} `, el('small', { text: `${o.years}. ${o.kind === 'written' ? 'His own rule' : 'Our reading'}` })), el('dd', {}, el('p', { text: o.about }), [...new Map(['major', 'minor'].map((m) => { const s = settingOf(o, m); return [s.label, s.how]; }))].map(([name, how]) => el('p', {}, el('b', { text: `${name}. ` }), how)), el('p', { class: 'help' }, o.basis, o.link && [' ', el('a', { href: o.link, target: '_blank', rel: 'noopener', text: 'Source' })]))]));
   function drawPages(list) {
     const shown = BOOKS.filter((b) => (book ? b.id === book : list.some((e) => e.book === b.id)));
     pages.replaceChildren(...shown.map((b) => {
       const mine = list.filter((e) => e.book === b.id && (book !== 'octave' || e.mode === scale) && (book !== 'combi' || ((!period || e.combi.language === period) && (!category || e.combi.categories.includes(category))))), all = entries.filter((e) => e.book === b.id), n = all.filter(learned).length;
       const intro = b.kind ? [about[b.kind](), n > 0 && el('p', { text: `${n} of ${all.length} learned.` })] : b.c ? [el('p', { text: `${b.c.title}${b.text ? `. ${b.text}` : ''}. ${n ? `${n} of ${all.length} learned` : `${all.length} pieces`}.` }), book && el('p', { class: 'help', text: `${b.c.note} ${b.c.source}.` })]
-        : [el('p', { text: own.length ? `${own.length} ${own.length === 1 ? 'piece' : 'pieces'}, kept in this browser. A file is the safe copy: clearing the browser's data clears this shelf as well.` : 'Nothing here yet. Press "Save" on the practice page to keep an exercise or a piece here, with its key, upper voices, figuration and your tags.' }),
-          el('div', { class: 'row' }, own.length > 0 && el('button', { type: 'button', id: 'shelf-export', text: 'Save the shelf to a file', onclick: () => download('partimento-shelf.json', savedFile(), 'application/json') }), el('button', { type: 'button', id: 'shelf-import', text: 'Add pieces from a file', onclick: () => file.click() }), file)];
+        : [el('p', { text: own.length ? `${own.length} ${own.length === 1 ? 'piece' : 'pieces'}, kept in this browser. A file is the safe copy: clearing the browser's data clears this shelf as well.` : 'Nothing here yet. Press "Save" on the practice page to keep an exercise or a piece here, with its key, upper voices, figuration and your tags. Or import a score.' }), arrival(),
+          el('div', { class: 'row' }, el('button', { type: 'button', class: 'primary', id: 'import-scores', text: 'Import scores', onclick: onImport }), own.length > 0 && el('button', { type: 'button', id: 'shelf-export', text: 'Save the shelf to a file', onclick: () => download('partimento-shelf.json', savedFile(), 'application/json') }), el('button', { type: 'button', id: 'shelf-import', text: 'Add pieces from a file', onclick: () => file.click() }), file), el('p', { class: 'help', text: own.length ? 'You can also drop scores and shelf files anywhere on this page.' : 'A score in MusicXML becomes a partimento: its bass, with the printed figures or with figures read from the other parts. MuseScore, Sibelius, Finale and Dorico export MusicXML. You can also drop files anywhere on this page. Nothing leaves your computer.' })];
       const parts = b.parts.length > 1 ? b.parts : [{ title: '' }];
       return el('section', { class: 'open-book', 'aria-label': label(b) }, el('h2', { text: b.c ? [b.author, b.title, b.volume].filter(Boolean).join(', ') : b.kind === 'combi' ? 'Recipes: combinations to try' : b.kind ? b.title : 'My shelf' }), intro,
-        b.kind === 'combi' ? Object.entries(LANGUAGES).map(([id, L]) => [L, mine.filter((e) => e.combi.language === id)]).filter(([, l]) => l.length).map(([L, l]) => [el('h3', { text: L.label }), el('ul', { class: 'recipes' }, l.map(card))]) : parts.map((q) => { const own3 = b.parts.length > 1 ? mine.filter((e) => e.part === q.n) : mine; return own3.length > 0 && [q.title && el('h3', { text: q.title }), el('ul', { class: 'pieces' }, own3.map(card))]; }), b.kind === 'octave' && notes());
+        b.kind === 'combi' ? Object.entries(LANGUAGES).map(([id, L]) => [L, mine.filter((e) => e.combi.language === id)]).filter(([, l]) => l.length).map(([L, l]) => [el('h3', { text: L.label }), el('ul', { class: 'recipes' }, l.map(card))]) : b.id === 'own' ? folders(mine) : parts.map((q) => { const own3 = b.parts.length > 1 ? mine.filter((e) => e.part === q.n) : mine; return own3.length > 0 && [q.title && el('h3', { text: q.title }), el('ul', { class: 'pieces' }, own3.map(card))]; }), b.kind === 'octave' && notes());
     }), !shown.length ? el('p', { class: 'nothing', text: 'Nothing on the shelf fits this search. Take a tag away, or search for less.' }) : '',
     el('details', { class: 'how' }, el('summary', { text: 'How to learn a piece' }), el('ol', { class: 'steps' }, ['Play the bass alone and say its degrees, the numbers in circles. Loop one pattern at a time: press it in the form line.', 'Add the upper voices with the realisation set to "Top voice", then to "Hidden". "Uncover" helps for a moment.',
       '"Drill patterns" composes new exercises from the patterns of the piece. If one pattern is looped, only that one is drilled.', '"Figuration" turns the chords into arpeggios or an Alberti bass, or puts ornaments on the top voice.', 'Play the piece in other keys with "Next key".'].map((text) => el('li', { text }))),
@@ -174,7 +201,7 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
     const hits = searching() ? entries.filter(hit) : entries, count = new Map();
     for (const e of hits) for (const t of tagsOf(e)) count.set(t, (count.get(t) ?? 0) + 1);
     const focus = document.activeElement?.id;
-    const order = ['major', 'minor', '4/4', '2/2', '3/4', '2/4', '3/2', '3/8', '6/8', '12/8', 'short', 'medium length', 'long', 'figured', 'unfigured', 'learned', 'saved'];
+    const order = ['major', 'minor', '4/4', '2/2', '3/4', '2/4', '3/2', '3/8', '6/8', '9/8', '12/8', '6/4', '4/2', 'short', 'medium length', 'long', 'figured', 'unfigured', 'learned', 'saved', 'imported'];
     const rank = (t) => (order.includes(t) ? order.indexOf(t) : 100);
     const useful = [...new Set([...tags, ...count.keys()])].filter((t) => tags.has(t) || (!['fenaroli', 'handel', 'rule of the octave', 'melody to harmonise', 'combination'].includes(t) && count.get(t) < (searching() ? hits.length : entries.length)));
     chips.replaceChildren(...useful.sort((a, b) => rank(a) - rank(b) || (count.get(b) ?? 0) - (count.get(a) ?? 0) || a.localeCompare(b)).map((t) => el('button', { type: 'button', class: 'tag', id: `tag-${slug(t).replace('/', '-')}`, 'aria-pressed': String(tags.has(t)), onclick: () => pickTag(t) }, t, el('small', { text: count.get(t) ?? 0 }))),
@@ -189,11 +216,14 @@ export function piecesPage({ state, onOpen, onOpenSaved, onTry, onChange, say })
   }
   return {
     root,
-    sync() { own = saved(); asked = null; draw(); },
+    sync() { own = saved(); asked = arrived = null; draw(); },
+    add,
+    /** Shows the shelf with what was just imported. */
+    imported(entries, folder, failed) { own = saved(); arrived = { entries, failed }; unfolded.add(folder); this.open('own'); document.getElementById(entries.length === 1 ? 'import-practise' : 'import-scores')?.focus(); document.getElementById('import-note')?.scrollIntoView({ block: 'start' }); },
     /** Tags a composed exercise gets by itself. */
-    tagsFor(ex) { return cleanTags([...(ex.churchMode ? [ex.churchMode.name, 'motet'] : [ex.key.mode]), ex.metre, ex.settings.language, ...new Set(ex.blocks.filter((b) => b.drilled && BLOCK_BY_ID[b.id]).map((b) => patternTag(b.id)))]); },
+    tagsFor(ex) { return cleanTags([...(ex.churchMode ? [ex.churchMode.name, 'motet'] : [ex.key.mode]), ex.metre, ...(ex.piece?.kind === 'import' ? ['imported', ex.piece.given === 'printed' ? 'figured' : 'unfigured', ex.bars <= 16 ? 'short' : ex.bars >= 48 ? 'long' : 'medium length'] : [ex.settings.language]), ...new Set(ex.blocks.filter((b) => b.drilled && BLOCK_BY_ID[b.id]).map((b) => patternTag(b.id)))]); },
     save(entry) { const ok = putSaved(entry); own = saved(); return ok; },
     redraw: draw,
-    open(id) { book = id; words = search.value = ''; tags = new Set(); draw(); },
+    open(id) { book = id; words = search.value = ''; tags = new Set(); draw(); const c = covers.get(id)?.root, s = c?.parentElement; if (c && c.offsetLeft + c.offsetWidth > s.scrollLeft + s.clientWidth) s.scrollLeft = s.scrollWidth; },
   };
 }

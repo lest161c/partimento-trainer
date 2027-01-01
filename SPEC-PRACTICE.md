@@ -108,7 +108,9 @@ Labels over the score could stick out to the right and call up a scroll bar, whi
 - Several words or tags must all fit.
 - Saved pieces are in the browser's storage under `partimento-trainer/pieces/v1`. A composed exercise is stored with its notes (compressed, about 9 kB for 32 bars), not only with its settings, so a later version cannot change it. A historical piece is stored by its number.
 - What comes from storage or a file is checked field by field. If the browser refuses to store, the page says so.
-- Links never contain the shelf or the learned marks.
+- Links never contain the shelf or the learned marks. An imported piece does not travel in a link; the address then holds only the settings of the Compose page.
+- An imported score is stored as its source: `SPEC-IMPORT.md`. `state.shown.imported` marks it; it is found by `saved`, and if it is gone from the shelf nothing is composed in its place.
+- Folders (`src/ui/folders.js`): the shelf shows them in alphabetical order, in each the pieces by composer and name (No. 2 before No. 10), last what lies in no folder. Without folders the shelf looks as before. "Next piece" follows this order; for an imported piece in no folder it goes on to the next imported one. The search also looks at composer and folder. **[D]**
 
 ## 6. Rules of the octave (`src/library/octaves.js`, `octave.js`)
 
