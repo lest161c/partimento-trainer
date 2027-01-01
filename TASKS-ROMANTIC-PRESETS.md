@@ -50,3 +50,10 @@ Marks 2 to 4 of 5. Block chords are largely gone. To mend, by harm:
 | 9 | No phrase slurs; C flat major instead of B major (far_keys 101 b8) | F |
 
 E: `romantic-textures2` (src/figuration). F: `romantic-presets` (src/shared, src/engine, src/xml, src/check).
+
+## Third and last round, after the second reading (seeds 201 to 203; 250 compared by script)
+
+Marks 3 to 4 of 5; block chords no longer the rule (12 % of bars). Two packets:
+
+- **G** `romantic-presets` (src/shared, src/engine): tunes: highest point too early (55 of 250 pieces), a note held for about two bars before the end (14), wobble of two notes (26), leaps of a fifth and more there and back (67); rom_first circles three notes; rom_old_new in even quarters or zigzag: a motif of two bars with a dotted or tied note; parallels in the funeral march (201 b1, b5, b17); sudden lifts at new phrase ends (put_off 202 b9, descent 202 b22).
+- **H** `romantic-textures2` (src/figuration, src/xml, src/ui): chordal pieces outside chorale and march (first 9, old_new 2); creeping: broken chord in which the creeping voice moves; octaves of the return not above about A6; slurs through the labels of blocks (song 202 b1, sighs 201 b21, waltz 203 b29); D flat major inside A major (fantasia 203 b16); notes left over after the closes (nocturne 204 b4, old_new 208 b4); repeated chord cadences 112 b12; cadences chords `onTune`.
