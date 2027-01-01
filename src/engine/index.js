@@ -163,7 +163,7 @@ export function compose(settings, { attempt = 0 } = {}) { return composeWithSkel
 export function composeWithSkeleton(settings, { attempt = 0 } = {}) {
   const why = [], forms = formsToTry(settings);
   // A romantic combination promises something (src/shared/heard.js). If no plan that keeps it can be voiced, others are drawn; the first piece stays in reserve.
-  const tries = rulesFor(settings).length ? [0, 1, 2, 3] : [0];
+  const tries = rulesFor(settings).length ? [0, 1, 2, 3, 4, 5] : [0];
   const finish = (best) => ({ exercise: assemble({ ...best, settings, attempt, home: best.c.home, plan: best.c.plan, moves: best.c.moves }),
     skeleton: best.events.map((e, i) => ({ harmony: `h${i + 1}`, top: e.top, fixed: e.topFixed, first: e.topFirst, voicesMax: e.voicesMax })) });
   let reserve = null;

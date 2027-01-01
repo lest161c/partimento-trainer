@@ -1839,6 +1839,11 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 - minor: bass 6 ~ 5 ~ 1; top 3 3 3 2 1
   Ab [5] Ab.C.Eb · ~ [#6/5] F#.C.Eb · G [6/4] G.C.Eb · ~ [5/n] G.B.D · C Eb.G.C
 
+**aug6_long_held**  d: 4 | 4 | 2 2 | 4  ·  t: 3 | 3 | 2 1 | 3
+
+- minor: bass 6 ~ 5 ~ 1; top 1 1 1 #7 1
+  Ab [5] Eb.Ab.C · ~ [#6/5] Eb.F#.C · G [6/4] Eb.G.C · ~ [5/n] D.G.B · C Eb.G.C
+
 **aug6_twice**  d: 2 1 1 | 2 1 1 | 4  ·  t: 1 1 1 | 1 1 1 | 3
 
 - minor: bass 6 ~ b2 6 5 ~ 1; top 3 b5 4 #4 5 5 5
@@ -2261,6 +2266,11 @@ Rhythm in slots: d = quadruple/duple frame (4 slots a bar), t = 3/4 (3 slots a b
 
 - major: bass b6 ~ 5 ~ 1; top b3 b3 3 2 1
   Ab [b5] Ab.C.Eb · ~ [#6/b5] F#.C.Eb · G [6/4] G.C.E · ~ [5/3] G.B.D · C E.G.C
+
+**aug6_long_held**  d: 4 | 4 | 2 2 | 4  ·  t: 3 | 3 | 2 1 | 3
+
+- major: bass b6 ~ 5 ~ 1; top 1 1 1 7 1
+  Ab [b5] C.Ab.C · ~ [#6/b5] C.F#.C · G [6/4] E.G.C · ~ [5/3] D.G.B · C E.G.C
 
 **aug6_twice**  d: 2 1 1 | 2 1 1 | 4  ·  t: 1 1 1 | 1 1 1 | 3
 

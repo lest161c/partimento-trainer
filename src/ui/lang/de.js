@@ -2397,7 +2397,7 @@ export const de = {
     'Lowered # in the bass and raised # above it, with one more note each time': 'Tiefe # im Bass und erhöhte # darüber, jedes Mal mit einem Ton mehr',
     'Resolve both outer notes outwards into the octave on #': 'Löse beide Außentöne nach außen in die Oktave auf der # auf',
     'Down by semitones': 'In Halbtönen hinab',
-    'The bass or all the voices sink by semitones, and the cadence catches them': 'Der Bass oder alle Stimmen sinken in Halbtönen, und die Kadenz fängt sie auf',
+    'First the bass sinks by semitones, then all the voices, and the cadence catches them': 'Erst sinkt der Bass in Halbtönen, dann sinken alle Stimmen, und die Kadenz fängt sie auf',
     'Hold the notes that stay and move only the others': 'Halte die Töne, die bleiben, und bewege nur die anderen',
     'The close put off': 'Der aufgeschobene Schluss',
     'The cadence turns aside, tries again, and only then arrives': 'Die Kadenz weicht aus, versucht es noch einmal und kommt erst dann an',

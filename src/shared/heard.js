@@ -39,7 +39,7 @@ export const HEARD = {
 export const rulesFor = (settings) => (HEARD[settings?.idea] ?? []).map((r) => (!r.any ? r : { ...r, any: r.any.filter((id) => id.startsWith('means:') || settings.blocks.some((b) => b.id === id)) })).filter((r) => !r.any || r.any.length);
 
 /** Does the name of a rule mean this block? "means:aug6" is any change of key of that kind, "means:aug6_long" only its long form. */
-const names = (id, block, variant) => (!id.startsWith('means:') ? block === id : /^mod_/.test(block) && (meansOf(variant) === id.slice(6) || variant.endsWith(`/${id.slice(6)}`)));
+const names = (id, block, variant) => (!id.startsWith('means:') ? block === id : /^mod_/.test(block) && (meansOf(variant) === id.slice(6) || variant.includes(`/${id.slice(6)}`)));
 /** The rules that a row of blocks breaks. `items`: [{ id, variant, bars, section, phrase }], `goal`: index of the last cadence, `sections`: their letters. */
 export function unheard(rules, { items, goal, sections }) {
   const last = sections.length - 1, coda = items.slice(goal + 1), returns = last > 0 && sections[last][0] === sections[0][0];

@@ -57,10 +57,10 @@ function fill(ctx, rng, spec) {
   let nodes = 0;
   const linkRole = to.relation === ctx.homeId ? 'mod_back' : from.relation === ctx.homeId ? 'mod_out' : 'mod_on';
   // Romantic links may dwell for three bars; one that stops on the dominant ends its phrase there.
-  const romantic = ctx.settings.language === 'romantic', fits = (m) => m.bars === 2 || romantic && (m.end === 'T' ? (m.bars === 3 || m.variant.endsWith('/aug6_long')) && bars >= 4 && !(lead && head) : m.bars === 3 && turn && close === 'h');
+  const romantic = ctx.settings.language === 'romantic', fits = (m) => m.bars === 2 || romantic && (m.end === 'T' ? (m.bars === 3 || m.variant.includes('/aug6_long')) && bars >= 4 && !(lead && head) : m.bars === 3 && turn && close === 'h');
   const lure = (m, n, pos) => (!spec.wanted ? 1 : spec.wanted(m, n, pos === bars) * LURE || 1);
   const links = (lead || turn ? linksFor(ctx, from.key, to.key, linkRole).filter(({ m }) => fits(m) && m.endOnZero && !(m.after === 'cadence' && !lead)) : [])
-    .map((x) => (!romantic ? x : { ...x, w: x.w * (x.m.end === 'D' ? 20 : 1) * lure(x.m, 0, 0) }));
+    .map((x) => (!romantic ? x : { ...x, w: x.w * (x.m.end === 'D' ? 20 : 1) * lure(x.m, 0, 0) * (lead && head?.[0].m.fixed && x.m.lastGuide !== head[0].m.firstGuide ? 0.15 : 1) })); // what returns with a top line of its own is led to
   const ends = (s) => s.pos === bars && s.key === to && s.x.endOnZero && s.x.lastSlots === s.x.spb && (last ? closers.has(s.x.id)
     : close === 'f' ? s.x.cadence && (!closers || closers.has(s.x.id)) : close === 'h' ? s.x.end === 'D' : close === 'x' || close === 'c' ? s.x.end === 'T' && !s.x.cadence : !s.x.cadence && ['D', 'T3', 'T'].includes(s.x.end));
   const step = (s) => {
@@ -238,7 +238,7 @@ function toPlan(ctx, w, still, form) {
   });
   // The last chord of the piece has 1 on top, and so has every place where the same close is heard.
   const lastSource = list[goal].copyOf ?? goal;
-  for (const [i, it] of list.entries()) if (!still && (i === lastSource || it.copyOf === lastSource) && !(w.items[i + 1]?.link && w.items[i + 1].m.fixed)) it.goalTop = true;
+  for (const [i, it] of list.entries()) if (!still && (i === lastSource || it.copyOf === lastSource) && !(w.items[i + 1]?.link && (w.items[i + 1].m.fixed || w.items[i + 1].m.variant.includes('/aug6_long')))) it.goalTop = true;
   let bar = 0;
   const sections = w.sections.map(([letter], s) => { const own = w.phrases.filter((p) => p.section === s), from = bar; bar += own.reduce((a, p) => a + p.bars, 0); return { letter, from, bars: bar - from }; });
   const count = new Set(w.items.map((x) => x.m.block)), missing = ctx.selected.filter((b) => !count.has(b.id)).map((b) => b.id), means = ctx.settings.modulation.means, ways = new Set(w.items.map((x) => x.m.means).filter(Boolean));

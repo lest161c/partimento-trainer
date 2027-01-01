@@ -4,13 +4,15 @@ import { hintOf } from '../shared/catalogue.js';
 import { MEANS_BY_ID, meansOf } from '../shared/modulations.js';
 import { degreePc, members, midi } from '../shared/pitch.js';
 import { toNumber } from '../shared/fraction.js';
+import { spelled } from '../xml/spelling.js';
 import { motetHint } from './motet.js';
 import { keyText, degreeText, pcText } from './text.js';
 
 const EPS = 1e-6;
 /** Short explanation of a block span, for the "Now" panel. */
-export function blockHint(exercise, block) {
+export function blockHint(given, block) {
   if (!block) return '';
+  const exercise = spelled(given);
   if (exercise.motet) return motetHint(exercise, block);
   const span = exercise.keys.find((k) => k.pivot && Math.abs(toNumber(k.start) - toNumber(block.start)) < EPS);
   if (block.role === 'modulation' && span) {
@@ -21,7 +23,8 @@ export function blockHint(exercise, block) {
   return hintOf(block.id, block.variant);
 }
 
-export function indexExercise(exercise) {
+export function indexExercise(given) {
+  const exercise = spelled(given); // far keys as the page writes them
   const church = exercise.churchMode?.name; // every key of a motet carries its church mode, so that it is named and drawn as such
   const num = (x) => ({ ...x, ...(church && x.key ? { key: { ...x.key, church } } : {}), q0: toNumber(x.start), q1: x.end ? toNumber(x.end) : toNumber(x.start) + toNumber(x.dur) });
   const harmonies = exercise.harmonies.map(num), blocks = exercise.blocks.map(num), keys = exercise.keys.map(num), sections = (exercise.form?.sections ?? []).map(num);
