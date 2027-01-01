@@ -186,7 +186,7 @@ async function compose({ settings: wanted, tonic = null, voicing = 0, kept = fal
   try {
     const own = structuredClone(wanted), result = await composeExercise(own);
     composed = true; state.shown = { settings: own, tonic, voicing }; if (!kept) viewFor(null, wholeOf(result.exercise));
-    show('practice'); practice.load(result, { tonic, voicing });
+    settings.composed(); show('practice'); practice.load(result, { tonic, voicing });
     settings.busy(false, '');
     const lost = result.exercise.plan.dropped.filter((d) => !d.startsWith('relaxed'));
     if (result.report.errors) say('No version without mistakes was found. See the check below the score.');

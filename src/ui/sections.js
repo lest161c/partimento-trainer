@@ -38,17 +38,18 @@ export function sectionedPage(groups) {
   const blocks = groups.map((g) => { const list = g.parts.map((p) => adopt(p, g.id)); return { ...g, list, root: el('div', { class: 'part-group', id: `group-${g.id}` }, el('h2', { text: g.title }), g.parts) }; });
 
   // The list, with the search above it
-  const field = el('input', { type: 'search', id: 'settings-search', placeholder: 'Search', 'aria-label': 'Search the options', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search', oninput: () => look(field.value), onkeydown: (e) => { if (e.key === 'Enter' && !e.ctrlKey) { e.preventDefault(); enter(); } } });
+  const field = el('input', { type: 'search', id: 'settings-search', placeholder: 'Search', 'aria-label': 'Search the options', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search', onfocus: () => unroll(false), oninput: () => { unroll(false); look(field.value); }, onkeydown: (e) => { if (e.key === 'Enter' && !e.ctrlKey) { e.preventDefault(); enter(); } } });
   const now = el('span', { class: 'now-section' });
   const menu = el('button', { type: 'button', id: 'sections-menu', 'aria-expanded': 'false', 'aria-controls': 'sections-list', onclick: () => unroll(menu.getAttribute('aria-expanded') !== 'true') }, el('span', { class: 'unseen', text: 'Sections of this page:' }), now);
-  const everything = el('button', { type: 'button', class: 'quiet', id: 'fold-all', onclick: () => { const on = !all.every(isOpen); for (const x of all) open(x, on); } });
+  const everything = el('button', { type: 'button', class: 'quiet', id: 'fold-all', onclick: () => { const on = !all.every(isOpen), x = current; for (const y of all) open(y, on); if (menu.checkVisibility()) { unroll(false); menu.focus({ preventScroll: true }); } if (x) stay(x, 'instant'); } });
   const list = el('div', { class: 'side-list', id: 'sections-list' }, blocks.map((g) => el('div', { class: 'side-group', role: 'group', 'aria-labelledby': `side-${g.id}` }, el('p', { id: `side-${g.id}`, text: g.title }), g.list.map((x) => x.link))), everything);
   const side = el('nav', { class: 'side', id: 'sections', 'aria-label': 'Sections of this page' }, menu, el('div', { class: 'side-search' }, field), list);
   const said = el('p', { role: 'status', id: 'settings-found' }), others = el('p', { class: 'others', id: 'settings-elsewhere', hidden: true });
   const clear = el('button', { type: 'button', id: 'search-clear', text: 'Show everything', onclick: () => { forget(); field.focus({ preventScroll: true }); } });
   const sieve = el('div', { class: 'sieve', id: 'sieve', hidden: true }, el('div', {}, said, others), clear);
+  const later = el('div', { class: 'part-group', id: 'found-later', hidden: true }, el('p', { class: 'help', text: 'Found only in descriptions:' }));
   const lead = el('header', { class: 'page-lead' }, el('h1', { text: 'Compose' }), el('p', { text: 'Everything is set so that it goes together: you can press Compose at once. Change only what you want to practise.' }));
-  const column = el('div', { class: 'sections' }, lead, sieve, blocks.map((g) => g.root)), root = el('main', { class: 'settings paged', id: 'settings-page' }, side, column);
+  const column = el('div', { class: 'sections' }, lead, sieve, blocks.map((g) => g.root), later), root = el('main', { class: 'settings paged', id: 'settings-page' }, side, column);
   function unroll(on) { menu.setAttribute('aria-expanded', on); side.classList.toggle('unrolled', on); if (on) reach(); }
   document.addEventListener('pointerdown', (e) => { if (!side.contains(e.target)) unroll(false); });
   side.addEventListener('focusout', (e) => { if (e.relatedTarget && !side.contains(e.relatedTarget)) unroll(false); });
@@ -63,13 +64,13 @@ export function sectionedPage(groups) {
   }
 
   // Which section is being read
-  let current = null, target = null, moving = 0, asked = 0;
+  let current = null, target = null, goal = 0, away = 0, asked = 0;
   const cover = () => top().offsetHeight + (narrow.matches ? side.offsetHeight : 0), bar = () => document.querySelector('.compose-bar')?.offsetHeight ?? 0;
   /** The line at which one reads lies near the top. Over the last screen it sinks to the bottom, so that the last short sections have their turn as well. */
   function reading() {
     const above = cover(), height = innerHeight - above - bar(), most = document.documentElement.scrollHeight - innerHeight, rest = Math.min(height, most);
     const sunk = rest > 0 ? Math.max(0, 1 - (most - scrollY) / rest) : 0, line = above + 60 + sunk * (height - 60);
-    const shown = all.filter((x) => x.root.offsetParent); return shown.findLast((x) => x.root.getBoundingClientRect().top <= line) ?? shown[0];
+    const shown = all.filter((x) => x.root.offsetParent).map((x) => ({ x, at: x.root.getBoundingClientRect().top })).sort((a, b) => a.at - b.at); return (shown.findLast((s) => s.at <= line) ?? shown[0])?.x; // by place: a search changes the order
   }
   function follow() { if (!asked) asked = requestAnimationFrame(() => { asked = 0; if (!root.hidden) mark(target ?? reading()); }); }
   function mark(x) {
@@ -78,20 +79,24 @@ export function sectionedPage(groups) {
   }
   /** Keeps the present one in view in a list that is higher than its place. */
   function reach() {
-    const box = narrow.matches ? list : side, a = current?.link.getBoundingClientRect(), b = box.getBoundingClientRect(); if (!a) return;
-    if (a.top < b.top + 50) box.scrollTop -= b.top + 50 - a.top; else if (a.bottom > b.bottom - 20) box.scrollTop += a.bottom - b.bottom + 20;
+    const box = narrow.matches ? list : side, a = current?.link.getBoundingClientRect(), b = box.getBoundingClientRect(), edge = narrow.matches ? b.top + 30 : field.getBoundingClientRect().bottom + 30; if (!a) return; // the search field lies over the list
+    if (a.top < edge) box.scrollTop -= edge - a.top; else if (a.bottom > b.bottom - 20) box.scrollTop += a.bottom - b.bottom + 20;
   }
-  /** What was asked for stays the present one until the reader moves on. */
-  const loose = () => { if (performance.now() > moving) target = null; };
-  addEventListener('scroll', () => { if (root.hidden) return; if (target && performance.now() > moving) target = null; else if (target) moving = performance.now() + 150; follow(); }, { passive: true });
+  /** What was asked for stays the present one until the reader moves on: once it is reached, or if the page moves away from it. */
+  const travel = () => { const left = Math.abs(scrollY - goal); if (left > away + 2) target = null; else away = left; };
+  addEventListener('scroll', () => { if (root.hidden) return; if (target) travel(); follow(); }, { passive: true });
   for (const kind of ['wheel', 'touchmove']) addEventListener(kind, () => { if (!root.hidden && target) { target = null; follow(); } }, { passive: true });
-  addEventListener('keydown', (e) => { if (/^(Page|Arrow|Home|End)/.test(e.key)) loose(); });
 
+  /** Brings a section to the top, where it is the present one. */
+  function stay(x, behavior) {
+    target = x; mark(x);
+    goal = Math.min(document.documentElement.scrollHeight - innerHeight, Math.max(0, x.root.getBoundingClientRect().top + scrollY - cover() - 8)); away = Math.abs(scrollY - goal);
+    scrollTo({ top: goal, behavior });
+  }
   function go(x) {
     if (found && !found.has(x.id)) forget(false);
     if (!isOpen(x)) open(x, true);
-    unroll(false); target = x; moving = performance.now() + 1000; mark(x);
-    scrollTo({ top: Math.max(0, x.root.getBoundingClientRect().top + scrollY - cover() - 8), behavior: calm.matches ? 'auto' : 'smooth' });
+    unroll(false); stay(x, calm.matches ? 'instant' : 'smooth');
     x.fold.focus({ preventScroll: true });
   }
 
@@ -105,6 +110,8 @@ export function sectionedPage(groups) {
     if (names.length) unit.node.append(el('small', { class: 'in-list', text: `In this list: ${names.length > 4 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ')}` }));
   }
   let first = null;
+  /** Sections that the search had put at the end return to their groups. */
+  const home = () => { if (later.querySelector('.part')) for (const g of blocks) g.root.append(...g.parts); };
   function look(query, again = false) {
     if (!query.trim()) return forget();
     if (!found) before = scrollY;
@@ -118,7 +125,8 @@ export function sectionedPage(groups) {
       x.link.classList.toggle('none', !mine.length); x.count.textContent = mine.length ? String(single.filter((h) => h.id === x.id).length) : '';
       if (mine.length && !whole) { sift(x.body, new Set(mine.map((h) => h.node))); for (const h of mine) inList(h, query); }
     }
-    for (const g of blocks) g.root.hidden = g.list.every((x) => x.root.hidden);
+    if (!again) { home(); later.append(...all.filter((x) => { const mine = seen.filter((h) => h.id === x.id); return mine.length && mine.every((h) => h.rank < 3); }).map((x) => x.root)); } // names first
+    later.hidden = !later.querySelector('.part:not([hidden])'); for (const g of blocks) g.root.hidden = ![...g.root.querySelectorAll('.part')].some((r) => !r.hidden);
     first = single[0] ?? null; lead.hidden = true; sieve.hidden = false; root.classList.add('searching');
     const text = seen.length ? `Found: ${single.length}. Everything else is hidden.` : away.size ? `Not among the present options: "${untouched(query.trim())}".` : `Nothing found for "${untouched(query.trim())}". Try a shorter word.`;
     if (said.said !== text) said.textContent = said.said = text;
@@ -133,8 +141,9 @@ export function sectionedPage(groups) {
     if (own) { const x = all.find((y) => y.body.contains(own)); if (x) { found = null; open(x, true); } }
     found = null; first = null; reset();
     for (const x of all) { x.root.hidden = false; x.count.textContent = ''; x.link.classList.remove('none'); }
-    for (const g of blocks) g.root.hidden = false;
+    home(); later.hidden = true; for (const g of blocks) g.root.hidden = false;
     lead.hidden = false; sieve.hidden = true; root.classList.remove('searching'); draw();
+    if (own && own !== document.activeElement) own.focus({ preventScroll: true }); // moving a section takes the focus away
     if (back) scrollTo({ top: own ? scrollY + own.getBoundingClientRect().top - was : before, behavior: 'instant' });
   }
   function enter() {
@@ -150,13 +159,15 @@ export function sectionedPage(groups) {
   // How much of the window the bars cover: for the list, for jumps and for the focus when it moves with the Tab key
   const measure = () => {
     if (root.hidden) return;
-    const s = document.documentElement.style; s.setProperty('--top', `${top().offsetHeight}px`); s.setProperty('--covered', `${cover()}px`); s.setProperty('--bar', `${bar()}px`); follow();
+    const s = document.documentElement.style; s.setProperty('--top', `${top().offsetHeight}px`); s.setProperty('--covered', `${cover()}px`); s.setProperty('--bar', `${bar()}px`); reach(); follow();
   };
   new ResizeObserver(measure).observe(root); addEventListener('resize', measure);
   queueMicrotask(() => { const b = document.querySelector('.compose-bar'); if (b) new ResizeObserver(measure).observe(b); });
   draw();
   return {
     root,
+    /** A piece was composed: the next visit begins with the whole page. */
+    composed: () => forget(false),
     go: (id) => go(all.find((y) => y.id === id)),
     /** Asked for from elsewhere in the program: a search that is still on would hide it. */
     open: (id) => { forget(false); const x = all.find((y) => y.id === id); if (!isOpen(x)) open(x, true); },

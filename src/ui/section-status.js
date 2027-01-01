@@ -24,7 +24,8 @@ const SEEN = { none: 'hidden', guide: 'top voice', full: 'shown' };
 export function statusOf(n, s, view, idea) {
   const form = n.form?.id ?? 'free', home = keyFromSettings(n.key), whole = isSonata(n) || isMotet(n);
   const unused = isMotet(n) ? 'Not used in a motet' : 'Not used in a slow sonata movement';
-  const chosen = s.blocks.filter((b) => BLOCK_BY_ID[b.id]), { means, enabled, targets } = n.modulation;
+  const all = s.blocks.filter((b) => BLOCK_BY_ID[b.id]), chosen = all.length > 4 ? all.filter((b) => BLOCK_BY_ID[b.id].kind === 'pattern') : all; // a longer list is counted as the line above the cards counts it
+  const { means, enabled, targets } = n.modulation;
   return {
     language: LANGUAGES[n.language].label,
     genre: GENRE_BY_ID[n.genre]?.label ?? 'No particular one',

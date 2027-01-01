@@ -2585,6 +2585,7 @@ export const de = {
     'Everything else is hidden': 'Alles andere ist ausgeblendet',
     'Not among the present options': 'Nicht unter den jetzigen Möglichkeiten',
     'Try a shorter word': 'Versuche es mit einem kürzeren Wort',
+    'Found only in descriptions': 'Nur in Beschreibungen gefunden',
     'Found elsewhere, press to change to it': 'Anderswo gefunden, ein Druck wechselt dorthin',
     'In this list': 'In dieser Liste',
     'Chosen last': 'Zuletzt gewählt',

@@ -14,10 +14,18 @@ const german = translator(de), both = (...texts) => texts.filter(Boolean).flatMa
 const entries = [...BLOCKS, ...FORMS, ...GENRES, ...MEANS].map((x) => ({ id: x.id, text: both(GROUPS.find((g) => g.id === x.group)?.label, x.label, x.hint) })); // a card is also found by the name of its group
 const ids = (q) => search(q, entries).map((e) => e.id);
 
-test('case, accents, umlauts and signs are forgiven', () => {
-  assert.equal(plain('  Bourrée, Übergröße! '), 'bourree ubergrosse'); assert.equal(plain('Uebergroesse'), 'ubergrosse'); assert.equal(plain('F♯ minor, 7-6 and 6/5 - B♭'), 'f# minor 7-6 and 6/5 bb');
-  assert.ok(finder('bourree')('Bourrée')); assert.ok(finder('VERZÖGERUNG')('Verzoegerung')); assert.ok(finder('cadence half')('Half cadence')); assert.ok(!finder('cadence simple')('Half cadence'));
-  assert.ok(finder('vorhalt')('Quartvorhalt')); assert.ok(!finder('ro')('Chromatic')); assert.ok(finder('ro')('Rondo')); assert.ok(!finder('')('Rondo')); assert.ok(!finder(' , ')('Rondo'));
+test('case, accents, umlauts and signs are forgiven, and nothing is shortened', () => {
+  assert.equal(plain('  Bourrée, Übergröße! '), 'bourree ubergrosse'); assert.equal(plain('Übergröße', true), 'uebergroesse'); assert.equal(plain('F♯ minor, 7-6 and 6/5 - B♭, B-flat'), 'f# minor 7-6 and 6/5 bb bb');
+  for (const [q, text, rank] of [['bourree', 'Bourrée', 2], ['verzögerung', 'Verzoegerung', 2], ['VERZOEGERUNG', 'Verzögerung', 2], ['verzogerung', 'Verzögerung', 2], ['praelud', 'Präludium', 1], ['cadence half', 'Half cadence', 2], ['cadence simple', 'Half cadence', 0], ['vorhalt', 'Quartvorhalt', 1],
+    ['ro', 'Chromatic', 0], ['ro', 'Rondo', 1], ['', 'Rondo', 0], [' , ', 'Rondo', 0], ['minuet', 'Beats per minute', 0], ['minuet', 'Diminution of the bass', 0], ['minuet', 'Minuet', 2], ['duet', 'Duett', 1], ['frauen', 'Frauen', 2]]) assert.equal(finder(q)(text), rank, `${q} in ${text}`);
+});
+test('the name of a key counts as a whole', () => {
+  for (const q of ['B-Dur', 'b dur']) { assert.equal(finder(q)(both('B♭ major')), 2); for (const text of [both('B minor'), 'Bass durch Diminution', both('E♭ major'), both('B major')]) assert.equal(finder(q)(text), 0, `${q} in ${text}`); }
+  assert.equal(finder('fis-Moll')(both('F♯ minor, 3 sharps')), 2); assert.equal(finder('F sharp minor')(both('F♯ minor')), 2); assert.equal(finder('Bb major')(both('B♭ major')), 2); assert.equal(finder('es-moll')(both('E♭ minor')), 2); assert.equal(finder('g äolisch')(both('G Aeolian')), 2); assert.equal(finder('moll')('fis-Moll'), 2);
+});
+test('names before descriptions, whole words before parts; a short word is not found inside a description', () => {
+  const list = [{ id: 'hint', text: 'Bass', hint: 'goes through the third, dur' }, { id: 'part', text: 'Durchgang' }, { id: 'inside', text: 'Chain', hint: 'durch' }, { id: 'name', text: 'Dur' }];
+  assert.deepEqual(search('dur', list).map((x) => x.id), ['name', 'part', 'hint']); assert.deepEqual(search('durc', list).map((x) => x.id), ['part', 'inside']); assert.deepEqual(search('minuet', entries).map((x) => x.id).slice(0, 1), ['minuet']);
 });
 test('English and German words find the same things', () => {
   assert.ok(ids('Vorhalt').some((id) => id.startsWith('sus_'))); assert.ok(ids('suspension').some((id) => id.startsWith('sus_')));

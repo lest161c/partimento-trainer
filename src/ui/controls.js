@@ -423,7 +423,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
     if (notes.said !== text || !notes.textContent) { notes.textContent = text; notes.said = text; } // compared with what was written: the page may show it in another language
   }
   return {
-    root, bar, sync, status,
+    root, bar, sync, status, composed: page.composed,
     resetTouched() { touched.clear(); preset.value = 'custom'; idea = null; },
     /** The settings came from this combination: say so, with its hint for the next step. */
     from(id) { idea = id; filled = true; page.open('ideas'); if (!offered().some((c) => c.id === id)) period = category = ''; },
