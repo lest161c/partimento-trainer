@@ -10,14 +10,17 @@ import { completeSettings, completeView, load, makeHash, readHash, save } from '
 import { normaliseSettings } from '../shared/settings.js';
 import { incipitOf, piecesPage } from './pieces.js';
 import { puzzlePage } from './puzzle.js';
-import { cleanTags, listSaved, newId, pack, unpackData } from './saved.js';
+import { cleanName, cleanTags, listSaved, newId, pack, unpackData, unpackSource } from './saved.js';
+import { nextSaved } from './folders.js';
+import { importDialog } from './import.js';
+import { untouched } from './lang/translate.js';
 import { keyOfPiece, keyText } from './text.js';
 import { isMotet } from '../shared/motet.js';
 import { check } from '../check/index.js';
 import { BLOCK_BY_ID } from '../shared/catalogue.js';
 import { analyse } from '../library/analyse.js';
-import { drillSettings } from '../library/build.js';
-import { kindOf, nextById, openById } from '../library/index.js';
+import { buildSourceWithVoicings, drillSettings } from '../library/build.js';
+import { analysed, kindOf, nextById, openById } from '../library/index.js';
 import { COMBINATION_BY_ID, combinationSettings, drawCombination, figurationOf } from '../shared/combinations.js';
 import { cleanChoice } from '../figuration/index.js';
 import { cancelComposing, composeExercise } from './compose.js';
@@ -34,6 +37,7 @@ function initial() {
 }
 const state = initial();
 let composed = false; // state.shown is on the practice page
+let source = null; // of an imported piece, packed as on the shelf: it can be saved again even if it was removed there
 
 const setupView = viewControls({ view: () => state.view, onChange: viewChanged, language: () => state.settings.language });
 /** Takes over a choice of figurations. @returns {boolean} whether it is another one */
@@ -46,10 +50,11 @@ const settings = settingsPage({ state, onChange: settingsChanged, onCompose: com
   onBook: (book) => { show('pieces'); pieces.open(book); },
   viewControls: [el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Realisation' }), setupView.realisation()), setupView.figuration(), ...setupView.display, ...setupView.playback] });
 const practice = practicePage({ state, onView: viewChanged, onShown: (tonic, voicing) => { Object.assign(state.shown, { tonic, voicing }); store(); }, onNew: variant, onShare: share, onRenew: () => compose({ settings: state.settings }), onDrill: drillPiece, onSave: savePiece, onOpen: openPiece });
-const pieces = piecesPage({ state, onOpen: (id) => openPiece(id), onOpenSaved: (entry) => openSaved(entry), onTry: tryCombination, onChange: () => store(), say });
+const pieces = piecesPage({ state, onOpen: (id) => openPiece(id), onOpenSaved: (entry) => openSaved(entry), onTry: tryCombination, onChange: () => store(), onImport: () => importer.choose(), say });
+const importer = importDialog({ say, onShelfFile: (file) => pieces.add(file), onOpen: () => practice.player.pause(), tagsFor: (ex) => pieces.tagsFor(ex), onDone: (entries, folder, failed) => { show('pieces'); pieces.imported(entries, folder, failed); } });
 const puzzle = puzzlePage({ state });
 const home = homePage({ state, puzzles: () => puzzle.count(), onPage: (page) => show(page), onBook: (book) => { show('pieces'); pieces.open(book); },
-  onContinue: () => { if (composed) return show('practice'); const s = state.shown, saved = s.saved && listSaved().find((x) => x.id === s.saved); return saved ? openSaved({ ...saved, tonic: s.tonic, voicing: s.voicing }) : s.piece ? openPiece(s.piece, s) : compose(s); },
+  onContinue: () => { if (composed) return show('practice'); const s = state.shown, saved = s.saved && listSaved().find((x) => x.id === s.saved); return saved ? openSaved({ ...saved, tonic: s.tonic, voicing: s.voicing }) : s.imported ? undefined : s.piece ? openPiece(s.piece, s) : compose(s); },
   onTry: (id) => tryCombination(id, true),
   onCompose: (wish, figuration = plainChoice(state.view.figuration)) => {
     if (composing) return;
@@ -57,11 +62,12 @@ const home = homePage({ state, puzzles: () => puzzle.count(), onPage: (page) => 
     if (figures(figuration)) setupView.sync();
     compose({ settings: state.settings });
   } });
-byId('app').append(home.root, settings.root, settings.bar, pieces.root, puzzle.root, practice.root);
+byId('app').append(home.root, settings.root, settings.bar, pieces.root, puzzle.root, practice.root, importer.root, importer.chooser);
+document.body.append(importer.over);
 const tabs = { home: byId('tab-home'), settings: byId('tab-settings'), pieces: byId('tab-pieces'), practice: byId('tab-practice') };
 
 const text = (s) => JSON.stringify(normaliseSettings(s).settings);
-const stale = () => composed && !state.shown.piece && text(state.settings) !== text(state.shown.settings);
+const stale = () => composed && !state.shown.piece && !state.shown.imported && text(state.settings) !== text(state.shown.settings);
 function store() {
   save(state);
   try { history.replaceState(null, '', makeHash(state)); } catch { /* some browsers forbid this for local files */ }
@@ -72,6 +78,7 @@ function say(text) { const t = byId('toast'); t.textContent = text; t.classList.
 /** The link describes the exercise on the page, also when the settings have changed since. */
 async function share() {
   byId('export-menu').hidePopover();
+  if (state.shown.imported) return say('An imported piece cannot travel in a link. Save the shelf to a file instead, or export MusicXML.');
   const url = location.href.replace(/#.*$/, '') + makeHash({ settings: state.shown.settings, view: state.view, shown: state.shown, open: true });
   try { await navigator.clipboard.writeText(url); say('Link copied. It holds the settings of this exercise, its key and upper voices.'); } catch { window.prompt('Copy this link', url); }
 }
@@ -97,6 +104,7 @@ function composeHere(fresh) {
 /** New music from the settings of the shown exercise, in the key it was moved to. */
 function variant() {
   if (composing || !composed) return;
+  if (state.shown.imported) { const entry = listSaved().find((x) => x.id === state.shown.saved), next = entry && nextSaved(entry); return next ? openSaved(next) : undefined; }
   if (state.shown.piece) return openPiece(nextById(state.shown.piece), kindOf(state.shown.piece) === 'octave' ? { tonic: state.shown.tonic, voicing: state.shown.voicing === 1 ? 1 : 0 } : {});
   const same = !stale(), seed = draw32();
   if (same) { state.settings.seed = seed; settings.sync(); }
@@ -131,23 +139,25 @@ function tryCombination(id, now) {
   return compose({ settings: state.settings });
 }
 /** Keeps what is on the practice page on the reader's own shelf. */
-async function savePiece({ name, tags, fresh }) {
-  const { saved, ...shown } = state.shown, old = !fresh && saved ? listSaved().find((x) => x.id === saved) : null, ex = practice.plain, { plan, ...music } = ex;
-  const entry = { id: old?.id ?? newId(), name: name.trim() || keyText(keyOfPiece(ex)), tags: cleanTags(tags), saved: Date.now(), ...shown, piece: shown.piece ?? null, voicing: shown.piece ? shown.voicing : 0, figuration: cleanChoice(state.view.figuration),
-    data: shown.piece ? null : await pack(music), about: { key: keyText(keyOfPiece(practice.exercise)), metre: ex.metre, bars: ex.bars, tags: pieces.tagsFor(ex), incipit: incipitOf(practice.exercise) } };
+async function savePiece({ name, tags, composer, fresh }) {
+  const { saved, imported, ...shown } = state.shown, was = saved ? listSaved().find((x) => x.id === saved) : null, old = fresh ? null : was, ex = practice.plain, { plan, ...music } = ex;
+  const entry = { id: old?.id ?? newId(), name: name.trim() || keyText(keyOfPiece(ex)), tags: cleanTags(tags), saved: Date.now(), ...shown, piece: shown.piece ?? null, voicing: shown.piece || imported ? shown.voicing : 0, figuration: cleanChoice(state.view.figuration),
+    data: shown.piece || imported ? null : await pack(music), source: imported ? source : null, composer: imported ? cleanName(composer) : was?.composer ?? '', folder: was?.folder ?? '', about: { key: keyText(keyOfPiece(practice.exercise)), metre: ex.metre, bars: ex.bars, tags: pieces.tagsFor(ex), incipit: incipitOf(practice.exercise) } };
   if (!pieces.save(entry)) return say('The browser did not keep it: its storage is full or switched off. Use Export instead.');
   state.shown.saved = entry.id; practice.named(entry); store();
-  return say(`"${entry.name}" is on your shelf in the Library.`);
+  return say(`"${untouched(entry.name)}" is on your shelf in the Library.`);
 }
 async function openSaved(entry) {
   if (composing) return;
   let result;
   try {
     if (entry.piece) result = openById(entry.piece);
+    else if (entry.source) result = analysed(buildSourceWithVoicings({ ...await unpackSource(entry.source), title: entry.name, composer: entry.composer }));
     else { const exercise = analyse({ ...await unpackData(entry.data), plan: { frameBars: 0, items: [], dropped: [] } }); result = { exercise, report: check(exercise), voicings: [] }; }
     if (entry.piece !== undefined && kindOf(entry.piece) !== 'melody') viewFor(entry.piece, Boolean(result.exercise.motet));
     state.view.figuration = cleanChoice(entry.figuration);
-    composed = true; state.shown = { ...(entry.piece ? { piece: entry.piece } : {}), saved: entry.id, settings: structuredClone(entry.settings), tonic: entry.tonic, voicing: entry.voicing };
+    source = entry.source;
+    composed = true; state.shown = { ...(entry.piece ? { piece: entry.piece } : {}), saved: entry.id, ...(entry.source ? { imported: true } : {}), settings: structuredClone(entry.settings), tonic: entry.tonic, voicing: entry.voicing };
     show('practice'); practice.load(result, { ...state.shown, saved: entry }); setupView.sync(); store();
   } catch (e) { console.error(e); composed = false; show('pieces'); say('This saved piece is damaged and cannot be opened.'); }
 }
@@ -198,6 +208,7 @@ let clicked = false;
 document.addEventListener('pointerdown', () => { clicked = true; }, true);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Tab') clicked = false;
+  if (importer.root.open) return;
   if (e.key === 'Enter' && e.ctrlKey && !settings.root.hidden) { e.preventDefault(); composeHere(false); return; }
   if (practice.root.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
   const t = e.target, own = clicked && t.closest('#practice-page') && !t.closest('[popover]');
@@ -216,6 +227,7 @@ function lastPage() { try { const p = sessionStorage.getItem(PAGE); return ['set
 if (notice) say(notice);
 const kept = state.open && state.shown?.saved && listSaved().find((x) => x.id === state.shown.saved);
 if (kept) openSaved({ ...kept, tonic: state.shown.tonic, voicing: state.shown.voicing, figuration: state.view.figuration });
+else if (state.open && state.shown?.imported) { state.shown = null; show('pieces'); pieces.open('own'); say('This piece is no longer on your shelf.'); }
 else if (state.open && state.shown?.piece) openPiece(state.shown.piece, { ...state.shown, kept: true });
 else if (state.open) { show('practice'); compose({ ...(state.shown ?? { settings: state.settings }), kept: true }); } else show(lastPage());
-window.partimento = { state, practice, puzzle }; // for tests and the curious
+window.partimento = { state, practice, puzzle, importer }; // for tests and the curious

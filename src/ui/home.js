@@ -90,14 +90,14 @@ export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue, 
     kinds.replaceChildren(...[{ id: '', label: 'Surprise me' }, ...genresFor(language)].map((x) => el('label', { class: 'chip', title: x.hint }, el('input', { type: 'radio', name: 'home-genre', id: `home-genre-${x.id || 'any'}`, checked: (genre ?? '') === x.id,
       onchange: () => { genre = x.id || null; draw(); document.getElementById(`home-genre-${x.id || 'any'}`)?.focus(); } }), el('span', { text: x.label }))));
     hint.textContent = genre ? `${GENRE_BY_ID[genre].hint}. ${GENRE_BY_ID[genre].bars} bars of ${GENRE_BY_ID[genre].metre}.` : `${LANGUAGES[language].period.replace(/^a/, 'A')}. ${LANGUAGES[language].hint}. The surprise is one of ${combinationsFor(language).length} combinations that work well together.`;
-    const n = listSaved().length; shelf.textContent = n ? `${n} saved ${n === 1 ? 'piece' : 'pieces'}` : 'Empty so far. "Save" on the practice page puts a piece here';
+    const n = listSaved().length; shelf.textContent = n ? `${n} saved ${n === 1 ? 'piece' : 'pieces'}` : 'Empty so far. Save an exercise here, or import a score';
     const [done, all] = puzzles(); puzzleText.textContent = `Drag the patterns onto real basses and melodies. ${done ? `${done} of ${all} solved` : `${all} puzzles`}`;
-    const past = state.shown;
-    goOn.hidden = !past;
+    const past = state.shown, imported = past?.imported && listSaved().find((x) => x.id === past.saved);
+    goOn.hidden = !past || (past.imported && !imported);
     if (past) {
       let what = 'your last exercise';
       try { what = isPiece(past.piece) ? openById(past.piece).exercise.title : `${past.settings.genre && GENRE_BY_ID[past.settings.genre] ? GENRE_BY_ID[past.settings.genre].label : 'an exercise'} in ${keyText({ ...keyOfSettings(past.settings), tonic: keyFromSettings({ tonic: past.tonic ?? past.settings.key.tonic }).tonic })}`; } catch { /* only the name is missing */ }
-      goOn.replaceChildren(el('b', { text: 'Go on where you stopped' }), el('span', { text: what }));
+      goOn.replaceChildren(el('b', { text: 'Go on where you stopped' }), el('span', { text: imported ? [imported.composer, imported.name].filter(Boolean).join(': ') : what, translate: imported ? 'no' : null }));
     }
     for (const id of ['keys', 'figures']) document.getElementById(`home-${id}`)?.setAttribute('aria-expanded', String(open === id));
     const focus = document.activeElement?.id;

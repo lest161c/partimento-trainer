@@ -60,13 +60,14 @@ function unpack(data) {
   const d = object(data), settings = completeSettings(d.settings), old = d.open === true ? { settings: d.settings, tonic: d.tonic } : null; // links made before `shown` existed
   const s = d.shown && typeof d.shown === 'object' ? d.shown : old;
   const piece = s && isPiece(s.piece) ? { piece: s.piece } : {};
-  const saved = s && typeof s.saved === 'string' ? { saved: s.saved } : {};
+  const saved = s && typeof s.saved === 'string' ? { saved: s.saved, ...(s.imported === true && { imported: true }) } : {}; // an imported piece is found on the shelf and nowhere else
   const shown = s && { ...piece, ...saved, settings: completeSettings(s.settings), tonic: typeof s.tonic === 'string' ? s.tonic : null, voicing: Number.isInteger(s.voicing) && s.voicing > 0 ? s.voicing : 0 };
   const learned = Array.isArray(d.learned) ? d.learned.filter(isPiece) : [];
   return { settings, view: completeView(d.view), shown, open: d.open === true, learned };
 }
-/** Learned marks and the place on the reader's own shelf stay here; they are not part of a link. */
+/** Learned marks and the place on the reader's own shelf stay here; they are not part of a link. Of an imported piece the link knows nothing. */
 export function makeHash({ learned, ...state }) {
+  if (state.shown?.imported) Object.assign(state, { shown: null, open: false });
   if (state.shown?.saved) { const { saved, ...shown } = state.shown; state.shown = shown; }
   return `#s=${encode(state)}`;
 }

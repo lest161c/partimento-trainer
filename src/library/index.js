@@ -11,7 +11,7 @@ const NAMES = ['As suggested', 'Another position', 'A third position', 'A fourth
 const melodies = new Map(); // the search for a harmonisation takes a moment, so it is done once
 
 /** Every version has an analysis of its own: another harmony, other patterns. */
-const analysed = ({ voicings, ...first }) => ({ ...first, exercise: analyse(first.exercise), voicings: voicings.map((v) => ({ ...v, exercise: analyse(v.exercise) })) });
+export const analysed = ({ voicings, ...first }) => ({ ...first, exercise: analyse(first.exercise), voicings: voicings.map((v) => ({ ...v, exercise: analyse(v.exercise) })) });
 
 /** @returns {{exercise: object, report: object, label?: string, voicings: {label: string, exercise: object, report: object}[]}} */
 export function openById(id) {

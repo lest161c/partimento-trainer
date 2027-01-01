@@ -78,7 +78,7 @@ export interface KeySpan {
 export interface Exercise {
   version: 1; id: string; // "pt-" + 8 hex digits of hash32(JSON.stringify(settings)+attempt)
   title: string; settings: Settings; attempt: number;
-  metre: Settings['metre']; bars: number; length: Frac;
+  metre: Settings['metre'] | '2/4' | '3/2' | '3/8' | '9/8' | '6/4' | '4/2'; bars: number; length: Frac; // the last six only in historical and imported pieces
   key: Key; fifths: number; // written key signature, constant for the whole piece
   tempo: { beat: Frac; bpm: number; words?: string };
   voices: { id: VoiceId; staff: 1 | 2 }[]; // top to bottom, bass always last
@@ -92,6 +92,11 @@ export interface Exercise {
   churchMode?: { name: ChurchMode; final: PitchClass }; // motets: key.mode is only the third over the final, `fifths` is the signature of the church mode
   lowest?: Note[]; // motets: the lowest sounding voice as one gapless line, ids "L1", "L2" ...: the figured bass for practice
   motet?: MotetFacts;
+}
+/** An imported score before it is an exercise: SPEC-IMPORT.md, section 3; read by cleanSource in src/library/source.js. */
+export interface Source {
+  version: 1; title: string; composer: string; metre: string; fifths: number; key: { tonic: string; mode: Mode };
+  notes: string; figures: string; given: 'printed' | 'parts' | 'octave'; firstBar: number; tempo?: number; upper?: { voice: 'S' | 'A' | 'T'; notes: string }[];
 }
 export interface FormSpans {
   id: string; sections: { letter: string; start: Frac; end: Frac }[];

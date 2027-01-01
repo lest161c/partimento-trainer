@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { translator } from '../src/ui/lang/translate.js';
+import { translator, untouched } from '../src/ui/lang/translate.js';
 import { de } from '../src/ui/lang/de.js';
 import { BLOCKS, hintOf, standaloneLabel } from '../src/shared/catalogue.js';
 import { COMBINATIONS } from '../src/shared/combinations.js';
@@ -26,6 +26,7 @@ import { openById } from '../src/library/index.js';
 import { outlineText, rowsOf } from '../src/ui/analysis.js';
 import { blockHint, indexExercise } from '../src/ui/position.js';
 import { PUZZLES } from '../src/library/puzzles.js';
+import { NOTICE_EXAMPLES, noticeText } from '../src/import/index.js';
 
 const say = translator(de);
 test('every German text has the numbers and keys of the English one', () => {
@@ -54,6 +55,23 @@ test('notices of the settings keep their lists together', () => {
   assert.equal(say('Related keys set to V, vi'), 'Verwandte Tonarten auf V, vi gesetzt.');
   assert.equal(say('"Sentence" needs 8, 12 or 16 bars; set to 16'), '„Satz“ braucht 8, 12 oder 16 Takte; eingestellt sind 16.');
   assert.equal(say('Set to suit "Siciliana": metre 12/8 and 3 voices. You can change this.'), 'Passend zu „Siciliana“ gesetzt: Taktart 12/8 und 3 Stimmen. Du kannst das ändern.');
+});
+test('what the page says about an imported file has German', () => {
+  const missing = new Set(), look = (text) => { const left = [], out = say(text, left); for (const m of left) if (m !== 'Horn in F') missing.add(m); return out; }; // the name of a part is the file's own word
+  for (const n of NOTICE_EXAMPLES) assert.doesNotMatch(look(noticeText(n)), /\b(?:the|is|are|bar|bars|file|with)\b/, n.code);
+  for (const n of NOTICE_EXAMPLES.filter((x) => x.bar)) look(noticeText({ ...n, bar: '12a' })); // bars can have such names
+  for (const text of ['Figures as printed.', 'Figures read from the other parts, a suggestion.', 'Figures by the rule of the octave, a suggestion.', 'The original parts', 'The original parts, not checked', 'The score could not be drawn. You can import it all the same.', 'These bars cannot be turned into an exercise. Choose others.', 'None of these files could be turned into an exercise.',
+    'The browser did not keep them: its storage is full or switched off. Import fewer files at once, or remove pieces from your shelf.', 'This file could not be opened. If it is a folder, drop the files that are in it.', 'Importing 3 of 12', 'Import 12 pieces', 'Your corrections would be lost.', 'Really discard?', 'Drop the scores here to import them', 'MusicXML: .musicxml, .xml or .mxl. A saved shelf (.json) is added to your shelf.',
+    'One piece has no composer yet. Enter a name, or press "Unknown".', '2 pieces have no composer yet. Enter a name, or press "Unknown".', 'An imported piece cannot travel in a link. Save the shelf to a file instead, or export MusicXML.', 'This piece is no longer on your shelf.', 'The piece was moved.', 'Bars 12a to 20: 12/16, not possible here', 'Bar 3, F♯: figure 6 ♯4, corrected', 'Bar 3, F♯: no chord of its own', 'F♯ minor, as found', 'The next piece in the same folder (N)', 'These files are read when the import is finished.', 'About the rest of the file', 'For example 6, 6/5, 7/# or 4/2. Two figures one after the other: 7 6 or 4 3. Leave it empty for a plain triad.']) look(text);
+  assert.deepEqual([...missing], []);
+  assert.equal(say('32 bars of 4/4, from bar 33 of the score. Figures read from the other parts. Upper voices: suggestion'), '32 Takte im 4/4-Takt, ab Takt 33 der Partitur. Bezifferung aus den anderen Stimmen gelesen. Oberstimmen: Vorschlag');
+  assert.equal(say('Bar 3, B♭: figure 6 5, corrected'), 'Takt 3, B: Ziffer 6 5, korrigiert'); assert.equal(say('Figure in bar 3, B'), 'Ziffer in Takt 3, H');
+});
+test("the reader's own titles are not translated inside a sentence", () => {
+  const t = untouched('Polonaise in E-flat major, 2 bars'), left = [];
+  assert.equal(say(`"${t}" was removed.`, left), `„${t}“ wurde entfernt.`); assert.equal(say(`"${t}" is on your shelf in the Library.`), `„${t}“ steht in deinem Regal in der Bibliothek.`);
+  assert.equal(say(`${t}, G minor, 32 bars of 4/4`, left), `${t}, g-Moll, 32 Takte im 4/4-Takt`); assert.equal(say(`Score, ${untouched('Key of the Folder in G major')}, 4 bars`), `Noten, ${untouched('Key of the Folder in G major')}, 4 Takte`);
+  assert.deepEqual(left, []); assert.equal(say('\u2068 open'), ' open');
 });
 test('what is not known stays as it is', () => { assert.equal(say('My own piece, no 7'), 'My own piece, no 7'); assert.equal(say(''), ''); });
 test('nothing in the catalogues is left without German', () => {
