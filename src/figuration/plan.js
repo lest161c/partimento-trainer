@@ -119,12 +119,12 @@ function carry(ex, { hands, graces, map, r, amount, until, render, through }) {
     for (const y of first) if (put(y, { from: x.from, to: stop ?? x.to }, x.place)) break;
   }
   // Then whole phrases. A phrase that returns has the accompaniment of the first time.
-  const families = [];
+  const families = [], whole1 = hands.every((p) => p.f.group === 'romantic') && (ex.settings?.language === 'romantic' || hands.some((p) => p.f.figure === 'below')); // a texture for the piano has its own end
   for (const p of phrases) (families.find((f) => f[0].root === p.root) ?? (families.push([]), families.at(-1))).push(p);
   const last = phrases.at(-1);
   const halves = (q) => {
     const p = { ...q, from: q.enter ?? q.from, to: q.turn ?? q.to };
-    const rest = p.end && (!full || (steady && amount !== 'all' && q === last && !through)) ? p.end.close.from : p.to, middle = add(p.from, mul(sub(p.to, p.from), [1, 2]));
+    const rest = p.end && (!full || (steady && amount !== 'all' && q === last && !through && !whole1)) ? p.end.close.from : p.to, middle = add(p.from, mul(sub(p.to, p.from), [1, 2]));
     const half = ex.harmonies.filter((h) => mod(h.start, bar)[0] === 0 && cmp(h.start, p.from) > 0 && cmp(h.start, rest) < 0).map((h) => h.start).sort((a, b) => Math.abs(toNumber(sub(a, middle))) - Math.abs(toNumber(sub(b, middle))))[0];
     return half && length(p) > 5 * toNumber(bar) ? [{ from: p.from, to: half }, { from: half, to: rest }] : [{ from: p.from, to: rest }];
   };

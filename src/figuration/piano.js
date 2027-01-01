@@ -202,7 +202,7 @@ export function piano(ex, f, c, until) {
   hands(ex, list);
   const quick = !f.chords && (c.pace === 'fast' || (c.pace === 'auto' && speed * 4 <= (f.speed ?? 6) && !(f.figure === 'wave' && metre === '12/8'))), usual = quick ? 0.25 : 0.5;
   const last = list.findLast((x) => x.h && x.last), slow = last && sub(last.start, mod(last.start, M.bar)), end1 = slow && sub(slow, M.bar);
-  const state = { compound, metre: { ...M, name: metre }, triple: compound || M.beats % 3 === 0, reach: HAND_SPANS[ex.settings.texture?.handSpan] ?? HAND_SPANS.ninth, near: null, bars: 0, deep: null, S, list, speed, romantic, turn: 0, below: f.figure === 'below', has: (v) => ex.voices.some((x) => x.id === v), bar: (x) => Math.floor(toNumber(div(x.start, M.bar))), opens: (x) => x.start[0] === 0 || Boolean(ex.form?.phrases?.some((p) => eq(p.start, x.start))) };
+  const state = { compound, metre: { ...M, name: metre }, triple: compound || M.beats % 3 === 0, reach: HAND_SPANS[ex.settings.texture?.handSpan] ?? HAND_SPANS.ninth, near: null, bars: 0, deep: null, S, list, speed, romantic, turn: 0, below: f.figure === 'below', dance: f.figure === 'dance', has: (v) => ex.voices.some((x) => x.id === v), bar: (x) => Math.floor(toNumber(div(x.start, M.bar))), opens: (x) => x.start[0] === 0 || Boolean(ex.form?.phrases?.some((p) => eq(p.start, x.start))) };
   const draws = rng(ex.settings?.seed ?? 0, 'rest'), pauses = romantic && !c.model ? breaths(ex) : new Map(); state.draw = { ending: Math.floor(draws.next() * 6) };
   const own = new Map(ex.voices.map((v) => [v.id, v]));
   for (const x of list) {
@@ -219,7 +219,7 @@ export function piano(ex, f, c, until) {
       state.stir = (y, k, len) => { const a = add(at0, mul(unit, frac(k))), b = add(a, mul(unit, frac(len))); return S.filter((n) => n.pitch && cmp(n.start, a) >= 0 && cmp(n.start, b) < 0).length; };
       const play = () => FIGURES[f.figure](x, state, f), pause = pauses.get(state.bar(x)), closing = romantic && !c.model && slow && cmp(at0, slow) >= 0, calm = romantic && !c.model && usual === 0.5 && end1 && cmp(at0, end1) >= 0 && !['dance', 'chords', 'free'].includes(f.figure);
       if (romantic && x.last) ending(x, state);
-      else if (pause || closing) breathe(play, x, state, closing ? 'hold' : pause);
+      else if (pause || closing) breathe(play, x, state, closing || (pause === 'strike' && state.dance) ? 'hold' : pause);
       else if (calm) breathe(play, x, state, 'hold', Math.max(2, Math.ceil(state.count(x) * 0.6)));
       else play();
     }
