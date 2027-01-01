@@ -6,7 +6,7 @@ import { dia, midi, pcDegree, samePitch } from '../shared/pitch.js';
 import { scaleNote } from '../realise/diminish.js';
 import { writeVoice } from '../realise/rhythm.js';
 import { FIGURATION_BY_ID } from './patterns.js';
-import { at, end, speedOf } from './parts.js';
+import { at, crested, end, speedOf } from './parts.js';
 
 const exact = (x) => (Array.isArray(x) ? x : frac(Math.round(x * 96), 96));
 /** Length of the quickest notes. */
@@ -67,6 +67,7 @@ export const fit = (n, next) => Boolean(n.pitch && !n.with && cmp(n.dur, [1, 1])
  *  @returns {{notes: object[], painted: {note: object, want: object}[]}} */
 export function decorate(ex, all, V, wants, quick, strict = false) {
   const romantic = ex.settings?.language === 'romantic', beat = METRES[ex.metre].beat, brief = (s) => (romantic && (ex.tempo?.bpm ?? 72) > 66 && s.start && s.lens.length === 1 && cmp(s.lens[0], beat) > 0 ? { ...s, lens: [beat] } : s); // a romantic appoggiatura leans for two beats only in slow time
+  const cap = V === 'S' && crested(ex) ? Math.max(...all.S.filter((n) => n.pitch).map((n) => midi(n.pitch))) : Infinity; // no ornament reaches the one high point of the melody
   const S = all[V], { harmonies } = ex, others = Object.keys(all).filter((v) => v !== V), out = [], painted = [], pitchAt = (v, t) => at(all[v], t)?.pitch;
   S.forEach((n, i) => {
     const next = S[i + 1] ?? null, stop = end(n), h = harmonies.findLast((x) => cmp(x.start, n.start) <= 0);
@@ -95,6 +96,7 @@ export function decorate(ex, all, V, wants, quick, strict = false) {
       const before = line[k - 1]?.step;
       x.role = x.step === 0 ? n.role : tone ? 'chord' : before === after ? 'neighbour' : 'passing'; x.join = k === 0 && n.tieStop;
     });
+    if (line.filter((x) => midi(x.pitch) >= cap).length > (midi(n.pitch) >= cap ? 1 : 0) || line.some((x) => midi(x.pitch) > cap)) return null;
     const came = out.at(-1)?.pitch; // what really sounds just before, after a running melody or another ornament
     if (came && line[0].step && Math.abs(dia(line[0].pitch) - dia(came)) === 1 && Math.abs(midi(line[0].pitch) - midi(came)) > 2) return null; // no augmented step into an ornament
     const pitches = [...line.map((x) => x.pitch), goal], ok = line.every((x, k) => {

@@ -70,8 +70,8 @@ export class Score {
       s.points = [...at.values()].sort((a, b) => a.q - b.q);
       s.points.push({ q: s.q1, x: s.right, c: s.right });
       s.left = s.points[0].x;
-      // Labels stand above the highest stem or note of the system.
-      const tops = [...s.node.querySelectorAll('g.note, g.stem')].map((n) => box(n)).filter((b) => b.bottom > b.top).map((b) => b.top);
+      // Labels stand above the highest stem, note or slur of the system.
+      const tops = [...s.node.querySelectorAll('g.note, g.stem, g.slur, g.tie')].map((n) => box(n)).filter((b) => b.bottom > b.top).map((b) => b.top);
       s.ceiling = Math.min(s.top - 12, ...tops.map((t) => t - 3));
     }
   }

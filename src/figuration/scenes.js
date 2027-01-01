@@ -19,13 +19,13 @@ export const PLAYS = {
   ],
   rom_cadences: [ // the one preset in which a hymn is at home
     way('chorale', '4/4', [44, 54], 'full_chords', { ...minor, tune: 'hymn', shapes: 'ternary:24' }),
-    way('sarabande', '3/4', [54, 66], 'low_gymnopedie creeping_chords', { tune: 'plain', shapes: 'ternary:24' }),
-    way('pulsing', '4/4', [54, 66], 'creeping_chords inner_arpeggio', { tune: 'still', shapes: 'ternary:24' }),
+    way('sarabande', '3/4', [54, 66], 'low_gymnopedie creeping_broken', { tune: 'plain', shapes: 'ternary:24' }),
+    way('pulsing', '4/4', [54, 66], 'creeping_broken inner_arpeggio', { tune: 'still', shapes: 'ternary:24' }),
   ],
   rom_chromatic: [
     way('wave', '12/8', [46, 56], 'nocturne after_held', { tune: 'plain', shapes: 'ternary:24' }),
     way('split', '12/8', [40, 50], 'split_chord full_chords', { tune: 'song', shapes: 'ternary:24' }),
-    way('pulsing', '4/4', [54, 66], 'creeping_chords inner_arpeggio', { tune: 'still', shapes: 'ternary:24 sentence:16' }),
+    way('pulsing', '4/4', [54, 66], 'creeping_broken inner_arpeggio', { tune: 'still', shapes: 'ternary:24 sentence:16' }),
   ],
   rom_song_plan: [
     way('inner', '4/4', [66, 80], 'inner_arpeggio after_beat', { shapes: 'ternary:24' }),
@@ -68,7 +68,8 @@ export const PLAYS = {
     way('intermezzo', '3/4', [72, 84], 'free_voices after_beat', { tune: 'plain', shapes: 'ternary:24' }),
   ],
   rom_creeping: [ // a tune that hardly moves, so that the bass is heard
-    way('pulsing', '4/4', [54, 66], 'creeping_chords', { tune: 'still', shapes: 'sentence:16' }),
+    way('pulsing', '4/4', [54, 66], 'creeping_chords', { tune: 'still', shapes: 'sentence:16', weight: 1 }),
+    way('broken', '4/4', [54, 66], 'creeping_broken', { tune: 'still', shapes: 'sentence:16' }),
     way('grips', '3/4', [84, 100], 'double_grips', { tune: 'still', shapes: 'sentence:24' }),
     way('bells', '12/8', [48, 58], 'after_held inner_arpeggio', { tune: 'still', shapes: 'sentence:16' }),
     way('bare', '4/4', [52, 62], 'double_grips', { ...minor, tune: 'still', shapes: 'sentence:16', weight: 1 }),
@@ -122,7 +123,7 @@ export const PLAYS = {
     way('drops', '4/4', [60, 70], 'repeated_note after_held', { tune: 'plain', shapes: 'ternary:24' }),
   ],
   rom_descent: [
-    way('pulsing', '4/4', [56, 66], 'creeping_chords nocturne', { tune: 'still', shapes: 'ternary:24' }),
+    way('pulsing', '4/4', [56, 66], 'creeping_broken nocturne', { tune: 'still', shapes: 'ternary:24' }),
     way('grips', '4/4', [63, 76], 'double_grips free_voices', { tune: 'still', shapes: 'ternary:24' }),
     way('falling', '12/8', [50, 62], 'etude after_held', { tune: 'plain', shapes: 'ternary:24' }),
   ],

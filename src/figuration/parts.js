@@ -60,3 +60,7 @@ export function joined(list) {
   for (const x of list) { const last = out.at(-1); if (last && eq(last.to, x.from)) last.to = x.to; else out.push({ ...x }); }
   return out;
 }
+/** The attacks of a melody, tied notes joined. */
+export const attacks = (list) => list.reduce((out, n) => { if (n.pitch) { if (n.tieStop && out.length) out.at(-1).end = end(n); else out.push({ m: midi(n.pitch), start: n.start, end: end(n) }); } return out; }, []);
+/** A melody that was planned with one high point: that of a romantic combination. Closes, returns and ornaments leave it alone. */
+export const crested = (ex) => ex.settings?.language === 'romantic' && Boolean(ex.settings.idea) && !ex.piece;

@@ -12,12 +12,14 @@ export function respell(p, turn) {
   const d = dia({ octave: 4, ...p }) - turn, octave = Math.floor(d / 7), s = d - 7 * octave, alter = midi({ octave: 4, ...p }) - 12 * (octave + 1) - SEMI[s];
   return { ...p, step: STEPS[s], alter, ...(p.octave === undefined ? {} : { octave }) };
 }
+/** C flat major is read as B. C sharp major stays: it is reached from A or E, where D flat would change the sign of every note and bring more double flats. */
+const unusual = (f) => f < -6 || f > 7;
 /** A far key by the name it has on the page. */
-export const simplerKey = (k) => (Math.abs(fifths(k)) > 6 ? { ...k, tonic: respell(k.tonic, fifths(k) < 0 ? 1 : -1) } : k);
+export const simplerKey = (k) => (unusual(fifths(k)) ? { ...k, tonic: respell(k.tonic, fifths(k) < 0 ? 1 : -1) } : k);
 const WORDS = { '-1': '-flat', 0: '', 1: '-sharp' }, spoken = (k) => `${k.tonic.step}${WORDS[k.tonic.alter]} ${k.mode}`;
 const done = new WeakMap();
 
-/** The exercise with its far keys in the simpler spelling: no more than six signs, and of two equal ones the one without double signs. */
+/** The exercise with its far keys in the simpler spelling: no more than six flats or seven sharps, and of two equal ones the one without double signs. */
 export function spelled(ex) {
   if (!ex?.keys || !['romantic', 'impressionist'].includes(ex.settings?.language)) return ex;
   if (!done.has(ex)) { const out = simpler(ex); done.set(ex, out); done.set(out, out); }
@@ -29,7 +31,7 @@ function simpler(ex) {
   const turns = ex.keys.map((k) => {
     const f = fifths(k.key), turn = f < 0 ? 1 : -1;
     if (!(k.relation in FAR_RELATIONS[ex.key.mode]) || Math.abs(f) < 6) return 0;
-    return Math.abs(f) > 6 || doubles(k, turn) < doubles(k, 0) ? turn : 0;
+    return unusual(f) || (Math.abs(f) === 6 && doubles(k, turn) < doubles(k, 0)) ? turn : 0;
   });
   if (!turns.some(Boolean)) return ex;
   const keyed = (k, turn) => ({ ...k, tonic: respell(k.tonic, turn) });
