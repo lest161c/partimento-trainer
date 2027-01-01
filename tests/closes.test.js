@@ -120,9 +120,10 @@ test('nearly every close finds a formula', () => {
 
 // The complaint these closes answer: every cadence had the same three equal chords and a melody that walked home by step, in Chopin as in Bach.
 // Twelve seeds: a mazurka has only about five full closes. Each style as a list of claims; the last test of this group puts foreign closes in and wants the claims to fail.
-const dotted = (c) => c.rhythm.includes(0.75), STYLE = {
-  nocturne: (list) => share(list, (c) => new Set(c.three).size === 1) < 0.25 && share(list, (c) => c.dominant >= 0.49) > 0.6 && share(list, (c) => c.place > 0) > 0.05 && share(list, (c) => c.before >= 6) > 0.5,
-  song: (list) => share(list, (c) => new Set(c.three).size === 1) < 0.25 && share(list, (c) => c.dominant >= 0.49) > 0.6 && share(list, (c) => c.place > 0) > 0.05,
+// Equal chords of half a bar are the broad close of a slow song; the complaint was about equal chords on every beat.
+const dotted = (c) => c.rhythm.includes(0.75), even = (c) => new Set(c.three).size === 1 && c.three[0] <= 1.5, STYLE = {
+  nocturne: (list) => share(list, even) < 0.25 && share(list, (c) => c.dominant >= 0.49) > 0.6 && share(list, (c) => c.place > 0) > 0.05 && share(list, (c) => c.before >= 6) > 0.5,
+  song: (list) => share(list, even) < 0.25 && share(list, (c) => c.dominant >= 0.49) > 0.6 && share(list, (c) => c.place > 0) > 0.05,
   waltz: (list) => share(list, dotted) < 0.2 && list.every((c) => c.place === 0) && share(list, (c) => c.ahead) < 0.2 && share(list.filter((c) => !c.bound), (c) => c.dominant >= 0.6) > 0.5,
   mazurka: (list) => share(list, dotted) > 0.5 && share(list, (c) => c.place === 1) > 0.1 && share(list, (c) => c.place === 1) < 0.5,
 };
@@ -147,7 +148,8 @@ test('the left hand of nocturne and song plays on through the arrival, and the l
   for (const id of ['nocturne', 'song']) for (const seed of seeds) {
     const out = played(id, seed), bar = METRES[out.metre].bar;
     for (const x of out.figuration.closes) assert.ok(['A', 'T', 'B'].flatMap((v) => out.notes[v] ?? []).filter((n) => n.pitch && !n.tieStop && cmp(n.start, x.arrival) >= 0 && cmp(n.start, add(x.arrival, bar)) < 0).length >= 3, `${id} ${seed} at ${toNumber(x.arrival)}`);
-    const last = out.figuration.closes.at(-1); assert.ok(last.final); assert.ok(cmp(out.notes.S.at(-1).dur, [1, 1]) >= 0, id);
+    const last = out.figuration.closes.at(-1); assert.ok(last.final || out.form.phrases.at(-1).close === 'coda', `${id} ${seed}`); // a coda over the tonic or with a plagal close comes after the last full close
+     assert.ok(cmp(out.notes.S.at(-1).dur, [1, 1]) >= 0, id);
   }
 });
 test('a saved exercise, which has lost its plan, keeps its closes', () => {

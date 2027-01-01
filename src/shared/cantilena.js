@@ -221,13 +221,14 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
     }
   });
   return list();
-  /** The tune enters after the accompaniment: late in the first harmony, so that it leads into the next one as an upbeat, or, where the way of playing asks for it, after one beat in every phrase of the first part. */
+  /** The tune enters after the accompaniment: late in the first harmony, so that it leads into the next one as an upbeat, or, where the way of playing asks for it, after one beat. The phrases that bring the first one back begin in the same way. */
   function begin({ late = false }) {
-    const starts = (late ? phrases.filter((p) => p.motif === phrases[0].motif && p.variation === undefined) : rng(settings.seed ?? 0, 'upbeat').next() < UPBEAT_SHARE && phrases[0].variation === undefined ? [phrases[0]] : []).map((p) => p.from * bar);
+    const starts = (late || rng(settings.seed ?? 0, 'upbeat').next() < UPBEAT_SHARE ? phrases.filter((p, i) => p.variation === undefined && (!i || p.motif === phrases[0].motif && !p.richer && (late || settings.form?.returns !== 'varied'))) : []).map((p) => p.from * bar);
+    const two = random.next() < 0.5; // how long the upbeat is, the same in every phrase
     for (const t of starts) {
       const f = frames.find((x) => x.tick === t), next = frames[frames.indexOf(f) + 1], step = SLOT;
       if (!f || !next || f.sung || f.prepared || next.prepared || f.goal || f.ticks < 2 * SLOT) continue;
-      const wait = late ? step : f.ticks - step * (f.ticks >= 3 * SLOT && random.next() < 0.5 ? 2 : 1), o = on.get(t), stop = t + f.ticks;
+      const wait = late ? step : f.ticks - step * (f.ticks >= 3 * SLOT && two ? 2 : 1), o = on.get(t), stop = t + f.ticks;
       for (const x of [...on.keys()]) if (x > t && x < t + wait) on.delete(x);
       Object.assign(o, { rest: true, lean: false, soft: false, leap: false, hold: undefined, begins: true });
       const first = on.get(t + wait); if (first) Object.assign(first, { rest: false, soft: false, leap: false, want: null }); else on.set(t + wait, { tick: t + wait, want: null, rest: false, lean: false, soft: false });

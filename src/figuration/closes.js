@@ -194,7 +194,7 @@ function stretches(ex, from, to) {
 }
 /** Melody and inner voices for one formula: at most four ways that differ in the register, the arrival or the inner voices. */
 function* written(ex, close, parts, tails, o) {
-  const { harmonies: H, notes, metre } = ex, a = close.arrive, from = H[a - parts.length].start, home = (close.kind === 'full' ? H[a - 1] : H[a]).key, S = notes.S, next = at(S, close.to), length = sub(close.to, H[a].start), aim = at(S, H[a].start)?.pitch;
+  const { harmonies: H, notes, metre } = ex, a = close.arrive, from = H[a - parts.length].start, home = (close.kind === 'full' ? H[a - 1] : H[a]).key, S = notes.S, then = at(S, close.to), next = o.wide && then && !then.pitch ? null : then, length = sub(close.to, H[a].start), aim = at(S, H[a].start)?.pitch;
   if (!aim || at(S, H[a].start).role === 'solo' || (next && (!next.pitch || next.role === 'suspension' || next.tieStop))) return;
   const pc = degreePc(home, '1'), around = [aim, before(S, from)?.pitch ?? aim, next?.pitch ?? aim].reduce((x, p) => x + midi(p) / 3, 0), far = (p) => Math.abs(midi(p) + 3 - around), tonics = [-1, 0, 1].map((k) => ({ ...pc, octave: aim.octave + k })).sort((x, y) => far(x) - far(y));
   const most = { upbeat: o.compound ? 1.5 : 1, rest: close.final ? 9 : toNumber(o.bar) / 2 };
