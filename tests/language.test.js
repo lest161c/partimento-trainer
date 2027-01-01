@@ -21,6 +21,10 @@ import { motetHint, motetLine } from '../src/ui/motet.js';
 import { blockTitle } from '../src/ui/form-map.js';
 import { generate } from '../src/generate.js';
 import { genreSettings } from '../src/shared/genres.js';
+import { PIECES } from '../src/library/build.js';
+import { openById } from '../src/library/index.js';
+import { outlineText, rowsOf } from '../src/ui/analysis.js';
+import { blockHint, indexExercise } from '../src/ui/position.js';
 import { PUZZLES } from '../src/library/puzzles.js';
 import { NOTICE_EXAMPLES, noticeText } from '../src/import/index.js';
 
@@ -107,6 +111,20 @@ test('the texts about the figurations that are put together at run time are Germ
     'Choose a manner as a ready palette, or tick single figures below. They are painted into places that suit them; the rest stays as composed.', 'Figurations and ornaments in the manner of',
     'Broken chords, dance rhythms and ornaments, one or several (F: drills the next one alone)', 'An easy piece in plain harmony, with one figure wherever it fits: a drill. On the practice page you can mix several, or take the manner of a composer.']) german(text);
   assert.deepEqual([...missing], []);
+});
+test('the analysis of every melody and every partimento has German', () => {
+  const missing = new Set(), look = (text) => { const list = [], out = say(text, list); for (const m of list) missing.add(m); return out; };
+  for (const id of [...MELODY_IDS, ...PIECES.map((p) => p.id)]) {
+    const first = openById(id);
+    for (const { exercise: x } of [first, ...first.voicings]) {
+      const index = indexExercise(x); look(`${x.bars} bars of ${x.metre}${outlineText(x)}. Upper voices: suggestion`);
+      for (const b of index.blocks) { look(blockTitle(x, b)); look(blockHint(x, b)); } for (const r of rowsOf(index)) r.turns.forEach(look); for (const h of x.harmonies) look(h.note ?? '');
+    }
+  }
+  look('Loop this part'); assert.deepEqual([...missing], []);
+  assert.equal(say('13 bars of 4/4, three-part form A B C D A B. Harmonise the melody.'), '13 Takte im 4/4-Takt, dreiteilige Form A B C D A B. Harmonisiere die Melodie.');
+  assert.equal(say('Analysis: 6 parts, keys F major, D minor and B♭ major'), 'Analyse: 6 Teile, Tonarten F-Dur, d-Moll und B-Dur'); assert.equal(say('Analysis: one part, all in B minor'), 'Analyse: ein Teil, durchgehend in h-Moll');
+  assert.equal(say('6 of A♭ major = 1 of F minor. New note: ♯7, E'), '6 in As-Dur = 1 in f-Moll. Neuer Ton: ♯7, E');
 });
 test('every message of the checker has German', () => {
   // The messages are read from the source, so a new one cannot be forgotten. What stands in ${} is filled with a likely word.

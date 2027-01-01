@@ -43,6 +43,18 @@ test('a Bach melody is German throughout', async () => {
     assert.deepEqual(page.problems, []);
   } finally { await page.close(); }
 });
+test('the analysis of a given piece: parts, keys and patterns in German, also on a phone', async () => {
+  const page = await openPage(URL_, { width: 390, height: 844, touch: true, language: 'de-DE' });
+  try {
+    await page.click('tab-pieces'); await page.click('book-bach'); await page.click('piece-melody-o-haupt'); await page.until('document.querySelector("#exercise-title").textContent.startsWith("O Haupt")'); await drawn(page); await wait(300);
+    assert.equal(await page.eval('[...document.querySelectorAll(".map-form button")].map((b) => b.textContent).join("")'), 'ABCDEF');
+    await page.click('analysis'); await page.eval('document.getElementById("analysis").open = true'); await wait(200);
+    const told = await page.eval('document.getElementById("analysis").innerText'); assert.match(told, /Analyse: 6 Teile, Tonarten F-Dur, d-Moll, B-Dur, g-Moll und C-Dur/); assert.match(told, /Prinner · Cadenza semplice/); assert.match(told, /Neuer Ton: ♯7, Cis/); assert.doesNotMatch(told, /\b(cadence|Bars|major|minor|Phrase)\b/);
+    assert.ok(await page.eval('[...document.querySelectorAll("#analysis, #analysis *")].every((e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === "inline")'), 'nothing is cut off');
+    await page.eval('document.querySelectorAll("#analysis li button")[1].click()'); await wait(200); assert.match(await page.eval('document.getElementById("loop").textContent'), /3 bis 5/);
+    assert.deepEqual(page.problems, []);
+  } finally { await page.close(); }
+});
 test('the header fits on phones in both languages', async () => {
   const page = await openPage(URL_, { width: 390, height: 800, touch: true, language: 'de-DE' });
   try {

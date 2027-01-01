@@ -63,12 +63,14 @@ export interface Harmony {
 export interface BlockSpan {
   index: number; id: string; variant: string; role: BlockRole; label: string;
   start: Frac; end: Frac; // end = end of its last harmony; overlaps the next block when that one is elided
+  short?: string; // name for a narrow place
   key: Key; relation: Relation; drilled: boolean; // true if the user selected this block id
   answerOf: number | null; // imitation only: index of the voice phrase it answers, otherwise null
 }
 export interface KeySpan {
   key: Key; relation: Relation; start: Frac; end: Frac; // contiguous, cover the piece; a new span begins at the pivot harmony
   pivot: null | { harmony: string; oldDegree: Degree; newDegree: Degree; signal: Degree }; // signal = first new degree foreign to the old key
+  signal?: Degree | null; // given pieces only: the new note, also where no common chord leads over
   confirmedBy: number | null; // block index of the cadence in this key
 }
 export interface Exercise {
@@ -83,6 +85,7 @@ export interface Exercise {
   balance?: Partial<Record<VoiceId, number>>; // loudness of a voice in playback, 1 = usual
   plain?: Exercise; // the same music as plain chords, for an exercise in a texture: figurations are drilled on this
   form?: FormSpans; // only when the settings ask for a form (SPEC-FORMS.md)
+  outline?: { form: 'song' | 'ternary' | 'period' | 'bar' | null; sections: { letter: string; start: Frac; end: Frac }[] }; // only in pieces of the library: the form as src/library/analyse.js reads it; empty if there is one part
   returns?: (number | null)[]; // per harmony: index of the harmony it repeats
   churchMode?: { name: ChurchMode; final: PitchClass }; // motets: key.mode is only the third over the final, `fifths` is the signature of the church mode
   lowest?: Note[]; // motets: the lowest sounding voice as one gapless line, ids "L1", "L2" ...: the figured bass for practice

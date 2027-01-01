@@ -18,8 +18,9 @@ import { keyOfPiece, keyText } from './text.js';
 import { isMotet } from '../shared/motet.js';
 import { check } from '../check/index.js';
 import { BLOCK_BY_ID } from '../shared/catalogue.js';
+import { analyse } from '../library/analyse.js';
 import { buildSourceWithVoicings, drillSettings } from '../library/build.js';
-import { kindOf, nextById, openById } from '../library/index.js';
+import { analysed, kindOf, nextById, openById } from '../library/index.js';
 import { COMBINATION_BY_ID, combinationSettings, drawCombination, figurationOf } from '../shared/combinations.js';
 import { cleanChoice } from '../figuration/index.js';
 import { cancelComposing, composeExercise } from './compose.js';
@@ -151,8 +152,8 @@ async function openSaved(entry) {
   let result;
   try {
     if (entry.piece) result = openById(entry.piece);
-    else if (entry.source) result = buildSourceWithVoicings({ ...await unpackSource(entry.source), title: entry.name, composer: entry.composer });
-    else { const exercise = { ...await unpackData(entry.data), plan: { frameBars: 0, items: [], dropped: [] } }; result = { exercise, report: check(exercise), voicings: [] }; }
+    else if (entry.source) result = analysed(buildSourceWithVoicings({ ...await unpackSource(entry.source), title: entry.name, composer: entry.composer }));
+    else { const exercise = analyse({ ...await unpackData(entry.data), plan: { frameBars: 0, items: [], dropped: [] } }); result = { exercise, report: check(exercise), voicings: [] }; }
     if (entry.piece !== undefined && kindOf(entry.piece) !== 'melody') viewFor(entry.piece, Boolean(result.exercise.motet));
     state.view.figuration = cleanChoice(entry.figuration);
     source = entry.source;

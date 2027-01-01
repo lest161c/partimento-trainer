@@ -82,4 +82,17 @@ Only the melody is taken, never a setting. **Main source:** Johannes Zahn, Die M
 
 Left out: "Allein Gott in der Höh" and "In dulci jubilo" (triple time, would need another rhythm), "Komm, Heiliger Geist" (Zahn himself notes errors in the print, and it is very long).
 
+## 5. Analysis (`src/library/analyse.js`, `src/library/recognise.js`) **[D]**
+
+Every historical piece, every melody and every harmonisation of a melody is analysed when it is opened (`openById`), so the page tells it like a composed exercise. All of it is this program's reading. The puzzles use the pieces without it. An exercise in the library has the analysis in `keys`, `blocks` and `outline`.
+
+- **Reading patterns.** `readPatterns` works on what sounds, not on how it was made. Chords over one bass note form a group. In this order of weight: cadences, chains and sequences of the bass, schemata, scales. Neighbours may share one bass note; a chain or a scale gives way and keeps what is left. A scale is called rule of the octave if at least 70 % of its chords are those of the rule.
+- **Cadences.** Inside a phrase a cadence needs a prepared dominant of at least a beat and an arrival on a strong beat. At the end of a phrase the dominant and the arrival are enough. Half, Phrygian and plagal closes are only named at the end of a phrase.
+- **Given basses.** What section 4 finds in the bass stays, with the chord of arrival added. The reading of all voices fills the room between. Schemata that are known by their top voice are not named there, because the top voice is ours.
+- **Keys.** Local keys as in section 4. A place of less than two bars without a cadence of its own is not called a new key. If the last chord before the change belongs to both keys, the new key begins with it and it is the common chord. The new note is the first one that belongs to the new key and not to the old one.
+- **Between the patterns** the page says where the harmony goes: around the tonic, to the dominant, to the subdominant, back to the tonic. If the bass repeats its figure on other steps (three times, or twice with a figure of a bar or more), this is called a sequence.
+- **Form of a melody.** One letter for each line of the verse. A line has the letter of an earlier one if both have the same notes for at least 93 % of the time, and a stroke (A') from 60 %, or if the first half is the same. Repeats that the source writes once are not seen. Names: song form, three-part form, period, bar form; otherwise only the letters.
+- **Form of a bass.** It is cut at full cadences, at least four bars apart. A part that begins with the bass of an earlier one, in any key, gets its letter.
+- **Limits.** Voices that move in short notes can hide a pattern. `tests/analyse.test.js` compares the reading with the patterns that were set by hand for the puzzles.
+
 The library may import `shared`, `realise` and `engine/figures.js`. The engine and the checker do not import the library.

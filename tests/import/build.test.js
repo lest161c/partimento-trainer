@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ORIGINAL_PARTS, buildPiece, buildSource, buildSourceWithVoicings, chordOf, drillSettings, figuresOf } from '../../src/library/build.js';
+import { analysed } from '../../src/library/index.js';
 import { cleanSource } from '../../src/library/source.js';
 import { MANNERS, figurate, mannerChoice } from '../../src/figuration/index.js';
 import { METRES, TONICS, usableMetre } from '../../src/shared/constants.js';
@@ -163,4 +164,13 @@ test('a damaged source is refused, and nothing foreign comes through', () => {
   bad({ notes: '<b>:64', figures: '' }, 'word'); bad({ notes: 'r:64', figures: '' }, 'only rests'); bad({ figures: '0=6' }, 'bars of figures'); bad({ figures: '64=6||' }, 'behind the bar'); bad({ figures: '0=x||' }, 'figure'); bad({ notes: Array(64).fill('C3:64').join('|'), figures: Array(64).fill(Array.from({ length: 64 }, (_, t) => `${t}=6`).join(' ')).join('|') }, 'more figures than anybody writes'); bad({ notes: Array(97).fill('C3:64').join('|'), figures: '' }, 'too long'); bad({ upper: [{ voice: 'B', notes: 'C4:64|C4:64|C4:64' }] }, 'voice'); bad({ upper: [{ voice: 'S', notes: 'C4:64' }] }, 'length of a part');
   const clean = cleanSource({ ...source(), evil: 1, title: 'a\u0000b', given: 'evil', tempo: 9999, firstBar: 'x' });
   assert.ok(!('evil' in clean)); assert.equal(clean.title, 'a b'); assert.equal(clean.given, 'printed'); assert.equal(clean.tempo, 240); assert.equal(clean.firstBar, 1); assert.equal(midi(buildSource(source()).exercise.notes.B[0].pitch), 48);
+});
+test('an imported piece gets the analysis of the library; bass, figures and the original parts stay as they are', () => {
+  const upper = [{ voice: 'S', notes: 'G4:16 B4:16 C5:16 D5:16|C5:16 B4:48|C5:64' }], built = buildSourceWithVoicings(source({ upper })), seen = analysed(built), all = (r) => [r, ...r.voicings];
+  assert.ok(seen.voicings.some((v) => v.label === ORIGINAL_PARTS));
+  all(seen).forEach((v, i) => {
+    const before = all(built)[i].exercise; whole(v.exercise);
+    assert.ok(v.exercise.outline); assert.deepEqual(v.exercise.notes, before.notes); assert.deepEqual(v.exercise.harmonies.map((h) => h.figures), before.harmonies.map((h) => h.figures));
+  });
+  for (const more of [{ notes: 'C3:64', figures: '' }, { notes: 'r:64|C3:64', figures: '|' }]) for (const v of all(analysed(buildSourceWithVoicings(source(more))))) whole(v.exercise); // one bar, and a bar of rest
 });

@@ -8,23 +8,38 @@ import { motetHint } from './motet.js';
 import { keyText, degreeText, pcText } from './text.js';
 
 const EPS = 1e-6;
+/** How a key is entered: the chord it shares with the old one, and the first note that only the new one has. */
+export function turnText(exercise, span) {
+  const old = exercise.keys[exercise.keys.indexOf(span) - 1], { pivot } = span, signal = pivot ? pivot.signal : span.signal;
+  const news = signal ? ` New note: ${degreeText(signal)}, ${pcText(degreePc(span.key, signal))}` : '';
+  return pivot ? `${degreeText(pivot.oldDegree)} of ${keyText(old.key)} = ${degreeText(pivot.newDegree)} of ${keyText(span.key)}.${news}` : `${keyText(span.key)} enters without a common chord.${news}`;
+}
+/** A passage of a given piece in which no pattern of the catalogue was found: its bass is told instead. */
+function passageHint(exercise, block) {
+  if (/^Sequence/.test(block.label)) return 'The bass says the same again on other steps';
+  const from = toNumber(block.start), to = toNumber(block.end), bass = exercise.harmonies.filter((h) => toNumber(h.start) >= from - EPS && toNumber(h.start) < to - EPS).map((h) => degreeText(h.bass)).filter((d, i, l) => d !== l[i - 1]);
+  return bass.length ? `No named pattern. Bass: ${bass.slice(0, 8).join(' ')}${bass.length > 8 ? ' …' : ''}` : '';
+}
 /** Short explanation of a block span, for the "Now" panel. */
 export function blockHint(exercise, block) {
   if (!block) return '';
   if (exercise.motet) return motetHint(exercise, block);
   const span = exercise.keys.find((k) => k.pivot && Math.abs(toNumber(k.start) - toNumber(block.start)) < EPS);
-  if (block.role === 'modulation' && span) {
+  if (block.role === 'modulation' && span && !exercise.outline) {
     const old = exercise.keys[exercise.keys.indexOf(span) - 1];
     const way = MEANS_BY_ID[meansOf(block.variant)], how = way.id === 'pivot' ? '' : `${way.label}. ${way.hint}. `;
     return `${how}${degreeText(span.pivot.oldDegree)} of ${keyText(old.key)} = ${degreeText(span.pivot.newDegree)} of ${keyText(span.key)}.${span.pivot.signal ? ` New note: ${degreeText(span.pivot.signal)}, ${pcText(degreePc(span.key, span.pivot.signal))}` : ''}`;
   }
-  return hintOf(block.id, block.variant);
+  if (!exercise.outline) return hintOf(block.id, block.variant);
+  // a given piece: a key may also change inside a pattern
+  const next = exercise.blocks[block.index + 1], inside = exercise.keys.slice(1).find((k) => toNumber(k.start) >= toNumber(block.start) - EPS && toNumber(k.start) < toNumber(next?.start ?? block.end) - EPS);
+  return [block.role === 'modulation' ? '' : block.id ? hintOf(block.id, block.variant) : passageHint(exercise, block), inside && turnText(exercise, inside)].filter(Boolean).join('. ');
 }
 
 export function indexExercise(exercise) {
   const church = exercise.churchMode?.name; // every key of a motet carries its church mode, so that it is named and drawn as such
   const num = (x) => ({ ...x, ...(church && x.key ? { key: { ...x.key, church } } : {}), q0: toNumber(x.start), q1: x.end ? toNumber(x.end) : toNumber(x.start) + toNumber(x.dur) });
-  const harmonies = exercise.harmonies.map(num), blocks = exercise.blocks.map(num), keys = exercise.keys.map(num), sections = (exercise.form?.sections ?? []).map(num);
+  const harmonies = exercise.harmonies.map(num), blocks = exercise.blocks.map(num), keys = exercise.keys.map(num), sections = ((exercise.form ?? exercise.outline)?.sections ?? []).map(num);
   const notes = exercise.voices.flatMap(({ id }) => exercise.notes[id].filter((n) => n.pitch).flatMap(members)
     .map((n) => ({ ...num(n), voice: id, midi: midi(n.pitch) })));
   const barLength = toNumber(METRES[exercise.metre].bar), length = toNumber(exercise.length);
