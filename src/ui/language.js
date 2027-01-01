@@ -61,6 +61,12 @@ function choose(id) {
 /** For words the user looks for: the same text in the chosen language. */
 export const shownText = (source) => (say ? say(source) : source);
 
+/** For a search over the page: what the program wrote, whatever is shown, and a text in every language. */
+export const sourceText = (node) => { const old = texts.get(node); return old && old.shown === node.data ? old.source : node.data; };
+export const sourceLabel = (node, name) => { const old = marks.get(node)?.[name], now = node.getAttribute(name); return old && old.shown === now ? old.source : now; };
+const translators = LANGUAGES.filter((l) => l.words).map(translator);
+export const allWords = (source) => [source, ...translators.map((t) => t(source.trim()))];
+
 /** The switch in the header. Without a choice of one's own the language of the browser counts. */
 export function languageSwitch(onChange) {
   let kept = null; try { kept = localStorage.getItem(STORE); } catch { /* storage switched off */ }
