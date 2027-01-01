@@ -1,7 +1,7 @@
 // Hands the harmonies of a romantic piece to the singing line (src/shared/cantilena.js) and puts the result in the place of the plain top voice.
 import { METRES, STYLES } from '../shared/constants.js';
 import { chordOf, phrasesOf, richness, sing, SLOT } from '../shared/cantilena.js';
-import { degreePc, pcKey } from '../shared/pitch.js';
+import { degreePc, dia, pcKey } from '../shared/pitch.js';
 import { closesOnTonic } from '../shared/catalogue.js';
 import { diminutionLevels } from './diminution.js';
 import { attackBreaches } from './texture.js';
@@ -18,6 +18,8 @@ export function singTop({ events, blocks, bass, ends, steps, settings, total }, 
     // `bare`: no appoggiatura there; the goal of the piece stands at once, also before a coda
     const frame = { tick, ticks, event: s.event, pitch: s.set[0], key: e.key, chord: chordOf(e.key, e.bass, e.tones.map((t) => t.degree), [bass[s.event], ends[s.event], ...s.set.slice(1)]), prepared: s.prepared[0], heavy: s.falls[0],
       bare: s.event === 0 || s.falls[0] || e.plain || s.part === 2 || (e.lastOfBlock && block.role === 'closing') || blocks[e.joined]?.role === 'closing', goal: s.part === 2 ? null : e.joinedKey && closesOnTonic(e.joinedSource, blocks[e.joined].variant) ? e.joinedKey : e.lastOfBlock && closesOnTonic(e.source, e.variant) ? e.key : null, sung: e.melody ? plain.filter((n) => n.event === s.event) : null, like: null };
+    const over = (((dia(s.set[0]) - dia(bass[s.event])) % 7) + 7) % 7; // the chord needs the tune: the other voices have neither its third nor its seventh
+    frame.needed = over !== 0 && over !== 4 && !s.set.slice(1).some((x) => pcKey(x) === pcKey(s.set[0]));
     // a tone that only the second hand position brings is not named in the harmony, so nothing chromatic leads to it
     if (s.part === 2) {
       const first = steps.find((x) => x.event === s.event).set, meant = e.tones.filter((t) => !t.optional).map((t) => degreePc(e.key, t.degree)); // as assemble.js names them

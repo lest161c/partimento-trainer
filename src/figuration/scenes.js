@@ -90,7 +90,7 @@ export const PLAYS = {
     way('swelling', '4/4', [63, 76], 'nocturne repeated_note', { tune: 'plain', shapes: 'sentence:24' }),
   ],
   rom_coda: [
-    way('speaking', '4/4', [50, 62], 'free_voices low_gymnopedie', { tune: 'plain', shapes: 'ternary:16 binary:16' }),
+    way('speaking', '4/4', [50, 62], 'free_voices low_gymnopedie', { tune: 'plain', shapes: 'ternary:24 binary:16' }),
     way('inner', '4/4', [56, 66], 'inner_arpeggio after_held', { tune: 'song', shapes: 'ternary:16 ternary:24' }),
     way('running', '4/4', [66, 80], 'rising_run after_beat', { tune: 'plain', shapes: 'binary:16 ternary:24' }),
   ],
