@@ -6,7 +6,7 @@ import { normaliseSettings } from './shared/settings.js';
 import { isMotet } from './shared/motet.js';
 import { composeMotet } from './motet/index.js';
 
-import { flatness } from './shared/cantilena.js';
+import { flatness, sunken } from './shared/cantilena.js';
 import { withExpression } from './shared/expression.js';
 import { lineShape, linePenalty } from './shared/line.js';
 import { midi } from './shared/pitch.js';
@@ -35,7 +35,7 @@ const wanting = (x) => x.settings.language === 'romantic' && (lost(x) || (x.sett
 const flat = ({ settings, notes, plan }) => {
   if (settings.language !== 'romantic' || (settings.difficulty < 2 && !settings.idea) || !notes.S) return 0;
   const line = notes.S.filter((n) => !n.tieStop).map((n) => ({ ...n, p: n.pitch }));
-  return flatness(line) + (settings.idea && !line.some((n) => n.summit) ? 6 : 0) + ( // the tune of a combination has a high point
+  return flatness(line) + (settings.idea ? sunken(line) + (line.some((n) => n.summit) ? 0 : 6) : 0) + ( // the tune of a combination has a high point
     settings.upperDiminution === 'florid' ? 3 * Math.max(0, 7 - line.length / plan.frameBars) : 0); // who wishes a florid line gets the richer one
 };
 const roughness = (report, exercise) => flat(exercise) + (exercise.settings.language === 'romantic' ? 6 * lost(exercise) : 0) + 0.4 * linePenalty(lineShape(topLine(exercise), exercise.length[0] / exercise.length[1]), exercise.plan.frameBars) + report.findings.reduce((sum, f) => sum + (f.severity === 'warning' ? WEIGHT[f.rule] ?? 1 : 0), 0);

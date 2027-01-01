@@ -199,6 +199,8 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
   const list = () => {
     const from = total - 2 * bar, to = total - bar, quiet = frames.at(-1)?.tick === to && phrases.every((p) => p.variation === undefined) ? [...on.values()].filter((o) => o.tick > from && o.tick < to && !o.frame && !o.rest) : [];
     for (const o of quiet.filter((x) => x.tick % SLOT).concat(quiet.filter((x) => !(x.tick % SLOT)).slice(1))) on.delete(o.tick);
+    const middle = from + (spb === 4 ? 2 : 1) * SLOT; // but it does not stand still
+    if (settings.idea && frames.at(-1)?.tick === to && phrases.every((p) => p.variation === undefined) && ![...on.keys()].some((t) => t > from && t < to) && !frames.findLast((f) => f.tick <= from)?.sung && !held.has(frames.findLast((f) => f.tick <= from))) on.set(middle, { tick: middle, want: -1, rest: false, lean: false, soft: false, again: true });
     return [...on.values()].sort((a, b) => a.tick - b.tick);
   };
   if (phrases.some((p) => p.richer)) {
@@ -499,7 +501,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
     c.price = c.cost + 0.05 * Math.max(0, Math.abs(c.m - arch(o.tick / (spb * SLOT))) - 4) + (c.type === 'A' && banned.has(o.of) ? NO : 0);
     if (top) { if (o === top.o && c.m === top.m) c.price -= 25; else if ((c.type !== 'F' || top.o.of === o.of) && c.m >= top.m) c.price += 12; else if (c.type !== 'F' && c.m === top.m - 1) c.price += 0.6; } else c.price += 4 * Math.max(0, c.m - roof); // rather no high point than one that sticks out
     if (top && o.tick < top.o.tick && o.tick >= top.o.tick - 6 * SLOT) c.price += 0.12 * Math.max(0, Math.abs(c.m - top.m + 2 + (1.2 * (top.o.tick - o.tick)) / SLOT) - 3); // the way up
-    c.price += 0.15 * Math.max(0, low - c.m); // below that the tune drowns in its chords
+    c.price += (settings.idea ? 0.3 : 0.15) * Math.max(0, low - c.m); // below that the tune drowns in its chords
     if (wishes?.[i] !== undefined) c.price += c.d === wishes[i] ? -4 : 0;
     const more = worn.get(o.tick)?.get(c.m); if (more && !(top && o === top.o)) c.price += more;
   }));
@@ -581,6 +583,8 @@ export function flatness(notes) {
   const m = notes.filter((n) => n.p && !n.join).map((n) => midi(n.p)), leaps = m.filter((x, i) => i && Math.abs(x - m[i - 1]) >= 8).length;
   return (notes.some((n) => n.summit) ? 0 : 6) + 0.8 * Math.max(0, 19 - Math.max(...m) + Math.min(...m)) + 0.3 * Math.max(0, 4 - (100 * leaps) / m.length);
 }
+/** What a tune of a combination loses where more than a third of it lies below B flat 4, among its chords. For comparing versions, like `flatness`. */
+export const sunken = (notes) => { const m = notes.filter((n) => n.p); return 16 * Math.max(0, m.filter((n) => midi(n.p) < 70).length / m.length - 0.35); };
 /** Chord of a frame for `sing`: its tones and the bass; tense = a leading note or a seventh, doubled = another voice has it already. */
 export function chordOf(key, bass, degrees, lowerPitches) {
   const lead = key.mode === 'major' ? '7' : '#7', have = new Set(lowerPitches.map(pcKey)), all = [...new Set([...degrees, ...(/^#|^7$/.test(bass) ? [] : [bass])])], low = parseDegree(bass).degree;
