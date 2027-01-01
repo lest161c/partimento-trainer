@@ -31,10 +31,10 @@ export const PLAYS = {
     way('inner', '4/4', [66, 80], 'inner_arpeggio after_beat', { shapes: 'ternary:24' }),
     way('rocking', '6/8', [44, 54], 'barcarolle after_beat', { shapes: 'ternary:24 ternary:32' }),
     way('duet', '6/8', [44, 54], 'duet after_held', { ...major, shapes: 'ternary:24 ternary:32' }),
-    way('cello', '4/4', [63, 76], 'free_voices tune_below', { tune: 'plain', shapes: 'ternary:24' }),
+    way('cello', '4/4', [63, 76], 'soft_chords tune_below', { tune: 'plain', shapes: 'ternary:24' }),
   ],
   rom_nocturne_plan: [
-    way('wave', '12/8', [42, 54], 'nocturne creeping_chords', { tune: 'song', shapes: 'ternary:24' }),
+    way('wave', '12/8', [42, 54], 'nocturne soft_chords', { tune: 'song', shapes: 'ternary:24' }),
     way('split', '12/8', [40, 46], 'split_chord full_chords', { tune: 'song', shapes: 'ternary:24' }),
     way('stride', '4/4', [60, 72], 'stride rising_run', { ...minor, last: 'nocturne', tune: 'late', shapes: 'ternary:24' }),
     way('two_voices', '6/8', [40, 50], 'nocturne duet', { ...major, tune: 'song', shapes: 'ternary:32' }),
@@ -57,9 +57,9 @@ export const PLAYS = {
     way('late_chords', '4/4', [46, 54], 'after_held inner_arpeggio', { tune: 'march', shapes: 'ternary:24' }),
   ],
   rom_fantasia_plan: [
-    way('storm', '4/4', [80, 96], 'rising_run full_chords free_voices', { shapes: 'ABCA:32' }),
-    way('sweeping', '4/4', [66, 80], 'etude tune_below', { shapes: 'ABACA:32' }),
-    way('pulsing', '12/8', [54, 66], 'soft_chords nocturne etude', { shapes: 'ABCA:32' }),
+    way('storm', '4/4', [80, 96], 'rising_run full_chords free_voices', { tune: 'plain', shapes: 'ABCA:32' }),
+    way('sweeping', '4/4', [66, 80], 'etude tune_below', { tune: 'plain', shapes: 'ABACA:32' }),
+    way('pulsing', '12/8', [54, 66], 'soft_chords nocturne etude', { tune: 'plain', shapes: 'ABCA:32' }),
     way('octaves', '4/4', [72, 84], 'etude full_chords creeping_chords', { ...minor, tune: 'march', shapes: 'ABCA:32' }),
   ],
   rom_minor_colour: [ // the lowered 6 lies in an inner voice and has to be heard there
@@ -92,18 +92,18 @@ export const PLAYS = {
   rom_coda: [
     way('speaking', '4/4', [50, 62], 'free_voices low_gymnopedie', { tune: 'plain', shapes: 'ternary:16 binary:16' }),
     way('inner', '4/4', [56, 66], 'inner_arpeggio after_held', { tune: 'song', shapes: 'ternary:16 ternary:24' }),
-    way('running', '4/4', [66, 80], 'rising_run free_voices', { tune: 'plain', shapes: 'binary:16 ternary:24' }),
+    way('running', '4/4', [66, 80], 'rising_run after_beat', { tune: 'plain', shapes: 'binary:16 ternary:24' }),
   ],
   rom_far_keys: [ // the change of key is a change of light
     way('band', '12/8', [48, 58], 'inner_arpeggio after_held', { tune: 'still', shapes: 'ternary:24' }),
     way('chorale', '4/4', [58, 68], 'stride full_chords', { tune: 'song', shapes: 'ternary:24' }),
-    way('broad', '12/8', [44, 52], 'soft_chords full_chords', { tune: 'plain', shapes: 'ternary:24' }),
+    way('broad', '12/8', [44, 52], 'split_chord soft_chords', { tune: 'plain', shapes: 'ternary:24' }),
   ],
   rom_enharmonic: [
-    way('hollow', '12/8', [42, 52], 'nocturne creeping_chords', { ...minor, tune: 'still', shapes: 'ternary:24' }),
-    way('growing', '4/4', [58, 68], 'inner_arpeggio creeping_chords', { tune: 'plain', shapes: 'ternary:24 ternary:16' }),
+    way('hollow', '12/8', [42, 52], 'nocturne soft_chords', { ...minor, tune: 'still', shapes: 'ternary:24' }),
+    way('growing', '4/4', [58, 68], 'inner_arpeggio soft_chords', { tune: 'plain', shapes: 'ternary:24 ternary:16' }),
     way('triplets', '3/4', [120, 144], 'low_gymnopedie after_beat', { tune: 'running', shapes: 'ternary:24' }),
-    way('split', '12/8', [42, 50], 'split_chord after_held', { ...major, tune: 'song', shapes: 'ternary:16 ternary:24' }),
+    way('split', '12/8', [42, 50], 'split_chord nocturne', { ...major, tune: 'song', shapes: 'ternary:16 ternary:24' }),
   ],
   rom_openings: [ // four beginnings, each to be heard from its bass: light textures
     way('speaking', '4/4', [66, 80], 'free_voices', { tune: 'plain', shapes: 'period:8 sentence:16' }),
@@ -118,7 +118,7 @@ export const PLAYS = {
   ],
   rom_sixths: [
     way('stride', '4/4', [56, 66], 'stride full_chords', { ...minor, tune: 'late', shapes: 'ternary:24' }),
-    way('split', '12/8', [44, 52], 'split_chord creeping_chords', { tune: 'song', shapes: 'ternary:24' }),
+    way('split', '12/8', [44, 52], 'split_chord soft_chords', { tune: 'song', shapes: 'ternary:24' }),
     way('drops', '4/4', [60, 70], 'repeated_note after_held', { tune: 'plain', shapes: 'ternary:24' }),
   ],
   rom_descent: [
@@ -127,22 +127,22 @@ export const PLAYS = {
     way('falling', '12/8', [50, 62], 'etude after_held', { tune: 'plain', shapes: 'ternary:24' }),
   ],
   rom_put_off: [ // a push towards the cadence that fails
-    way('driving', '4/4', [76, 92], 'rising_run', { tune: 'plain', shapes: 'sentence:16 period:12' }),
+    way('driving', '4/4', [76, 92], 'rising_run soft_chords', { tune: 'plain', shapes: 'sentence:16 period:12' }),
     way('pulsing', '6/8', [63, 76], 'soft_chords', { tune: 'plain', shapes: 'sentence:32 period:24' }),
     way('full_voice', '4/4', [66, 80], 'nocturne octave_song', { tune: 'plain', shapes: 'sentence:16' }),
   ],
   rom_lingering: [
-    way('inner', '4/4', [54, 66], 'inner_arpeggio', { tune: 'song', shapes: 'sentence:16 period:12' }),
+    way('inner', '4/4', [54, 66], 'inner_arpeggio after_held', { tune: 'song', shapes: 'sentence:16 period:12' }),
     way('rocking', '6/8', [42, 52], 'barcarolle', { shapes: 'sentence:32 period:24' }),
     way('distant', '3/4', [66, 80], 'low_gymnopedie', { tune: 'plain', shapes: 'sentence:16 period:16' }),
   ],
   rom_from_afar: [
     way('searching', '4/4', [56, 68], 'free_voices rising_run', { tune: 'plain', shapes: 'sentence:16' }),
-    way('wave', '12/8', [46, 54], 'nocturne', { tune: 'song', shapes: 'sentence:16' }),
-    way('broken', '4/4', [60, 72], 'inner_arpeggio', { tune: 'late', shapes: 'sentence:16' }),
+    way('wave', '12/8', [46, 54], 'nocturne soft_chords', { tune: 'song', shapes: 'sentence:16' }),
+    way('broken', '4/4', [60, 72], 'inner_arpeggio soft_chords', { tune: 'late', shapes: 'sentence:16' }),
   ],
   rom_epilogue: [
-    way('bells', '4/4', [52, 63], 'after_held free_voices', { tune: 'plain', shapes: 'ternary:16 ternary:24' }),
+    way('bells', '4/4', [52, 63], 'after_held nocturne', { tune: 'plain', shapes: 'ternary:16 ternary:24' }),
     way('band', '12/8', [44, 52], 'inner_arpeggio after_held', { tune: 'still', shapes: 'ternary:16' }),
     way('intermezzo', '3/4', [63, 76], 'free_voices low_gymnopedie', { tune: 'plain', shapes: 'ternary:16 ternary:24' }),
   ],
@@ -155,7 +155,7 @@ export const PLAYS = {
     way('duet', '6/8', [40, 63], 'duet after_held', major),
   ],
   nocturne: [
-    way('wave', '12/8', [38, 60], 'nocturne creeping_chords', { tune: 'song' }),
+    way('wave', '12/8', [38, 60], 'nocturne soft_chords', { tune: 'song' }),
     way('split', '12/8', [38, 60], 'split_chord full_chords', { tune: 'song' }),
     way('two_voices', '12/8', [38, 60], 'nocturne duet', { ...major, tune: 'song' }),
     way('stride', '4/4', [50, 76], 'stride rising_run', { last: 'nocturne', tune: 'late' }),

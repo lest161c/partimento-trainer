@@ -59,7 +59,7 @@ const TUNES = {
 const tuneOf = (settings) => (ownPlays(settings) ? TUNES[playOf(settings)?.tune] ?? {} : {});
 /** No closes and ornaments in short notes for this tune. */
 export const bareTune = (settings) => Boolean(settings && tuneOf(settings).bare);
-const UPBEAT_SHARE = 0.7; // of the pieces try to begin with an upbeat; not every first harmony has room for it
+const UPBEAT_SHARE = 0.85; // of the pieces try to begin with an upbeat; not every first harmony has room for it
 // Variations over a ground: notes in one bar of 6/8 (a bar of the frame has a third more), from plain to flowing, the last one calm again.
 const GROW = [3, 5, 8, 11];
 const SPLIT = { 4: [[4], [3, 1], [2, 1, 1], [1, 1, 1, 1]], 6: [[6], [4, 2], [2, 2, 2], [2, 2, 1, 1], [2, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1]] };

@@ -5,6 +5,7 @@ import { add, cmp, div, eq, frac, mod, mul, sub, toNumber } from '../shared/frac
 import { chordPcs } from '../shared/chord.js';
 import { dia, midi, pcDegree } from '../shared/pitch.js';
 import { rng } from '../shared/random.js';
+import { bareTune } from '../shared/cantilena.js';
 import { scaleNote } from '../realise/diminish.js';
 import { writeVoice } from '../realise/rhythm.js';
 import { loudReturn } from '../shared/returns.js';
@@ -218,7 +219,7 @@ export function piano(ex, f, c, until) {
       state.count = () => Math.round(dur / u);
       state.put = (v, k, len, pitches, more) => { if (len > 0) parts[v].push({ start: add(at0, mul(unit, frac(Math.round(k * 2), 2))), dur: mul(unit, frac(Math.round(len * 2), 2)), list: pitches, ...more }); };
       state.stir = (y, k, len) => { const a = add(at0, mul(unit, frac(k))), b = add(a, mul(unit, frac(len))); return S.filter((n) => n.pitch && cmp(n.start, a) >= 0 && cmp(n.start, b) < 0).length; };
-      state.slow = romantic && end1 && cmp(at0, end1) >= 0;
+      state.slow = romantic && end1 && cmp(at0, end1) >= 0; state.bare = romantic && bareTune(ex.settings);
       const play = () => FIGURES[f.figure](x, state, f), pause = pauses.get(state.bar(x)), closing = romantic && !c.model && slow && cmp(at0, slow) >= 0, calm = romantic && !c.model && usual === 0.5 && end1 && cmp(at0, end1) >= 0 && !['dance', 'chords', 'free'].includes(f.figure);
       if (romantic && x.last) ending(x, state);
       else if (pause || closing) breathe(play, x, state, closing || (pause === 'strike' && state.dance) ? 'hold' : pause);
