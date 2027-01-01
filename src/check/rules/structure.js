@@ -14,7 +14,8 @@ const okDegree = (d) => { try { parseDegree(d); return true; } catch { return fa
 export function legalPlace(metre, at, dur) {
   const M = METRES[metre], end = add(at, dur);
   if (cmp(end, M.bar) > 0) return false;
-  if (metre === '6/8' || metre === '12/8') {
+  if (M.as) { const half = METRES[M.as].bar, into = mod(at, half); return cmp(add(into, dur), half) > 0 ? at[0] === 0 && mod(dur, M.beat)[0] === 0 : legalPlace(M.as, into, dur); }
+  if (metre === '6/8' || metre === '12/8' || metre === '9/8') {
     if (metre === '12/8' && at[0] !== 0 && cmp(at, [3, 1]) < 0 && cmp(end, [3, 1]) > 0) return false;
     const intoBeat = mod(at, [3, 2]);
     return cmp(add(intoBeat, dur), [3, 2]) <= 0 || mod(dur, [3, 2])[0] === 0;

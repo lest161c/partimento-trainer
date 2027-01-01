@@ -417,6 +417,7 @@ export const de = {
     'As in the Orgelbüchlein: a long melody, one small motif that wanders between alto and tenor, and the scale in the pedal': 'Wie im Orgelbüchlein: eine lange Melodie, ein kleines Motiv, das zwischen Alt und Tenor wandert, und die Tonleiter im Pedal',
     'As in the Prelude in {k}: chords beat in eighths and slide one voice at a time, the melody has hardly more than two notes': 'Wie im Prélude in {k}: Akkorde pochen in Achteln und gleiten Stimme für Stimme, die Melodie hat kaum mehr als zwei Töne',
     'As suggested': 'Wie vorgeschlagen',
+    'The original parts': 'Die Originalstimmen',
     'As the style': 'Wie der Stil',
     'As the style suggests': 'Wie der Stil es nahelegt',
     'Ascending': 'Aufsteigend',
@@ -1944,6 +1945,7 @@ export const de = {
     'error': 'Fehler',
     // the check
     'The step into this chord breaks a voice-leading rule': 'Der Schritt in diesen Akkord verletzt eine Stimmführungsregel',
+    'No position of the hand was found for this chord': 'Für diesen Akkord wurde kein Griff gefunden',
     'Consecutive octaves': 'Antiparallele Oktaven',
     'Consecutive fifths': 'Antiparallele Quinten',
     'Parallel fifths (diminished to perfect)': 'Quintparallelen (vermindert zu rein)',

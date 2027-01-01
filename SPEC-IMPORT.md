@@ -22,6 +22,7 @@ The reader sees which of the three was used, can choose another one, and can cor
 | `src/import/notices.js` | `noticeText(notice)`: every English sentence about a file, in one place; `NOTICE_EXAMPLES`: one of each, for the language test |
 | `src/import/index.js` | the only door for the page: `readScore`, `TICKS`, `describe`, `reduce`, `noticeText`, `NOTICE_EXAMPLES`, `ImportError` |
 | `src/library/build.js` | `buildSource(source, { voicing })`, `buildSourceWithVoicings(source)` beside `buildPiece` |
+| `src/library/source.js` | `cleanSource`: a source may come from a foreign shelf file, so nothing in it is taken on trust |
 | `src/ui/saved.js` | entries with `source`, `composer`, `folder` |
 | `src/ui/import.js` | the dialog, drag and drop |
 
@@ -72,9 +73,15 @@ interface Source { // the same notation as src/library/fenaroli.js, so parsePiec
 - Typed side by side, 65 and 42 are one chord; 56, 43, 76, 98, 87 are two after another.
 - `bars[].mode` is what the file says, and many programs always write "major". Do not trust it for the key.
 
-The result of `buildSource` is that of `buildPiece`. `exercise.piece = { kind: 'import', figured, given, composer }`. If `source.upper` exists, one of the versions is called "The original parts" and shows them as they are. It is not checked.
+Figures in a source: `time=text`, for example `32=6/5`. Accidentals are `#`, `b`, `n`, and `##`, `bb` for the double ones; they name the note itself, whatever the signature says. `32=` with nothing behind it is a plain triad without a figure; with `given: 'octave'` every figure in the source is one that the reader has set against the rule. A source whose bass only rests is refused, so `reduce` must not hand it over.
 
-An entry on the shelf: `{ ...as now, source: packed string, composer, folder }` with `piece: null, data: null`. It keeps the source, not the finished exercise, so a better realiser helps old imports too. **[D]** Entries from before stay valid.
+The result of `buildSource` is that of `buildPiece`. `exercise.piece = { kind: 'import', figured, given, composer, firstBar }`; `figured` is false only for the rule of the octave. If `source.upper` exists, the first of `voicings` is called "The original parts" (`ORIGINAL_PARTS`) and shows them as they are: `exercise.piece.original` is true, the report is empty, and `figurate` leaves it alone. The parts take the places S, A, T from the top, without gaps: a tenor alone stands in the place of S. `exercise.voices` has only the voices that exist.
+
+Every clean source opens. Where no position of the hand holds a chord, the bass and its figure stand alone and the report says so. Over a bass above A4 nothing is added. Where the bass rests for a bar or more the chords rest as well. The only error is `DAMAGED_SOURCE`.
+
+`usableMetre(name)` in `src/shared/constants.js` says which metres can be opened: 4/4, 2/2, 3/4, 6/8, 12/8, 2/4, 3/2, 3/8, 9/8, 6/4, 4/2. Others, such as 12/16, cannot. **[D]** Figurations in 6/4 are those of 3/4, in 4/2 those of 2/2: two small bars in each.
+
+An entry on the shelf: `{ ...as now, source: packed string, composer, folder }` with `piece: null, data: null`. It keeps the source, not the finished exercise, so a better realiser helps old imports too. **[D]** Entries from before stay valid. To open one: `buildSourceWithVoicings(await unpackData(entry.source))`. `listFolders()` gives `{ name, pieces }[]`, `moveSaved(id, folder)` moves an entry ('' = no folder), `putAllSaved(entries)` keeps several at once. Any piece on the shelf may lie in a folder; a folder exists as long as something lies in it.
 
 ## 4. Limits **[D]**
 

@@ -86,17 +86,19 @@ export function transition(a, b, ba, bb, ev) { // ev.from = {m, d}: last note of
   return cost;
 }
 
-/** soft: price at which a hard rule may be broken where a given bass leaves no other way (historical pieces); 0 = never. forced[i] tells where.
+const NONE = { n: 0, m: [], d: [], a: [], t: [], p: [], cost: 0 };
+/** An event with `mute` has no upper voices. layers: an array that keeps the work, so that after a change to events[failAt] the next call goes on from there.
+ *  soft: price at which a hard rule may be broken where a given bass leaves no other way (historical pieces); 0 = never. forced[i] tells where.
  *  @returns {{voices: object[][], numbers: Set<number>[], cost: number, forced: boolean[]}|{failAt: number}} */
-export function solve(events, bass, settings, { rng = null, rules = {}, numbers = null, soft = 0 } = {}) {
+export function solve(events, bass, settings, { rng = null, rules = {}, numbers = null, soft = 0, layers = [] } = {}) {
   const nUpper = settings.texture.voices - 1;
   const B = bass.map((p) => ({ m: midi(p), d: dia(p), a: p.alter }));
-  let layer = null;
-  for (let i = 0; i < events.length; i++) {
+  let layer = layers.at(-1) ?? null;
+  for (let i = layers.length; i < events.length; i++) {
     const g = events[i].tones.find((t) => t.guide);
     const ev = { ...events[i], guideDir: g?.dir ?? 0 };
     const info = analyse(ev, bass[i], events[i + 1]);
-    const cs = candidates(ev, bass[i], info, nUpper, settings, { ...rules[i], numbers: numbers?.[i], nextHeld: Boolean(events[i + 1]?.held) });
+    const cs = ev.mute ? [NONE] : candidates(ev, bass[i], info, nUpper, settings, { ...rules[i], numbers: numbers?.[i], nextHeld: Boolean(events[i + 1]?.held) });
     const like = rules[i]?.like;
     if (like) for (const c of cs) for (let k = 0; k < c.n; k++) if (c.m[k] !== like[k]) c.cost += k ? 1.5 : 9;
     if (rng) for (const c of cs) c.cost += rng.next() * 0.7;
@@ -115,7 +117,7 @@ export function solve(events, bass, settings, { rng = null, rules = {}, numbers 
       }
     }
     if (!now.length) return { failAt: i, candidates: cs.length };
-    layer = now.sort((x, y) => x.total - y.total);
+    layers.push(layer = now.sort((x, y) => x.total - y.total));
   }
   const cost = layer[0].total, voices = [], sounding = [], forced = [];
   for (let s = layer[0]; s; s = s.prev) {
