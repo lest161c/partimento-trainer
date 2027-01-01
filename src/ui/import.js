@@ -39,7 +39,7 @@ export function importDialog({ onShelfFile, onOpen, onDone, tagsFor, say }) {
     const shelf = files.filter((f) => /\.json$/i.test(f.name)), scores = files.filter((f) => !shelf.includes(f));
     for (const f of shelf) { const text = await onShelfFile(f); if (root.open || scores.length) tell(text); else say(text); }
     if (!scores.length || busy) return;
-    if (!root.open) { items = []; now = null; discard = false; folder.sync(lastFolder()); tell(''); onOpen(); root.showModal(); }
+    if (!root.open) { items = []; now = null; calm(); folder.sync(lastFolder()); tell(''); onOpen(); root.showModal(); }
     const fresh = scores.map((f) => ({ id: `file-${++count}`, file: f.name, size: f.size, source: f, edits: {} }));
     items.push(...fresh); now ??= fresh[0]; draw();
     for (const x of fresh) {
@@ -95,7 +95,7 @@ export function importDialog({ onShelfFile, onOpen, onDone, tagsFor, say }) {
   const fields = el('div', { class: 'import-fields' }, field('Title', title), el('div', { class: 'field' }, el('label', { for: 'import-composer', text: 'Composer' }), composer, known, asks, el('div', { class: 'row' }, unknown, spread)),
     field('Bass', bass), field('Figures', figures), sectionField, el('div', { class: 'field' }, el('span', { class: 'field-label', id: 'import-bars', text: 'Bars' }), el('div', { class: 'row', role: 'group', 'aria-labelledby': 'import-bars' }, el('label', { class: 'inline' }, 'from ', from), el('label', { class: 'inline' }, 'to ', to))), field('Key', key));
   const how = el('p', { class: 'import-how', id: 'import-how' }), remarks = el('ul', { class: 'import-remarks', id: 'import-remarks' });
-  const undo = el('button', { type: 'button', class: 'quiet', id: 'import-undo', text: 'Undo the corrections', onclick: () => { delete now.edits[now.options.bass]; work(now); fill(); preview(); } });
+  const undo = el('button', { type: 'button', class: 'quiet', id: 'import-undo', text: 'Undo the corrections', onclick: () => { delete now.edits[now.options.bass]; calm(); tell(''); work(now); fill(); preview(); } });
   const score = new Score({ onBar: () => {} }), places = el('div', { class: 'figure-places-layer', role: 'group', 'aria-label': 'Figures, one for each bass note: arrow keys to move, Enter to correct', onkeydown: (e) => move(e) });
   score.page.classList.add('one-staff'); score.page.append(places);
   const paper = el('div', { class: 'import-score no-blocks no-keys', id: 'import-score' }, score.page);
@@ -108,6 +108,7 @@ export function importDialog({ onShelfFile, onOpen, onDone, tagsFor, say }) {
     el('div', { class: 'import-body' }, list, details), el('footer', { class: 'import-foot' }, status, folder.root, el('div', { class: 'row' }, cancel, go)));
   /** Corrections are work: leaving asks once. */
   function asksFirst() { if (discard || !items.some((x) => Object.values(x.edits).some((e) => Object.keys(e).length))) return false; discard = true; cancel.textContent = 'Really discard?'; tell('Your corrections would be lost.'); cancel.focus(); return true; }
+  const calm = () => { discard = false; cancel.textContent = 'Cancel'; };
   const leave = () => { if (!busy && !asksFirst()) root.close(); };
 
   // ---- drawing ----
@@ -197,7 +198,7 @@ export function importDialog({ onShelfFile, onOpen, onDone, tagsFor, say }) {
     editor?.remove(); pick(i); for (const [k, x] of spots.entries()) x.button.classList.toggle('open', k === i);
     const s = spots[i], own = (now.edits[now.options.bass] ??= {}), wrong = el('p', { class: 'issue', role: 'alert' });
     const input = el('input', { type: 'text', class: 'text', id: 'figure-input', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', maxlength: 20, value: first ?? s.text, 'aria-describedby': 'figure-help', translate: 'no' });
-    const back = () => { editor.remove(); editor = null; s.button.classList.remove('open'); s.button.focus(); }, keep = (fn) => { fn(); discard = false; work(now); fill(); preview(s.place); };
+    const back = () => { editor.remove(); editor = null; s.button.classList.remove('open'); s.button.focus(); }, keep = (fn) => { fn(); calm(); work(now); fill(); preview(s.place); };
     editor = el('form', { class: 'figure-editor', id: 'figure-editor', onsubmit: (e) => {
       e.preventDefault();
       const figure = typedFigure(input.value); // the same reading as in `reduce`

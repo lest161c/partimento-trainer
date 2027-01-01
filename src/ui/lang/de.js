@@ -73,8 +73,9 @@ export const de = {
     [/^Triplets and very short notes in the bass are simplified in (\d+) bars, the first is bar (\S+?)\.?$/, 'Triolen und sehr kurze Noten im Bass sind in $1 Takten vereinfacht, der erste ist Takt $2.'],
     [/^Broken chords and chords after the beat are not taken for the bass: their lowest note goes on, from bar (\S+?)\.?$/, 'Gebrochene und nachschlagende Akkorde gelten nicht als Bass: Ihr tiefster Ton klingt weiter, ab Takt $1.'],
     [/^Broken chords and chords after the beat are not taken for the bass: their lowest note goes on, from one bar\.?$/, 'Gebrochene und nachschlagende Akkorde gelten nicht als Bass: Ihr tiefster Ton klingt weiter.'],
-    [/^“(.*)” is not a figure that can be read(?:, bar (\S+?))?\. Write numbers from 2 to 9, with #, b or n before them, for example 6\/5 or #\.$/, '„$1“ ist keine lesbare Ziffer. Schreibe Zahlen von 2 bis 9, davor #, b oder n, zum Beispiel 6/5 oder #.'],
-    [/^This is not a figure that can be read(?:, bar (\S+?))?\. Write numbers from 2 to 9, with #, b or n before them, for example 6\/5 or #\.$/, 'Das ist keine lesbare Ziffer. Schreibe Zahlen von 2 bis 9, davor #, b oder n, zum Beispiel 6/5 oder #.'],
+    [/^This is not a figure that can be read: “(.*)”, bar (\S+?)\. Write numbers from 2 to 9, with #, b or n before them, for example 6\/5 or #\.$/, 'Das ist keine lesbare Ziffer: „$1“, Takt $2. Schreibe Zahlen von 2 bis 9, davor #, b oder n, zum Beispiel 6/5 oder #.'],
+    [/^This is not a figure that can be read: “(.*)”\. Write numbers from 2 to 9, with #, b or n before them, for example 6\/5 or #\.$/, 'Das ist keine lesbare Ziffer: „$1“. Schreibe Zahlen von 2 bis 9, davor #, b oder n, zum Beispiel 6/5 oder #.'],
+    [/^This is not a figure that can be read(?:, bar \S+?)?\. Write numbers from 2 to 9, with #, b or n before them, for example 6\/5 or #\.$/, 'Das ist keine lesbare Ziffer. Schreibe Zahlen von 2 bis 9, davor #, b oder n, zum Beispiel 6/5 oder #.'],
     // motets
     [/^Motet in ([A-G](?:♭|♯|b|#)? [A-Z][a-z]+)$/, 'Motette in $1'],
     [/^Cadence on ([A-G](?:♭|♯|b|#)?)$/, 'Kadenz auf &1'],
