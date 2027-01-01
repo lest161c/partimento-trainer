@@ -161,7 +161,7 @@ function attempt(ex, close, lines, tails, o) {
     if (o.wide) free.arrival = y.ex.harmonies[close.arrive].start;
     const sign = signOf(y.ex, close, y.from), cost = judges.get(y.first)(y.ex) + (y.parts.length ? 0 : 1) + ([sign, ...Object.values(joints(y.ex, close, y.from))].some((x) => o.avoid.has(x)) ? 3 : 0);
     if (!best || cost < best.cost) best = { ...y, cost, sign };
-    if (!cost || ++n > (o.wide ? 120 : 60)) break; // sorted by calm the first formulas are much alike
+    if (!cost || ++n > (o.wide ? 120 : 60) || (best.cost < 1 && n > 3)) break; // sorted by calm the first formulas are much alike
   }
   return best && best.cost < 4 ? { ...best, line: best.parts.length ? textOf(best.parts) : null } : null;
 }
@@ -231,9 +231,11 @@ function sung(ex, toks, { from, tonic, home, next, to, wide, arrive }) {
     line.push({ start: t, dur: tok.len, pitch: p, harmony: h.id, h, chromatic: Boolean(tok.alter), upbeat: tok.next !== null });
     t = add(t, tok.len);
   }
+  const bear = speedOf(ex) <= (compoundOf(metre) ? 1.65 : 1.1) ? mul(beat, [2, 1]) : beat; // two beats in slow time
   const top = wide ? RANGES.S[1] + 4 : RANGES.S[1] + 2;
   for (const [i, x] of line.entries()) {
     const last = i ? line[i - 1] : prev, y = line[i + 1] ?? (next && { ...next, h: harmonyAt(H, next.start) }), tone = !x.pitch || isTone(x.h, x.pitch) || rich(x.h, x.pitch, wide), strong = mod(x.start, beat)[0] === 0;
+    if (wide && x.pitch && !isTone(x.h, x.pitch) && !fifth(x.h, x.pitch) && (cmp(x.dur, bear) > 0 || (cmp(x.dur, beat) > 0 && !(y?.pitch && Math.abs(dia(y.pitch) - dia(x.pitch)) < 2)))) return null; // a note outside the chord leans on it, it does not stay
     x.role = !x.pitch ? 'rest' : tone ? 'chord' : strong ? 'appoggiatura' : 'passing';
     if (!x.pitch) continue;
     if (['7', '#7', '#4'].includes(x.h.bass) && isTone({ ...x.h, tones: [] }, x.pitch)) return null; // a leading note in the bass is not doubled
@@ -257,6 +259,11 @@ function sung(ex, toks, { from, tonic, home, next, to, wide, arrive }) {
   // Chopin and his time let the melody leap from the fifth into the tonic over the same step of the bass, against its direction or after a rest.
   const i0 = line.findIndex((x) => eq(x.start, arrive)), was = i0 > 0 ? line[i0 - 1] : prev, low = [before(notes.B, arrive)?.pitch, at(notes.B, arrive)?.pitch], open = wide && i0 >= 0 && line[i0].pitch && low[0] && low[1] && (!was?.pitch || (midi(line[i0].pitch) - midi(was.pitch)) * (midi(low[1]) - midi(low[0])) < 0) ? arrive : null;
   if (!apart(cut, notes.B, prev?.start ?? from, to, lead, open, wide ? [1, 1] : [2, 1]) || line.some((x) => x.pitch && notes.B.some((b) => b.pitch && cmp(b.start, end(x)) < 0 && cmp(end(b), x.start) > 0 && midi(b.pitch) >= midi(x.pitch)))) return null;
+  if (wide && lead.some((t, i) => { // over a bass that goes by step octaves and fifths are heard from chord to chord, whatever lies between
+    if (!i || (i === 1 && !chord)) return false;
+    const [a, b] = [lead[i - 1], t].map((y) => [at(cut, y)?.pitch, at(notes.B, y)?.pitch]), leap = b[1] && a[1] ? Math.abs(midi(b[1]) - midi(a[1])) % 12 : 0;
+    return leap && leap !== 5 && leap !== 7 && parallel(a[0], a[1], b[0], b[1]);
+  })) return null;
   const V = line.findLast((x) => x.pitch && cmp(x.start, H.find((h) => h.id === x.harmony).start) >= 0 && sharp(x.h, x.pitch)), after = V && (line[line.indexOf(V) + 1] ?? next);
   if (V && after?.pitch && harmonyAt(H, after.start) !== V.h && dia(after.pitch) - dia(V.pitch) !== 1) return null; // the leading note goes up
   return line.map(({ h, chromatic, upbeat, ...x }) => ({ ...x, join: false }));
@@ -332,6 +339,8 @@ function inner(ex, close, first, S, held, o) {
 }
 /** Over a dominant the seventh is at home in the melody even if the chord below is a plain triad, in romantic music the ninth as well. */
 const rich = (h, p, wide) => h.bass === '5' && sharp(h, degreePc(h.key, h.key.mode === 'minor' ? '#7' : '7')) && ['4', ...(wide ? ['6', '3'] : [])].some((d) => { const pc = degreePc(h.key, d); return pc.step === p.step && pc.alter === p.alter; });
+/** A dominant with the thirteenth has its fifth in the melody as well: the accompaniment leaves the thirteenth out then. */
+const fifth = (h, p) => h.bass === '5' && h.tones.includes('4') && h.tones.includes('3') && isDegree(h.key, p, '2');
 /** Number of a note over the bass of its chord, 1 to 7. */
 const over = (h, p) => ((STEPS.indexOf(p.step) - STEPS.indexOf(degreePc(h.key, h.bass).step) + 7) % 7) + 1;
 /** Must this note of the chord go down by step? Sevenths, fourths beside a fifth, ninths, fifths beside a sixth or over a leading note. */

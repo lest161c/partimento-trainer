@@ -80,6 +80,16 @@ export function timing(ex, close, lens, late, least, floor, level = 0) {
   return best && best.cost < 5 ? best : null;
 }
 
+/** A romantic melody over a chord that gets another length: what leans on a note outside the chord keeps its short value and its resolution, a note of the chord takes the time that is gained or lost. */
+function fitted(part, h, length, beat) {
+  const tones = [h.bass, ...h.tones].map((d) => degreePc(h.key, d)), tone = (n) => n.pitch && tones.some((p) => p.step === n.pitch.step && p.alter === n.pitch.alter), list = part.map((n, i) => ({ ...n, first: !i })), old = list.reduce((a, n) => add(a, n.dur), [0, 1]), more = sub(length, old), stay = list.filter(tone);
+  if (list.every((n) => tone(n) || !n.pitch) && list.length === 1) return [{ ...list[0], dur: length }];
+  if (!stay.length) return cmp(length, mul(beat, [2, 1])) <= 0 && list.length === 1 ? null : cmp(more, [0, 1]) > 0 ? [...list, { ...list.at(-1), first: false, role: 'rest', pitch: null, dur: more }] : null; // nothing to rest on: the melody breathes
+  if (!tone(list.at(-1)) && list.at(-1).pitch && cmp(list.at(-1).dur, [1, 2]) > 0) return fitted(part.slice(0, -1), h, length, beat).map((n) => n); // it would lead to a note that the close replaces
+  const long = stay.reduce((a, b) => (cmp(b.dur, a.dur) >= 0 ? b : a)), left = add(long.dur, more);
+  if (cmp(left, [1, 2]) >= 0) return list.map((n) => (n === long ? { ...n, dur: left } : n));
+  return [{ ...long, first: long === list[0], dur: length }];
+}
 /** The exercise with chords at new starts, in all voices, blocks, keys and phrases. The stretch as a whole keeps its length. */
 export function moved(ex, close, { first, starts }) {
   const { harmonies: H, metre } = ex, a = close.arrive;
@@ -90,7 +100,9 @@ export function moved(ex, close, { first, starts }) {
     const list = [];
     for (const { h, from, to } of spans) {
       const part = copy(ex.notes[id], h.start, end(h)), ratio = div(sub(to, from), h.dur), simple = part.length > 1 && (eq(ratio, [1, 1]) || (!compoundOf(metre) && [0.5, 2].includes(toNumber(ratio)) && part.every((n) => toNumber(mul(n.dur, ratio)) >= 0.25)));
-      if (simple) for (const n of part) list.push({ ...n, start: add(from, mul(sub(n.start, h.start), ratio)), dur: mul(n.dur, ratio) });
+      const sung = id === 'S' && ex.settings?.language === 'romantic' && !eq(ratio, [1, 1]) ? fitted(part, h, sub(to, from), compoundOf(metre) ? [3, 2] : [1, 1]) : null;
+      if (sung) { let t = from; for (const n of sung) { list.push({ ...n, start: t, join: n === sung[0] && n.first && part[0].join }); t = add(t, n.dur); } }
+      else if (simple) for (const n of part) list.push({ ...n, start: add(from, mul(sub(n.start, h.start), ratio)), dur: mul(n.dur, ratio) });
       else if (part.length) { const main = part.find((n) => n.pitch && n.role !== 'passing' && n.role !== 'neighbour') ?? part[0]; list.push({ ...main, start: from, dur: sub(to, from), join: part[0].join && main === part[0] }); }
     }
     const from = spans[0].from, sounding = (t) => spans.findLast((s) => cmp(s.from, t) <= 0).h.id;
