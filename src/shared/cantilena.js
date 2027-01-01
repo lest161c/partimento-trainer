@@ -345,7 +345,7 @@ function shapeCost(a, b, c, o, next) {
   if (x >= 2 && y >= 2 && !turned) cost += [6, 8].includes(x + y) ? 2.5 : x + y > 7 ? 2 : 0.2;
   if (x >= 2 && y >= 2 && turned) cost += x >= 3 && y >= 3 ? 1.2 : 0.5;
   if (o.calm && x >= 5 && y >= 5 && turned) { if (![a, b, c].every((n) => n.type === 'F')) return NO; cost += 60; } // there and back again without a reason
-  if (o.calm && x >= 5 && !y && !(next?.frame && c.type === 'F')) cost += 5; // and where it is held first, the way back would be forgotten
+  if (o.calm && x >= 5 && !y && !(next?.frame && c.type === 'F')) cost += 15; // and where it is held first, the way back would be forgotten
   if (into >= 5 && out <= -3) cost += 4; // a leap that only falls back is a hiccup
   if (into >= 5 && o.strong && out === -1 && 'FC'.includes(b.type)) cost -= 0.7; // the expressive leap
   if (a.m === c.m && x) cost += 0.6;
