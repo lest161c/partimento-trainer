@@ -51,9 +51,10 @@ export function figurate(exercise, choice = {}, reserved = null) {
   }
   spans.sort((a, b) => cmp(a.from, b.from) || cmp(b.to, a.to));
   const pedal = joined(hands.flatMap((x) => (played.get(x.pattern).pedal ?? []).map((p) => ({ from: later(p.start, x.from), to: earlier(p.end, x.to) })).filter((p) => cmp(p.from, p.to) < 0)).sort((a, b) => cmp(a.from, b.from))).map(({ from, to }) => ({ start: from, end: to }));
+  const below = joined(hands.filter((x) => x.voices.includes('S')).flatMap((x) => (played.get(x.pattern).below ?? []).map((p) => ({ from: later(p.start, x.from), to: earlier(p.end, x.to) })).filter((p) => cmp(p.from, p.to) < 0)).sort((a, b) => cmp(a.from, b.from))).map(({ from, to }) => ({ start: from, end: to })); // here the left hand has the melody (shared/staves.js)
   const low = new Set(hands.flatMap((x) => played.get(x.pattern).low ?? [])), piano = hands.some((x) => FIGURATION_BY_ID[x.pattern].group === 'romantic'); // textures for the piano: a tenor for the left hand, the melody in front
   const voices = exercise.voices.filter((v) => v.id === 'B' || notes[v.id].some((n) => n.pitch)).map((v) => (low.has(v.id) ? { ...v, staff: 2 } : v)), patterns = [...new Set(spans.map((s) => s.pattern))];
-  return { ...exercise, voices, notes: Object.fromEntries(voices.map((v) => [v.id, notes[v.id]])), ...(piano ? { balance: BALANCE } : {}), figuration: { label: labelOf(c), patterns, spans, ...(pedal.length ? { pedal } : {}) } };
+  return { ...exercise, voices, notes: Object.fromEntries(voices.map((v) => [v.id, notes[v.id]])), ...(piano ? { balance: BALANCE } : {}), figuration: { label: labelOf(c), patterns, spans, ...(pedal.length ? { pedal } : {}), ...(below.length ? { below } : {}) } };
 }
 function withCloses(source, c, regions) {
   const { sung = [] } = source, { ex, figures } = sung.length ? dressReturn(source, c, regions) : { ex: source, figures: [] }, { under, sung: _, ...painted } = figurate(ex, c, Object.assign([...regions, ...sung].map(({ from, to }) => ({ from, to })), { through: true })), { notes, closes, spans: crowns = [] } = crowned(finishCloses(painted, ex, regions), ex, regions, c);
