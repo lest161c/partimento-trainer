@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { translator } from '../src/ui/lang/translate.js';
 import { de } from '../src/ui/lang/de.js';
-import { BLOCKS, hintOf, standaloneLabel } from '../src/shared/catalogue.js';
+import { BLOCKS, GROUPS, hintOf, standaloneLabel } from '../src/shared/catalogue.js';
 import { COMBINATIONS } from '../src/shared/combinations.js';
 import { FORMS } from '../src/shared/forms.js';
 import { GENRES } from '../src/shared/genres.js';
@@ -13,7 +13,9 @@ import { FIGURATIONS, FIGURATION_BY_ID, FIGURATION_GROUPS, MANNERS } from '../sr
 import { figurationLine, figurationName, paintedLine } from '../src/ui/figure-menu.js';
 import { BACH } from '../src/library/bach.js';
 import { OCTAVES, PART_NAMES } from '../src/library/octaves.js';
-import { BY_BACH, HIS_BASS, MELODY_IDS, buildMelody } from '../src/library/melody.js';
+import { BY_BACH, HIS_BASS, MELODY_IDS, buildMelody, versionsOf } from '../src/library/melody.js';
+import { ROMANTIC } from '../src/library/romantic-melodies.js';
+import { LANGUAGES } from '../src/shared/languages.js';
 import { CHURCH_MODES, MANNERS as MOTET_MANNERS, choraleText } from '../src/shared/motet.js';
 import { CHORALES } from '../src/shared/chorales.js';
 import { normaliseSettings } from '../src/shared/settings.js';
@@ -21,6 +23,7 @@ import { motetHint, motetLine } from '../src/ui/motet.js';
 import { blockTitle } from '../src/ui/form-map.js';
 import { generate } from '../src/generate.js';
 import { genreSettings } from '../src/shared/genres.js';
+import { toMusicXml } from '../src/xml/index.js';
 import { PUZZLES } from '../src/library/puzzles.js';
 
 const say = translator(de);
@@ -94,7 +97,7 @@ test('every message of the checker has German', () => {
   // The messages are read from the source, so a new one cannot be forgotten. What stands in ${} is filled with a likely word.
   const missing = [], folder = new URL('../src/check/rules/', import.meta.url);
   const fill = (t) => t.replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g, (x) => (/ \? .*'([^']+)'\}$/.exec(x)?.[1] ?? (/^\$\{q\}/.test(x) ? 'fifth' : /key\.tonic/.test(x) ? 'G#' : /key\.mode/.test(x) ? 'minor' : /name\(/.test(x) ? 'G#' : /keyText/.test(x) ? 'Ab minor' : /d\.kind/.test(x) ? 'seventh' : /language\.label/.test(x) ? 'Romantic' : /label/.test(x) ? 'Romanesca' : /what/.test(x) ? 'Phrase 2' : '3')));
-  for (const file of ['counterpoint', 'form', 'harmony', 'language', 'modulation', 'sections']) {
+  for (const file of ['counterpoint', 'expression', 'form', 'harmony', 'language', 'modulation', 'sections']) {
     const source = readFileSync(new URL(`${file}.js`, folder), 'utf8');
     for (const m of source.matchAll(/(?:say\(|(?:error|warning|info)'\) ?, |(?:error|warning|info)', |severity, |level, |\], )('(?:[^'\\]|\\.)+'|`[^`]+`)/g)) {
       const text = fill(m[1].slice(1, -1)); if (!/[a-z]{3} /.test(text) || /unknown pattern|\$\{|: 3$|shared chord is|may not be followed|The form is 3|closes with 3/.test(text)) continue;
@@ -102,6 +105,47 @@ test('every message of the checker has German', () => {
     }
   }
   assert.deepEqual(missing, []);
+});
+test('what the checker says about ways of modulating has German, and both readings of its messages', () => {
+  const source = readFileSync(new URL('../src/check/rules/modulation.js', import.meta.url), 'utf8'), missing = new Set();
+  const ways = [...source.matchAll(/^ {2}\w+: \[.*, '((?:[^'\\]|\\.)+)'\],?$/gm)].map((m) => m[1]); assert.ok(ways.length >= 15, `${ways.length} ways`);
+  for (const text of [...ways, 'it belongs to the way back to the home key', 'it belongs to the way out of the home key']) { const list = []; say(`${MEANS[0].label}: ${text}, bar 4, beat 1`, list); for (const m of list) missing.add(m); }
+  assert.deepEqual([...missing], []);
+  assert.equal(say('The cadence in Ab minor comes later than six bars after the link'), 'Die Kadenz in as-Moll kommt später als sechs Takte nach der Überleitung');
+  assert.equal(say('The cadence in Ab minor comes later than eight bars after the link'), 'Die Kadenz in as-Moll kommt später als acht Takte nach der Überleitung');
+});
+test('romantic tunes: titles, works, versions, chords and what the page says about them have German', () => {
+  const missing = new Set(), look = (text) => { const list = [], out = say(text, list); for (const m of list) missing.add(m); assert.doesNotMatch(out, /\b(?:no\. \d|bars?|major|minor|from|first|after)\b/, text); return out; };
+  for (const h of ROMANTIC) {
+    const id = `melody-${h.id}`; look(h.title); look(h.work); look(`${h.title} (${h.by}, ${h.work})`); look(`${h.title} (${h.by}, ${h.work}), ${h.key.replace('b ', '♭ ').replace('#', '♯')}, 16 bars of ${h.metre}`); look(`Score, ${h.title}, 16 bars`);
+    look(`${h.by}, ${h.work}. 16 bars of ${h.metre}. Harmonise the melody. This is not partimento`); look(`${h.by}'s own bass and chords, not checked`);
+    for (const { grade, label } of versionsOf(id)) { look(label); const ex = buildMelody(id, grade).exercise; for (const x of ex.harmonies) if (x.note) look(x.note); for (const b of ex.blocks) look(b.label); }
+  }
+  assert.deepEqual([...missing], []);
+  assert.equal(say('Chopin, op. 28 no. 7. 16 bars of 3/4. Harmonise the melody. This is not partimento'), 'Chopin, op. 28 Nr. 7. 16 Takte im 3/4-Takt. Harmonisiere die Melodie. Das ist kein Partimento');
+  for (const h of ROMANTIC.filter((x) => /[äöü]|blume|widmung|Wilder/i.test(x.title + x.id))) assert.equal(say(h.title), h.title, 'a German title stays');
+});
+test('texts of the pages about blocks, styles and romantic tunes have German', () => {
+  const missing = new Set(), look = (text) => { const list = []; say(text, list); for (const m of list) missing.add(m); };
+  const read = (file) => readFileSync(new URL(`../src/ui/${file}.js`, import.meta.url), 'utf8');
+  for (const c of GROUPS) look(c.label);
+  for (const l of Object.values(LANGUAGES)) { look(l.label); look(l.period); look(l.hint); }
+  const styles = [.../const STYLE_NOTE = \{([\s\S]+?)\n\};/.exec(read('controls'))[1].matchAll(/: '([^']+)'/g)]; assert.ok(styles.length > 10); for (const m of styles) look(m[1]);
+  const book = /\n {2}romantic: \(\) => \[([\s\S]+?)\] \};/.exec(read('pieces'))[1]; for (const m of book.matchAll(/text: '((?:[^'\\]|\\.)+)'/g)) look(m[1].replaceAll("\\'", "'"));
+  for (const text of ['Romantic melodies', 'Chopin, Mendelssohn, Schumann', 'Chopin', 'Mendelssohn', 'Schumann', `${ROMANTIC.length} famous tunes by Chopin, Mendelssohn and Schumann. Find the harmony, then compare it with theirs`, 'Bass and chords come from the score. Alto and tenor are ours: the piano writes them as arpeggios and full chords.']) look(text);
+  assert.deepEqual([...missing], []);
+});
+test('a composed romantic piece: title, parts, coda, notices and findings have German, Italian words of expression stay', () => {
+  const missing = new Set(), look = (text) => { const list = [], out = say(text, list); for (const m of list) missing.add(m); return out; }, roles = new Set(), words = new Set();
+  for (const g of GENRES.filter((x) => x.language === 'romantic')) for (const mode of g.mode ? [g.mode] : ['major', 'minor']) {
+    const { exercise: ex, report, issues } = generate(genreSettings(g.id, { key: { tonic: 'G', mode }, seed: 5 }));
+    look(ex.title); for (const b of ex.blocks) { look(blockTitle(ex, b)); roles.add(b.role); }
+    for (const x of [...issues, ...report.findings]) look(x.message);
+    for (const w of ex.expression?.words ?? []) words.add(w.text);
+    const xml = toMusicXml(ex, { say: look, blockLabels: true, keyLabels: true }); for (const w of ex.expression?.words ?? []) assert.ok(xml.includes(`xml:lang="it">${w.text}<`), w.text);
+  }
+  for (const word of Object.keys(de.short)) assert.ok(BLOCKS.some((b) => standaloneLabel(b.id).split(/[ ,]/)[0] === word), `${word} begins no block`);
+  assert.ok(roles.has('coda')); assert.ok(words.size > 2); assert.deepEqual([...missing], []);
 });
 test('a motet: modes, manners, names of its parts and what the panel says have German', () => {
   const missing = new Set(), look = (text) => { const list = [], out = say(text, list); for (const m of list) missing.add(m); return out; };

@@ -17,6 +17,7 @@ let current = LANGUAGES[0], say = null;
 const texts = new WeakMap(), marks = new WeakMap(); // what the program wrote, and what is shown instead
 const inOther = (source, node) => {
   if (!say) return source;
+  const short = current.short?.[source]; if (short && node.closest?.('.map .short')) return short;
   const note = /^([A-Ga-g])(♭|♯|\u{1D12B}|\u{1D12A}|)(m|°|)$/u.exec(source);
   if (note && node.closest?.(NOTES)) { const name = current.note(note[1].toUpperCase(), note[2]); return note[3] || note[1] > 'Z' ? name.toLowerCase() + note[3].replace('m', '') : name; }
   const chord = node.closest?.(CHORDS) && /^([A-G])(♭|♯|\u{1D12B}|\u{1D12A}|)((?:m|maj|ø|°|\+|sus|7|$).*)$/u.exec(source);
