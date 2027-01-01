@@ -191,7 +191,7 @@ export function composeWithSkeleton(settings, { attempt = 0 } = {}) {
     kept.sort(byScore);
     if (sings(settings)) { // singing costs the most, so only the best frames get a melody; the best of these wins
       const sung = kept.splice(0).slice(0, easy ? 5 : SUNG).map((r) => ({ ...r, voices: singTop(r, r.voices, r.c.plan.form, rng(settings.seed, 'cantilena', attempt)) }));
-      kept.push(...sung.map((r) => ({ ...r, score: r.worth - dullness(r) - 1.2 * flatness(r.voices.S) - (easy ? 3 * Math.max(0, 12 - compassOf(r.voices.S)) + (r.voices.S.some((n) => n.summit) ? 0 : 12) : 0) })).sort((a, b) => failing(a.c) - failing(b.c) || a.c.plan.dropped.length - b.c.plan.dropped.length || byScore(a, b))); // a better tune is no reason to leave out a pattern
+      kept.push(...sung.map((r) => ({ ...r, score: r.worth - dullness(r) - 1.2 * flatness(r.voices.S) - (easy ? 3 * Math.max(0, 12 - compassOf(r.voices.S)) : 0) - (settings.idea && !r.voices.S.some((n) => n.summit) ? 12 : 0) })).sort((a, b) => failing(a.c) - failing(b.c) || a.c.plan.dropped.length - b.c.plan.dropped.length || byScore(a, b))); // a better tune is no reason to leave out a pattern
     }
     if (globalThis.TRACE) globalThis.TRACE([relax, loosen], list.length, n, why.splice(0));
     if (!kept.length) continue;

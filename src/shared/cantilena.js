@@ -351,7 +351,7 @@ function shapeCost(a, b, c, o, next) {
   if (o.calm && x >= 5 && !y && !(next?.frame && c.type === 'F')) cost += 15; // and where it is held first, the way back would be forgotten
   if (into >= 5 && out <= -3) cost += 4; // a leap that only falls back is a hiccup
   if (into >= 5 && o.strong && out === -1 && 'FC'.includes(b.type)) cost -= 0.7; // the expressive leap
-  if (a.m === c.m && x) cost += 0.6;
+  if (a.m === c.m && x) cost += o.calm ? 1.4 : 0.6;
   return cost;
 }
 
@@ -439,6 +439,8 @@ function restless(on, line, bar, starts) {
   for (let i = 1; i + 1 < L.length; i++) { const [a, b, c] = [L[i - 1].c, L[i].c, L[i + 1].c]; if (a && b && c && Math.abs(b.d - a.d) > 3 && Math.abs(c.d - b.d) > 3 && (b.d - a.d) * (c.d - b.d) < 0) for (const x of [L[i - 1], L[i], L[i + 1]]) dear(x, x.c.type === 'F' ? 2 : 6); }
   const mean = (k) => { let sum = 0, all = 0; line.forEach((c, i) => { const t = c ? Math.min(on[i].tick + on[i].ticks, (k + 1) * bar) - Math.max(on[i].tick, k * bar) : 0; if (t > 0) { sum += t * c.m; all += t; } }); return all ? sum / all : null; };
   for (let k = 1; k * bar < on.at(-1).tick; k++) { const a = mean(k - 1), b = mean(k); if (a !== null && b !== null && b - a >= 8 && !starts.includes(k * bar)) line.forEach((c, i) => { if (c && on[i].tick >= (k - 1) * bar && on[i].tick < (k + 1) * bar && (on[i].tick < k * bar ? c.m <= a : c.m >= b)) out.push({ i, by: 3 }); }); }
+  const total = on.at(-1).tick + on.at(-1).ticks, high = (first) => Math.max(0, ...line.map((c, i) => (c && on[i].tick < total / 4 === first ? c.m : 0))), later = high(false);
+  if (high(true) >= later) line.forEach((c, i) => { if (c && c.m >= later && on[i].tick < total / 4) out.push({ i, by: 3 }); }); // what is highest does not come first
   return out;
 }
 
