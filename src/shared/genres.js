@@ -4,7 +4,6 @@ import { DEFAULT_SETTINGS, METRES, STYLES } from './constants.js';
 import { LANGUAGES } from './languages.js';
 import { cleanChoice, mannerChoice } from '../figuration/choice.js';
 import { FIGURATION_BY_ID } from '../figuration/patterns.js';
-import { MANNER_BY_ID } from '../figuration/manners.js';
 import { DEFAULT_MOTET, MOTET_METRES } from './motet.js';
 
 const g = (language, id, label, hint, metre, bars, form, tempo, style, blocks, more = {}) => ({ language, id, label, hint, metre, bars, form, tempo, style, blocks: blocks.split(' '), ...more });
@@ -36,17 +35,17 @@ export const GENRES = [
   g(R, 'passamezzo', 'Passamezzo', 'Variations on the passamezzo antico', '4/4', 16, 'ground', 84, 'ren_dance', 'ren_antico ren_basis', { mode: 'minor', manner: 'ortiz' }),
   g(R, 'motet', 'Motet', 'Voices enter one after another with the same motif, phrase by phrase, in a church mode', '2/2', 24, 'points', 54, 'ren_motet', 'ren_fauxbourdon seq_step76 ren_basis', { finals: { major: ['C', 'F', 'G'], minor: ['D', 'E', 'G', 'A'] } }),
   g(R, 'chanson', 'Chanson', 'The first line twice, then two new ones', '4/4', 16, 'custom', 76, 'ren_motet', 'ren_plagal ren_fauxbourdon ren_basis', { scheme: 'AABC', manner: 'ortiz' }),
-  g(M, 'song', 'Song without words', 'A singing tune over a rocking left hand', '4/4', 24, 'ternary', 69, 'rom_song', 'rom_round rom_inner rom_dominants rom_supertonic rom_ninth', { manner: 'mendelssohn' }),
-  g(M, 'nocturne', 'Nocturne', 'Slow song over wide arpeggios, the return with ornaments', '12/8', 24, 'ternary', 52, 'rom_nocturne', 'rom_sigh6 rom_climb rom_ninth rom_supertonic', { returns: 'varied', upperDiminution: 'florid', manner: 'chopin' }),
+  g(M, 'song', 'Song without words', 'A singing tune over a rocking left hand', '4/4', 24, 'ternary', 69, 'rom_song', 'rom_round rom_inner rom_dominants rom_supertonic rom_ninth', { manner: 'mendelssohn', metres: ['6/8'] }),
+  g(M, 'nocturne', 'Nocturne', 'Slow song over wide arpeggios, the return with ornaments', '12/8', 24, 'ternary', 52, 'rom_nocturne', 'rom_sigh6 rom_climb rom_ninth rom_supertonic', { returns: 'varied', upperDiminution: 'florid', manner: 'chopin', metres: ['6/8', '4/4'] }),
   g(M, 'waltz', 'Waltz', 'Bass on one, chords on two and three', '3/4', 32, 'song', 152, 'rom_song', 'rom_round rom_sigh6 rom_thirteenth rom_supertonic', { manner: 'chopin_waltz' }),
   g(M, 'mazurka', 'Mazurka', 'Polish dance in three, weight on the later beats', '3/4', 32, 'rondo', 126, 'rom_song', 'rom_ctdim rom_sigh6 rom_dominants rom_thirteenth rom_neapolitan', { manner: 'chopin_mazurka' }),
-  g(M, 'barcarolle', 'Barcarolle', 'Boat song, rocking in groups of three', '6/8', 32, 'ternary', 56, 'rom_nocturne', 'rom_inner rom_climb rom_ninth rom_neapolitan', { manner: 'chopin', patterns: ['barcarolle'] }),
-  g(M, 'fantasia', 'Fantasia', 'Restless: several ideas, far keys, enharmonic turns', '4/4', 32, 'custom', 72, 'rom_nocturne', 'rom_away rom_creep rom_dim_chain rom_neapolitan rom_french', { scheme: 'ABCA', far: true, difficulty: 5, manner: 'chopin', patterns: ['etude'] }),
-  g(M, 'intermezzo', 'Intermezzo', 'Dense chords, a quiet return', '4/4', 24, 'rounded', 63, 'rom_song', 'rom_climb rom_round rom_creep rom_dim_dominant rom_french', { manner: 'mendelssohn', patterns: ['scenes'] }),
+  g(M, 'barcarolle', 'Barcarolle', 'Boat song, rocking in groups of three', '6/8', 32, 'ternary', 56, 'rom_nocturne', 'rom_inner rom_climb rom_ninth rom_neapolitan', { manner: 'chopin' }),
+  g(M, 'fantasia', 'Fantasia', 'Restless: several ideas, far keys, enharmonic turns', '4/4', 32, 'custom', 72, 'rom_nocturne', 'rom_away rom_creep rom_dim_chain rom_neapolitan rom_french', { scheme: 'ABCA', far: true, difficulty: 5, manner: 'chopin', metres: ['12/8'] }),
+  g(M, 'intermezzo', 'Intermezzo', 'Dense chords, a quiet return', '4/4', 24, 'rounded', 63, 'rom_song', 'rom_climb rom_round rom_creep rom_dim_dominant rom_french', { manner: 'mendelssohn' }),
   g(M, 'romance', 'Romance', 'A tender refrain that keeps returning', '4/4', 24, 'rondo', 60, 'rom_song', 'rom_round rom_climb rom_dim_dominant rom_sigh rom_thirteenth', { manner: 'mendelssohn' }),
-  g(M, 'impromptu', 'Impromptu', 'Quick broken chords over long notes', '3/4', 32, 'ternary', 112, 'rom_song', 'rom_inner rom_climb rom_dominants rom_supertonic', { manner: 'chopin', patterns: ['etude'] }),
+  g(M, 'impromptu', 'Impromptu', 'Quick broken chords over long notes', '3/4', 32, 'ternary', 112, 'rom_song', 'rom_inner rom_climb rom_dominants rom_supertonic', { manner: 'chopin' }),
   g(M, 'berceuse', 'Berceuse', 'Cradle song: ever finer variations over one bass', '6/8', 32, 'ground', 48, 'rom_nocturne', 'ped_tonic rom_sigh6 rom_ninth', { mode: 'major', upperDiminution: 'florid', manner: 'chopin' }),
-  g(M, 'funeral_march', 'Funeral march', 'Heavy even steps in minor', '4/4', 24, 'ternary', 50, 'rom_song', 'rom_sigh6 rom_round rom_creep rom_neapolitan rom_aug6', { mode: 'minor', manner: 'chopin', patterns: ['march'] }),
+  g(M, 'funeral_march', 'Funeral march', 'Heavy even steps in minor', '4/4', 24, 'ternary', 50, 'rom_song', 'rom_sigh6 rom_round rom_creep rom_neapolitan rom_aug6', { mode: 'minor', manner: 'chopin' }),
   g(I, 'prelude_imp', 'Prelude', 'Gliding chords as colours', '4/4', 16, 'song', 58, 'imp_prelude', 'imp_triads imp_pedal imp_eleventh'),
   g(I, 'sarabande_imp', 'Sarabande', 'Slow parallel chords, weight on the second beat', '3/4', 16, 'ternary', 56, 'imp_prelude', 'imp_triads imp_sixth imp_eleventh', { manner: 'ravel', patterns: ['r_sarabande'] }),
   g(I, 'slow_waltz', 'Slow waltz', 'A bass note, a soft chord, a bare melody', '3/4', 16, 'song', 72, 'imp_barcarolle', 'imp_pedal imp_sixth imp_eleventh', { manner: 'satie' }),
@@ -56,14 +55,21 @@ export const GENRES = [
 ];
 export const GENRE_BY_ID = Object.fromEntries(GENRES.map((x) => [x.id, x]));
 export const genresFor = (language) => GENRES.filter((x) => x.language === language);
+/** How a romantic piece is played: one of its ways (src/figuration/scenes.js) brings the textures, the manner only its ornaments and closes. A funeral march has no ornaments. */
+export function scenesIn(manner, { pace, model } = {}, genre = null) {
+  const c = mannerChoice(manner, { pace, model });
+  return cleanChoice({ ...c, patterns: ['scenes', ...(genre === 'funeral_march' ? [] : c.patterns.filter((f) => FIGURATION_BY_ID[f].group === 'ornament'))] });
+}
 /** The way of playing as a complete choice of figurations: the palette of the genre's manner and the figures it cannot do without. Neither: plain chords.
  *  A dance has one step: its rhythm takes the place of the other accompaniments of the palette and is heard in a good part of the piece.
  *  The reader's speed and "two bars only" are kept. */
 export function genreFiguration(id, { pace, model } = {}) {
-  const x = GENRE_BY_ID[id], c = mannerChoice(x?.manner, { pace, model }), group = (f) => FIGURATION_BY_ID[f].group;
+  const x = GENRE_BY_ID[id];
+  if (x?.language === 'romantic') return scenesIn(x.manner, { pace, model }, id);
+  const c = mannerChoice(x?.manner, { pace, model }), group = (f) => FIGURATION_BY_ID[f].group;
   if (!x?.patterns) return c;
-  const dance = x.patterns.some((f) => ['rhythm', 'suite'].includes(group(f))), piano = x.patterns.some((f) => group(f) === 'romantic'), main = (f) => MANNER_BY_ID[c.manner]?.patterns.find((p) => p.id === f)?.at.includes('phrase'); // a texture for the piano leaves the contrasting part its own
-  return cleanChoice({ ...c, patterns: [...x.patterns, ...c.patterns.filter((f) => group(f) === 'ornament' || (!dance && !(piano && main(f))))], amount: dance ? 'some' : c.amount });
+  const dance = x.patterns.some((f) => ['rhythm', 'suite'].includes(group(f)));
+  return cleanChoice({ ...c, patterns: [...x.patterns, ...c.patterns.filter((f) => group(f) === 'ornament' || !dance)], amount: dance ? 'some' : c.amount });
 }
 const FAR = ['fIII', 'fVI', 'xIII', 'fII', 'maj', 'VI', 'III', 'vi'];
 
@@ -76,5 +82,5 @@ export function genreSettings(id, { key = DEFAULT_SETTINGS.key, seed = DEFAULT_S
     modulation: { enabled: !['ground', 'points'].includes(x.form), targets: x.far && far.length ? far : [...targets], count: 'auto', means: 'auto' },
     texture: { ...DEFAULT_SETTINGS.texture, voices: x.voices ?? STYLES[x.style].voices }, bassDiminution: x.bassDiminution ?? 'style', upperDiminution: x.upperDiminution ?? 'style' };
 }
-/** Is a piece in these settings still this genre? Its language and metre make it one; the rest is taste. */
-export const isGenre = (id, s) => Boolean(GENRE_BY_ID[id]) && GENRE_BY_ID[id].language === s.language && (METRES[GENRE_BY_ID[id].metre] === METRES[s.metre] || (id === 'motet' && s.form?.id === 'points' && MOTET_METRES.includes(s.metre)));
+/** Is a piece in these settings still this genre? Its language and metre make it one (`metres`: others that it has as well); the rest is taste. */
+export const isGenre = (id, s) => { const x = GENRE_BY_ID[id]; return Boolean(x) && x.language === s.language && (METRES[x.metre] === METRES[s.metre] || Boolean(x.metres?.includes(s.metre)) || (id === 'motet' && s.form?.id === 'points' && MOTET_METRES.includes(s.metre))); };

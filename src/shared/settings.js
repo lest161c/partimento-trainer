@@ -6,7 +6,7 @@ import { degreePc } from './pitch.js';
 import { FORM_BY_ID, RETURNS, SCHEME, lengthsOf, planOf } from './forms.js';
 import { GENRE_BY_ID, isGenre } from './genres.js';
 import { CHURCH_MODES, isMotet, modeOfTune, normaliseMotet } from './motet.js';
-import { drawBlocks, drawMeans } from './combinations.js';
+import { COMBINATION_BY_ID, drawBlocks, drawMeans } from './combinations.js';
 import { MEANS_BY_ID, relationLabel, relationOf, relationsFor, writable } from './modulations.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -240,6 +240,7 @@ export function normaliseSettings(input = {}, { draw = 0 } = {}) {
     if (GENRE_BY_ID[s.genre]) say('genre_left', 'info', 'genre', `In this language or metre the piece is no ${GENRE_BY_ID[s.genre].label.toLowerCase()} any more`);
     delete s.genre;
   }
+  if (s.idea !== undefined && COMBINATION_BY_ID[s.idea]?.language !== language) delete s.idea; // the combination it was drawn from; only the way of playing asks for it
   s.version = d.version;
   return { settings: s, issues };
 }

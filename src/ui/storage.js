@@ -38,7 +38,7 @@ export function completeSettings(input) {
   const nested = (k) => ({ ...d[k], ...object(s[k]) });
   const out = { ...d };
   for (const k of Object.keys(d)) if (s[k] !== undefined) out[k] = structuredClone(s[k]);
-  for (const k of ['form', 'genre', 'surplus', 'motet']) if (s[k] !== undefined && s[k] !== null) out[k] = structuredClone(s[k]); // absent in settings from before there were forms
+  for (const k of ['form', 'genre', 'idea', 'surplus', 'motet']) if (s[k] !== undefined && s[k] !== null) out[k] = structuredClone(s[k]); // absent in settings from before there were forms
   out.key = nested('key'); out.modulation = nested('modulation'); out.texture = nested('texture');
   out.blocks = Array.isArray(s.blocks) ? s.blocks.filter((b) => b && typeof b.id === 'string') : d.blocks;
   if (!Array.isArray(out.modulation.targets)) out.modulation.targets = d.modulation.targets;

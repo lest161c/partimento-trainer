@@ -7,6 +7,8 @@ import { degreePc, dia, midi, pcDegree, samePitch } from '../shared/pitch.js';
 import { scaleNote } from '../realise/diminish.js';
 import { pieces, writeVoice } from '../realise/rhythm.js';
 import { loudReturn } from '../shared/returns.js';
+import { FIGURATION_BY_ID } from './patterns.js';
+import { playOf } from './scenes.js';
 import { at, compoundOf, copy, earlier, end, later, speedOf } from './parts.js';
 
 const LOW = 33, GAP = 3, CEILING = 67, DEEP = 48; // lowest bass note; distance to the melody; highest note of the left hand; below DEEP thirds are mud
@@ -336,8 +338,10 @@ const SCENES = {
   waltz: [WALTZ, sixths(WALTZ)], mazurka: [MAZURKA, sixths(WALTZ), WALTZ], funeral_march: [MARCH, WAVE],
 };
 /** Which texture stands where: [start, texture] in order. The first part and its returns share one, every other letter has its own; a loud return is in octaves. */
+const STAND_IN = { split_chord: 'nocturne', stride: 'waltz_low', creeping_chords: 'soft_chords', repeated_note: 'inner_arpeggio', tune_below: 'after_beat', double_grips: 'soft_chords', after_held: 'after_beat', rising_run: 'etude', full_chords: 'march', free_voices: 'inner_arpeggio' }; // until packet A is merged
+const textureOf = (id) => { const { group, at: _, label, hint, contour, ...f } = FIGURATION_BY_ID[id] ?? FIGURATION_BY_ID[STAND_IN[id]]; return f; };
 function scenes(ex) {
-  const [first, ...others] = SCENES[ex.settings?.genre] ?? [WAVE, SOFT, AFTER], octaves = { ...(['inner', 'sweep'].includes(first.figure) ? WAVE : first), double: 'octave' }; // the right hand is full
+  const play = playOf(ex.settings), [first, ...others] = play ? [play.first, ...(play.others.length ? play.others : [play.first])].map(textureOf) : [WAVE, SOFT, AFTER], octaves = { ...(['inner', 'sweep'].includes(first.figure) ? WAVE : first), double: 'octave' }; // the right hand is full
   const parts = ex.form?.sections ?? [], bar = METRES[ex.metre].bar, third = (k) => mul(bar, frac(Math.round((ex.bars * k) / 3)));
   if (parts.length < 2) return [[[0, 1], first], [third(1), others[0]], [third(2), octaves]];
   const letters = [...new Set(parts.map((s) => s.letter[0]))], loud = loudReturn(ex), out = [];
