@@ -175,6 +175,7 @@ const FULL = ['inner', 'sweep', 'after', 'late', 'note', 'rise', 'free', 'below'
 function scenes(ex) {
   const own = ex.settings?.language === 'romantic' ? playOf(ex.settings) : null, known = (id) => { const f = FIGURATION_BY_ID[id]; return f?.group === 'romantic' && f.figure !== 'scenes' ? f : null; };
   const [first, ...others] = own && known(own.first) ? [known(own.first), ...(own.others ?? []).map(known).filter(Boolean)] : SCENES[ex.settings?.genre] ?? [WAVE, SOFT, AFTER];
+  if (own && first.figure === 'dance' && !first.toll) others.forEach((f, i) => { if (f.id === 'duet') others[i] = sixths(first); }); // a dance goes on under two voices
   const parts = ex.form?.sections ?? [], bar = METRES[ex.metre].bar, third = (k) => mul(bar, frac(Math.round((ex.bars * k) / 3)));
   if (parts.length < 2) {
     if (!own) return [[[0, 1], first], [third(1), others[0]], [third(2), grown(first)]];
@@ -217,6 +218,7 @@ export function piano(ex, f, c, until) {
       state.count = () => Math.round(dur / u);
       state.put = (v, k, len, pitches, more) => { if (len > 0) parts[v].push({ start: add(at0, mul(unit, frac(Math.round(k * 2), 2))), dur: mul(unit, frac(Math.round(len * 2), 2)), list: pitches, ...more }); };
       state.stir = (y, k, len) => { const a = add(at0, mul(unit, frac(k))), b = add(a, mul(unit, frac(len))); return S.filter((n) => n.pitch && cmp(n.start, a) >= 0 && cmp(n.start, b) < 0).length; };
+      state.slow = romantic && end1 && cmp(at0, end1) >= 0;
       const play = () => FIGURES[f.figure](x, state, f), pause = pauses.get(state.bar(x)), closing = romantic && !c.model && slow && cmp(at0, slow) >= 0, calm = romantic && !c.model && usual === 0.5 && end1 && cmp(at0, end1) >= 0 && !['dance', 'chords', 'free'].includes(f.figure);
       if (romantic && x.last) ending(x, state);
       else if (pause || closing) breathe(play, x, state, closing || (pause === 'strike' && state.dance) ? 'hold' : pause);

@@ -58,7 +58,7 @@ export const genresFor = (language) => GENRES.filter((x) => x.language === langu
 /** How a romantic piece is played: one of its ways (src/figuration/scenes.js) brings the textures, the manner only its ornaments and closes. A funeral march has no ornaments. */
 export function scenesIn(manner, { pace, model } = {}, genre = null) {
   const c = mannerChoice(manner, { pace, model });
-  return cleanChoice({ ...c, patterns: ['scenes', ...(genre === 'funeral_march' ? [] : c.patterns.filter((f) => FIGURATION_BY_ID[f].group === 'ornament'))] });
+  return cleanChoice({ ...c, patterns: ['scenes', ...(genre === 'funeral_march' ? [] : c.patterns.filter((f) => FIGURATION_BY_ID[f].group === 'ornament' && f !== 'dotted_beat') /* the composed tune has its dotted beats already */)] });
 }
 /** The way of playing as a complete choice of figurations: the palette of the genre's manner and the figures it cannot do without. Neither: plain chords.
  *  A dance has one step: its rhythm takes the place of the other accompaniments of the palette and is heard in a good part of the piece.
