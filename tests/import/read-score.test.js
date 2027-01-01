@@ -1,7 +1,7 @@
 // The reader of foreign MusicXML: what it takes from a score. All fixtures are written for these tests.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readScore, TICKS } from '../../src/import/index.js';
+import { describe, readScore, TICKS } from '../../src/import/index.js';
 import { pitchName } from '../../src/shared/pitch.js';
 
 const bytes = (s) => new TextEncoder().encode(s);
@@ -133,4 +133,18 @@ test('tempo in quarters', async () => {
   const d = (x) => `<direction>${x}</direction>`, of = async (x) => (await read([[attr() + d(x) + n('C4', 4)]])).tempos[0]?.tempo;
   assert.equal(await of('<sound tempo="72"/>'), 72); assert.equal(await of('<direction-type><metronome><beat-unit>quarter</beat-unit><beat-unit-dot/><per-minute>40</per-minute></metronome></direction-type>'), 60); assert.equal(await of(''), undefined);
   const s = await read([[attr() + d('<sound tempo="72"/>') + n('C4', 4), n('C4', 2) + d('<sound tempo="100"/>') + n('C4', 2)], [attr() + d('<sound tempo="72"/>') + n('C3', 4), n('C3', 4)]]); assert.deepEqual(s.tempos, [{ start: 0, tempo: 72 }, { start: 6 * TICKS, tempo: 100 }]);
+});
+test('pieces of a bar with metres of their own are one bar again; a real change of metre stays', async () => {
+  const bar = (time, ...notes) => attr({ time }) + notes.map((x) => n(...x)).join(''), four = bar('4/4', ['C4', 4]), three = bar('3/4', ['D4', 3]), one = bar('1/4', ['E4', 1]), two = bar('2/4', ['F4', 2]);
+  const seen = async (...bars) => (await read([bars])).bars.map((b) => `${b.metre}:${b.length / TICKS}${b.upbeat ? ' up' : ''}`).join(' ');
+  // a chorale: upbeat, fermatas inside two bars, short last bar
+  const s = await read([[one, four, three, one, four, three, one, three, one, four, three]]);
+  assert.deepEqual(s.bars.map((b) => [b.metre, b.length / TICKS, b.upbeat]), [['4/4', 1, true], ...Array(6).fill(['4/4', 4, false]), ['4/4', 3, false]]);
+  assert.equal(short(s.parts[0]), 'E4@0+1 C4@1+4 D4@5+3 E4@8+1 C4@9+4 D4@13+3 E4@16+1 D4@17+3 E4@20+1 C4@21+4 D4@25+3');
+  assert.deepEqual(describe(s).sections.map((x) => [x.from, x.to, x.metre]), [[0, 7, '4/4']]);
+  assert.equal(await seen(four, two, two, four), '4/4:4 4/4:4 4/4:4');
+  assert.equal(await seen(four, two, four), '4/4:4 2/4:2 4/4:4');
+  assert.equal(await seen(four, three, three, three, three, four), '4/4:4 3/4:3 3/4:3 3/4:3 3/4:3 4/4:4');
+  assert.equal(await seen(four, two, two, two, two, four), '4/4:4 2/4:2 2/4:2 2/4:2 2/4:2 4/4:4');
+  const many = Array.from({ length: 20000 }, (_, i) => (i ? [three, two][i % 2] : four)), t = performance.now(); await read([many]); assert.ok(performance.now() - t < 5000);
 });

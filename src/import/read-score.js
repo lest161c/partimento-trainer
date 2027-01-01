@@ -266,6 +266,24 @@ function barsOf(parts, note) {
   }
   return out;
 }
+const LONGEST_SPLIT = 64; // bars in which the main metre must come back
+/** Some programs give the pieces of a split bar metres of their own: 3/4 and 1/4 around a fermata in a chorale in 4/4, 1/4 for the upbeat, 3/4 for the last bar. They get the metre around them back. A real change of metre stays. */
+function trueMetres(bars) {
+  for (let i = 0, k; i < bars.length; i = k) {
+    for (k = i + 1; k < bars.length && bars[k].metre === bars[i].metre;) k++;
+    const before = bars[i - 1], last = Math.min(bars.length, i + LONGEST_SPLIT);
+    let end = k; while (before && end < last && bars[end].metre !== before.metre) end++;
+    const after = bars[end], main = before ?? after;
+    if (!main || main.metre === bars[i].metre || end - i >= LONGEST_SPLIT) continue;
+    const run = bars.slice(i, end), groups = [[]], sum = (g) => g.reduce((n, b) => n + b.length, 0);
+    for (const b of run) { if (Math.abs(sum(groups.at(-1)) - main.full) <= 1) groups.push([]); groups.at(-1).push(b); }
+    const fills = (g) => Math.abs(sum(g) - main.full) <= 1 && g.length > 1, open = (g) => g.length === 1 && sum(g) < main.full - 1, mixed = (g) => g.some((b) => b.metre !== g[0].metre);
+    const whole = groups.every((g, n) => fills(g) || (open(g) && ((!before && n === 0) || (!after && n === groups.length - 1))));
+    // two bars of 2/4 between bars of 4/4 are one bar; a whole passage in 2/4 is not
+    if (whole && (groups.length === 1 || groups.every((g) => mixed(g) || open(g)))) for (const b of run) Object.assign(b, { metre: main.metre, full: main.full });
+    k = Math.max(k, whole ? end : k);
+  }
+}
 /** A repeat sign or a fermata in the middle of a bar makes two bars in the file: short neighbours that fill one bar together become one again. */
 function joinSplit(bars) {
   const out = [];
@@ -322,6 +340,7 @@ function scoreOf(text, named) {
 
   const raw = barsOf(all, (code, number) => add(code, { bar: number, n: 1 }));
   if (raw.some((b) => !b.metre)) { add('no-metre'); guessMetre(raw); }
+  trueMetres(raw);
   const joined = joinSplit(raw), places = [], out = [];
   let at = 0;
   joined.forEach((b, i) => {

@@ -38,7 +38,7 @@ interface Score {
   parts: { id: string; name: string; staves: number;
     notes: { start: Ticks; dur: Ticks; pitch: Pitch; voice: string; staff: number; tieStart: boolean; tieStop: boolean }[]; // sounding pitch; pure octave transpositions are NOT applied (a violone stays as written). Grace and cue notes, percussion are left out. Sorted by start, then pitch
     figures: { start: Ticks; dur: Ticks | null; hold?: true; figures: { number: number | null; accidental: -2|-1|0|1|2|null; stroke?: 'slash'|'backslash'|'plus' }[] }[] }[]; // see "Figures in Score"
-  bars: { number: string; start: Ticks; length: Ticks; metre: string; fifths: number; mode: 'major'|'minor'|null; upbeat: boolean }[]; // metre "4/4"; C and cut C as 4/4 and 2/2; repeats written once. Short bars that fill one bar together (split by a repeat sign) are joined, with the number of the first. length can differ from the metre: upbeat, last bar, free bars
+  bars: { number: string; start: Ticks; length: Ticks; metre: string; fifths: number; mode: 'major'|'minor'|null; upbeat: boolean }[]; // metre "4/4"; C and cut C as 4/4 and 2/2; repeats written once. Short bars that fill one bar together (split by a repeat sign) are joined, with the number of the first. So are pieces to which the file gives metres of their own (3/4 and 1/4 around a fermata in 4/4); an upbeat or last bar written as 1/4 or 3/4 gets the metre beside it. A passage that stays in another metre is a real change. length can differ from the metre: upbeat, last bar, free bars
   length: Ticks; tempos: { start: Ticks; tempo: number }[]; // quarters per minute, from this place on; an excerpt takes the one that holds where it begins
   notices: Notice[];
 }
