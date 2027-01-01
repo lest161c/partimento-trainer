@@ -193,7 +193,7 @@ body[data-page=practice] #app { flex: 1; min-height: 0; }
 .cursor { position: absolute; left: -1px; top: 0; width: 3px; background: var(--bass); opacity: .75; border-radius: 2px; }
 .area { position: absolute; border-left: 2px solid var(--hue); background: color-mix(in srgb, var(--hue) 13%, transparent); opacity: 0; transition: opacity .5s; }
 .area-label { position: absolute; left: -2px; top: -48px; font: 700 15px/1.2 var(--serif); white-space: nowrap; padding: 1px 7px 1px 6px; border-left: 2px solid var(--hue); background: color-mix(in srgb, var(--hue) 28%, var(--sheet)); }
-.area-label i { font-weight: 400; }
+.area-label i { font-weight: 400; } .area-label.passing { font-weight: 400; font-style: italic; color: var(--muted); }
 .span { position: absolute; height: 18px; border-top: 1.5px solid var(--edge); opacity: 0; transition: opacity .4s; }
 .span::before, .span::after { content: ""; position: absolute; top: 0; height: 6px; border-left: 1.5px solid var(--edge); }
 .span::before { left: 0; } .span::after { right: 0; }
@@ -237,6 +237,7 @@ body[data-page=practice] #app { flex: 1; min-height: 0; }
 .map-blocks button.drilled { border-top: 3px solid var(--bass); color: var(--ink); }
 .map-blocks button.current { background: var(--bass-soft); color: var(--ink); }
 .map-blocks button[aria-pressed=true] { background: var(--bass); color: var(--on-bass); }
+.map-keys span.passing { font-weight: 400; font-style: italic; }
 .map-keys span:not(.arrived) { background: none; color: var(--muted); font-weight: 400; }
 .map-blocks button:not(.arrived):not([aria-pressed=true]) { background: none; border-color: var(--line); color: var(--muted); }
 .map-blocks button.drilled:not(.arrived) { border-top-color: var(--edge); }

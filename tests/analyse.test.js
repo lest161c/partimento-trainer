@@ -59,6 +59,20 @@ test('bass patterns that were set by hand for the puzzles are found again', () =
   const slots = PUZZLES.filter((y) => y.kind === 'bass' && !y.from.startsWith('own:')).flatMap((z) => z.slots.map((s) => [z, s])), missed = slots.filter(([z, s]) => !has(first(z.from), s.block, s.from, s.to)).map(([z, s]) => `${z.id}: ${s.block} at ${s.from}`);
   assert.ok(slots.length > 30); assert.ok(missed.length <= slots.length * 0.05, missed.join(', ')); // four notes of a scale may belong to the cadence they lead to
 });
+test('the analysis is not finer than the music', () => {
+  const row = (id) => first(id).blocks.map((b) => [b.id, num(b.start), num(b.end)].join(' '));
+  assert.ok(row('handel-15').includes('seq_step76 22 38'), 'one chain, not two');
+  const h = first('handel-17'); assert.equal(keyName(h.keys[0].key), 'C minor'); assert.equal(num(h.keys[0].end), 4);
+  let passing = 0, small = 0, all = 0;
+  for (const [id, x] of every) {
+    const bar = num(x.length) / x.bars; all += x.blocks.length; small += x.blocks.filter((b) => b.role === 'filler' && num(b.end) - num(b.start) <= bar / 4 + 1e-6).length;
+    x.keys.forEach((k, i) => { const brief = num(k.end) - num(k.start) < 2 * bar - 1e-6; if (k.passing) assert.ok(brief && i > 0 && i < x.keys.length - 1, `${id} ${i}`); passing += k.passing ? 1 : 0; });
+    for (const b of x.blocks) { const m = /^Rule of the octave, (\d) to (\d)$/.exec(b.label ?? ''); if (m) assert.ok(Math.abs(m[1] - m[2]) !== 3 || x.harmonies.filter((y) => num(y.start) >= num(b.start) - 1e-6 && num(y.start) < num(b.end) - 1e-6).length >= 5, `${id}: ${b.label}`); }
+    const told = rowsOf(indexExercise(x)).flatMap((r) => r.turns).filter((t) => / in passing/.test(t)).length; assert.ok(told <= x.keys.filter((k) => k.passing).length, id);
+  }
+  assert.ok(first('melody-o-haupt').keys.every((k) => !k.passing), 'lines close in B flat major and in G minor'); assert.ok(first('handel-17').keys[2].passing);
+  assert.ok(passing > 10); assert.ok(small < all * 0.03, `${small} of ${all}`);
+});
 test('Bach: cadences, keys and schemata known from the score', () => {
   const o = first('melody-o-haupt'), keys = (x) => x.keys.map((k) => keyName(k.key)).join(', ');
   assert.equal(keys(o), 'F major, D minor, Bb major, G minor, C major, F major'); assert.ok(has(o, 'sch_prinner', 4, 8)); assert.ok(has(o, 'cad_compound', 12, 19) && has(o, 'cad_compound', 45, 52));

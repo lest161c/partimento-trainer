@@ -126,6 +126,14 @@ export function analyse(ex) {
   const keyAt = (q) => keys.findLast((k) => k.start <= q + E), patterns = read.patterns.map((p) => ({ ...p, q1: ends.find((e) => e < p.q1 - E && e > (read.groups.findLast((g) => g.q0 < p.q1 - E)?.q0 ?? p.q1) + E) ?? p.q1 })); // a bass note held over the end of a phrase
   for (const x of sequences(ex)) if (patterns.every((p) => x.q0 >= p.q1 - E || x.q1 <= p.q0 + E)) patterns.push({ id: '', label: `Sequence, ${STEPWISE[x.step]}`, short: 'Seq.', q0: x.q0, q1: x.q1, key: keyAt(x.q0).key, relation: keyAt(x.q0).relation });
   patterns.sort((a, b) => a.q0 - b.q0 || a.q1 - b.q1);
+  // a chain that goes on where the last one stopped is the same chain
+  const inBass = (q) => read.groups.findIndex((g) => g.q0 <= q + E && g.q1 > q + E), DIRECTION = { seq_step56: 1, seq_step76: 6, sus_chain: 6 };
+  for (let i = 1; i < patterns.length; i++) {
+    const [a, b] = [patterns[i - 1], patterns[i]], by = DIRECTION[a.id], last = inBass(a.q1 - 2 * E), first = inBass(b.q0), on = (n) => read.groups[n]?.pitch && dia(read.groups[n].pitch);
+    if (!by || a.id !== b.id || first < last - 1 || first > last + 1 || ends.some((e) => e > a.q0 + E && e < b.q0 + E)) continue;
+    if (first === last + 1 && (((on(first) - on(last)) % 7) + 7) % 7 !== by) continue;
+    a.q1 = Math.max(a.q1, b.q1); patterns.splice(i--, 1);
+  }
   // form
   const sections = melody ? (() => {
     const S = line(ex.notes.S), from = [0, ...ends.slice(0, -1)], phrases = ends.map((q1, i) => { const notes = S.filter((n) => n.q0 >= from[i] - E && n.q0 < q1 - E), q0 = notes[0]?.q0 ?? from[i]; return { q0, notes, length: (notes.at(-1)?.q1 ?? q1) - q0 }; }), letters = lettersOf(phrases);
@@ -148,7 +156,18 @@ export function analyse(ex) {
   for (const p of patterns) { if (p.q0 > free + E) between(free, p.q0); blocks.push({ ...p, role: 'drill' }); free = Math.max(free, p.q1); }
   if (free < length - E) { const last = H.at(-1); if (blocks.length && free >= last.q0 + E) blocks.at(-1).q1 = length; else between(free, length); }
   blocks[0].q0 = 0; blocks.at(-1).q1 = length;
+  // less than a bar between two patterns is no place of its own: it leads to the cadence that follows or prolongs the tonic before it; beside other patterns this holds for a single beat
+  const M = METRES[ex.metre], bar = num(M.bar), beat = num(M.beat), part = (q) => sections.findLastIndex((s) => s.q0 <= q + E), closing = (b) => /^(cad_|ren_|sch_converging)/.test(b?.id ?? '');
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i], size = b.q1 - b.q0, prev = blocks[i - 1], next = blocks[i + 1];
+    if (b.role === 'drill' || size > bar - E || (b.role === 'modulation' && size > beat + E)) continue;
+    const beside = (x) => x?.role === 'drill' && x.key === b.key && part(x.q0) === part(b.q0), still = read.groups.filter((g) => g.q0 < b.q1 - E && g.q1 > b.q0 + E).every((g) => g.degree === '1');
+    if (beside(next) && (closing(next) || size <= beat + E)) { next.q0 = b.q0; blocks.splice(i--, 1); }
+    else if (b.role === 'filler' && beside(prev) && Math.abs(prev.q1 - b.q0) < E && (closing(prev) ? still : size <= beat + E)) { prev.q1 = b.q1; blocks.splice(i--, 1); }
+  }
   for (const k of keys) { const i = blocks.findIndex((b) => /^(cad_(simple|compound|double)|ren_tenor)$/.test(b.id) && b.key === k.key && b.q1 > k.start + E && b.q0 < k.end - E); k.confirmedBy = i < 0 ? null : i; }
+  // a key that lasts less than two bars is only touched, unless a line of the verse closes in it
+  keys.forEach((k, i) => { if (i && i < keys.length - 1 && k.end - k.start < 2 * bar - E && !(melody && blocks.some((b) => closing(b) && b.key === k.key && b.q0 < k.end - E && b.q1 > k.start + E && ends.some((e) => Math.abs(e - b.q1) < E)))) k.passing = true; });
   // harmonies speak in the key of their place
   const harmonies = ex.harmonies.map((h, i) => {
     const block = Math.max(0, blocks.findLastIndex((b) => b.q0 <= H[i].q0 + E)), key = read.keys[i].key;

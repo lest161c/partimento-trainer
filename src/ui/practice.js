@@ -171,7 +171,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   }
   function describe(s) {
     const h = s.harmony, solo = !h && s.notes[0];
-    nowKey.textContent = s.key ? keyText(s.key.key) + (s.key.relation.toUpperCase() === 'I' ? '' : `, ${relationLabel(s.key.relation)} of ${keyText(index.keys[0].key)}`) : '';
+    nowKey.textContent = s.key ? keyText(s.key.key) + (s.key.passing ? ', in passing' : s.key.relation.toUpperCase() === 'I' ? '' : `, ${relationLabel(s.key.relation)} of ${keyText(index.keys[0].key)}`) : '';
     nowBlock.textContent = s.block ? blockTitle(exercise, s.block) : ''; nowHint.textContent = isMelody() && effective().realisation !== 'full' ? hintOf(s.block?.id) : (!veiled(s.bar) && effective().figures !== 'none' && h?.note) || (kind() === 'octave' ? exercise.piece.how ?? OCTAVE_BY_ID[exercise.piece.rule].about : blockHint(exercise, s.block));
     const withheld = effective().figures === 'none' , silent = isMelody() && visibleVoices().length < 2;
     // A plain triad has no figure. It is shown as a pale 5 3, so that the empty place is not mistaken for a gap.

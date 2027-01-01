@@ -138,7 +138,7 @@ export function toMusicXml(exercise, options = {}) {
     line(3, '</direction>');
   };
   const labels = o.blockLabels ? ex.blocks.filter((b) => b.drilled || b.label === 'Subject in the bass' || ex.motet).map((b) => ({ at: b.start, text: o.say(motetLabel(ex, b.label)) })) : [];
-  const keyMarks = o.keyLabels ? ex.keys.map((k) => ({ at: k.start, text: o.say(keyText(k.key, church)) })) : [];
+  const keyMarks = o.keyLabels ? ex.keys.filter((k, i) => !k.passing && !(i > 1 && ex.keys[i - 1].passing && keyText(ex.keys.slice(0, i).findLast((x) => !x.passing).key) === keyText(k.key))).map((k) => ({ at: k.start, text: o.say(keyText(k.key, church)) })) : [];
   const within = (list, n) => list.filter((x) => cmp(x.at, n.start) >= 0 && cmp(x.at, endOf(n)) < 0);
 
   const writeFigures = (n, sig) => {

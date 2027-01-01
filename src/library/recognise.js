@@ -155,11 +155,11 @@ function rootOf(g) {
   return plain(pcDegree(g.key, roots[0] ?? g.bass)) ?? null;
 }
 
-/** What the rule of the octave explains is named by its degrees, other runs are scales. */
+/** What the rule of the octave explains is named by its degrees, other runs are scales. Fewer than five notes are only a piece of a scale: the drill is the same, the name is smaller. */
 function scaleName(G, { from, to, dir }) {
   const run = G.slice(from, to + 1), up = dir > 0, name = (g) => plain(g.d), right = run.filter((g) => byRule(g, up)).length;
   const last = up && name(run.at(-1)) === '1' ? '8' : name(run.at(-1)), first = !up && name(run[0]) === '1' ? '8' : name(run[0]);
-  return right >= Math.max(3, run.length * 0.7) && first !== last ? { id: up ? 'ro_up' : 'ro_down', label: `Rule of the octave, ${first} to ${last}` } : { id: '', label: up ? 'Rising scale' : 'Falling scale' };
+  return right >= Math.max(3, run.length * 0.7) && first !== last ? { id: up ? 'ro_up' : 'ro_down', label: `${run.length >= 5 ? 'Rule of the octave' : up ? 'Rising scale' : 'Falling scale'}, ${first} to ${last}` } : { id: '', label: up ? 'Rising scale' : 'Falling scale' };
 }
 /** The weightiest first. Neighbours may share a bass note; a scale or a chain gives way and keeps what is left of it. `fixed` has its place already. */
 function choose(G, found, fixed) {
@@ -232,10 +232,16 @@ export function readPatterns(ex, ends = [], { given = false, ownTop = true, fixe
   };
   read();
   while (settle(r, patterns)) read();
+  // a piece that leaves home within its first two bars stays there until the pattern in which that happens is over, if home has all its chords
+  const away = list.findIndex((x) => x.key !== list[0].key), run = away > 0 && list[0].key === r.home && list[away].q0 < 2 * r.bar - E && patterns.find((p) => !/^(cad_|ren_|sch_)/.test(p.id) && p.q0 < list[away].q0 - E && p.q1 > list[away].q0 + E);
+  if (run) {
+    const last = G.findLast((g) => g.q0 < run.q1 - E), rest = list.slice(away).filter((x) => x.q0 < last.q0 - E);
+    if (rest.every((x) => x.key === list[away].key && belongs(x, r.home))) { for (const x of rest) { x.key = r.home; x.relation = list[0].relation; } run.key = r.home; run.relation = list[0].relation; }
+  }
   // the chord before a change, if both keys have it and no phrase ends there, is where the new key begins
   for (let i = 2; i < list.length; i++) {
     const [old, x] = [list[i - 1], list[i]];
     if (old.key !== x.key && !belongs(x, old.key) && list[i - 2].key === old.key && !r.closes(old.q0, old.q1) && !patterns.some((p) => /^cad_/.test(p.id) && p.key === old.key && Math.abs(p.q1 - old.q1) < E) && belongs(old, x.key) && belongs(old, old.key)) { old.key = x.key; old.relation = x.relation; i++; }
   }
-  return { keys: list.map(({ key, relation }) => ({ key, relation })), patterns, turns: turnings(list), groups: groupsOf(r).map((g) => ({ q0: g.q0, q1: g.q1, key: g.key, degree: g.d, root: rootOf(g) })) };
+  return { keys: list.map(({ key, relation }) => ({ key, relation })), patterns, turns: turnings(list), groups: groupsOf(r).map((g) => ({ q0: g.q0, q1: g.q1, pitch: g.pitch, key: g.key, degree: g.d, root: rootOf(g) })) };
 }

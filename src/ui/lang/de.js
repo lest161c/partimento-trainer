@@ -255,7 +255,9 @@ export const de = {
     // the analysis of given pieces
     [/^(.+) in the home key\. The melody has its (root|third|fifth|seventh)\.?$/, '$1 in der Haupttonart. Ton der Melodie: $2.'],
     [/^([ivIV]\S*) of ([ivIV]+)$/, '$1 zu $2'],
+    [/^([A-G]\S* (?:major|minor)) is only touched in passing$/, '$1 wird nur vorübergehend berührt'], [/^([A-G]\S* (?:major|minor)), in passing$/, '$1, vorübergehend'],
     [/^([A-G]\S* (?:major|minor)) enters without a common chord$/, '$1 tritt ohne Umdeutungsakkord ein'],
+    [/^The bass goes by step from ([♯♭]?\d) to ([♯♭]?\d)$/, 'Der Bass geht schrittweise von $1 nach $2'],
     [/^Bass: ([♯♭\d][♯♭\d …]*)$/, 'Bass: $1'],
     [/^phrases ([A-Z]'?(?: [A-Z]'?)*)$/, 'Phrasen $1'],
     [/^parts ([A-Z]'?(?: [A-Z]'?)*)$/, 'Teile $1'],
