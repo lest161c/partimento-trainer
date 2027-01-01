@@ -44,10 +44,10 @@ test('the space bar plays after any click', { skip, timeout: 120000 }, async () 
 test('links, reload and new variants keep what is on the page', { skip, timeout: 120000 }, async () => {
   const p = await openPage(url);
   try {
-    await compose(p);
-    await p.click('next-key'); await wait(400);
+    await p.click('tab-settings'); await p.click('mode-major'); await set(p, 'tonic', 'C'); await compose(p); // a first visit begins in any easy key
+    await p.click('next-key'); await wait(400); const moved = await p.eval(KEY); assert.equal(moved, 'G');
     await p.click('new-variant'); await drawn(p);
-    assert.equal(await p.eval(KEY), 'G', 'a new variant stays in the key');
+    assert.equal(await p.eval(KEY), moved, 'a new variant stays in the key');
     if (await p.eval('document.getElementById("voicing").options.length') > 1) { await set(p, 'voicing', '1'); await wait(400); }
     const shown = await J(p, NOTES), chosen = await p.eval('document.getElementById("voicing").value');
     await p.click('tab-settings'); await set(p, 'tonic', 'E'); await p.click('tab-practice'); await wait(500);
@@ -74,6 +74,9 @@ test('small screens: nothing sticks out and the score has room', { skip, timeout
   const box = (sel) => J(p, `(() => { const b = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right, height: b.height }; })()`);
   try {
     await p.size(360, 740); assert.ok(await wide() <= 0, 'settings at 360 px');
+    await p.click('tab-settings'); await p.click('form-sonata'); await compose(p); // the first piece: its level of detail has a switch of its own
+    assert.ok(await wide() <= 0, 'slow movement at 360 px'); assert.ok((await box('.detail')).height > 30); assert.ok((await box('.detail')).right <= 360);
+    await p.click('tab-settings'); await p.click('form-auto');
     await p.eval('document.getElementById("bars-32").click()'); await compose(p);
     for (const [w, h] of [[360, 740], [390, 844]]) {
       await p.size(w, h); await wait(500);
@@ -97,7 +100,7 @@ test('small screens: nothing sticks out and the score has room', { skip, timeout
 test('covered bars show no ledger lines, exports say what they hold, a lost wish is named', { skip, timeout: 120000 }, async () => {
   const p = await openPage(url);
   try {
-    await set(p, 'preset', 'galant_schemata'); await compose(p, '11');
+    await p.eval('partimento.state.settings.key = { tonic: "C", mode: "major" }'); await set(p, 'preset', 'galant_schemata'); await compose(p, '11');
     assert.equal(await p.eval('partimento.practice.exercise.voices.length'), 3, 'a preset has the voices of its style');
     await p.click('practice-view-realisation-full'); await p.eval('document.getElementById("practice-play-reveal").click()'); await wait(500);
     assert.ok(await p.eval('[...document.querySelectorAll(".sheet .veiled > .staff:first-of-type .ledgerLines")].every((l) => getComputedStyle(l).opacity === "0")'));
@@ -122,7 +125,7 @@ test('a long search can be cancelled and leaves the exercise alone; Ctrl+Enter c
     await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', modifiers: 2 }); await drawn(p);
     const before = await J(p, NOTES);
     // E flat minor calls its relative key G flat, and so does the circle
-    await p.click('tab-settings'); await p.click('mode-minor'); await set(p, 'tonic', 'Eb');
+    await p.click('tab-settings'); await p.click('form-auto'); await p.click('mode-minor'); await set(p, 'tonic', 'Eb');
     assert.ok(await p.eval('[...document.querySelectorAll(".cell.major.visited text")].some((t) => t.textContent === "G♭")'));
     await p.eval('document.getElementById("generate").click(); document.getElementById("cancel").click()'); await wait(300);
     assert.match(await p.eval('document.getElementById("issues").textContent'), /cancelled/);

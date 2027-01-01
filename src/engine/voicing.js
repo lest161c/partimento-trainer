@@ -51,6 +51,10 @@ export function analyse(e, next) {
 }
 
 function candidates(step, nUpper, bass, span) {
+  if (step.pin) { // written out by hand: nothing to choose. pin = [first notes, last notes]
+    const notes = (l) => l.map((p) => ({ t: { falls: false, prepared: false, leading: false, rises: false }, p, m: midi(p), d: dia(p) }));
+    return [{ set: notes(step.pin[1]), entry: notes(step.pin[0]), cost: 0 }];
+  }
   const { tones } = step.info, ranges = [RANGES.S, RANGES.A, RANGES.T];
   const low = bass, pools = [];
   for (let v = 0; v < nUpper; v++) {
@@ -61,7 +65,7 @@ function candidates(step, nUpper, bass, span) {
     }
     pools.push(list);
   }
-  const wanted = step.must ? pools[0].filter((x) => x.t.id === step.must) : pools[0];
+  const wanted = step.must ? pools[0].filter((x) => x.t.id === step.must && (!step.exact || x.m === step.exact)) : pools[0];
   const out = [];
   const finish = (set) => {
     if (step.melody) { // the written-out scale must fit between alto and hand span too
@@ -130,24 +134,24 @@ function transition(p, c, st, limit) {
     return bm && (st.bassD1 - st.bassD0 - k) % 7 ? NO : 0.5 * n;
   }
   for (let i = 0; i < n; i++) {
-    const x = A[i], y = B[i], mv = y.m - x.m, dd = y.d - x.d, ad = Math.abs(dd), am = Math.abs(mv);
-    if ((ad === 1 && am === 3) || (ad === 2 && (am === 5 || am === 2)) || (ad === 4 && am === 8)) return NO;
-    if (i === 0) {
+    const x = A[i], y = B[i], mv = y.m - x.m, dd = y.d - x.d, ad = Math.abs(dd), am = Math.abs(mv), given = i === 0 && st.sung; // a soprano that is composed already: only its fifths and octaves are looked at
+    if (!given && ((ad === 1 && am === 3) || (ad === 2 && (am === 5 || am === 2)) || (ad === 4 && am === 8))) return NO;
+    if (given) cost += 0; else if (i === 0) {
       if (st.fixed) { if (ad > 4) return NO; if (ad === 3 && am === 6 && !st.fixedLeap) return NO; if (st.dir && Math.sign(dd) !== st.dir) { if (st.dirHard) return NO; cost += 5; } }
       else { if (ad > 4 || (am === 6 && ad === 3)) return NO; }
       cost += ad === 0 ? (st.tied ? 0 : 0.9) : ad === 1 ? 0.5 : ad * 1.1 + (ad > 2 ? 1.5 : 0);
     } else {
-      if (ad > 4 || (am === 6 && ad >= 3)) return NO;
+      if (st.fresh ? ad > 7 : ad > 4 || (am === 6 && ad >= 3)) return NO; // where a phrase begins the hand may take a new place
       cost += ad * 0.9 + (ad > 2 ? 2 : 0);
     }
     if (ad > 1 && p.prev?.set[i]) { // two leaps in one direction must not span a seventh or ninth
       const before = x.d - p.prev.set[i].d;
       if (Math.abs(before) > 1 && Math.sign(before) === Math.sign(dd) && [6, 8].includes(Math.abs(before) + ad)) cost += 5;
     }
-    if (x.t.falls && !(mv === 0 || dd === -1)) return NO;
+    if (!given && x.t.falls && !(mv === 0 || dd === -1)) return NO;
     if (x.t.eases && !(dd === -1 || mv === 0)) cost += 6;
-    if (y.t.prepared && mv !== 0) return NO;
-    if (x.t.rises && !(mv === 0 || (dd === 1 && mv === 1) || (dd === 0 && mv === -1))) {
+    if (!given && y.t.prepared && mv !== 0) return NO;
+    if (!given && x.t.rises && !(mv === 0 || (dd === 1 && mv === 1) || (dd === 0 && mv === -1))) {
       if (i === 0) { if (!st.fixedLeap) return NO; } else cost += dd === -2 ? 3.5 : 8;
     }
     // against the bass
@@ -156,8 +160,10 @@ function transition(p, c, st, limit) {
       const was = perfect(x.m - st.bass0, x.d - st.bassD0);
       if (was === q) return NO;
       if (q === 5 && dimFifth(x.m - st.bass0, x.d - st.bassD0)) return NO;
-      if (i === 0 && Math.sign(mv) === Math.sign(bm)) { if (ad > 2 && !st.fixed) return NO; if (ad > 1) cost += 7; }
+      if (i === 0 && !given && Math.sign(mv) === Math.sign(bm)) { if (ad > 2 && !st.fixed) return NO; if (ad > 1) cost += 7; }
     }
+    // a running bass: no parallels from main note to main note either
+    if (q && mv && st.main0 && st.main0.m !== st.bass1 && perfect(x.m - st.main0.m, x.d - st.main0.d) === q) return NO;
     for (let j = i + 1; j < n; j++) {
       const mj = B[j].m - A[j].m;
       if (!mv || !mj) continue;
@@ -188,7 +194,7 @@ export function voiceEvents(events, { pitches: bass, ends }, settings, rng, bind
   const steps = [];
   events.forEach((e, i) => {
     const n = Math.min(voices, e.voicesMax - 1), info = analyse(e, events[i + 1]), pc = (d) => pcKey(degreePc(e.key, d));
-    const base = { event: i, info, n, like: like?.[i] ?? null, bass: bass[i], bassEnd: ends[i], bassTop: Math.max(midi(bass[i]), midi(ends[i])), bassLow: Math.min(midi(bass[i]), midi(ends[i])),
+    const base = { event: i, info, n, like: like?.[i] ?? null, exact: e.topExact ?? null, pin: e.pin ?? null, bass: bass[i], bassEnd: ends[i], bassTop: Math.max(midi(bass[i]), midi(ends[i])), bassLow: Math.min(midi(bass[i]), midi(ends[i])),
       aim: aimAt(e.tick), bassDegree: e.bass, openGoal: (e.source === 'sch_cudworth' && i === events.length - 1), fixed: e.topFixed, dir: e.guideDir, dirHard: e.guideHard,
       melody: e.melody ? (p) => e.melody.map(([d]) => midi(fromDia(degreePc(e.key, d), dia(p) + parseDegree(d).degree - parseDegree(e.top).degree))) : null };
     // in two parts the top voice has to bring the leading note of a new key
@@ -220,14 +226,14 @@ export function voiceEvents(events, { pitches: bass, ends }, settings, rng, bind
     }
     const b = steps[k - 1], e = events[s.event];
     const st = { bass0: midi(b.bassEnd), bass1: midi(s.bass), bassD0: dia(b.bassEnd), bassD1: dia(s.bass), fixed: s.fixed && !(e.first && !e.topFixed), dir: s.fixed ? s.dir : 0, dirHard: s.dirHard,
-      fixedLeap: s.fixed && b.fixed && !e.first, tied: e.held, bassP0: b.bassEnd, bassP1: s.bass, chromatic: clashes(b, s), parallel: Boolean(e.parallel) && s.part !== 2 };
+      fixedLeap: s.fixed && b.fixed && !e.first, tied: e.held, bassP0: b.bassEnd, bassP1: s.bass, chromatic: clashes(b, s), sung: s.exact != null && b.exact != null, fresh: Boolean(e.fresh), main0: e.running ? { m: midi(b.bass), d: dia(b.bass) } : null, parallel: Boolean(e.parallel) && s.part !== 2 };
     layer.sort((x, y) => x.total - y.total);
     const next = [];
     for (const c of cands) {
       let best = NO, from = null;
       for (const p of layer) {
         if (p.total >= best) break;
-        const t = p.total + transition(p, c, st, best - p.total);
+        const t = p.total + (s.pin && b.pin ? 0 : transition(p, c.entry ? { set: c.entry } : c, st, best - p.total));
         if (t < best) { best = t; from = p; }
       }
       if (from) next.push({ set: c.set, total: best + c.cost, prev: from });

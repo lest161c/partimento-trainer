@@ -9,7 +9,7 @@ import { WAYS, octaveId } from '../library/octave.js';
 import { check as judge } from '../check/index.js';
 import { toMusicXml as writeXml } from '../xml/index.js';
 import { frac, mul } from '../shared/fraction.js';
-import { byId, download, el, select } from './dom.js';
+import { byId, download, el, radios, select, setRadio } from './dom.js';
 import { formMap, blockTitle } from './form-map.js';
 import { piano } from './piano.js';
 import { Player } from './player.js';
@@ -27,6 +27,7 @@ import { GENRE_BY_ID } from '../shared/genres.js';
 import { chordPcs } from '../shared/chord.js';
 import { isMotet } from '../shared/motet.js';
 import { modeDegree } from '../xml/degrees.js';
+import { DETAILS, sonataLine } from '../shared/sonata.js';
 import { motetChoice, motetLine, ornamentMotet, overLowest, withLowest } from './motet.js';
 import { shownText } from './language.js';
 import { blockName, degreeText, figureRows, keyOfPiece, keyText, listText, nextTonic, pcText, tonicText } from './text.js';
@@ -73,7 +74,10 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   const octaveBar = el('div', { class: 'octave-bar', id: 'octave-bar', role: 'group', 'aria-label': 'Rule of the octave', hidden: true }, named4('octave-composer', 'Composer', composer), named4('octave-mode', 'Mode', scaleMode), named4('octave-way', 'Direction', scaleWay));
   const voicingLabel = el('span', { text: 'Voicing ' });
   const tonic = select('transpose', [], (v) => transposeTo(v));
-  const voicing = select('voicing', [], (v) => { const before = base; base = versions[+v].exercise; use(moved(), before.metre === base.metre && before.bars === base.bars); tell(); });
+  const voicing = select('voicing', [], (v) => choose(v));
+  const choose = (v) => { const before = base; base = versions[+v].exercise; use(moved(), before.metre === base.metre && before.bars === base.bars); tell(); };
+  const detail = radios('detail', DETAILS.map((d) => [d.id, d.label]), (id) => { const k = versions.findIndex((x) => x.exercise.sonata?.detail === id); if (k >= 0) { voicing.value = k; choose(k); } }, { label: 'How much is written out', className: 'segments detail' });
+  DETAILS.forEach((d, i) => { detail.children[i].title = d.hint; });
   const exportMenu = el('div', { id: 'export-menu', popover: 'auto', class: 'pop' },
     button('download-musicxml', 'MusicXML, all voices', () => save('full')), button('download-musicxml-guide', 'MusicXML, bass and top voice', () => save('guide')), button('download-musicxml-none', 'MusicXML, bass only', () => save('none')),
     button('download-midi', 'MIDI, all voices', () => save('mid')), button('print', 'Print what is shown', () => print()), button('share', 'Copy a link to this exercise', onShare),
@@ -89,7 +93,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   const saveMenu = el('form', { id: 'save-menu', popover: 'auto', class: 'pop', onsubmit: (e) => { e.preventDefault(); keep(!named); }, ontoggle: (e) => { if (e.newState !== 'open') return; saveName.value = named?.name ?? title.textContent; saveTags.value = (named?.tags ?? []).join(', '); saveAgain.hidden = !named; saveNew.textContent = named ? 'Save as a new piece' : 'Save on my shelf'; saveNew.classList.toggle('primary', !named); saveName.select(); } },
     el('div', { class: 'field' }, el('label', { for: 'save-name', text: 'Name' }), saveName), el('div', { class: 'field' }, el('label', { for: 'save-tags', text: 'Tags, with commas between them' }), saveTags), el('div', { class: 'row' }, saveAgain, saveNew),
     el('p', { class: 'help', text: 'Kept in this browser with its key, upper voices and figuration. Under Library you find it again, and can save the whole shelf to a file.' }));
-  const head = el('div', { class: 'practice-head' }, el('div', {}, title, sub, changed), el('div', { class: 'head-actions' }, octaveBar,
+  const head = el('div', { class: 'practice-head' }, el('div', {}, title, sub, changed), el('div', { class: 'head-actions' }, octaveBar, detail,
     newButton, drill, button('next-key', 'Next key', () => transposeTo(nextReadable()), { title: 'Same music, a fifth higher in the circle (K)' }),
     el('label', { class: 'inline', for: 'transpose', title: 'Transpose to another key' }, el('span', { class: 'unseen', text: 'Transpose to' }), tonic),
     el('label', { class: 'inline', for: 'voicing', title: 'Other upper voices over the same bass' }, voicingLabel, voicing), figureButton,
@@ -251,7 +255,8 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
     const key = keyOfPiece(ex), own = ex.piece?.kind;
     tonic.replaceChildren(...readableTonics(base).concat(ex.settings.key.tonic).filter((t, i, a) => a.indexOf(t) === i).map((t) => el('option', { value: t, text: keyText({ ...key, tonic: parseTonic(t) }) }))); tonic.value = ex.settings.key.tonic;
     title.textContent = ex.piece ? `${ex.title}, ${keyText(key)}` : named?.name && !named.name.startsWith(keyText(key)) ? `${named.name}, ${keyText(key)}` : ex.motet ? `${GENRE_BY_ID.motet.label} in ${keyText(key)}` : GENRE_BY_ID[ex.settings.genre] ? `${GENRE_BY_ID[ex.settings.genre].label} in ${keyText(key)}` : keyText(key);
-    newButton.textContent = ex.piece ? { octave: 'Next composer', melody: 'Next melody' }[own] ?? 'Next piece' : 'New variant'; newButton.title = ex.piece ? { octave: 'The same scale by the next composer (N)', melody: 'The next melody (N)' }[own] ?? 'The next piece of the collection (N)' : 'Same settings, new music (N)'; drill.hidden = !ex.piece || Boolean(own); figureButton.hidden = own === 'melody'; octaveBar.hidden = own !== 'octave'; voicingLabel.parentElement.hidden = Boolean(ex.motet); // the voices of a motet are the piece itself
+    newButton.textContent = ex.piece ? { octave: 'Next composer', melody: 'Next melody' }[own] ?? 'Next piece' : 'New variant'; newButton.title = ex.piece ? { octave: 'The same scale by the next composer (N)', melody: 'The next melody (N)' }[own] ?? 'The next piece of the collection (N)' : 'Same settings, new music (N)'; drill.hidden = !ex.piece || Boolean(own); figureButton.hidden = own === 'melody'; octaveBar.hidden = own !== 'octave'; voicingLabel.parentElement.hidden = Boolean(ex.motet || ex.sonata); // the voices of a motet are the piece itself
+    detail.hidden = !ex.sonata || versions.length < DETAILS.length; if (ex.sonata) setRadio(detail, ex.sonata.detail);
     voicingLabel.textContent = own === 'melody' ? 'Harmony ' : own === 'octave' ? 'Played as ' : 'Voicing ';
     root.querySelectorAll('#practice-view-realisation .segment')[1].querySelector('.segment-text').textContent = own === 'melody' ? 'With bass' : 'Top voice';
     root.querySelectorAll('#practice-view-realisation .segment')[0].title = ex.motet ? 'Only the lowest sounding voice, with figures: the part of the organist' : '';
@@ -259,7 +264,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
     byId('download-musicxml-none').textContent = own === 'melody' ? 'MusicXML, melody only' : ex.motet ? 'MusicXML, lowest voice only' : 'MusicXML, bass only'; byId('download-musicxml-guide').textContent = own === 'melody' ? 'MusicXML, melody and bass' : ex.motet ? 'MusicXML, lowest and top voice' : 'MusicXML, bass and top voice';
     const drills = [...new Set(ex.blocks.filter((b) => b.drilled && BLOCK_BY_ID[b.id]).map((b) => blockName(BLOCK_BY_ID[b.id])))];
     sub.classList.toggle('chorale', Boolean(ex.motet?.tune?.chorale)); // title and origin of a chorale are never cut off
-    sub.textContent = ex.motet ? motetLine(ex) : own === 'octave' ? ex.piece.setting ? `${ex.piece.setting}, ${ex.tempo.words}. ${OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'The chords follow the source, the setting is ours' : 'Our reading of the style, not a rule by the composer'}` : OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'Chords: from the source. Upper voices: suggestion' : 'Our reading of the style, not a rule by the composer' : own === 'melody' ? `${ex.bars} bars of ${ex.metre}. Harmonise the melody. ${original.exercise.piece.bwv ? `${original.exercise.piece.ours ? 'Bass and figures are Bach\'s, alto and tenor a suggestion' : 'The solution is Bach\'s'}, BWV ${original.exercise.piece.bwv}` : 'This is not partimento'}` : ex.piece ? `${ex.bars} bars of ${ex.metre}. ${ex.piece.figured ? 'Upper voices: suggestion' : 'Figures, upper voices: suggestion'}` : `${ex.bars} bars of ${ex.metre}${ex.form ? `, ${ex.form.id === 'custom' ? `form ${ex.form.sections.map((s) => s.letter).join('')}` : `${FORM_BY_ID[ex.form.id].label.toLowerCase()} ${ex.form.sections.length < 7 ? ex.form.sections.map((s) => s.letter).join(' ') : ''}`.trim()}` : ''}. Drills ${listText(drills)}${advice()}`;
+    sub.textContent = ex.motet ? motetLine(ex) : ex.sonata ? sonataLine(ex) : own === 'octave' ? ex.piece.setting ? `${ex.piece.setting}, ${ex.tempo.words}. ${OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'The chords follow the source, the setting is ours' : 'Our reading of the style, not a rule by the composer'}` : OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'Chords: from the source. Upper voices: suggestion' : 'Our reading of the style, not a rule by the composer' : own === 'melody' ? `${ex.bars} bars of ${ex.metre}. Harmonise the melody. ${original.exercise.piece.bwv ? `${original.exercise.piece.ours ? 'Bass and figures are Bach\'s, alto and tenor a suggestion' : 'The solution is Bach\'s'}, BWV ${original.exercise.piece.bwv}` : 'This is not partimento'}` : ex.piece ? `${ex.bars} bars of ${ex.metre}. ${ex.piece.figured ? 'Upper voices: suggestion' : 'Figures, upper voices: suggestion'}` : `${ex.bars} bars of ${ex.metre}${ex.form ? `, ${ex.form.id === 'custom' ? `form ${ex.form.sections.map((s) => s.letter).join('')}` : `${FORM_BY_ID[ex.form.id].label.toLowerCase()} ${ex.form.sections.length < 7 ? ex.form.sections.map((s) => s.letter).join(' ') : ''}`.trim()}` : ''}. Drills ${listText(drills)}${advice()}`;
     if (own !== 'melody' && figureNow().patterns.length) sub.textContent = `${paintedLine(figureNow(), exercise.figuration)}. ${sub.textContent}`;
     sub.title = sub.textContent;
     from.max = to.max = ex.bars;

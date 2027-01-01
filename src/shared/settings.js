@@ -6,6 +6,7 @@ import { degreePc } from './pitch.js';
 import { FORM_BY_ID, RETURNS, SCHEME, lengthsOf, planOf } from './forms.js';
 import { GENRE_BY_ID, isGenre } from './genres.js';
 import { CHURCH_MODES, isMotet, modeOfTune, normaliseMotet } from './motet.js';
+import { clearForSonata, isSonata, normaliseSonata } from './sonata.js';
 import { drawBlocks, drawMeans } from './combinations.js';
 import { MEANS_BY_ID, relationLabel, relationOf, relationsFor, writable } from './modulations.js';
 
@@ -28,8 +29,8 @@ function normaliseForm(s, language, say) {
   if (['free', 'auto'].includes(s.form.id)) return;
   const f = FORM_BY_ID[s.form.id], name = f ? f.label : s.form.scheme;
   if (f?.own) {
-    if (f.languages.includes(language)) return normaliseMotet(s, say);
-    say('form_language', 'warning', 'form', `"${name}" belongs to the Renaissance language; the program chooses a form`); s.form = { id: 'auto', returns: s.form.returns }; return;
+    if (f.languages.includes(language)) return f.id === 'sonata' ? normaliseSonata(s, say) : normaliseMotet(s, say);
+    say('form_language', 'warning', 'form', `"${name}" belongs to the ${LANGUAGES[f.languages[0]].label} language; the program chooses a form`); s.form = { id: 'auto', returns: s.form.returns }; return;
   }
   if (f && !f.languages.includes(language)) say('form_language', 'info', 'form', `"${name}" is unusual in the ${LANGUAGES[language].label} language`);
   if (!planOf(s.form, frameBarsOf(s))) {
@@ -68,6 +69,8 @@ export function normaliseSettings(input = {}, { draw = 0 } = {}) {
   src.language = language;
   const motet = isMotet({ language, form: typeof src.form === 'string' ? { id: src.form } : src.form });
   if (motet) clearForMotet(src, d, say);
+  const sonata = isSonata({ language, form: typeof src.form === 'string' ? { id: src.form } : src.form });
+  if (sonata) clearForSonata(src);
   d.style = stylesOf(language)[0];
   if (language !== 'baroque') { d.metre = STYLES[d.style].metres[0]; d.blocks = L.defaultBlocks.map((id) => ({ id, weight: 2 })); }
   const s = { ...d, ...src, key: { ...d.key, ...src.key }, modulation: { ...d.modulation, ...src.modulation }, texture: { ...d.texture, ...src.texture } };
@@ -141,7 +144,7 @@ export function normaliseSettings(input = {}, { draw = 0 } = {}) {
     say('block_needs_length', 'warning', `block-${x.id}`, `"${b.label}" needs a related ${b.modes[0]} key and at least ${bars} bars; removed`);
     return false;
   });
-  if (!motet && !s.blocks.some((x) => BLOCK_BY_ID[x.id].kind === 'pattern')) {
+  if (!motet && !sonata && !s.blocks.some((x) => BLOCK_BY_ID[x.id].kind === 'pattern')) {
     const id = language === 'baroque' ? 'cad_compound' : L.closings[0];
     s.blocks.push({ id, weight: 2 });
     say('no_blocks', 'warning', 'blocks', `No building block selected; ${id === 'cad_compound' ? 'the compound cadence' : `"${BLOCK_BY_ID[id].label}"`} was added`);

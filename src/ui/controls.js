@@ -7,7 +7,8 @@ import { GENRES, GENRE_BY_ID, genreFiguration, genreSettings } from '../shared/g
 import { figurationLine, plainChoice } from './figure-menu.js';
 import { CHORALES, choraleOf } from '../shared/chorales.js';
 import { MANNERS, CHURCH_MODES, DEFAULT_MOTET, MOTET_METRES, MOTET_VOICES, churchSignature, churchModeOf, isMotet, mannerName } from '../shared/motet.js';
-import { formPicture, pointsPicture } from './form-picture.js';
+import { SONATA_TEMPO, isSonata } from '../shared/sonata.js';
+import { formPicture, pointsPicture, sonataPicture } from './form-picture.js';
 import { LANGUAGES } from '../shared/languages.js';
 import { MEANS, MEANS_BY_ID, relationLabel, relationsFor, writable } from '../shared/modulations.js';
 import { normaliseSettings, frameBarsOf } from '../shared/settings.js';
@@ -21,7 +22,7 @@ import { completeSettings } from './storage.js';
 export const MANNERS_READY = { palestrina: true, monteverdi: true, schuetz: true, praetorius: true };
 /** Beats of a motet when the tempo is left to the program: a half note is a semibreve. */
 const MOTET_TEMPO = { '2/2': 54, '4/4': 108 };
-const autoTempo = (n) => (isMotet(n) ? MOTET_TEMPO[n.metre] : STYLES[n.style].tempo[n.metre] ?? 72);
+const autoTempo = (n) => (isSonata(n) ? SONATA_TEMPO : isMotet(n) ? MOTET_TEMPO[n.metre] : STYLES[n.style].tempo[n.metre] ?? 72);
 const STYLE_NOTE = {
   strict: 'Even motion, scales and plain cadences',
   galant: 'Fixed schemata, three voices, an ornamented top line',
@@ -51,7 +52,22 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
   let forced = null;           // mode before a preset changed it
   let note = '';               // explains a change that followed from another choice
   const raw = () => state.settings;
-  const change = (fn, { keepPreset = false } = {}) => { note = ''; fn(raw()); raw().surplus = 'draw'; if (!keepPreset) preset.value = 'custom'; onChange(); };
+  /** A slow movement is composed as a whole. Whoever asks for blocks, keys, a style or a metre of their own gets a piece made of building blocks instead. */
+  const PARTS_OF = (s) => JSON.stringify([s.blocks, s.modulation, s.style, s.closing, s.pace, s.difficulty, s.metre, s.bassDiminution, s.upperDiminution, s.texture]);
+  const change = (fn, { keepPreset = false } = {}) => {
+    note = ''; const s = raw(), whole = isSonata(s), blocks = s.blocks; if (whole) s.blocks = [];
+    const before = PARTS_OF(s), keys = JSON.stringify(s.modulation); fn(s);
+    if (whole && !s.blocks.length) s.blocks = blocks;
+    if (whole && isSonata(s) && PARTS_OF({ ...s, blocks: s.blocks === blocks ? [] : s.blocks }) !== before && !onlyVoices(s, before)) { s.form = { ...s.form, id: 'auto' }; note = 'The piece is now made of building blocks. Choose "Slow sonata movement" under "Form" to go back.'; }
+    if (whole && !keepPreset && !isSonata(s) && !isMotet(s) && (s.genre ?? 'adagio') === 'adagio') { // what the slow movement had no use for is on offer again
+      delete s.genre; s.tempo = 'auto'; if (JSON.stringify(s.modulation) === keys) s.modulation = { ...s.modulation, enabled: true };
+      if (!s.blocks.length) s.blocks = LANGUAGES[s.language].defaultBlocks.map((id) => ({ id, weight: 2 }));
+    }
+    settle(keepPreset);
+  };
+  /** Three or four voices are open to a slow movement as well. */
+  const onlyVoices = (s, before) => { const [, , , , , , , , , was] = JSON.parse(before); return s.texture.voices !== was.voices && s.texture.voices > 2 && PARTS_OF({ ...s, blocks: [], texture: was }) === before; };
+  const settle = (keepPreset) => { raw().surplus = 'draw'; if (!keepPreset) preset.value = 'custom'; onChange(); };
   const norm = () => normaliseSettings(raw()).settings;
 
   // Combinations: blocks that work well together, with all the finer choices that suit them. Drawn by chance, or picked from the list.
@@ -105,7 +121,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
         const was = s.key.mode;
         if (x.mode) setMode(s, x.mode);
         Object.assign(s, genreSettings(x.id, { key: s.key, seed: s.seed }));
-        note = `${x.label}: ${x.form === 'points' ? 'metre, tempo, form and voices' : 'metre, tempo, form, style and building blocks'} are set${s.key.mode !== was ? `, and the key is now ${keyText(keyFromSettings(s.key))}` : ''}. You can change all of them.`;
+        note = `${x.label}: ${['points', 'sonata'].includes(x.form) ? 'metre, tempo, form and voices' : 'metre, tempo, form, style and building blocks'} are set${s.key.mode !== was ? `, and the key is now ${keyText(keyFromSettings(s.key))}` : ''}. You can change all of them.`;
       });
       forced = null; touched.clear();
       return onFigure(genreFiguration(x.id, state.view.figuration));
@@ -152,9 +168,10 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
   syncs.push((n) => {
     const id = n.form?.id ?? 'free', F = frameBarsOf(n);
     setRadio(form, id); setRadio(returns, n.form?.returns ?? 'same');
-    for (const i of returns.querySelectorAll('input')) i.disabled = ['free', 'ground', 'points'].includes(id);
+    for (const i of returns.querySelectorAll('input')) i.disabled = ['free', 'ground', 'points', 'sonata'].includes(id);
     for (const l of form.children) { const f = FORM_BY_ID[l.firstElementChild.value]; l.hidden = Boolean(f) && !f.languages.includes(n.language) && f.id !== id; }
     for (const [k, place] of pictures) {
+      if (k === 'sonata') { if (!place.firstChild) place.append(sonataPicture()); continue; }
       if (k === 'points') { if (!place.firstChild) place.append(pointsPicture()); continue; }
       const own = k === 'custom' ? { id: k, scheme: n.form?.scheme ?? 'ABACA' } : { id: k }, fit = ['auto', 'free'].includes(k) ? null : planOf(own, F) ?? planOf(own, (lengthsOf(own, n.metre).at(-1) ?? 0) / METRES[n.metre].barsPerFrame);
       const text = JSON.stringify(fit); if (place.dataset.plan !== text) { place.dataset.plan = text; place.replaceChildren(...(fit ? [formPicture(fit)] : [])); }
@@ -268,7 +285,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
   syncs.push((n, issues, s) => {
     const pool = issues.some((i) => i.id === 'blocks_drawn');
     for (const c of cards.values()) {
-      const mine = s.blocks.find((x) => x.id === c.b.id), used = n.blocks.some((x) => x.id === c.b.id), ok = reachable(c.b, n);
+      const mine = !isSonata(n) && s.blocks.find((x) => x.id === c.b.id), used = n.blocks.some((x) => x.id === c.b.id), ok = reachable(c.b, n);
       if (c.mode !== n.key.mode) { c.mode = n.key.mode; c.picture.replaceChildren(blockPicture(c.b, n.key.mode)); }
       c.box.checked = !!mine; c.box.disabled = !ok && !mine;
       c.root.classList.toggle('on', !!mine); c.root.classList.toggle('out', !!mine && !used && !pool && !isMotet(n)); c.root.classList.toggle('off', !ok);
@@ -278,7 +295,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
           : mine && !c.b.modes.includes(n.key.mode) ? `Will appear in a related ${c.b.modes[0]} key.` : '';
     }
     const max = formFor(frameBarsOf(n)).maxBlocks, chosen = s.blocks.filter((x) => BLOCK_BY_ID[x.id]?.kind === 'pattern').length;
-    tally.textContent = isMotet(n) ? 'Not used in a motet' : pool ? `${chosen} to draw from` : `${chosen} of at most ${max} for ${n.bars} bars of ${n.metre}`;
+    tally.textContent = isSonata(n) ? 'None: this piece is composed as a whole' : isMotet(n) ? 'Not used in a motet' : pool ? `${chosen} to draw from` : `${chosen} of at most ${max} for ${n.bars} bars of ${n.metre}`;
   });
 
   // Style
@@ -341,12 +358,14 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
     el('div', { class: 'field' }, el('label', { for: 'church-mode', text: 'Church mode' }), churchMode, modeHint, slot('church-mode')),
     el('div', { class: 'field' }, el('label', { for: 'manner', text: 'Manner' }), manner, mannerHint, slot('manner')), tuneField),
   el('p', { class: 'help', id: 'motet-unused', text: 'A motet has no building blocks and stays in one mode: related keys, blocks, style, difficulty, pace, last cadence, hands and ornaments have no effect on it.' }));
+  const sonataBox = el('p', { class: 'help', id: 'sonata-note', hidden: true, text: 'A slow sonata movement is composed as a whole and finds its own keys. Choose building blocks, related keys, a style or another metre, and you get a piece made of those instead.' });
+  syncs.push((n) => { sonataBox.hidden = !isSonata(n); });
   const root = el('main', { class: 'settings', id: 'settings-page' },
     part('ideas', 'Let the program choose', 'Combinations of blocks that work well together. One draw fills in everything below, from the period to the last cadence.', periods, kinds,
       el('div', { class: 'row end' }, draw, field('Or choose one yourself', preset, ['preset']), el('button', { type: 'button', class: 'quiet', id: 'ideas-book', text: 'See all of them in the Library', onclick: () => onBook('combi') })), about),
     part('language', 'Harmonic language', 'Each language has its own clichés to train, its own styles and its own rules for the check.', language, slot('language')),
     part('genre', 'Dance or kind of piece', 'The quick way: one choice fills in everything below, in the usual manner of that piece.', genre, genreHint, slot('genre')),
-    part('form', 'Form', 'Which parts there are, where they close and what comes back. Equal letters are the same music.', form, slot('form'), motetBox,
+    part('form', 'Form', 'Which parts there are, where they close and what comes back. Equal letters are the same music.', form, slot('form'), sonataBox, motetBox,
       el('div', { class: 'row' }, field('Your own form', scheme, ['form-scheme']), field('What comes back', returns, ['form-returns']))),
     part('key', 'Key and modulation', 'Major keys outside, their relative minors inside. A dot marks the keys the exercise may visit.',
       el('div', { class: 'key-grid' }, circle.root, el('div', { class: 'stack' },
@@ -383,9 +402,9 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
     for (const i of issues) { const p = slots.get(i.control); if (p) bySlot.get(p).push(i); }
     for (const [p, list] of bySlot) p.replaceChildren(...list.flatMap((i) => [`${i.message}. `, remedy(i, s)]).filter(Boolean));
     const home = keyFromSettings(n.key), names = n.blocks.map((b) => blockName(BLOCK_BY_ID[b.id]));
-    summary.replaceChildren(el('b', { text: `${n.bars} bars of ${n.metre} in ${keyText(keyOfSettings(n))}` }), `, ${n.genre ? `${GENRE_BY_ID[n.genre].label.toLowerCase()}, ` : ''}${n.form && !isMotet(n) && !['auto', 'free'].includes(n.form.id) ? `${(FORM_BY_ID[n.form.id]?.label ?? schemeOf(n.form)).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}, ` : ''}${n.language === 'baroque' ? '' : `${LANGUAGES[n.language].label}, `}${isMotet(n) ? `in the manner of ${mannerName(n.motet.manner)}` : `${STYLES[n.style].label.toLowerCase()}, `}`,
-      isMotet(n) ? '' : n.modulation.enabled ? `may visit ${n.modulation.targets.map((t) => keyText(relatedKey(home, t))).join(', ')}` : 'without modulation', n.modulation.enabled && Array.isArray(n.modulation.means) ? ` by ${issues.some((i) => i.id === 'means_drawn') ? 'ways drawn from your choice' : listText(n.modulation.means.map((id) => MEANS_BY_ID[id].label.toLowerCase()))}` : '',
-      isMotet(n) ? '.' : issues.some((i) => i.id === 'blocks_drawn') ? `. Draws a few of your ${s.blocks.filter((x) => BLOCK_BY_ID[x.id]?.kind === 'pattern').length} blocks that go well together.` : `. Drills ${listText(names)}.`);
+    summary.replaceChildren(el('b', { text: `${n.bars} bars of ${n.metre} in ${keyText(keyOfSettings(n))}` }), `, ${n.genre ? `${GENRE_BY_ID[n.genre].label.toLowerCase()}, ` : ''}${n.form && !isMotet(n) && !isSonata(n) && !['auto', 'free'].includes(n.form.id) ? `${(FORM_BY_ID[n.form.id]?.label ?? schemeOf(n.form)).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}, ` : ''}${n.language === 'baroque' ? '' : `${LANGUAGES[n.language].label}, `}${isMotet(n) ? `in the manner of ${mannerName(n.motet.manner)}` : isSonata(n) ? '' : `${STYLES[n.style].label.toLowerCase()}, `}`,
+      isSonata(n) ? 'a theme, its answer, a climax and the theme again' : isMotet(n) ? '' : n.modulation.enabled ? `may visit ${n.modulation.targets.map((t) => keyText(relatedKey(home, t))).join(', ')}` : 'without modulation', n.modulation.enabled && Array.isArray(n.modulation.means) ? ` by ${issues.some((i) => i.id === 'means_drawn') ? 'ways drawn from your choice' : listText(n.modulation.means.map((id) => MEANS_BY_ID[id].label.toLowerCase()))}` : '',
+      isMotet(n) || isSonata(n) ? '.' : issues.some((i) => i.id === 'blocks_drawn') ? `. Draws a few of your ${s.blocks.filter((x) => BLOCK_BY_ID[x.id]?.kind === 'pattern').length} blocks that go well together.` : `. Drills ${listText(names)}.`);
     const important = issues.filter((i) => i.severity !== 'info').map((i) => `${i.message}.`);
     const text = [note, ...important].filter(Boolean).join(' ');
     if (notes.said !== text || !notes.textContent) { notes.textContent = text; notes.said = text; } // compared with what was written: the page may show it in another language

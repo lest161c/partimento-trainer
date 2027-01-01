@@ -9,6 +9,8 @@ import { form_sections } from './rules/sections.js';
 import { modulation_means } from './rules/modulation.js';
 import { isMotet } from '../shared/motet.js';
 import { checkMotet } from './motet.js';
+import { isSonata } from '../shared/sonata.js';
+import { checkSonata } from './sonata.js';
 
 const H = harmony, C = counterpoint, F = form;
 /** rule ids -> test; one test may serve two ids */
@@ -30,6 +32,7 @@ const RANK = { error: 0, warning: 1, info: 2 };
 /** @param {import('../shared/types').Exercise} exercise @returns {import('../shared/types').CheckReport} */
 export function check(exercise) {
   if (isMotet(exercise?.settings)) return checkMotet(exercise); // free voices need rules of their own
+  if (isSonata(exercise?.settings) && exercise.sonata) return checkSonata(exercise);
   let findings, rulesRun = ['structure'];
   const broken = (rule, e) => ({ rule, severity: 'error', message: `The rule could not be evaluated: ${e.message}`, start: [0, 1], end: [0, 1], voices: [], notes: [], block: null });
   try { findings = structure(exercise); } catch (e) { findings = [broken('structure', e)]; }

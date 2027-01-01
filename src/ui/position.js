@@ -5,6 +5,7 @@ import { MEANS_BY_ID, meansOf } from '../shared/modulations.js';
 import { degreePc, members, midi } from '../shared/pitch.js';
 import { toNumber } from '../shared/fraction.js';
 import { motetHint } from './motet.js';
+import { partOf } from '../shared/sonata.js';
 import { keyText, degreeText, pcText } from './text.js';
 
 const EPS = 1e-6;
@@ -12,6 +13,7 @@ const EPS = 1e-6;
 export function blockHint(exercise, block) {
   if (!block) return '';
   if (exercise.motet) return motetHint(exercise, block);
+  if (exercise.sonata) return partOf(block)?.hint ?? '';
   const span = exercise.keys.find((k) => k.pivot && Math.abs(toNumber(k.start) - toNumber(block.start)) < EPS);
   if (block.role === 'modulation' && span) {
     const old = exercise.keys[exercise.keys.indexOf(span) - 1];

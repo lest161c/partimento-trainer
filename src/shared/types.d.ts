@@ -87,6 +87,12 @@ export interface Exercise {
   churchMode?: { name: ChurchMode; final: PitchClass }; // motets: key.mode is only the third over the final, `fifths` is the signature of the church mode
   lowest?: Note[]; // motets: the lowest sounding voice as one gapless line, ids "L1", "L2" ...: the figured bass for practice
   motet?: MotetFacts;
+  sonata?: SonataFacts;
+}
+/** A slow sonata movement (form.id 'sonata', SPEC-STRUCTURE.md). */
+export interface SonataFacts {
+  detail: 'full' | 'frame' | 'chords'; // with ornaments, main notes, plain chords: the same piece with layers taken away
+  parts: { part: 'theme' | 'answer' | 'chain' | 'climax' | 'return'; start: Frac; close: Frac; relation: string }[]; // close = the arrival; relation = its key against the home key
 }
 export interface FormSpans {
   id: string; sections: { letter: string; start: Frac; end: Frac }[];

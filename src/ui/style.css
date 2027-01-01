@@ -169,7 +169,7 @@ body[data-page=practice] #app { flex: 1; min-height: 0; }
 .head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .inline { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
 .inline select { color: var(--ink); font-size: 16px; }
-#voicing { width: 10.6em; } .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .head-actions button { padding-inline: 11px; }
+.detail .segment > span { min-height: 38px; padding: 4px 11px; white-space: nowrap; } .detail[hidden] { display: none; } #voicing { width: 10.6em; } .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .head-actions button { padding-inline: 11px; }
 .score-frame { position: relative; flex: 1; min-height: 0; margin: 0 14px; }
 .score-pane { position: relative; height: 100%; overflow: auto scroll; background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r); padding: 0 12px 20px; }
 .score-page { position: relative; overflow-x: clip; } /* the moving parts never widen the page: no scroll bar comes and goes */
@@ -400,6 +400,7 @@ body[data-page=practice] #toast { top: auto; bottom: 34%; }
 @media (max-width: 700px) { .figure-items { grid-template-columns: 1fr 1fr; } .figure-item { padding: 3px 6px; gap: 6px; font-size: 13.5px; overflow-wrap: anywhere; } .figure-item .contour { width: 42px; } }
 @media (max-width: 700px) {
   body[data-page=practice] .score-frame { flex-direction: column; height: auto; } body[data-page=practice] .score-pane { flex: none; height: 40dvh; min-height: 190px; } .head-actions { gap: 5px; } .head-actions button, .head-actions select { min-height: 36px; padding-block: 3px; } .head-actions button { padding-inline: 9px; font-size: 15px; } .head-actions .inline { font-size: 0; gap: 0; } .head-actions .inline select { font-size: 15px; } .pictures { width: 100%; } .picture-stage { flex: none; height: 260px; }
+  .detail { order: -1; flex: 1 1 100%; flex-wrap: nowrap; } .detail .segment { flex: 1 1 auto; } .detail .segment > span { width: 100%; min-width: 0; min-height: 36px; padding: 3px 6px; font-size: 14.5px; }
   .library { padding: 14px 14px 60px; } .tags { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; } .tag { flex: none; } .own-tags .tag { flex: initial; } .cover { width: 116px; height: 164px; padding: 14px 8px 10px 20px; } .cover-handel { height: 172px; } .cover-own { height: 156px; margin-left: 4px; } .cover-title { font-size: 14.5px; } .shelf { gap: 10px; padding-inline: 10px; } .pieces { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 12px; }
 }
 @media (max-height: 520px) and (min-width: 701px) { .pictures { width: 250px; padding: 5px 8px; } .pictures .help { display: none; } }

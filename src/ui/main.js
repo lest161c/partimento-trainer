@@ -13,6 +13,7 @@ import { puzzlePage } from './puzzle.js';
 import { cleanTags, listSaved, newId, pack, unpackData } from './saved.js';
 import { keyOfPiece, keyText } from './text.js';
 import { isMotet } from '../shared/motet.js';
+import { genreSettings } from '../shared/genres.js';
 import { check } from '../check/index.js';
 import { BLOCK_BY_ID } from '../shared/catalogue.js';
 import { drillSettings } from '../library/build.js';
@@ -25,11 +26,13 @@ const draw32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
 let notice = '';
 /** One's own settings from before there were ways of modulating get all of them. A link stays what it was: it describes one exercise. */
 const modern = (own) => { if (own && !own.open && own.settings.form === undefined) own.settings.form = { id: 'auto', returns: 'same' }; if (own && !own.open && own.settings.modulation.means === undefined) own.settings.modulation.means = 'auto'; if (own && !own.open) own.settings.surplus = 'draw'; return own; };
+/** A first visitor hears the best the program can do: a whole slow movement, in an easy key. */
+const firstSettings = () => { const [tonic, mode] = [['G', 'minor'], ['D', 'major'], ['A', 'minor'], ['F', 'major'], ['C', 'minor'], ['E', 'minor']][draw32() % 6]; return genreSettings('adagio', { key: { tonic, mode } }); };
 function initial() {
   const own = load();
   if (own && makeHash(own) === location.hash) return modern(own); // the page was only loaded again
   try { const shared = readHash(location.hash); if (shared) return { ...shared, learned: load()?.learned ?? [] }; } catch { notice = 'The link was damaged, so your last settings are shown.'; }
-  return modern(load()) ?? { settings: { ...completeSettings({ modulation: { means: 'auto' }, form: { id: 'auto', returns: 'same' } }), seed: draw32() }, view: completeView({}), shown: null, open: false, learned: [] };
+  return modern(load()) ?? { settings: { ...completeSettings(firstSettings()), seed: draw32() }, view: completeView({}), shown: null, open: false, learned: [] };
 }
 const state = initial();
 let composed = false; // state.shown is on the practice page
@@ -102,12 +105,14 @@ function variant() {
   return compose({ settings: { ...state.shown.settings, seed }, tonic: state.shown.tonic });
 }
 /** Everything in the library is built at once, without the composer. A melody to harmonise first appears alone. */
+/** A motet and a slow movement are composed as a whole and open with all their voices. */
+const wholeOf = (ex) => (ex.motet ? 'motet' : ex.sonata ? 'sonata' : null);
 let usual = null, group = null;
-function viewFor(id, motet = false) {
-  const kind = motet ? 'motet' : kindOf(id), now = kind === 'historical' ? null : kind; // a setting of the rule of the octave needs its left hand, a motet its entries: they open complete
+function viewFor(id, own = null) {
+  const kind = own ?? kindOf(id), now = kind === 'historical' ? null : kind; // a setting of the rule of the octave needs its left hand, a motet its entries: they open complete
   if (now !== group && usual !== null) { state.view.realisation = usual; usual = null; }
   if (now === 'melody' && group !== now) { usual = state.view.realisation; state.view.realisation = 'none'; say('Only the melody is shown. Find a bass and chords, then compare: "With bass" adds a bass, "Shown" adds everything.'); }
-  if (['octave', 'motet'].includes(now) && group !== now && state.view.realisation === 'guide') { usual = 'guide'; state.view.realisation = 'full'; }
+  if (['octave', 'motet', 'sonata'].includes(now) && group !== now && state.view.realisation === 'guide') { usual = 'guide'; state.view.realisation = 'full'; }
   group = now;
   setupView.sync();
 }
@@ -144,7 +149,7 @@ async function openSaved(entry) {
   try {
     if (entry.piece) result = openById(entry.piece);
     else { const exercise = { ...await unpackData(entry.data), plan: { frameBars: 0, items: [], dropped: [] } }; result = { exercise, report: check(exercise), voicings: [] }; }
-    if (entry.piece !== undefined && kindOf(entry.piece) !== 'melody') viewFor(entry.piece, Boolean(result.exercise.motet));
+    if (entry.piece !== undefined && kindOf(entry.piece) !== 'melody') viewFor(entry.piece, wholeOf(result.exercise));
     state.view.figuration = cleanChoice(entry.figuration);
     composed = true; state.shown = { ...(entry.piece ? { piece: entry.piece } : {}), saved: entry.id, settings: structuredClone(entry.settings), tonic: entry.tonic, voicing: entry.voicing };
     show('practice'); practice.load(result, { ...state.shown, saved: entry }); setupView.sync(); store();
@@ -169,7 +174,7 @@ async function compose({ settings: wanted, tonic = null, voicing = 0, kept = fal
   const slow = setTimeout(() => { working.hidden = false; }, 300);
   try {
     const own = structuredClone(wanted), result = await composeExercise(own);
-    composed = true; state.shown = { settings: own, tonic, voicing }; if (!kept) viewFor(null, Boolean(result.exercise.motet));
+    composed = true; state.shown = { settings: own, tonic, voicing }; if (!kept) viewFor(null, wholeOf(result.exercise));
     show('practice'); practice.load(result, { tonic, voicing });
     settings.busy(false, '');
     const lost = result.exercise.plan.dropped.filter((d) => !d.startsWith('relaxed'));

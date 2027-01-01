@@ -22,6 +22,8 @@ import { blockTitle } from '../src/ui/form-map.js';
 import { generate } from '../src/generate.js';
 import { genreSettings } from '../src/shared/genres.js';
 import { PUZZLES } from '../src/library/puzzles.js';
+import { DETAILS, PARTS, sonataLine } from '../src/shared/sonata.js';
+import { blockHint } from '../src/ui/position.js';
 
 const say = translator(de);
 test('every German text has the numbers and keys of the English one', () => {
@@ -142,5 +144,22 @@ test('every message of the checker of motets has German', () => {
     const said = text.replace(/\$\{[^}]*(?:\+ 1|bar|\bn\b)[^}]*\}/g, '3').replace(/\$\{[^}]*\}/g, 'G#'), list = []; say(`${said}, bar 4, beat 1`, list); if (list.length) missing.add(said);
   }
   for (const text of WHOLE) { const list = []; say(`${text} in the tenor, bar 4, beat 1`, list); if (list.length) missing.add(text); }
+  assert.deepEqual([...missing], []);
+});
+
+test('a slow sonata movement: its parts, versions, notices, page and checker have German', () => {
+  const missing = new Set(), look = (text) => { const list = [], out = say(text, list); for (const m of list) missing.add(`${m} in: ${text}`); return out; };
+  for (const x of [...DETAILS, ...Object.values(PARTS)]) { look(x.label); look(x.hint); }
+  const { exercise: ex } = generate(genreSettings('adagio', { key: { tonic: 'G', mode: 'minor' }, seed: 3 }));
+  for (const b of ex.blocks) { look(blockTitle(ex, b)); look(blockHint(ex, b)); look(`Loop ${blockTitle(ex, b)}, G minor`); }
+  assert.match(look(sonataLine(ex)), /^16 Takte im 4\/4-Takt, nach den langsamen Sätzen Corellis\. Thema, /);
+  assert.equal(look(ex.title), 'Langsamer Sonatensatz in g-Moll');
+  for (const s of [{ bars: 8 }, { bars: 32 }, { metre: '3/4' }, { texture: { voices: 2 } }]) for (const i of normaliseSettings({ ...genreSettings('adagio', {}), ...s }).issues) look(`${i.message}.`);
+  for (const text of ['None: this piece is composed as a whole', 'How much is written out', 'The piece is now made of building blocks. Choose "Slow sonata movement" under "Form" to go back.',
+    'A slow sonata movement is composed as a whole and finds its own keys. Choose building blocks, related keys, a style or another metre, and you get a piece made of those instead.',
+    '16 bars of 4/4 in G minor, slow sonata movement, a theme, its answer, a climax and the theme again.', 'Slow sonata movement: metre, tempo, form and voices are set. You can change all of them.']) look(text);
+  const source = readFileSync(new URL('../src/check/sonata.js', import.meta.url), 'utf8');
+  const found = [...source.matchAll(/say\('(?:error|warning)', ('[^']+'|k === 5 \? '[^']+' : '[^']+')/g)].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1])); assert.ok(found.length > 12);
+  for (const text of found) for (const where of [', bar 4, beat 2', ' in the alto, bar 4, beat 1.5', ' between soprano and bass, bar 4, beat 1']) look(text + where);
   assert.deepEqual([...missing], []);
 });

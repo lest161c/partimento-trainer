@@ -20,6 +20,8 @@ import { listSaved } from './saved.js';
 import { keyFromSettings, keyOfSettings, keyText } from './text.js';
 
 const EASY = { major: ['C', 'G', 'F', 'D', 'Bb', 'A', 'Eb'], minor: ['A', 'D', 'E', 'G', 'C', 'B'] };
+/** What is composed without being asked for: the most convincing piece a language has to offer. Otherwise a surprise. */
+const WHOLE = { baroque: 'adagio' };
 const draw32 = () => crypto.getRandomValues(new Uint32Array(1))[0], any = (list) => list[draw32() % list.length];
 const base = (language) => { const style = stylesOf(language)[0]; return { ...structuredClone(DEFAULT_SETTINGS), language, style, metre: STYLES[style].metres[0], texture: { ...DEFAULT_SETTINGS.texture, voices: 4 } }; };
 const blocks = (...ids) => [...new Set(ids)].map((id) => ({ id, weight: 2 }));
@@ -36,11 +38,11 @@ export function modulationDrill(language, ids) {
 
 /** @param {{state: object, onCompose: (settings: object, figuration?: object) => void, onPage: (page: string) => void, onBook: (book: string) => void, onContinue: () => void}} o */
 export function homePage({ state, onCompose, onTry, onPage, onBook, onContinue, puzzles }) {
-  let language = 'baroque', genre = null, open = null, last = null; // last = the combination drawn before
+  let language = 'baroque', genre = WHOLE.baroque, open = null, last = null; // last = the combination drawn before
   const notes = (list) => list.filter((n) => n.pitch).slice(0, 9).map((n) => [dia(n.pitch), n.dur / 8]);
   const first = PIECES[0], fenaroli = parsePiece(first).notes.filter((n) => n.pitch).slice(0, 9).map((n) => [dia(n.pitch), n.dur / 64]);
   const scale = incipitOf(buildOctave(octaveId('bach', 'major')).exercise), tune = notes(lineOf(HYMNS[0], 'S'));
-  const periods = (id) => radios(id, Object.entries(LANGUAGES).map(([k, x]) => [k, x.label]), (v) => { if (language !== v) genre = null; language = v; draw(); }, { label: 'Harmonic language' });
+  const periods = (id) => radios(id, Object.entries(LANGUAGES).map(([k, x]) => [k, x.label]), (v) => { if (language !== v) genre = WHOLE[v] ?? null; language = v; draw(); }, { label: 'Harmonic language' });
 
   const goOn = el('button', { type: 'button', id: 'home-continue', class: 'home-continue', hidden: true, onclick: onContinue });
   const pick = periods('home-language'), hint = el('p', { class: 'help', id: 'home-language-hint' });
