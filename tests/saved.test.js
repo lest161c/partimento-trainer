@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 
 const kept = new Map();
 globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { if (v.length > 200000) throw new Error('full'); kept.set(k, v); } };
-const { cleanEntry, cleanTags, listSaved, pack, putSaved, readSavedFile, removeSaved, savedFile, unpackData } = await import('../src/ui/saved.js');
+const { cleanEntry, cleanTags, listFolders, listSaved, moveSaved, pack, putAllSaved, putSaved, readSavedFile, removeSaved, savedFile, unpackData } = await import('../src/ui/saved.js');
 const { FIGURATION_DEFAULT, mannerChoice } = await import('../src/figuration/index.js');
 const { generate } = await import('../src/generate.js');
+const { buildSourceWithVoicings } = await import('../src/library/build.js');
 const entry = (id, more) => ({ id, name: id, tags: ['a'], saved: 1, piece: '1-3', ...more });
 
 test('an exercise is packed small and comes back equal', async () => {
@@ -36,4 +37,23 @@ test('damaged and foreign data are refused', () => {
   for (const bad of [null, 'trill', [], { patterns: 'trill' }, { patterns: [null, 7, 'evil', '__proto__', 'none'], manner: 'constructor', amount: 'lots', turn: -1 }]) assert.deepEqual(cleanEntry(entry('a', { figuration: bad })).figuration, FIGURATION_DEFAULT);
   assert.throws(() => readSavedFile('{}')); assert.throws(() => readSavedFile('no'));
   assert.deepEqual(cleanTags(' Warm-up, #Minor,,warm-up '), ['warm-up', 'minor']);
+});
+test('imported scores: the source, composer and folder are kept, also through a file', async () => {
+  const before = listSaved().length, source = { version: 1, title: 'Trial', composer: 'Nobody', metre: '9/8', fifths: 1, key: { tonic: 'G', mode: 'major' }, notes: 'G3:24 D3:24 E3:24|G3:72', figures: '24=6|', given: 'printed', firstBar: 12 };
+  const imported = (id, more) => ({ id, name: id, tags: [], saved: 5, piece: null, data: null, source: text, composer: ' A.  Nobody\n', folder: 'Sonatas', about: { key: 'G major', metre: '9/8', bars: 2, tags: [], incipit: [[0, 1]] }, ...more }), text = await pack(source);
+  assert.ok(putAllSaved([imported('i1'), imported('i2', { folder: 'Arias' }), imported('i3')])); assert.equal(listSaved().length, before + 3);
+  const kept1 = listSaved().find((x) => x.id === 'i1'); assert.equal(kept1.source, text); assert.equal(kept1.composer, 'A. Nobody'); assert.equal(kept1.piece, null); assert.equal(kept1.data, null);
+  const back = await unpackData(kept1.source); assert.deepEqual(back, source); assert.equal(buildSourceWithVoicings(back).exercise.title, 'Nobody: Trial');
+  assert.deepEqual(listFolders(), [{ name: 'Arias', pieces: 1 }, { name: 'Sonatas', pieces: 2 }]);
+  assert.ok(moveSaved('i1', '  Arias ')); assert.ok(moveSaved('i3', '')); assert.equal(moveSaved('none', 'Arias'), false); assert.deepEqual(listFolders(), [{ name: 'Arias', pieces: 2 }]);
+  const file = savedFile(); for (const id of ['i1', 'i2', 'i3']) removeSaved(id); assert.deepEqual(listFolders(), []);
+  assert.equal(readSavedFile(file), 3); assert.equal(listSaved().find((x) => x.id === 'i1').folder, 'Arias'); assert.equal(listSaved().find((x) => x.id === 'i1').source, text);
+  for (const id of ['i1', 'i2', 'i3']) removeSaved(id);
+});
+test('entries from before there were imports stay valid; a foreign source is cleaned', () => {
+  const old = cleanEntry(entry('old')); assert.equal(old.piece, '1-3'); assert.deepEqual([old.source, old.composer, old.folder], [null, '', '']);
+  for (const source of [3, '', 'x', 'g:<b>', {}, `g:${'A'.repeat(400001)}`]) assert.equal(cleanEntry({ id: 'a', source }), null);
+  assert.equal(cleanEntry(entry('a', { source: 'g:AAAA' })).source, null, 'an entry is one thing only');
+  const odd = cleanEntry({ id: 'a', source: 'g:AAAA', composer: 7, folder: 'x'.repeat(200) }); assert.equal(odd.composer, ''); assert.equal(odd.folder.length, 80);
+  assert.ok(putSaved(entry('moved'))); assert.ok(moveSaved('moved', 'Mine')); assert.equal(listSaved().find((x) => x.id === 'moved').piece, '1-3'); removeSaved('moved'); // any piece can lie in a folder
 });
