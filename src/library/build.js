@@ -292,7 +292,7 @@ export const nextPiece = (id) => PIECES[(PIECES.findIndex((p) => p.id === id) + 
 /** Settings that drill the patterns of a piece in its key. `only` = one pattern. */
 export function drillSettings(exercise, only = null) {
   const mode = exercise.key.mode, count = new Map();
-  for (const b of exercise.blocks) if (b.id && BLOCK_BY_ID[b.id].modes.includes(mode)) count.set(b.id, (count.get(b.id) ?? 0) + 1);
+  for (const b of exercise.blocks) if (BLOCK_BY_ID[b.id]?.modes.includes(mode)) count.set(b.id, (count.get(b.id) ?? 0) + 1);
   const ids = only && count.has(only) ? [only] : [...count].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id]) => id);
   if (!ids.length) return null;
   const metre = { '2/4': '4/4', '3/8': '3/4', '3/2': '3/4' }[exercise.metre] ?? exercise.metre;

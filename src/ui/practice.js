@@ -1,7 +1,7 @@
 // The practice view: score, form map, keyboard, transport.
 import { METRES } from '../shared/constants.js';
 import { relationLabel } from '../shared/modulations.js';
-import { BLOCK_BY_ID } from '../shared/catalogue.js';
+import { BLOCK_BY_ID, hintOf } from '../shared/catalogue.js';
 import { degreePc } from '../shared/pitch.js';
 import { parseTonic } from '../shared/settings.js';
 import { OCTAVES, OCTAVE_BY_ID } from '../library/octaves.js';
@@ -10,6 +10,7 @@ import { check as judge } from '../check/index.js';
 import { toMusicXml as writeXml } from '../xml/index.js';
 import { frac, mul } from '../shared/fraction.js';
 import { byId, download, el, select } from './dom.js';
+import { analysisPanel, outlineText } from './analysis.js';
 import { formMap, blockTitle } from './form-map.js';
 import { piano } from './piano.js';
 import { Player } from './player.js';
@@ -98,7 +99,8 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   // Score
   const score = new Score({ onBar: (bar) => { goBar(bar); player.play(); } });
   const verdict = el('details', { class: 'verdict', id: 'report' });
-  const pane = el('div', { class: 'score-pane', tabindex: 0, role: 'region', 'aria-label': 'Score' }, score.page, verdict);
+  const analysis = analysisPanel({ onLoop: (a, b) => { setLoop(a, b); if (!player.running) goBar(a); } });
+  const pane = el('div', { class: 'score-pane', tabindex: 0, role: 'region', 'aria-label': 'Score' }, score.page, analysis.root, verdict);
   const pictures = picturePanel({ onChoose: (id) => { view().picture = id; if (id !== 'none') favourite = id; onView(); } });
   let favourite = 'tonnetz';
   const pictureButton = button('picture', 'Picture', () => { view().picture = view().picture === 'none' ? favourite : 'none'; onView(); }, { 'aria-pressed': 'false', title: 'Tonnetz, circle of fifths and other pictures (P: the next one)' });
@@ -168,7 +170,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
   function describe(s) {
     const h = s.harmony, solo = !h && s.notes[0];
     nowKey.textContent = s.key ? keyText(s.key.key) + (s.key.relation.toUpperCase() === 'I' ? '' : `, ${relationLabel(s.key.relation)} of ${keyText(index.keys[0].key)}`) : '';
-    nowBlock.textContent = s.block ? blockTitle(exercise, s.block) : ''; nowHint.textContent = isMelody() && effective().realisation !== 'full' ? '' : (!veiled(s.bar) && effective().figures !== 'none' && h?.note) || (kind() === 'octave' ? exercise.piece.how ?? OCTAVE_BY_ID[exercise.piece.rule].about : blockHint(exercise, s.block));
+    nowBlock.textContent = s.block ? blockTitle(exercise, s.block) : ''; nowHint.textContent = isMelody() && effective().realisation !== 'full' ? hintOf(s.block?.id) : (!veiled(s.bar) && effective().figures !== 'none' && h?.note) || (kind() === 'octave' ? exercise.piece.how ?? OCTAVE_BY_ID[exercise.piece.rule].about : blockHint(exercise, s.block));
     const withheld = effective().figures === 'none' , silent = isMelody() && visibleVoices().length < 2;
     // A plain triad has no figure. It is shown as a pale 5 3, so that the empty place is not mistaken for a gap.
     const rows = !h || withheld ? [] : figureRows(h.figures);
@@ -245,7 +247,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
     plain = ex; const figure = { ...view().figuration, ...(ex.piece?.kind === 'melody' ? { patterns: [] } : {}), model: view().figuration.model && !uncovered };
     exercise = ex.motet ? ornamentMotet(ex, figure) : figurate(ex, figure); figured = figuredBy();
     index = indexExercise(withLowest(exercise)); report = ex === original.exercise ? original.report : ex.piece ? versions[+voicing.value].report ?? original.report : ex === base ? judge(ex) : afterMoving(judge(ex)); keys.fit(index.notes);
-    player.load(withLowest(exercise)); map.load(index); pictures.load(index);
+    player.load(withLowest(exercise)); map.load(index); analysis.load(index); pictures.load(index);
     if (!keep) { loop = null; uncovered = false; played = new Set(); reveal.setAttribute('aria-pressed', 'false'); reveal.textContent = 'Uncover'; current = null; }
     if (keep && state0 !== 'stopped') { player.q = q; player.set('paused'); }
     const key = keyOfPiece(ex), own = ex.piece?.kind;
@@ -259,7 +261,7 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
     byId('download-musicxml-none').textContent = own === 'melody' ? 'MusicXML, melody only' : ex.motet ? 'MusicXML, lowest voice only' : 'MusicXML, bass only'; byId('download-musicxml-guide').textContent = own === 'melody' ? 'MusicXML, melody and bass' : ex.motet ? 'MusicXML, lowest and top voice' : 'MusicXML, bass and top voice';
     const drills = [...new Set(ex.blocks.filter((b) => b.drilled && BLOCK_BY_ID[b.id]).map((b) => blockName(BLOCK_BY_ID[b.id])))];
     sub.classList.toggle('chorale', Boolean(ex.motet?.tune?.chorale)); // title and origin of a chorale are never cut off
-    sub.textContent = ex.motet ? motetLine(ex) : own === 'octave' ? ex.piece.setting ? `${ex.piece.setting}, ${ex.tempo.words}. ${OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'The chords follow the source, the setting is ours' : 'Our reading of the style, not a rule by the composer'}` : OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'Chords: from the source. Upper voices: suggestion' : 'Our reading of the style, not a rule by the composer' : own === 'melody' ? `${ex.bars} bars of ${ex.metre}. Harmonise the melody. ${original.exercise.piece.bwv ? `${original.exercise.piece.ours ? 'Bass and figures are Bach\'s, alto and tenor a suggestion' : 'The solution is Bach\'s'}, BWV ${original.exercise.piece.bwv}` : 'This is not partimento'}` : ex.piece ? `${ex.bars} bars of ${ex.metre}. ${ex.piece.figured ? 'Upper voices: suggestion' : 'Figures, upper voices: suggestion'}` : `${ex.bars} bars of ${ex.metre}${ex.form ? `, ${ex.form.id === 'custom' ? `form ${ex.form.sections.map((s) => s.letter).join('')}` : `${FORM_BY_ID[ex.form.id].label.toLowerCase()} ${ex.form.sections.length < 7 ? ex.form.sections.map((s) => s.letter).join(' ') : ''}`.trim()}` : ''}. Drills ${listText(drills)}${advice()}`;
+    sub.textContent = ex.motet ? motetLine(ex) : own === 'octave' ? ex.piece.setting ? `${ex.piece.setting}, ${ex.tempo.words}. ${OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'The chords follow the source, the setting is ours' : 'Our reading of the style, not a rule by the composer'}` : OCTAVE_BY_ID[ex.piece.rule].kind === 'written' ? 'Chords: from the source. Upper voices: suggestion' : 'Our reading of the style, not a rule by the composer' : own === 'melody' ? `${ex.bars} bars of ${ex.metre}${outlineText(ex)}. Harmonise the melody. ${original.exercise.piece.bwv ? `${original.exercise.piece.ours ? 'Bass and figures are Bach\'s, alto and tenor a suggestion' : 'The solution is Bach\'s'}, BWV ${original.exercise.piece.bwv}` : 'This is not partimento'}` : ex.piece ? `${ex.bars} bars of ${ex.metre}${outlineText(ex)}. ${ex.piece.figured ? 'Upper voices: suggestion' : 'Figures, upper voices: suggestion'}` : `${ex.bars} bars of ${ex.metre}${ex.form ? `, ${ex.form.id === 'custom' ? `form ${ex.form.sections.map((s) => s.letter).join('')}` : `${FORM_BY_ID[ex.form.id].label.toLowerCase()} ${ex.form.sections.length < 7 ? ex.form.sections.map((s) => s.letter).join(' ') : ''}`.trim()}` : ''}. Drills ${listText(drills)}${advice()}`;
     if (own !== 'melody' && figureNow().patterns.length) sub.textContent = `${paintedLine(figureNow(), exercise.figuration)}. ${sub.textContent}`;
     sub.title = sub.textContent;
     from.max = to.max = ex.bars;

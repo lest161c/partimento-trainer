@@ -164,7 +164,8 @@ export function toMusicXml(exercise, options = {}) {
     if (!o.degrees || !h || h.held) return null;
     if (ex.motet && !ex.lowest?.some((l) => l.pitch && samePitch(l.pitch, n.pitch) && cmp(l.start, n.start) <= 0 && cmp(endOf(l), n.start) > 0)) return null; // another voice is the lowest here
     if (o.degreeStyle === 'roman') return romanOf(h);
-    const span = ex.keys.find((k) => k.pivot?.harmony === h.id), show = o.degreeStyle === 'circled' ? circled : degreeText;
+    // in a given piece there is no room for "7=3": the page says it in words
+    const span = !ex.outline && ex.keys.find((k) => k.pivot?.harmony === h.id), show = o.degreeStyle === 'circled' ? circled : degreeText;
     return span ? `${show(span.pivot.oldDegree)}=${show(span.pivot.newDegree)}` : show(modeDegree(church, h.bass));
   };
 

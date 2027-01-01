@@ -82,12 +82,13 @@ Each scale opens as a small piece in the manner of the composer, with a metre, a
 - **C. Pattern.** A thick line marks a pattern that you can drill, for example a cadence.
 - **D. Figures.** The intervals above the bass, as in the old prints.
 - **E. Scale degrees.** The place of the bass note in the current key, always in a circle. So a 6 is an interval, and ⑥ is a degree.
-- **F. Form line.** The whole piece in one line. Press a pattern to loop it, or drag over bar numbers to loop these bars. In a new piece with a form the top row shows its parts: press a letter to loop that part.
+- **F. Form line.** The whole piece in one line. Press a pattern to loop it, or drag over bar numbers to loop these bars. In a piece with a form the top row shows its parts: press a letter to loop that part. In melodies each letter is a line of the verse, in partimenti a part between cadences; the same letter means that the music comes back.
 - **G. Now.** The figure, the bass note and its degree, in large type.
 - **H. Keyboard.** A square mark is the bass, round marks are the upper voices.
 - **I. Player.** Stop, step back, play, step forward, loop, tempo.
 - **J. Realisation.** Hidden, top voice only, or shown. **Uncover** shows everything for a moment.
 - **K. Picture.** Opens the panel described below.
+- **Analysis.** Under the score, closed at first. It lists each part with its keys, its patterns and the way into a new key. In melodies and historical basses this is the reading of the program, not of the composer.
 
 "View, sound" holds the rest: which labels are shown, the size of the score, the metronome, the count-in and ten sounds, among them harpsichord, piano, organs and strings.
 

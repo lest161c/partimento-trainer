@@ -95,7 +95,7 @@ export class Score {
         el('span', { class: 'area-label' }, i ? `(${keyText(k.key)})` : keyText(k.key), k.relation !== home.relation && !i && el('i', { text: ` ${relationLabel(k.relation)}` })));
       area.span = k; return area;
     }));
-    const starts = new Map(index.exercise.motet ? [] : index.sections.map((s) => [index.blocks.find((b) => b.q0 >= s.q0 - 1e-6), s.letter]));
+    const starts = new Map(index.exercise.motet ? [] : index.sections.map((s) => [index.blocks.find((b) => b.q0 >= s.q0 - 1e-6 && b.q0 < s.q1 - 1e-6), s.letter]).filter(([b]) => b));
     const spans = index.blocks.flatMap((b, i) => {
       const next = index.blocks[i + 1], q1 = next ? Math.min(b.q1, next.q0) : b.q1; // a shared event is shown with the later block
       return this.pieces(b.q0, q1).map(({ s, left, right }, k) => {

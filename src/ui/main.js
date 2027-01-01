@@ -15,6 +15,7 @@ import { keyOfPiece, keyText } from './text.js';
 import { isMotet } from '../shared/motet.js';
 import { check } from '../check/index.js';
 import { BLOCK_BY_ID } from '../shared/catalogue.js';
+import { analyse } from '../library/analyse.js';
 import { drillSettings } from '../library/build.js';
 import { kindOf, nextById, openById } from '../library/index.js';
 import { COMBINATION_BY_ID, combinationSettings, drawCombination, figurationOf } from '../shared/combinations.js';
@@ -143,7 +144,7 @@ async function openSaved(entry) {
   let result;
   try {
     if (entry.piece) result = openById(entry.piece);
-    else { const exercise = { ...await unpackData(entry.data), plan: { frameBars: 0, items: [], dropped: [] } }; result = { exercise, report: check(exercise), voicings: [] }; }
+    else { const exercise = analyse({ ...await unpackData(entry.data), plan: { frameBars: 0, items: [], dropped: [] } }); result = { exercise, report: check(exercise), voicings: [] }; }
     if (entry.piece !== undefined && kindOf(entry.piece) !== 'melody') viewFor(entry.piece, Boolean(result.exercise.motet));
     state.view.figuration = cleanChoice(entry.figuration);
     composed = true; state.shown = { ...(entry.piece ? { piece: entry.piece } : {}), saved: entry.id, settings: structuredClone(entry.settings), tonic: entry.tonic, voicing: entry.voicing };
