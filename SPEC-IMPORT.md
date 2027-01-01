@@ -15,11 +15,12 @@ The reader sees which of the three was used, can choose another one, and can cor
 | Module | Job |
 |---|---|
 | `src/import/zip.js` | `.mxl`: finds the score in the archive (`META-INF/container.xml`), `DecompressionStream('deflate-raw')` |
+| `src/import/xml.js` | tolerant XML reader for files of other programs, linear in time; `src/xml/read.js` stays strict |
 | `src/import/read-score.js` | bytes → `Score`. Knows nothing about harmony |
 | `src/import/reduce.js` | `Score` + options → `Source`. Chooses the bass, cuts the bars, normalises the figures |
 | `src/import/harmony.js` | figures from the parts that sound |
-| `src/import/notices.js` | `noticeText(notice)`: every English sentence about a file, in one place, so that the language test can list them |
-| `src/import/index.js` | the only door for the page: `readScore`, `describe`, `reduce`, `noticeText`, `ImportError` |
+| `src/import/notices.js` | `noticeText(notice)`: every English sentence about a file, in one place; `NOTICE_EXAMPLES`: one of each, for the language test |
+| `src/import/index.js` | the only door for the page: `readScore`, `TICKS`, `describe`, `reduce`, `noticeText`, `NOTICE_EXAMPLES`, `ImportError` |
 | `src/library/build.js` | `buildSource(source, { voicing })`, `buildSourceWithVoicings(source)` beside `buildPiece` |
 | `src/ui/saved.js` | entries with `source`, `composer`, `folder` |
 | `src/ui/import.js` | the dialog, drag and drop |
@@ -33,13 +34,13 @@ interface Score {
   title: string; composer: string;              // '' if the file does not say; placeholders such as "Composer", "Komponist", "Composer / arranger" count as ''
   parts: { id: string; name: string; staves: number;
     notes: { start: Ticks; dur: Ticks; pitch: Pitch; voice: string; staff: number; tieStart: boolean; tieStop: boolean }[]; // sounding pitch; pure octave transpositions are NOT applied (a violone stays as written). Grace and cue notes, percussion are left out. Sorted by start, then pitch
-    figures: { start: Ticks; dur: Ticks | null; figures: { number: number | null; accidental: -2|-1|0|1|2|null }[] }[] }[];
-  bars: { number: string; start: Ticks; length: Ticks; metre: string; fifths: number; mode: 'major'|'minor'|null; upbeat: boolean }[]; // metre "4/4"; C and cut C as 4/4 and 2/2; repeats written once
+    figures: { start: Ticks; dur: Ticks | null; hold?: true; figures: { number: number | null; accidental: -2|-1|0|1|2|null; stroke?: 'slash'|'backslash'|'plus' }[] }[] }[]; // see "Figures in Score"
+  bars: { number: string; start: Ticks; length: Ticks; metre: string; fifths: number; mode: 'major'|'minor'|null; upbeat: boolean }[]; // metre "4/4"; C and cut C as 4/4 and 2/2; repeats written once. Short bars that fill one bar together (split by a repeat sign) are joined, with the number of the first. length can differ from the metre: upbeat, last bar, free bars
   length: Ticks; tempo: number | null;          // quarters per minute
   notices: Notice[];
 }
 interface Notice { code: string; bar?: string; n?: number; what?: string }
-class ImportError extends Error { code: string } // not-a-score, museScore-file, pdf-or-picture, damaged, too-big, no-notes, metre, no-bass, rhythm ...; the message is noticeText
+class ImportError extends Error { code: string; notice: Notice } // empty, not-a-score, museScore-file, sibelius-file, finale-file, dorico-file, capella-file, midi-file, pdf-or-picture, archive-of-scores, damaged, too-big, no-notes, metre, no-bass, rhythm; the message is noticeText
 
 describe(score): {
   title: string; composer: string;
@@ -62,6 +63,15 @@ interface Source { // the same notation as src/library/fenaroli.js, so parsePiec
 }
 ```
 
+**Figures in `Score`** (what the reader leaves to `reduce`):
+
+- `accidental` is the sign as printed. Old prints mean "raised" and "lowered" by it: a sharp over a step that the signature flattens is a natural, a flat over a step it sharpens likewise.
+- `stroke`: the figure had a stroke or a plus. `accidental` is then already worked out from the bass and the signature (raised by a semitone; the forward slash through 5 is the diminished fifth, which is the one uncertain reading). It stays null if no bass sounds there.
+- `hold: true` with empty `figures`: only a line of extension. The chord before goes on over this note; the bass note has no chord of its own.
+- A sharp printed after 5 or 7 belongs in some editions to the third in the next row ("7♯" = 7 and ♯3). The file does not tell; the sounding parts do.
+- Typed side by side, 65 and 42 are one chord; 56, 43, 76, 98, 87 are two after another.
+- `bars[].mode` is what the file says, and many programs always write "major". Do not trust it for the key.
+
 The result of `buildSource` is that of `buildPiece`. `exercise.piece = { kind: 'import', figured, given, composer }`. If `source.upper` exists, one of the versions is called "The original parts" and shows them as they are. It is not checked.
 
 An entry on the shelf: `{ ...as now, source: packed string, composer, folder }` with `piece: null, data: null`. It keeps the source, not the finished exercise, so a better realiser helps old imports too. **[D]** Entries from before stay valid.
@@ -71,7 +81,7 @@ An entry on the shelf: `{ ...as now, source: packed string, composer, folder }` 
 - One metre and one signature per exercise: the reader chooses among the sections. Upbeats are filled with rests to a full bar, as in the library.
 - At most 96 bars at once; 32 are suggested if the section is longer than 48.
 - Triplets and values below a 64th in the bass are simplified to the notes that carry harmony, and the page says so. A bar that cannot be read is an error that names the bar.
-- Files up to 30 MB, 200 MB unpacked.
+- Files up to 30 MB, 200 MB unpacked, 100 parts, 100 000 bars counted over all parts, 20 000 elements in a bar.
 - PDF, pictures, `.mscz`, `.sib`, `.musx`: refused with a sentence that says how to export MusicXML.
 
 ## 5. Page
