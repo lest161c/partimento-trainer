@@ -1,7 +1,7 @@
 // What an independent reading of whole romantic pieces found wrong in the way they are played, counted over every combination with four seeds. The measures: tests/helpers/playing.mjs
 import test, { before } from 'node:test';
 import assert from 'node:assert/strict';
-import { blocks, clusters, frozen, grips, parallels, pieces, pulses, stuck, where } from './helpers/playing.mjs';
+import { blocks, clusters, early, frozen, grips, leaning, parallels, pieces, pulses, shrill, stands, stuck, where } from './helpers/playing.mjs';
 
 let all = [];
 before(() => { all = pieces([101, 102, 103, 104]); });
@@ -18,3 +18,6 @@ test('full chords in both hands for four bars at most, also in a middle part', (
 test('repeated chords move inside', () => few((p) => pulses(p.ex), 1));
 test('the left hand strikes no more than a tenth at once', () => few((p) => grips(p.ex), 0));
 test('closes and registers bring no parallel octaves or fifths between melody and bass', () => few(brought(parallels), 0));
+test('the closes leave the high point of the melody where it is, and no note stands for two bars before the end', () => { few(brought(early), 2); few((p) => stands(p.ex), 0); });
+test('no note leans on its chord, or lies outside it, for a whole bar', () => few((p) => leaning(p.ex), 0));
+test('a doubled melody does not go above A6', () => few((p) => shrill(p.ex), 0));

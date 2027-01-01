@@ -253,7 +253,7 @@ test('soft chords: the bass alone on the beat, the chord above C3 and away from 
 });
 
 // ---------------------------------------------------------------- the textures for the lyric pieces (piano-figures.js)
-const NEW = ['split_chord', 'stride', 'creeping_chords', 'repeated_note', 'tune_below', 'double_grips', 'after_held', 'rising_run', 'full_chords', 'free_voices'], q = toNumber;
+const NEW = ['split_chord', 'stride', 'creeping_chords', 'creeping_broken', 'repeated_note', 'tune_below', 'double_grips', 'after_held', 'rising_run', 'full_chords', 'free_voices'], q = toNumber;
 const lyric = [['4/4', 'F', 'minor'], ['12/8', 'Eb', 'major'], ['3/4', 'A', 'minor'], ['6/8', 'F#', 'minor'], ['2/2', 'D', 'major'], ['3/4', 'Db', 'major'], ['12/8', 'C', 'minor'], ['4/4', 'B', 'major']]
   .map(([metre, tonic, mode], i) => settings({ language: 'romantic', bars: 16, metre, key: { tonic, mode }, seed: 41 + i, texture: { voices: 4 } }));
 const struck = (ex, voices = ['A', 'T', 'B']) => voices.flatMap((v) => sounding(ex, v).filter((n) => !n.tieStop).flatMap((n) => all(n).map((m) => ({ v, m, t: q(n.start), d: q(n.dur), n: all(n).length, n0: n }))));
@@ -272,7 +272,7 @@ test('lyric textures: tune, bass of every harmony, register, hands', () => {
       lowest.push(Math.min(...body.map((x) => x.m)));
     }
     if (id === 'tune_below') assert.ok(mid(gaps) <= -8, `${id}: ${mid(gaps)}`); else assert.ok(mid(gaps) >= 10 && mid(gaps) <= 17, `${id}: ${mid(gaps)} below the tune`);
-    const close = id === 'creeping_chords' ? [46, 54] : id === 'full_chords' ? [30, 40] : id === 'tune_below' ? [40, 50] : [36, 47]; assert.ok(mid(lows) >= close[0] && mid(lows) <= close[1], `${id}: bass ${mid(lows)}`); assert.ok(mid(lowest) <= 42, `${id}: lowest ${mid(lowest)}`);
+    const close = id.startsWith('creeping') ? [46, 54] : id === 'full_chords' ? [30, 40] : id === 'tune_below' ? [40, 50] : [36, 47]; assert.ok(mid(lows) >= close[0] && mid(lows) <= close[1], `${id}: bass ${mid(lows)}`); assert.ok(mid(lowest) <= 42, `${id}: lowest ${mid(lowest)}`);
   }
 });
 /** The moments struck below the tune in the bars that do not rest, as places in the bar. */

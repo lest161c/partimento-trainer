@@ -5,10 +5,10 @@ import { cmp, eq, key, sub } from '../shared/fraction.js';
 import { FIGURATION_BY_ID } from './patterns.js';
 import { MANNER_BY_ID } from './manners.js';
 import { cleanChoice } from './choice.js';
-import { alike, earlier, end, joined, later, splice } from './parts.js';
+import { alike, crested, earlier, end, joined, later, splice } from './parts.js';
 import { decorate, quickOf } from './ornaments.js';
 import { draft, MIXED } from './plan.js';
-import { crowned, finishCloses, writeCloses } from './closes.js';
+import { crowned, finishCloses, settled, writeCloses } from './closes.js';
 import { dressReturn, singReturn } from './sung-return.js';
 import { clashes } from './close-judge.js';
 
@@ -25,11 +25,12 @@ export function figurate(exercise, choice = {}, reserved = null) {
   if (!c.patterns.length) return exercise;
   if (exercise.plain) return figurate(exercise.plain, c, reserved); // a figuration replaces the texture of a setting
   if (!reserved) {
-    const source = MANNER_BY_ID[c.manner]?.returns === 'sung' ? singReturn(exercise, c) : exercise; // the tune comes back plain, with few changes
+    const tune = crested(exercise) ? settled(exercise) : exercise;
+    const source = MANNER_BY_ID[c.manner]?.returns === 'sung' ? singReturn(tune, c) : tune; // the tune comes back plain, with few changes
     let best = null;
     for (let n = 0, avoid = new Set(); n < 6; n++) { // closes that clash with the broken chords of the left hand are written once more
       const { ex, regions } = writeCloses(source, c, avoid);
-      if (!regions.length && !source.sung) return best?.out ?? figurate(exercise, c, []);
+      if (!regions.length && !source.sung) return best?.out ?? figurate(source, c, []);
       const out = withCloses(ex, c, regions), bad = clashes(out, regions, exercise.settings?.language === 'romantic');
       if (!best || bad.length < best.bad) best = { out, bad: bad.length };
       if (bad.every((x) => avoid.has(x.sign))) break; // clean, or nothing left to try

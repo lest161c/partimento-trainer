@@ -88,16 +88,20 @@ const FIGURES = {
       if (f.id === 'mazurka_low') return !turn && x.h.held === false && midi(x.low) >= 43 && wide(up) ? [x.low, up] : [turn && five && !x.closing && (k || x.held) ? five : x.low];
       return [turn && five && !x.closing && (k || x.held) && (again || c.compound || cycle === 2 * beat) ? five : x.low];
     };
+    const write = (k, len, list) => { // outside the dances the chord is broken where the melody strikes with it: else every beat is a block
+      if (!c.songlike || f.toll || f.hold || c.compound || len !== 2 || list.length < 2 || !c.stir(x, k, 1) || (c.speed > 1.7 && (from + k) % cycle !== cycle - 2)) return c.put('B', k, len, list);
+      c.put('B', k, 1, list.slice(0, 1)); return c.put('B', k + 1, 1, list.slice(1));
+    };
     const upper = chord.length ? chord : [x.over === x.pcs && midi(x.low) < DEEP && midi(octave) < x.top ? octave : x.low];
     if (x.last) { const first = c.compound ? 3 : cycle === 2 * beat ? cycle : beat; if (n <= first) return c.put('B', 0, n, full(x, c)); c.put('B', 0, first, f.toll ? strike(0) : [x.low]); return c.put('B', first, n - first, upper); }
     const told = !lacking(x, []); // bass and melody say it all
     const even = f.hold || f.id === 'mazurka_low' && Math.floor(toNumber(div(x.start, c.metre.bar))) % 2 === 1;
     for (let k = 0; k < n;) {
       const place = (from + k) % cycle, len = Math.min(n - k, even && place === beat ? 2 * beat : beat - (place % beat)); // in every other bar of a mazurka the chord on the second beat is held; with `hold` in every bar
-      if (!place || (!k && x.closing && x.first)) c.put('B', k, len, len === n && (place || !told) ? full(x, c, place ? 2 : 1) : strike(k));
+      if (!place || (!k && x.closing && x.first)) write(k, len, len === n && (place || !told) ? full(x, c, place ? 2 : 1) : strike(k));
       else {
         const high = c.compound && place === 2 && chord.length ? hand({ from: midi(chord[0]) + 1, near: null, centre: Math.min(to - 4, 62), size: 2 }) : null;
-        c.put('B', k, len, high?.length === 2 ? high : upper);
+        write(k, len, high?.length === 2 ? high : upper);
       }
       k += len;
     }
@@ -145,14 +149,20 @@ const FIGURES = {
   ...MORE,
 };
 
+const HIGHEST = 93; // A6: higher up a doubled melody only tinkles
 /** The melody with an octave above it, or below it if it lies high already; or with thirds and sixths below. Tied notes keep their partner. */
-function doubled(ex, kind, from, to) {
-  const S = ex.notes.S, sung = S.filter((n) => n.pitch), up = Math.max(...sung.map((n) => midi(n.pitch))) <= 86 ? 1 : -1, inside = (n) => n.pitch && n.role !== 'solo' && cmp(n.start, from) >= 0 && cmp(n.start, to) < 0;
+function doubled(ex, kind, from, to, parts = null) {
+  const S = ex.notes.S, sung = S.filter((n) => n.pitch), inside = (n) => n.pitch && n.role !== 'solo' && cmp(n.start, from) >= 0 && cmp(n.start, to) < 0;
+  const romantic = ex.settings?.language === 'romantic', turns = romantic && parts ? [...new Map([...parts.flat(), ...(ex.form?.phrases ?? []).map((p) => p.start)].map((t) => [String(t), t])).values()].sort(cmp) : [[0, 1]];
+  const ups = turns.map((a, i) => { // phrase by phrase: an octave above, if that is too high below, and where the accompaniment would lose its room not at all
+    const m = sung.filter((n) => cmp(n.start, a) >= 0 && (!turns[i + 1] || cmp(n.start, turns[i + 1]) < 0)).map((n) => midi(n.pitch));
+    return Math.max(...m) <= (romantic ? HIGHEST - 12 : 86) ? 1 : !romantic || !parts || Math.min(...m) - 12 >= 62 ? -1 : 0;
+  }), upAt = (t) => ups[Math.max(0, turns.findLastIndex((a) => cmp(a, t) <= 0))];
   if (kind === 'below') { // a note that is held stays where it was struck
     let low = false;
     return S.map((n) => { low = n.tieStop ? low : Boolean(inside(n)); return low && n.pitch ? { ...n, pitch: raise(clone(n.pitch), -1) } : n; });
   }
-  if (kind === 'octave') return partnered(S.map((n) => (inside(n) ? { ...n, with: [raise(clone(n.pitch), up)] } : n)));
+  if (kind === 'octave') return partnered(S.map((n) => (inside(n) && upAt(n.start) ? { ...n, with: [raise(clone(n.pitch), upAt(n.start))] } : n)));
   const chord = (n) => ex.harmonies.findLast((h) => cmp(h.start, n.start) <= 0), out = [];
   let way = -5, mate = null;
   S.forEach((n, i) => {
@@ -217,12 +227,12 @@ function rested(ex, own, known, parts) {
 /** @param {object} ex @param {object} f an entry of FIGURATIONS in the group `romantic` @param {object} c the choice @param {number[]} until @returns {{notes: object, voices: object[], balance: object, pedal: boolean | {start: number[], end: number[]}[]}} */
 export function piano(ex, f, c, until) {
   if (f.figure === 'scenes') return drama(ex, f, c, until);
-  const { metre } = ex, M = METRES[metre], compound = compoundOf(metre), speed = speedOf(ex), romantic = ex.settings?.language === 'romantic', S = f.figure === 'below' ? doubled(ex, 'below', [0, 1], until) : f.double ? doubled(ex, f.double, [0, 1], until) : ex.notes.S, out = { S, A: [], T: [], B: [] }, list = stretches(ex, until, S);
+  const { metre } = ex, M = METRES[metre], compound = compoundOf(metre), speed = speedOf(ex), romantic = ex.settings?.language === 'romantic', S = f.figure === 'below' ? doubled(ex, 'below', [0, 1], until) : f.double ? doubled(ex, f.double, [0, 1], until, c.spans) : ex.notes.S, out = { S, A: [], T: [], B: [] }, list = stretches(ex, until, S);
   registers(list, { ...(DEPTH[f.figure] ?? (f.figure === 'repeated' ? { centre: 43, shifts: [0, -1], to: 50 } : f.toll ? { centre: 38, shifts: [0, -1, -2], to: 45 } : f.figure === 'dance' ? { centre: 45, shifts: [0, -1], room: 18 } : { centre: ['inner', 'after'].includes(f.figure) ? 44 : 40, shifts: [0, -1] })), rest: romantic });
   hands(ex, list);
   const quick = !f.chords && (c.pace === 'fast' || (c.pace === 'auto' && speed * 4 <= (f.speed ?? 6) && !(f.figure === 'wave' && metre === '12/8'))), usual = quick ? 0.25 : 0.5;
   const last = list.findLast((x) => x.h && x.last), slow = last && sub(last.start, mod(last.start, M.bar)), end1 = slow && sub(slow, M.bar);
-  const state = { compound, metre: { ...M, name: metre }, triple: compound || M.beats % 3 === 0, reach: HAND_SPANS[ex.settings.texture?.handSpan] ?? HAND_SPANS.ninth, near: null, bars: 0, deep: null, S, list, speed, romantic, turn: 0, answers: 0, hymn: f.figure === 'chords' && playOf(ex.settings)?.first === 'full_chords', begin: c.begin ?? 0, below: f.figure === 'below', dance: f.figure === 'dance', has: (v) => ex.voices.some((x) => x.id === v), bar: (x) => Math.floor(toNumber(div(x.start, M.bar))), opens: (x) => x.start[0] === 0 || Boolean(ex.form?.phrases?.some((p) => eq(p.start, x.start))) };
+  const state = { compound, metre: { ...M, name: metre }, triple: compound || M.beats % 3 === 0, reach: HAND_SPANS[ex.settings.texture?.handSpan] ?? HAND_SPANS.ninth, near: null, bars: 0, deep: null, S, list, speed, romantic, turn: 0, answers: 0, hymn: f.figure === 'chords' && playOf(ex.settings)?.first === 'full_chords', begin: c.begin ?? 0, below: f.figure === 'below', songlike: romantic && Boolean(ex.settings.idea) && !['waltz', 'mazurka'].includes(ex.settings.genre), dance: f.figure === 'dance', march: ex.settings?.genre === 'funeral_march', has: (v) => ex.voices.some((x) => x.id === v), bar: (x) => Math.floor(toNumber(div(x.start, M.bar))), opens: (x) => x.start[0] === 0 || Boolean(ex.form?.phrases?.some((p) => eq(p.start, x.start))) };
   const draws = rng(ex.settings?.seed ?? 0, 'rest'), pauses = romantic && !c.model ? breaths(ex) : new Map(); state.draw = { ending: Math.floor(draws.next() * 6) };
   const own = new Map(ex.voices.map((v) => [v.id, v]));
   for (const x of list) {
@@ -279,7 +289,7 @@ function joined(list) {
 /** Several textures in one piece. Every one is laid out for the whole piece, then the parts are put together: an accompaniment that reaches over the joint is cut there, a note of the melody stays as it was struck. */
 function drama(ex, f, c, until) {
   const parts = scenes(ex), kinds = new Map(parts.map(([, k]) => [k, null])), to = (i) => parts[i + 1]?.[0] ?? ex.length;
-  for (const k of kinds.keys()) { const t = parts.find(([, y]) => y === k)[0]; kinds.set(k, piano(ex, { id: 'scene', group: f.group, ...k }, { ...c, begin: Math.floor(toNumber(div(t, METRES[ex.metre].bar))) }, until)); }
+  for (const k of kinds.keys()) { const t = parts.find(([, y]) => y === k)[0]; kinds.set(k, piano(ex, { id: 'scene', group: f.group, ...k }, { ...c, begin: Math.floor(toNumber(div(t, METRES[ex.metre].bar))), spans: parts.flatMap(([a, y], i) => (y === k ? [[a, to(i)]] : [])) }, until)); }
   const notes = {}, all = [...kinds.values()], lower = all.some((k) => k.lower), heads = [];
   ex.notes.S.forEach((n, i) => heads.push(n.tieStop && i ? heads[i - 1] : n.start));
   const names = (v, l) => l.map((n, i) => ({ ...n, id: `${v}${i + 1}` }));

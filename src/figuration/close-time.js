@@ -1,7 +1,7 @@
 // Closes, part one: where they are, and how their chords may be moved in time. Order, bass degrees and figures of the chords never change.
 import { METRES } from '../shared/constants.js';
 import { add, cmp, div, eq, frac, key, mod, mul, sub, toNumber } from '../shared/fraction.js';
-import { degreePc, pcKey, samePc } from '../shared/pitch.js';
+import { degreePc, midi, pcKey, samePc } from '../shared/pitch.js';
 import { writeVoice } from '../realise/rhythm.js';
 import { compoundOf, copy, end, splice } from './parts.js';
 import { placesOf } from './places.js';
@@ -82,8 +82,12 @@ export function timing(ex, close, lens, late, least, floor, level = 0) {
 
 /** A romantic melody over a chord that gets another length: what leans on a note outside the chord keeps its short value and its resolution, a note of the chord takes the time that is gained or lost. */
 function fitted(part, h, length, beat) {
-  const tones = [h.bass, ...h.tones].map((d) => degreePc(h.key, d)), tone = (n) => n.pitch && tones.some((p) => p.step === n.pitch.step && p.alter === n.pitch.alter), list = part.map((n, i) => ({ ...n, first: !i })), old = list.reduce((a, n) => add(a, n.dur), [0, 1]), more = sub(length, old), stay = list.filter(tone);
+  const tones = [h.bass, ...h.tones].map((d) => degreePc(h.key, d)), leans = (n) => n.role === 'suspension' || n.role === 'appoggiatura', tone = (n) => n.pitch && !leans(n) && tones.some((p) => p.step === n.pitch.step && p.alter === n.pitch.alter), list = part.map((n, i) => ({ ...n, first: !i })), old = list.reduce((a, n) => add(a, n.dur), [0, 1]), more = sub(length, old), stay = list.filter(tone);
   if (list.every((n) => tone(n) || !n.pitch) && list.length === 1) return [{ ...list[0], dur: length }];
+  if (!stay.length && list.length === 1 && list[0].pitch && cmp(length, beat) > 0) { // it sighs into the note of the chord a step below
+    const p = list[0].pitch, down = tones.flatMap((t) => [0, -1].map((o) => ({ step: t.step, alter: t.alter, octave: p.octave + o }))).find((q) => midi(p) > midi(q) && midi(p) - midi(q) < 3), wait = cmp(list[0].dur, beat) < 0 ? list[0].dur : beat;
+    if (down) return [{ ...list[0], dur: wait }, { ...list[0], first: false, role: 'chord', pitch: down, dur: sub(length, wait) }];
+  }
   if (!stay.length) return cmp(length, mul(beat, [2, 1])) <= 0 && list.length === 1 ? null : cmp(more, [0, 1]) > 0 ? [...list, { ...list.at(-1), first: false, role: 'rest', pitch: null, dur: more }] : null; // nothing to rest on: the melody breathes
   if (!tone(list.at(-1)) && list.at(-1).pitch && cmp(list.at(-1).dur, [1, 2]) > 0) return fitted(part.slice(0, -1), h, length, beat).map((n) => n); // it would lead to a note that the close replaces
   const long = stay.reduce((a, b) => (cmp(b.dur, a.dur) >= 0 ? b : a)), left = add(long.dur, more);

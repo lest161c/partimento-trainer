@@ -8,7 +8,7 @@ import { rng } from '../shared/random.js';
 import { scaleNote } from '../realise/diminish.js';
 import { writeVoice } from '../realise/rhythm.js';
 import { parallel } from './ornaments.js';
-import { at, compoundOf, copy, end, speedOf, splice } from './parts.js';
+import { at, attacks, compoundOf, crested, copy, end, speedOf, splice } from './parts.js';
 
 const pcsOf = (h) => new Set([h.bass, ...h.tones].map((d) => pcKey(degreePc(h.key, d)))), member = (h, p) => pcsOf(h).has(pcKey(p));
 const rising = [['C', 0], ['C', 1], ['D', 0], ['E', -1], ['E', 0], ['F', 0], ['F', 1], ['G', 0], ['A', -1], ['A', 0], ['B', -1], ['B', 0]];
@@ -33,10 +33,14 @@ export function singReturn(ex, c) {
       const before = S.findLast((n) => cmp(n.start, x.from) < 0), after = S.find((n) => cmp(n.start, x.to) >= 0);
       if (!line.length || !line[0].pitch || !leads(before, line[0]) || !leads(line.at(-1), after) || S.some((n) => eq(n.start, x.to) && (n.tieStop || n.role === 'suspension'))) continue;
       line[0].join = false;
-      S = splice('S', S, [{ ...x, notes: writeVoice('S', line, ex.metre) }], ex.metre); sung.push({ from: x.from, to: x.to, phrase: i });
+      const changed = splice('S', S, [{ ...x, notes: writeVoice('S', line, ex.metre) }], ex.metre);
+      if (crested(ex) && highs(changed) !== highs(S)) continue; // the high point belongs to this return, or to another place
+      S = changed; sung.push({ from: x.from, to: x.to, phrase: i });
     }
   });
   return sung.length ? { ...ex, notes: { ...ex.notes, S }, sung } : ex;
+
+  function highs(list) { const m = attacks(list).map((n) => n.m), top = Math.max(...m); return `${top} ${m.filter((y) => y === top).length}`; }
 
   function leads(a, b) { return !a?.pitch || !b?.pitch || (Math.abs(midi(a.pitch) - midi(b.pitch)) <= 12 && !(Math.abs(dia(a.pitch) - dia(b.pitch)) === 1 && Math.abs(midi(a.pitch) - midi(b.pitch)) > 2)); }
   /** How many octaves higher the tune stands this time, or null if it is another tune: read from the notes at the changes of harmony. */
@@ -58,6 +62,7 @@ export function singReturn(ex, c) {
 export function dressReturn(ex, c, regions) {
   const { sung = [], harmonies: H } = ex, bar = METRES[ex.metre].bar, figures = [];
   let S = ex.notes.S;
+  const cap = crested(ex) ? Math.max(...attacks(S).map((n) => n.m)) : Infinity;
   for (const phrase of new Set(sung.map((x) => x.phrase))) S = written(S, sung.filter((x) => x.phrase === phrase), phrase);
   return { ex: { ...ex, notes: { ...ex.notes, S } }, figures };
 
@@ -86,14 +91,14 @@ export function dressReturn(ex, c, regions) {
       chord: (goal, count, h) => { const above = Array.from({ length: 3 * count }, (_, k) => scaleNote(goal, k + 1, h, false)).filter((p) => member(h, p)); return above.slice(0, count).reverse(); },
       turned: (goal, count, h) => [1, 2, 1, 0].map((k) => scaleNote(spelled(midi(goal) + count - 3, h), k - 1, h, false)).slice(0, 3).concat(Array.from({ length: count - 3 }, (_, k) => spelled(midi(goal) + count - 3 - k, h))),
     };
-    put('fioritura', spots.filter(({ n }) => toNumber(n.dur) >= beat && !n.tieStart), ({ n, next }) => {
+    put('fioritura', spots.filter(({ n }) => toNumber(n.dur) >= beat && !n.tieStart && midi(n.pitch) < cap), ({ n, next }) => {
       const quick = speedOf(ex) * 8 > 14 ? frac(1, 4) : frac(1, 8), mixed = (list) => list.map((x) => [r.next(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
       const ways = mixed(Object.keys(SHAPES).flatMap((kind) => [false, false, true].flatMap((early) => [12, 8, 6, 4].map((count) => ({ kind, early, count })))));
       for (const { kind, early, count } of [...ways.filter((x) => x.count > 4), ...ways.filter((x) => x.count === 4)]) { // four notes fit nearly everywhere: only where no longer run does
         const goal = early ? n.pitch : next.pitch, size = mul(quick, frac(count)), lead = early ? frac(1, 2) : sub(n.dur, size), tail = sub(sub(n.dur, lead), size);
         if (cmp(size, still(n)) > 0 || (count * toNumber(quick)) % 0.5 || (early && toNumber(tail) < 0.5) || (!early && place(n) + toNumber(n.dur) <= toNumber(bar) / 2)) continue;
         const h = chord(add(n.start, lead)), run = SHAPES[kind](goal, count, h), top = run[0], jump = midi(top) - midi(n.pitch);
-        if (jump <= 0 || jump > 12 || jump === 6 || !member(h, top) || run.some((p) => midi(p) > RANGES.S[1] + 3) || run.some((p, k) => k && (samePitch(p, run[k - 1]) || (Math.abs(dia(p) - dia(run[k - 1])) === 1 && Math.abs(midi(p) - midi(run[k - 1])) > 2)))) continue;
+        if (jump <= 0 || jump > 12 || jump === 6 || !member(h, top) || run.some((p) => midi(p) > RANGES.S[1] + 3 || midi(p) >= cap) || run.some((p, k) => k && (samePitch(p, run[k - 1]) || (Math.abs(dia(p) - dia(run[k - 1])) === 1 && Math.abs(midi(p) - midi(run[k - 1])) > 2)))) continue;
         const list = parts(n, [[lead, n.pitch, n.role], ...run.map((p) => [quick, p]), ...(early ? [[tail, n.pitch]] : [])]);
         if (clean(list, next)) return list;
       }
@@ -102,7 +107,7 @@ export function dressReturn(ex, c, regions) {
     // the turn: the note sounds first, then its neighbours lead into the next one
     put('turn_late', spots.filter(({ n, next }) => toNumber(n.dur) >= beat && !n.tieStart && !samePitch(n.pitch, next.pitch)), ({ n, next }) => {
       const size = toNumber(n.dur) >= 2 * beat ? frac(1, 4) : quick, h = chord(sub(end(n), size)), step = (k, up) => scaleNote(n.pitch, k, h, up), list = parts(n, [[sub(n.dur, mul(size, [4, 1])), n.pitch, n.role], [size, step(1, false)], [size, n.pitch], [size, step(-1, true)], [size, n.pitch]]);
-      return toNumber(list[0].dur) >= 0.5 && Math.abs(midi(list[1].pitch) - midi(n.pitch)) < 3 && clean(list, next) ? list : null;
+      return toNumber(list[0].dur) >= 0.5 && Math.abs(midi(list[1].pitch) - midi(n.pitch)) < 3 && midi(list[1].pitch) < cap && midi(n.pitch) < cap && clean(list, next) ? list : null;
     });
     // the late note: a short breath where the tune is expected
     put(null, spots.filter(({ n, prev }) => prev?.pitch && !n.tieStop && toNumber(n.dur) >= 1 && mod(n.start, compoundOf(ex.metre) ? [3, 2] : [1, 1])[0] === 0), ({ n }) => parts(n, [[frac(1, 2), null], [sub(n.dur, [1, 2]), n.pitch, n.role]]));

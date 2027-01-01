@@ -36,6 +36,17 @@ Group `romantic`. The melody stays as composed; all other voices are laid out an
 | Chords after the beat | Bass and melody on the beat, the chord after it |
 | Etude arpeggio | From the bass to the melody through both hands. Every beat runs in one hand and, if the chord has notes enough, in one direction |
 | Melody in octaves, duet in thirds and sixths | The nocturne arpeggio below a doubled melody |
+| Bass and split chord | A low bass, then its chord in two steps, the second one higher |
+| Striding left hand | Bass, chord, another bass, chord, in quarters; in compound metres long and short |
+| Creeping chords | The chord in even eighths with its bass inside it; from chord to chord only a voice or two move |
+| Creeping chords, broken | The same chords taken apart: the voice that has moved, mostly the bass, is struck on the beat, the others after it |
+| Repeated note | One note in even eighths, the fifth of the key where it belongs to the chord; bass and a third voice move slowly round it |
+| Melody in the left hand | The melody an octave lower; the right hand has its chord on the beat and repeats the top note |
+| Double notes | A single bass, then two voices that go apart and come together again |
+| Held chords after the beat | Bass and melody on the beat, the chord after it, held |
+| Rising figure | Groups of rising notes within an octave over a held bass |
+| Full chords with octaves | Both hands on the beat, octaves in the bass, the melody doubled below |
+| Free inner voices | Two inner voices sing on, one at a time, while the melody holds |
 | Changing with the form | Every part of the form has its own texture, see below |
 
 - **Bass:** each bass note may go down an octave (not below A1). The cheapest way through the whole piece is taken: near E2 to F sharp 2, no step torn into a seventh or ninth, the last note low. The soft chords lie higher, so that they do not growl.
@@ -55,9 +66,25 @@ Group `romantic`. The melody stays as composed; all other voices are laid out an
 - A way names its metres, tempi, modes and forms with their lengths, the texture of the first part and its returns (`first`), those of the contrasting parts in turn (`others`; none = one texture throughout), perhaps another one for the last return (`last`), and what the melody is like (`tune`, see SPEC-ROMANTIC-MELODY.md, section 3).
 - `playOf(settings)` is the only reader. It draws a way from the seed by `settings.idea` (the combination), else by `settings.genre`, else from `default`. It takes only ways that fit metre, mode and tempo; if none does, the tempo is given up first, then the mode.
 - The combination draws the way **first**; metre, tempo, length, form and mode follow from it. Choosing another combination, genre or language on the Compose page removes `idea`; key, seed and length leave it.
+- Creeping chords are repeated in one way only (`rom_creeping`, `pulsing`) and as a contrast in the fantasia; elsewhere they are broken.
 - Full chords throughout (`full_chords`) are kept for the chorale and the procession of the funeral march. A funeral march gets no ornaments.
 
 About one last return in three is loud, with the melody in octaves up to the coda. `loudReturn` (`src/shared/returns.js`) decides it from the seed alone; an intermezzo and a berceuse always return softly. If the right hand is busy in the first part, the arpeggio of the nocturne carries the octaves.
+
+**Breaths** (`breaths`, `breathe` in `piano-figures.js`) **[D]**: in the last bar of a part, and in most last bars of a phrase, the figure stops after a beat or two: the last note is held, or rests follow, or a chord is struck once more with the melody. No kind comes twice running. The last harmony (`ending`) is a deep bass and its chord over two octaves or more.
+
+**Limits of the romantic language** (`piano-clean.js` and the figures; counted over a hundred pieces in `tests/playing-faults.test.js`) **[D]**:
+
+- No seconds struck together below C4. A thirteenth lies above the seventh; where the melody has the thirteenth or the fifth, the chord has the fifth.
+- The left hand strikes at most a tenth at once: the bass rises under a low melody, or the tenor waits for one unit.
+- No single key four times running, except in the textures made of it. A chord that lasts moves one voice in its second half.
+- At most four bars of full chords, then the left hand moves. Under a hymn a chord lasts as long as the note of the melody, up to two beats, and an inner voice moves at the end of every other phrase.
+- Outside waltz and mazurka the chords of the dance texture are broken where the melody strikes with them.
+- A doubled melody does not rise above A6: it is doubled below then.
+- A close keeps the high point of the melody: nothing reaches it a second time or covers it, and no note lasts about two bars before the last two. The same holds for ornaments and for the sung return. Combinations only.
+- A note outside its chord that would fill a bar leans for a beat and goes to the chord note beside it. When chords are moved for a close, a suspension keeps its length and its resolution.
+
+**Labels:** they stand above the highest note, stem, tie or slur of a system (`src/ui/score.js`).
 
 Here the textures are painted by span like every other accompaniment: one texture for a section, another for a contrasting one.
 

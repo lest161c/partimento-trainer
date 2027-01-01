@@ -125,15 +125,25 @@ export const MORE = {
     play('B', slots, x, c);
   },
   /** The same chord in even eighths with its bass inside it; from harmony to harmony as little moves as possible. Only a new phrase begins with a deep bass alone. */
-  creep(x, c) {
+  creep(x, c, f) {
     const n = c.count(x), low = midi(x.low), hand = (size, reach) => grip(x, { from: low + (low < 46 ? 7 : 3), to: Math.min(x.top - 4, low + reach), size, reach, near: c.near, cling: 0.8, thin: 7, centre: low + 8, under: x.low });
     let set = hand(2, 12);
     for (const [size, reach] of [[3, 12], [2, c.reach], [3, c.reach]]) if (lacking(x, set)) { const more = hand(size, reach); if (lacking(x, more) < lacking(x, set)) set = more; }
-    const chord = [x.low, ...set];
-    c.near = set.map(midi);
+    const chord = [x.low, ...set], was = c.near ?? [], stays = c.low === low;
+    c.near = set.map(midi); c.low = low;
     if (n === 1) return c.put('B', 0, 1, chord);
     const deep = x.first && c.opens(x) && low - 12 >= 28 && x.over === x.pcs, rest = !deep && c.bar(x) % 4 === 1 && n > 3 ? 1 : 0;
     const half = c.compound ? 3 : 2, next = c.list[c.list.indexOf(x) + 1], goes = !next?.pcs || next.pcs.length === x.pcs.length && next.pcs.every((p) => x.pcs.some((q) => semi(p) === semi(q))), moved = c.romantic && n >= (goes ? 3 : 4) * half ? sway(x, set, { from: low + (low < 46 ? 7 : 3), to: Math.min(x.top - 2, low + c.reach), reach: 12, way: c.turn++ % 2 ? -1 : 1 }) : []; // the chord moves inside before it moves on
+    if (f.broken && n > 2) { // the voice that has moved, mostly the bass, is struck on the beat, the others after it
+      for (let k = 0; k < n; k += half) {
+        const now = moved.length && k >= Math.ceil(n / half / 2) * half ? moved : set, fresh = now.filter((p) => !was.includes(midi(p))), turn = (k / half) % 2, lead = fresh.length && fresh.length < now.length ? fresh[0] : now[0], bass = deep && !k ? raise(x.low, -1) : x.low;
+        const on = turn && lead ? [lead] : stays && fresh.length && now.length > 1 && bass === x.low ? [x.low, lead] : [bass], off = now.filter((p) => !on.includes(p)), len = Math.min(half, n - k);
+        if (!off.length || len === 1) { c.put('B', k, len, on); continue; }
+        c.put('B', k, 1, on);
+        if (len > 2 && off.length > 1) { c.put('B', k + 1, 1, off.slice(0, 1)); c.put('B', k + 2, len - 2, off.slice(1)); } else c.put('B', k + 1, len - 1, off);
+      }
+      return undefined;
+    }
     play('B', Array.from({ length: n - rest }, (_, k) => [k, 1 + (rest && k === n - 2 ? 1 : 0), deep && !k ? [raise(x.low, -1)] : moved.length && k >= Math.ceil(n / half / 2) * half ? [x.low, ...moved] : chord]), x, c);
   },
   /** One note of the harmony in even eighths in the middle, the fifth of the key where it belongs to the chord; bass and a third voice move slowly round it. */
@@ -228,7 +238,8 @@ export const MORE = {
     const low = midi(x.low), single = x.over !== x.pcs, octave = raise(x.low, 1), five = !single && low >= 31 && x.pcs.find((pc) => (semi(pc) - semi(x.low) + 12) % 12 === 7), fifth = five && places(five, low + 7, low + 7)[0];
     const bar = c.romantic && !single && !c.slow ? c.bar(x) - (c.begin ?? 0) : 0, answer = c.hymn ? bar % 8 === 7 : bar % 8 > 3; // four bars of chords, then the left hand moves; under a hymn only an inner voice at the end of every other phrase
     for (let k = 0; k < n;) {
-      const len = Math.min(b - ((start + k) % b), n - k), w = under(x, c, k, len), beat = Math.floor((start + k) / b), sung = w.sounds, lean = leans(x, c, k), deep = single || midi(octave) > w.top - 9;
+      const one = Math.min(b - ((start + k) % b), n - k), rests = c.hymn && !c.march && !answer && one === b && start + k === 0 && k + 2 * b <= n && !strokes(x, c, k + b, b), len = rests ? 2 * b : one; // where the hymn tune holds on, its chord is held with it; a procession keeps its steps
+      const w = under(x, c, k, len), beat = Math.floor((start + k) / b), sung = w.sounds, lean = leans(x, c, k), deep = single || midi(octave) > w.top - 9;
       const left = deep ? [x.low] : !k || beat === 0 ? [x.low, octave] : fifth ? [x.low, fifth, octave] : [x.low, octave];
       const twin = sung && !lean && c.has('A') && member(x, sung) && w.peak - midi(sung) < 3 && midi(sung) - 12 < w.top - 2 && midi(sung) - 12 > (deep ? low : midi(octave)) + 2 && !(single && semi(sung) === semi(x.low)) ? raise({ step: sung.step, alter: sung.alter, octave: sung.octave }, -1) : null;
       const below1 = (t) => [...(t ? [t] : []), ...grip(w, { from: Math.max(w.peak - c.reach, (deep ? low : midi(octave)) + 3, t ? midi(t) + 3 : 48), to: w.top - 3, size: t ? 2 : 3, reach: 12, near: c.near, centre: w.top - 7, not: lean ? goalOf(x, c, k) : null })];

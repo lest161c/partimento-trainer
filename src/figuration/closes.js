@@ -13,7 +13,7 @@ import { ending, lastOf, textOf, varied } from './close-vary.js';
 import { decorate, parallel, quickOf } from './ornaments.js';
 import { MANNER_BY_ID } from './manners.js';
 import { FIGURATION_BY_ID } from './patterns.js';
-import { at, compoundOf, end, later, speedOf, splice } from './parts.js';
+import { at, attacks, compoundOf, crested, end, later, speedOf, splice } from './parts.js';
 
 const parsed = new Map();
 /** A text of close-data.js as lists of {step, alter, next, rest, len}. */
@@ -101,6 +101,7 @@ function composed(source, c, levels, avoid) {
   const shaped = (list) => list.flatMap((x) => { const parts = read(x.text), new1 = ops.length && r.int(4) ? varied(parts, ops, r) : parts; return [...(new1 !== parts && singable(new1) ? [{ x, parts: new1 }] : []), { x, parts }]; });
   const order = { full: shaped(drawn(data.full)), half: shaped(drawn(data.half)), after: drawn(data.after), stay: drawn(data.stay), last: drawn(data.last) }, offset = r.int(2), goals = [0, 1, 2, 3, 4, 5].map(() => [data.ends ? r.weighted(data.ends).step : null, r.int(3) > 0, r.int(7) > 0]), first = new Map(), span = !['baroque', 'renaissance'].includes(language) && c.patterns.some((id) => ['left', 'rhythm', 'romantic'].includes(FIGURATION_BY_ID[id].group));
   const { list, missed } = findCloses(source), regions = [], roots = [], used = new Map();
+  const peaks = crested(source) ? peaksOf(source) : null;
   let ex = source, plain = 0;
   for (const close of list) {
     const { harmonies: H } = ex, floor = later(H[close.from].start, regions.at(-1)?.to ?? [0, 1]);
@@ -125,7 +126,7 @@ function composed(source, c, levels, avoid) {
     if (model?.parts.length && !again && !(wide && close.final)) lines = [{ x: model.x, parts: model.parts }, ...lines];
     const tails = [...(model && !close.final && !again ? [{ text: model.after }] : []), ...turn(close.final ? order.last : close.kind === 'half' ? order.stay : order.after), ...(close.kind === 'half' ? ['5/*', '7,/*', '2/*'] : ['1/*', '3/*', '5/*']).map((text) => ({ text }))]; // at the least one long note
     const level = levels.get(close.phrase) ?? (changes(source, close) ? 1 : 0); used.set(close.phrase, level);
-    const made = attempt(ex, close, lines, tails, { fixed, still: fixed || level === 3, level, places: model && placesIn(source, close.phrase) === placesIn(source, model.phrase) ? model.places : null, avoid, wide, floor, bar, compound, span, fresh: data.fresh && close.kind === 'full', onTonic: onTonic && close.kind === 'full' });
+    const made = attempt(ex, close, lines, tails, { fixed, still: fixed || level === 3, level, places: model && placesIn(source, close.phrase) === placesIn(source, model.phrase) ? model.places : null, avoid, wide, floor, bar, compound, span, fresh: data.fresh && close.kind === 'full', onTonic: onTonic && close.kind === 'full', peaks });
     if (!made) { plain++; continue; }
     ex = made.ex;
     if (!made.line) plain++;
@@ -157,14 +158,40 @@ function attempt(ex, close, lines, tails, o) {
   const all = function* () { if (home.length) yield* candidates(ex, close, lines, home, { ...o, formulas: true }); yield* candidates(ex, close, lines, tails, o); }; // most closes meet the bass on the tonic
   for (const y of all()) {
     if (o.places && placesIn(y.ex, close.phrase) !== o.places) continue; // ornaments may be new when a phrase returns, its chords stand where they stood
+    if (o.peaks && !crest(y.ex, o)) continue;
     if (o.wide && stranded(y.ex, y.from, o.compound) && !stranded(ex, y.from, o.compound)) continue;
     if (!judges.has(y.first)) judges.set(y.first, judge(ex, y.first, last, free));
     if (o.wide) free.arrival = y.ex.harmonies[close.arrive].start;
-    const sign = signOf(y.ex, close, y.from), cost = judges.get(y.first)(y.ex) + (y.parts.length ? 0 : 1) + ([sign, ...Object.values(joints(y.ex, close, y.from))].some((x) => o.avoid.has(x)) ? 3 : 0);
+    const sign = signOf(y.ex, close, y.from), cost = judges.get(y.first)(y.ex) + (y.parts.length ? 0 : 1) + ([sign, ...Object.values(joints(y.ex, close, y.from))].some((x) => o.avoid.has(x)) ? 3 : 0) + (o.peaks ? 0.9 * Math.max(0, darts(y.ex) - darts(ex)) : 0);
     if (!best || cost < best.cost) best = { ...y, cost, sign };
     if (!cost || ++n > (o.wide ? 120 : 60) || (best.cost < 1 && n > 3)) break; // sorted by calm the first formulas are much alike
   }
   return best && best.cost < 4 ? { ...best, line: best.parts.length ? textOf(best.parts) : null } : null;
+}
+/** The melody of a combination has one high point: a close neither reaches it a second time nor goes above it nor writes over it. And near the end no note stands still for about two bars. */
+function peaksOf(ex) {
+  const all = attacks(ex.notes.S), top = Math.max(...all.map((x) => x.m));
+  return { top, times: all.filter((x) => x.m === top).length, long: toNumber(METRES[ex.metre].bar) * 1.5, still: all.slice(0, -1).map((x) => toNumber(sub(x.end, x.start))) };
+}
+function crest(ex, { peaks: { top, times, long, still } }) {
+  const all = attacks(ex.notes.S), high = all.filter((x) => x.m >= top), most = Math.max(long - 0.01, ...still);
+  return high.length > 0 && high.length <= times && high.every((x) => x.m === top) && all.slice(0, -1).every((x) => toNumber(sub(x.end, x.start)) <= most);
+}
+/** Leaps of a fifth or more that go straight back. */
+const darts = (ex) => attacks(ex.notes.S).filter((c, i, L) => { const a = L[i - 2], b = L[i - 1]; return a && Math.abs(b.m - a.m) > 6 && Math.abs(c.m - b.m) > 6 && (b.m - a.m) * (c.m - b.m) < 0 && eq(a.end, b.start) && eq(b.end, c.start); }).length;
+/** A note of the melody outside its chord that would stand for a whole bar leans for one beat and then goes to the note of the chord beside it, if there is one on the way to the next note. */
+export function settled(ex) {
+  const { harmonies: H, metre } = ex, bar = METRES[metre].bar, beat = compoundOf(metre) ? frac(3, 2) : frac(1), S = ex.notes.S, out = [];
+  let changed = false;
+  S.forEach((n, i) => {
+    const h = n.pitch && harmonyAt(H, n.start), next = S[i + 1], base = { ...n, join: n.tieStop };
+    if (!h || n.tieStop || n.tieStart || n.summit || n.role === 'solo' || cmp(n.dur, bar) < 0 || cmp(end(h), end(n)) < 0 || isTone(h, n.pitch) || fifth(h, n.pitch) || !next?.pitch) return out.push(base);
+    const near = [-1, 1].map((d) => noteAt(n.pitch, d, h, h.key, d > 0, false)).filter((p) => isTone(h, p) && Math.abs(midi(p) - midi(n.pitch)) < 3 && Math.abs(midi(p) - midi(n.pitch)) > 0).sort((a, b) => Math.abs(midi(a) - midi(next.pitch)) - Math.abs(midi(b) - midi(next.pitch)));
+    if (!near.length) return out.push(base);
+    changed = true;
+    return out.push({ ...base, dur: beat }, { start: add(n.start, beat), dur: sub(n.dur, beat), pitch: near[0], harmony: h.id, role: 'chord', join: false });
+  });
+  return changed ? { ...ex, notes: { ...ex.notes, S: writeVoice('S', out, metre) } } : ex;
 }
 /** Does a long note outside the chord shortly before a close lose the step it waits for, because the chords after it were moved? */
 function stranded(ex, from, compound) {

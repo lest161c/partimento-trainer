@@ -103,7 +103,7 @@ test('far keys are written in the simpler key, with the same sound', () => {
   let changed = 0;
   for (const { name, ex } of pieces) {
     const out = spelled(ex);
-    for (const k of out.keys) assert.ok(Math.abs(fifths(k.key)) <= 6, `${name}: ${k.key.tonic.step}${k.key.tonic.alter}`);
+    for (const k of out.keys) assert.ok(fifths(k.key) >= -6 && fifths(k.key) <= 7, `${name}: ${k.key.tonic.step}${k.key.tonic.alter}`);
     if (out === ex) continue;
     changed++;
     for (const [v, list] of Object.entries(out.notes)) list.forEach((n, i) => { if (n.pitch) { assert.equal(midi(n.pitch), midi(ex.notes[v][i].pitch), name); assert.ok(Math.abs(n.pitch.alter) < 3); } });
@@ -111,4 +111,6 @@ test('far keys are written in the simpler key, with the same sound', () => {
     for (const h of out.harmonies) assert.ok(members({ id: 'x', ...out.notes.B.find((n) => from(n) <= from(h) + 1e-6 && to(n) > from(h) + 1e-6) }).some((n) => samePc(n.pitch, degreePc(h.key, h.bass))), `${name}: bass of ${h.id}`);
   }
   assert.ok(changed > 3, `${changed}`);
+  const sharp = spelled(generate(combinationSettings('rom_fantasia_plan', { seed: 203 })).exercise); // C sharp major inside A major, not D flat
+  assert.ok(sharp.keys.every((k) => fifths(k.key) >= 0), sharp.keys.map((k) => `${k.key.tonic.step}${k.key.tonic.alter}`).join());
 });
