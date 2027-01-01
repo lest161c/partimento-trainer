@@ -108,11 +108,12 @@ export function assemble({ settings, attempt, home, plan, moves, events, blocks,
   const style = STYLES[settings.style], barTicks = (METRES[settings.metre].frame === 'd' ? 4 : 3) * TICKS, bars = (x) => ({ start: time(x.from * barTicks), end: time((x.from + x.bars) * barTicks) });
   const form = plan.form && { id: plan.form.id, sections: plan.form.sections.map((x) => ({ letter: x.letter, ...bars(x) })),
     phrases: plan.form.phrases.map((p) => ({ section: p.section, motif: p.motif, ...bars(p), close: p.close, relation: p.relation, like: p.like, whole: p.whole })) };
-  const { form: _, ...rest } = plan;
+  const { form: _, ...rest } = plan, sung = settings.language === 'romantic' && !notes.S?.[0]?.pitch && notes.S?.find((n) => n.pitch); // the accompaniment begins alone, the tune enters with an upbeat (cantilena.js)
   return {
     version: 1, id: `pt-${hash32(JSON.stringify(settings) + attempt).toString(16).padStart(8, '0')}`, title: `${GENRE_BY_ID[settings.genre]?.label ?? 'Exercise'} in ${keyText(home)}`,
     settings, attempt, metre: settings.metre, bars: settings.bars, length, key: home, fifths: fifths(home),
     tempo: { beat: M.beat, bpm: settings.tempo === 'auto' ? style.tempo[settings.metre] ?? { '4/4': 72, '2/2': 88, '3/4': 76, '6/8': 60, '12/8': 60 }[settings.metre] : settings.tempo },
     voices: order.map((id) => ({ id, staff: id === 'B' ? 2 : 1 })), notes, harmonies, blocks: spans, keys, plan: { ...rest, drills }, ...(form ? { form } : {}), ...(events.some((e) => e.like !== undefined) && form.id !== 'ground' ? { returns: events.map((e) => e.like ?? null) } : {}),
+    ...(sung ? { upbeat: sung.start } : {}),
   };
 }

@@ -59,7 +59,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
   function fill(id, { seed, keep }) {
     const s = raw(), x = COMBINATION_BY_ID[id], { position, handSpan } = s.texture; // the hand stays the same hand
     const next = combinationSettings(id, { seed, keep });
-    for (const k of ['genre', 'form']) delete s[k];
+    for (const k of ['genre', 'form', 'idea']) delete s[k];
     Object.assign(s, next, { seed }); Object.assign(s.texture, { position, handSpan });
     idea = id; filled = true; touched.clear(); onFigure(figurationOf(x, state.view.figuration));
   }
@@ -100,10 +100,11 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
   const genre = el('div', { class: 'chips', id: 'genre', role: 'radiogroup', 'aria-label': 'Dance or kind of piece' }, [{ id: 'none', label: 'No particular one' }, ...GENRES].map((x) => el('label', { class: 'chip', title: x.hint },
     el('input', { type: 'radio', name: 'genre', value: x.id, id: `genre-${x.id}`, onchange: () => {
       idea = null;
-      if (x.id === 'none') { change((s) => { delete s.genre; }); return onFigure(plainChoice(state.view.figuration)); }
+      if (x.id === 'none') { change((s) => { delete s.genre; delete s.idea; }); return onFigure(plainChoice(state.view.figuration)); }
       change((s) => {
         const was = s.key.mode;
         if (x.mode) setMode(s, x.mode);
+        delete s.idea; // the way of playing is now that of the genre
         Object.assign(s, genreSettings(x.id, { key: s.key, seed: s.seed }));
         note = `${x.label}: ${x.form === 'points' ? 'metre, tempo, form and voices' : 'metre, tempo, form, style and building blocks'} are set${s.key.mode !== was ? `, and the key is now ${keyText(keyFromSettings(s.key))}` : ''}. You can change all of them.`;
       });
@@ -226,7 +227,7 @@ export function settingsPage({ state, onChange, onCompose, onFigure, onBook, vie
   const language = el('div', { class: 'styles', role: 'radiogroup', 'aria-label': 'Harmonic language', id: 'language' }, Object.entries(LANGUAGES).map(([id, x]) => el('label', { class: 'style' },
     el('input', { type: 'radio', name: 'language', value: id, id: `language-${id}`, onchange: () => change((s) => {
       const from = s.language ?? 'baroque';
-      idea = null; own[from] = structuredClone({ genre: s.genre, form: s.form, motet: s.motet, tempo: s.tempo, bars: s.bars, modulation: s.modulation, mode: s.key.mode, blocks: s.blocks, style: s.style, closing: s.closing, metre: s.metre, voices: s.texture.voices });
+      idea = null; delete s.idea; own[from] = structuredClone({ genre: s.genre, form: s.form, motet: s.motet, tempo: s.tempo, bars: s.bars, modulation: s.modulation, mode: s.key.mode, blocks: s.blocks, style: s.style, closing: s.closing, metre: s.metre, voices: s.texture.voices });
       const st = STYLES[stylesOf(id)[0]], back = own[id] ?? { blocks: x.defaultBlocks.map((b) => ({ id: b, weight: 2 })), style: stylesOf(id)[0], closing: 'auto', metre: st.metres[0], voices: st.voices };
       s.modulation = back.modulation && back.mode === s.key.mode ? structuredClone(back.modulation) : { ...s.modulation, targets: [...x.targets[s.key.mode]], means: 'auto' };
       for (const k of ['genre', 'form', 'motet', 'tempo', 'bars']) if (back[k] !== undefined) s[k] = structuredClone(back[k]); else if (k === 'genre') delete s.genre; else if (k === 'form' && s.form && FORM_BY_ID[s.form.id] && !FORM_BY_ID[s.form.id].languages.includes(id)) s.form = { ...s.form, id: 'auto' }; else if (k === 'tempo') s.tempo = 'auto';

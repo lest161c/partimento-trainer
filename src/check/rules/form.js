@@ -36,6 +36,7 @@ export function block_signature(cx) {
       const chord = cx.chords.find((x) => x.h === h), room = chord.upper.length === 2 && chord.N.has(7) ? 1 : chord.upper.length; // 7 without 3 in three voices
       if (room > 1 && !chord.resting) for (const d of e.tones) if ((room > 2 ? /^[#b]/ : /^#[47]/).test(d) && !(idiomOf(b) && [1, 5].includes(numberOver(degreePc(b.key, e.bass), degreePc(b.key, d)))) && !h.tones.some((x) => isPc(degreePc(h.key, x), degreePc(b.key, d)))) say(`degree ${d} is missing over ${e.bass}`, h.start);
       if (!fixed) return;
+      if (!i && cx.ex.upbeat && !cx.at('S', h.start)?.pitch) return; // the tune enters later, with an upbeat: no note of it stands over this chord
       const c = cx.chords.find((x) => x.h === h);
       const tops = [...c.upper.filter((u) => u.v === 'S').map((u) => u.p), ...cx.ex.notes.S.filter((n) => n.pitch && cmp(n.start, h.start) >= 0 && cmp(n.start, endOf(h)) < 0 && ['chord', 'suspension'].includes(n.role)).map((n) => n.pitch)];
       // inside the block the degree stands at the beginning; only a shared event may split the top voice

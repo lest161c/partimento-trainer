@@ -3,6 +3,7 @@
 import { HAND_SPANS, METRES, RANGES } from '../shared/constants.js';
 import { add, cmp, eq, frac, key, mod, mul, sub, toNumber } from '../shared/fraction.js';
 import { degreePc, dia, midi, pcDegree, samePitch, STEPS } from '../shared/pitch.js';
+import { bareTune } from '../shared/cantilena.js';
 import { rng } from '../shared/random.js';
 import { writeVoice } from '../realise/rhythm.js';
 import { CLOSES, NEUTRAL } from './close-data.js';
@@ -92,8 +93,8 @@ function composed(source, c, levels, avoid) {
   const none = { ex: source, regions: [], report: { missed: 0, plain: 0 } }, language = source.settings?.language ?? 'baroque';
   const manner = c.manner in CLOSES ? CLOSES[c.manner] : NEUTRAL[language], compound = compoundOf(source.metre), data = manner?.[compound ? 'c' : METRES[source.metre].beats % 3 ? 4 : 3];
   if (!data || c.model || c.manner === 'own') return none; // the reader's own set is played as he set it: closes belong to the manners
-  const fixed = Boolean(source.piece), r = rng(source.settings?.seed ?? 0, 'closes', c.manner, c.turn), pace = speedOf(source), bar = METRES[source.metre].bar, wide = language === 'romantic';
-  const fits = (x) => (!/slow/.test(x.when ?? '') || pace < 1.5) && (!/quick/.test(x.when ?? '') || pace >= 1.5) && read(x.text).flat().every((t) => !t.len || pace / toNumber(t.len) <= 13);
+  const fixed = Boolean(source.piece), r = rng(source.settings?.seed ?? 0, 'closes', c.manner, c.turn), pace = speedOf(source), bar = METRES[source.metre].bar, wide = language === 'romantic', bare = wide && !fixed && bareTune(source.settings);
+  const fits = (x) => (!/slow/.test(x.when ?? '') || pace < 1.5) && (!/quick/.test(x.when ?? '') || pace >= 1.5) && read(x.text).flat().every((t) => !t.len || pace / toNumber(t.len) <= 13 && (!bare || toNumber(t.len) >= 0.25));
   const drawn = (list) => { const left = (list ?? []).filter(fits).map((x) => ({ ...x, weight: x.w })), out = []; while (left.length) { const x = r.weighted(left); out.push(x); left.splice(left.indexOf(x), 1); } return out; };
   const singable = (parts) => parts.flat().every((t) => !t.len || pace / toNumber(t.len) <= 13), ops = data.ops ?? [];
   /** A formula in the shape it has in this piece, then as it stands in the data. */
@@ -120,7 +121,8 @@ function composed(source, c, levels, avoid) {
     const P = source.form?.phrases ?? [], broad = ({ x, parts }) => Boolean(x.late) || toNumber(total(parts.at(-1))) >= 2; // an arrival on the second beat makes room as well
     if (wide && data === manner[3] && close.kind === 'full' && ((data.roomy && levels.get(close.phrase) === 2) || (P[close.phrase]?.like == null && !P.some((p) => p.like === close.phrase)))) lines.sort((a, b) => broad(b) - broad(a)); // nothing holds these chords in place: room for a broad dominant
     if (pulse) lines.sort((a, b) => (beats(b.parts) === beats(pulse.parts)) - (beats(a.parts) === beats(pulse.parts)));
-    if (model?.parts.length && !again) lines = [{ x: model.x, parts: model.parts }, ...lines];
+    if (wide && !fixed && (bare || (close.final && !data.roomy))) { const notes = ({ parts }) => Math.max(...parts.map((p) => p.length / Math.max(1, toNumber(total(p))))) + parts.flat().length; lines.sort((a, b) => Math.max(4, notes(a)) - Math.max(4, notes(b))); } // broad at the very end, and throughout under a plain tune; the waltz makes room in its own way
+    if (model?.parts.length && !again && !(wide && close.final)) lines = [{ x: model.x, parts: model.parts }, ...lines];
     const tails = [...(model && !close.final && !again ? [{ text: model.after }] : []), ...turn(close.final ? order.last : close.kind === 'half' ? order.stay : order.after), ...(close.kind === 'half' ? ['5/*', '7,/*', '2/*'] : ['1/*', '3/*', '5/*']).map((text) => ({ text }))]; // at the least one long note
     const level = levels.get(close.phrase) ?? (changes(source, close) ? 1 : 0); used.set(close.phrase, level);
     const made = attempt(ex, close, lines, tails, { fixed, still: fixed || level === 3, level, places: model && placesIn(source, close.phrase) === placesIn(source, model.phrase) ? model.places : null, avoid, wide, floor, bar, compound, span, fresh: data.fresh && close.kind === 'full', onTonic: onTonic && close.kind === 'full' });
@@ -159,7 +161,7 @@ function attempt(ex, close, lines, tails, o) {
     if (o.wide) free.arrival = y.ex.harmonies[close.arrive].start;
     const sign = signOf(y.ex, close, y.from), cost = judges.get(y.first)(y.ex) + (y.parts.length ? 0 : 1) + ([sign, ...Object.values(joints(y.ex, close, y.from))].some((x) => o.avoid.has(x)) ? 3 : 0);
     if (!best || cost < best.cost) best = { ...y, cost, sign };
-    if (!cost || ++n > 60) break;
+    if (!cost || ++n > (o.wide ? 120 : 60)) break; // sorted by calm the first formulas are much alike
   }
   return best && best.cost < 4 ? { ...best, line: best.parts.length ? textOf(best.parts) : null } : null;
 }
@@ -194,7 +196,7 @@ function stretches(ex, from, to) {
 }
 /** Melody and inner voices for one formula: at most four ways that differ in the register, the arrival or the inner voices. */
 function* written(ex, close, parts, tails, o) {
-  const { harmonies: H, notes, metre } = ex, a = close.arrive, from = H[a - parts.length].start, home = (close.kind === 'full' ? H[a - 1] : H[a]).key, S = notes.S, next = at(S, close.to), length = sub(close.to, H[a].start), aim = at(S, H[a].start)?.pitch;
+  const { harmonies: H, notes, metre } = ex, a = close.arrive, from = H[a - parts.length].start, home = (close.kind === 'full' ? H[a - 1] : H[a]).key, S = notes.S, then = at(S, close.to), next = o.wide && then && !then.pitch ? null : then, length = sub(close.to, H[a].start), aim = at(S, H[a].start)?.pitch;
   if (!aim || at(S, H[a].start).role === 'solo' || (next && (!next.pitch || next.role === 'suspension' || next.tieStop))) return;
   const pc = degreePc(home, '1'), around = [aim, before(S, from)?.pitch ?? aim, next?.pitch ?? aim].reduce((x, p) => x + midi(p) / 3, 0), far = (p) => Math.abs(midi(p) + 3 - around), tonics = [-1, 0, 1].map((k) => ({ ...pc, octave: aim.octave + k })).sort((x, y) => far(x) - far(y));
   const most = { upbeat: o.compound ? 1.5 : 1, rest: close.final ? 9 : toNumber(o.bar) / 2 };

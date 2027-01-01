@@ -223,7 +223,7 @@ export const MORE = {
       const below1 = (t) => [...(t ? [t] : []), ...grip(w, { from: Math.max(w.peak - c.reach, (deep ? low : midi(octave)) + 3, t ? midi(t) + 3 : 48), to: w.top - 3, size: t ? 2 : 3, reach: 12, near: c.near, centre: w.top - 7, not: lean ? goalOf(x, c, k) : null })];
       const free = below1(null), rich = twin ? below1(twin) : free, right = lacking(w, free) < lacking(w, rich) ? free : rich; // the whole harmony comes before the octave
       c.near = right.map(midi);
-      const own = strokes(x, c, k, len), at5 = strokes(x, c, k + 1, 0.5), snap = beat === dotted && len === b && (own < 2 || !at5), cuts = snap ? [[0, 1.5], [1.5, 0.5], ...(b > 2 ? [[2, 1]] : [])] : [[0, len]];
+      const own = strokes(x, c, k, len), at5 = strokes(x, c, k + 1, 0.5), snap = beat === dotted && len === b && !c.slow && (c.bare ? own > 1 && !at5 : !own || !at5) /* under a hymn the chords take the dotted beat from it */, cuts = snap ? [[0, 1.5], [1.5, 0.5], ...(b > 2 ? [[2, 1]] : [])] : [[0, len]];
       cuts.forEach(([a, l], i) => { c.put('B', k + a, l, i && !deep && fifth ? [x.low, fifth, octave] : left); if (right.length) c.put('A', k + a, l, right); });
       k += len;
     }
@@ -235,7 +235,7 @@ export const MORE = {
     const begin = placeOf(x, c);
     for (let k = b - 1 - (begin % b); k < n; k += b) {
       if (k < 1) continue;
-      if (strokes(x, c, k, 1)) continue; // the melody moves itself
+      if (strokes(x, c, k, 1) || (c.slow && begin + k >= b)) continue; // the melody moves itself, or the piece comes to its end
       const last = k + 1 >= n, far = c.compound && k >= 2 && !strokes(x, c, k - 1, 1);
       for (const v of c.turn++ % 2 ? [...voices].reverse() : voices) {
         const p = held(v), goal = last ? next?.[v] : p, d = goal ? midi(goal) - midi(p) : 0, chord = x.over.flatMap((pc) => places(pc, midi(p) - 5, midi(p) + 5)).filter((q) => Math.abs(midi(q) - midi(p)) > 2 && room(v, q));

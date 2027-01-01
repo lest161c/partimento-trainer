@@ -4,6 +4,8 @@
 // A frame is the note that the hand position (or a fixed guide) gives the top voice in one harmony. It stands at the beginning of its
 // harmony, or right after an appoggiatura that leans on it; the line may move away from it only afterwards.
 import { HAND_SPANS, METRES, rangesFor } from './constants.js';
+import { ownPlays, playOf } from '../figuration/scenes.js';
+import { rng } from './random.js';
 import { ornament } from './ornaments.js';
 import { degreePc, dia, midi, parseDegree, pcDegree, pcKey } from './pitch.js';
 
@@ -39,6 +41,25 @@ const GENRE = { // `second`: the third bar of a phrase; `other`: the last but on
   mazurka: { 3: { open: ['3* 1+1 8+3', '3*a 1-1 8+2', '3* 1+1 4+2 4-1', '4* 3+2 1+1 4+2', '3* 1-1 4+4 4-1', '3* 1+1 6+3 2-1'], second: ['4* 8+2', '12*', '4* 4+1 4-1', '4* 6+2 2-1', '8* 4-1'], other: ['2* 2+1 4+2 4-1', '4* 3+1 1+1 4-1', '3* 1-1 3+2 1-1 4-1'], answer: ['3* 1-1 8-1', '3*a 1-1 4-1 4-1', '3* 1+1 4-1 4-1', '4*a 8-1', '3* 1-1 6+1 2-1'] } },
   funeral_march: { 4: { open: ['4* 3+0 1+0 8+1', '4* 3+1 1+1 4+1 4-1', '8* 3+1 1+1 4+1', '6* 2+1 8+2', '4* 3+0 1+1 6+2 2-1'], answer: ['4*a 3-1 1-1 8-1', '6* 2-1 8-1', '8*a 4-1 4-1', '4* 3-1 1-1 4-1 4-1', '8* 3-1 1-1 4-1'] } },
 };
+// What the way of playing asks of the tune (`tune` in src/figuration/scenes.js): rhythms of its own by beats in the bar (6 = half a bar of 12/8), or so many notes in such a bar (`per`).
+// `sings`: long held notes as in a song; `late`: every phrase of the first part begins after the beat; `same`: one rhythm for every bar; `bare`: no turns and neighbour notes [D].
+const PAIRS = { 4: { open: ['4*a 4-1 4*a 4-1', '6*a 2-1 6*a 2-1', '8*a 4-1 4r', '4*a 4-1 4r 4+2'], answer: ['8*a 4-1 4r', '4*a 4-1 8r', '6*a 2-1 8-1', '4*a 4-1 4*a 4-1'] },
+  3: { open: ['4*a 4-1 4+3', '8*a 4-1', '6*a 2-1 4+2', '4*a 4-1 4r'], answer: ['8*a 4-1', '4*a 4-1 4r', '6*a 2-1 4r'] }, 6: { open: ['4*a 2-1 6+2', '4*a 2-1 4*a 2-1', '6*a 6-1', '6*a 4-1 2r'], answer: ['6*a 4-1 2r', '4*a 2-1 6r', '6*a 6-1'] } };
+const TUNES = {
+  plain: { per: { 4: 3.4, 3: 2.8, 6: 2.6 } }, song: { per: { 4: 4.4, 3: 3.4, 6: 3.4 }, sings: true }, legs: { per: { 4: 3.6, 3: 3.4, 6: 3 }, same: true, bare: true }, late: { per: { 4: 4.2, 3: 3.4, 6: 3.2 }, sings: true, late: true },
+  sighs: { cells: PAIRS, bare: true }, late_sighs: { cells: PAIRS, late: true, bare: true },
+  still: { bare: true, cells: { 4: { open: ['12* 4+1', '12* 4-1', '16*', '8* 8+1', '12* 2+1 2-1'], answer: ['12* 4-1', '16*', '8*a 8-1'] }, 3: { open: ['8* 4+1', '12*', '8* 4-1', '8* 2+1 2-1'], answer: ['12*', '8* 4-1', '8*a 4-1'] }, 6: { open: ['10* 2+1', '12*', '6* 6-1', '12*'], answer: ['12*', '6*a 6-1', '10* 2-1'] } } },
+  march: { bare: true, cells: { 4: { open: ['4* 3+0 1+0 8+0', '4* 4+1 3+0 1-1 4+1', '4* 4+0 3+1 1+0 4+0', '4* 3+0 1+0 4+2 4-1'], answer: ['4* 4-1 3-1 1+0 4-1', '8*a 8-1', '4* 3-1 1-1 8-1', '8* 3-1 1-1 4-1'] } } },
+  hymn: { bare: true, cells: { 4: { open: ['4* 4+1 3-1 1+1 4+0', '4* 4+1 4+1 4-1', '4* 4-1 3+1 1+1 4-1', '4* 4+2 4-1 4-1'], answer: ['4* 4-1 3+1 1-1 4-1', '4* 4-1 4-1 4+0', '4* 4+1 8-1'] } } },
+  dotted: { bare: true, cells: { 3: { open: ['3* 1+1 4+0 4+0', '3*a 1-1 4+2 4+0', '3* 1+1 4+3 4-1'], answer: ['12*', '8* 4r', '8*a 4-1'] } } },
+  slow_waltz: { cells: { 3: { open: ['6* 2+1 2+1 2-1', '6* 2-1 2+2 2-1', '4* 2+1 2+1 4+2', '6*a 2-1 4+3', '4* 4+4 2-1 2-1'], second: ['4* 4+4 4-1', '2* 2+2 2+2 2+2 4-1', '8* 2+1 2-1', '6* 2+1 4+4'], answer: ['8*a 4-1', '6* 2-1 4-1', '4* 2-1 2-1 4-1', '12*'], other: ['4* 2+2 2+2 2-1 2-1', '4* 4+5 4-1'] } } },
+  running: { cells: { 3: { open: ['2* 2+1 2+1 2+1 2-1 2-1', '2* 2-1 2-1 2-1 2+1 2+1', '4* 2+1 2-1 2-1 2-1', '2* 2+2 2+2 2+2 2-1 2-1'], answer: ['4* 2-1 2-1 2-1 2-1', '8*a 4-1', '2* 2-1 2-1 2-1 4+1'] } } },
+};
+/** The wishes for the tune of a piece that was drawn from a combination or a kind of piece; nothing for any other. */
+const tuneOf = (settings) => (ownPlays(settings) ? TUNES[playOf(settings)?.tune] ?? {} : {});
+/** No closes and ornaments in short notes for this tune. */
+export const bareTune = (settings) => Boolean(settings && tuneOf(settings).bare);
+const UPBEAT_SHARE = 0.95; // of the pieces from a combination or a kind of piece try to begin with an upbeat (a drill of single blocks begins on the beat); not every first harmony has room for it, or can do without the note of the tune
 // Variations over a ground: notes in one bar of 6/8 (a bar of the frame has a third more), from plain to flowing, the last one calm again.
 const GROW = [3, 5, 8, 11];
 const SPLIT = { 4: [[4], [3, 1], [2, 1, 1], [1, 1, 1, 1]], 6: [[6], [4, 2], [2, 2, 2], [2, 2, 1, 1], [2, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1]] };
@@ -87,11 +108,12 @@ export function richness(settings, level) {
 /** Attacks of the line: a sorted list of {tick, want, lean, rest, soft}. */
 function rhythm({ frames, phrases, settings, second, rich, random, total }) {
   const spb = METRES[settings.metre].frame === 'd' ? 4 : 3, compound = METRES[settings.metre].slot[1] === 2, bar = spb * SLOT, unit = compound ? 2 : 3, kind = compound ? 6 : spb;
-  const tempo = (more) => ({ second, target: (rich > 1 ? 4.5 : 2) + more, shortest: rich > 1 ? 0.12 : 0.17, strict: rich > 1 ? 4 : 1.3 }), motifs = new Map(), on = new Map();
+  const wish = phrases.some((p) => p.variation !== undefined) ? {} : tuneOf(settings), per = wish.per?.[kind], full = kind === 6 ? 12 : 4 * kind;
+  const tempo = (more) => ({ second, target: per ? (per * (rich > 1 ? 1.4 : 1)) / (full * second) + more / 2 : (rich > 1 ? 4.5 : 2) + more, shortest: rich > 1 ? 0.12 : 0.17, strict: rich > 1 || per ? 4 : 1.3 }), motifs = new Map(), on = new Map();
   const cells = (list, more, not) => { const n = compound ? 2 : 1, out = []; for (let i = 0; i < n; i++) out.push(choose(list[kind], tempo(more), random, [...not, ...out.map((x) => x.text)])); return out; };
-  const own = GENRE[settings.genre]?.[kind], runs = own ? own.answer : RUN[kind], last = Math.max(0, ...phrases.map((p) => p.variation ?? 0));
+  const own = wish.cells?.[kind] ?? (wish.per ? null : GENRE[settings.genre]?.[kind]), runs = own ? own.answer : RUN[kind], last = Math.max(0, ...phrases.map((p) => p.variation ?? 0));
   const lengths = (text) => text.replace(/[^\d ]\S*/g, '');
-  const ownCell = (list, not) => { const text = random.weighted(list.map((x) => ({ x, weight: not.some((y) => lengths(y) === lengths(x)) ? 0.05 : 1 }))).x; return [{ text, cell: parse(text) }]; };
+  const ownCell = (list, not) => { const text = random.weighted(list.map((x) => ({ x, weight: not.some((y) => lengths(y) === lengths(x)) ? 0.05 : 1 }))).x; return { text, cell: parse(text) }; }, ownCells = (list, not) => { const out = []; for (let i = 0; i < (compound ? 2 : 1); i++) out.push(ownCell(list, [...not, ...out.map((x) => x.text)])); return out; };
   const motifOf = (id, more, variation = null) => {
     if (!motifs.has(id) && variation !== null) {
       const stage = variation === last ? 1 : (variation / Math.max(1, last - 1)) * (GROW.length - 1), low = Math.floor(stage), count = (GROW[low] + (stage - low) * ((GROW[low + 1] ?? GROW[low]) - GROW[low])) * (kind === 6 ? 1 : kind / 3);
@@ -99,12 +121,12 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
       motifs.set(id, { a, b: a, a2: a, run: a });
     }
     if (!motifs.has(id) && own) {
-      const a = ownCell(own.open, [...motifs.values()].map((m) => m.a[0].text)), b = ownCell(own.answer, [a[0].text]);
-      motifs.set(id, { a, b, a2: own.second ? ownCell(own.second, [a[0].text, b[0].text]) : a, run: b, other: own.other && ownCell(own.other, [a[0].text, b[0].text]) });
+      const a = ownCells(own.open, [...motifs.values()].map((m) => m.a[0].text)), b = ownCells(own.answer, [a[0].text]);
+      motifs.set(id, { a, b, a2: own.second ? ownCells(own.second, [a[0].text, b[0].text]) : a, run: b, other: own.other && ownCells(own.other, [a[0].text, b[0].text]) });
     }
     if (!motifs.has(id)) {
-      const heard = [...motifs.values()].flatMap((m) => [...m.a, ...m.b].map((x) => x.text)), a = cells(OPEN, more, heard), b = cells(ANSWER, more - 0.4, heard);
-      motifs.set(id, { a, b, a2: compound ? [a[0], ...cells(ANSWER, more, [a[0].text]).slice(0, 1)] : a, run: cells(RUN, more + 1, heard) });
+      const heard = [...motifs.values()].flatMap((m) => [...m.a, ...m.b].map((x) => x.text)), a = cells(OPEN, more, heard), b = wish.same ? a : cells(ANSWER, more - 0.4, heard);
+      motifs.set(id, { a, b, a2: compound ? [a[0], ...cells(ANSWER, more, [a[0].text]).slice(0, 1)] : a, run: wish.same ? a : cells(RUN, more + 1, heard) });
     }
     return motifs.get(id);
   };
@@ -167,7 +189,12 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
     for (const t of [...on.keys()]) if (t > f.tick && t < f.tick + f.ticks) on.delete(t);
     for (const o of [...on.values()]) { const t = o.tick + f.echo; if (t > f.tick && t < f.tick + f.ticks && !o.soft && !(held.has(f) && (o.rest || t >= f.tick + f.ticks / 2))) on.set(t, { ...o, frame: undefined, tick: t }); }
   });
-  const list = () => [...on.values()].sort((a, b) => a.tick - b.tick);
+  /** The bar before the last one is calmer than the rest: the harmonies and at most one note between them on a beat. */
+  const list = () => {
+    const from = total - 2 * bar, to = total - bar, quiet = frames.at(-1)?.tick === to && phrases.every((p) => p.variation === undefined) ? [...on.values()].filter((o) => o.tick > from && o.tick < to && !o.frame && !o.rest) : [];
+    for (const o of quiet.filter((x) => x.tick % SLOT).concat(quiet.filter((x) => !(x.tick % SLOT)).slice(1))) on.delete(o.tick);
+    return [...on.values()].sort((a, b) => a.tick - b.tick);
+  };
   if (phrases.some((p) => p.richer)) {
     const all = list();
     all.forEach((o, i) => {
@@ -178,7 +205,8 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
       if (good.length) for (const x of random.pick(good)) put(o.tick + x * unit, { want: null, rest: false, lean: false, extra: true });
     });
   }
-  if (!SINGING.has(settings.genre)) return list();
+  begin(wish);
+  if (!SINGING.has(settings.genre) && !wish.sings) return list();
   const enough = compound ? SLOT : 1.5 * SLOT;
   phrases.forEach((p) => {
     for (let k = 0; k < p.bars; k++) {
@@ -201,6 +229,20 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
     }
   });
   return list();
+  /** The tune enters after the accompaniment: late in the first harmony, so that it leads into the next one as an upbeat, or, where the way of playing asks for it, after one beat. The phrases that bring the first one back begin in the same way. */
+  function begin({ late = false }) {
+    const starts = (late || ownPlays(settings) && rng(settings.seed ?? 0, 'upbeat', settings.idea ?? settings.genre ?? '').next() < UPBEAT_SHARE ? phrases.filter((p, i) => p.variation === undefined && (!i || p.motif === phrases[0].motif && !p.richer && (late || settings.form?.returns !== 'varied'))) : []).map((p) => p.from * bar);
+    const two = random.next() < 0.5; // how long the upbeat is, the same in every phrase
+    for (const t of starts) {
+      const f = frames.find((x) => x.tick === t), next = frames[frames.indexOf(f) + 1], step = SLOT;
+      if (!f || !next || f.sung || f.needed || f.prepared || next.prepared || f.goal || f.ticks < 2 * SLOT) continue;
+      const wait = late ? step : f.ticks - step * (f.ticks >= 3 * SLOT && two ? 2 : 1), o = on.get(t), stop = t + f.ticks;
+      for (const x of [...on.keys()]) if (x > t && x < t + wait) on.delete(x);
+      Object.assign(o, { rest: true, lean: false, soft: false, leap: false, hold: undefined, begins: true });
+      const first = on.get(t + wait); if (first) Object.assign(first, { rest: false, soft: false, leap: false, want: null }); else on.set(t + wait, { tick: t + wait, want: null, rest: false, lean: false, soft: false });
+      const last = Math.max(...[...on.keys()].filter((x) => x < stop)); if (!late && stop - last > SLOT / 2 && !compound) { const k = stop - 2 * unit; if (k > last) on.set(k, { tick: k, want: 1, rest: false, lean: false, soft: false }); } // the last step is short
+    }
+  }
 }
 
 // ---- pitches ----------------------------------------------------------------------------------------------------------------------
@@ -451,7 +493,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
       if (!line) return null;
     }
     // appoggiaturas must not make parallels from harmony to harmony
-    const bad = frames.filter((f, i) => i && [f, frames[i - 1]].some((g) => line[place.get(g.tick)].type === 'A') && Object.values(lower).some((list) => {
+    const bad = frames.filter((f, i) => i && [f, frames[i - 1]].every((g) => line[place.get(g.tick)]) && [f, frames[i - 1]].some((g) => line[place.get(g.tick)].type === 'A') && Object.values(lower).some((list) => {
       const g = frames[i - 1], a = line[place.get(g.tick)], b = line[place.get(f.tick)], v = at(list, g.tick), w = at(list, f.tick);
       return v?.p && w?.p && v.m !== w.m && a.m !== b.m && [5, 8].includes(perfect(b, w)) && (perfect(a, v) === perfect(b, w) || perfect(a, v) === 6);
     }));
@@ -466,11 +508,17 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
     const same = last?.p && last.p.octave === c.p.octave && pcKey(last.p) === pcKey(c.p), hold = same && !o.again && (o.tied || o.soft || !o.frame) && !'NX'.includes(was?.type);
     if (hold && !o.frame) { last.ticks += o.ticks; return; }
     const role = o.tied && same ? 'suspension' : c.type === 'A' ? 'appoggiatura' : 'FC'.includes(c.type) ? 'chord' : was && line[i + 1] && Math.sign(c.d - was.d) === Math.sign(line[i + 1].d - c.d) ? 'passing' : 'neighbour';
-    out.push({ tick: o.tick, ticks: o.ticks, p: c.p, role, event: f.event, join: Boolean(hold), frame: c.type === 'F' && (o.frame || on[i - 1].frame && was.type === 'A'), ...(i === peak ? { summit: true } : {}), ...(o.hold ? { hold: o.hold } : {}) });
+    out.push({ tick: o.tick, ticks: o.ticks, p: c.p, role, event: f.event, join: Boolean(hold), frame: c.type === 'F' && (o.frame || on[i - 1].frame && was?.type === 'A'), ...(i === peak ? { summit: true } : {}), ...(o.hold ? { hold: o.hold } : {}) });
   });
+  // the same note and its neighbour twice over (x y x x y x) is a saw: the second time the note stays
+  for (let i = 0; i + 5 < out.length; i++) {
+    const w = out.slice(i, i + 6), same = (a, b) => a.p && b.p && midi(a.p) === midi(b.p);
+    if (w.every((n) => n.ticks === w[0].ticks && !n.join) && !same(w[0], w[1]) && [2, 3, 5].every((k) => same(w[0], w[k])) && same(w[1], w[4]) && !w[4].frame && !w[4].summit && w[4].event === w[3].event) { w[3].ticks += w[4].ticks; out.splice(i + 4, 1); }
+  }
+  if (tuneOf(settings).bare) return Object.assign(out, { plain: out });
   const bars = (p) => ({ from: p.from * spb * SLOT, to: (p.from + p.bars) * spb * SLOT, close: (p.from + p.bars - 1) * spb * SLOT });
   const spans = phrases.map((p) => ({ ...bars(p), richer: p.richer, fresh: !frames.some((f) => f.like && f.tick >= bars(p).from && f.tick < bars(p).to) }));
-  return Object.assign(ornament(out, { frames, lower, phrases: spans, unit: METRES[settings.metre].slot[1] === 2 ? 2 : 3, second, rich, random, bar: SINGING.has(settings.genre) ? spb * SLOT : 0 }), { plain: out }); // `plain`: without ornaments, if they get in the way of another voice
+  return Object.assign(ornament(out, { frames, lower, phrases: spans, unit: METRES[settings.metre].slot[1] === 2 ? 2 : 3, second, rich, random, bar: SINGING.has(settings.genre) || tuneOf(settings).sings ? spb * SLOT : 0 }), { plain: out }); // `plain`: without ornaments, if they get in the way of another voice
 }
 /** What a romantic melody lacks, from 0 (nothing) up: a high point that is climbed to, a wide range, now and then a wide leap. For comparing versions. */
 export function flatness(notes) {

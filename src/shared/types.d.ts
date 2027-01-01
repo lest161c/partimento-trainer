@@ -27,6 +27,7 @@ export interface Settings {
   tempo: 'auto' | number; // beats per minute, beat = METRES[metre].beat
   seed: number; // uint32
   motet?: { churchMode: 'auto' | ChurchMode; manner: 'palestrina' | 'monteverdi' | 'schuetz' | 'praetorius'; tune?: 'any' | string }; // tune: only for praetorius, id of a chorale (src/shared/chorales.js) or 'any'; absent = a new tune; only with form.id 'points' (SPEC-MOTET.md)
+  idea?: string; // the combination the piece was drawn from (combinations.js); only the way of playing of a romantic piece asks for it (src/figuration/scenes.js)
   surplus?: 'draw'; // more blocks than fit are a pool to draw from; without it the heaviest are kept (settings from before there was a pool)
 }
 export type BlockRole = 'opening' | 'drill' | 'link' | 'modulation' | 'confirm' | 'closing' | 'coda';
@@ -87,6 +88,7 @@ export interface Exercise {
   plain?: Exercise; // the same music as plain chords, for an exercise in a texture: figurations are drilled on this
   figuration?: { kind: string; label: string; pedal?: boolean }; // set by src/figuration; pedal = the accompaniment is to ring through each harmony
   form?: FormSpans; // only when the settings ask for a form (SPEC-FORMS.md)
+  upbeat?: Frac; // romantic only: the accompaniment begins alone, and here the tune enters with an upbeat
   expression?: Expression; // romantic only: how to play it
   returns?: (number | null)[]; // per harmony: index of the harmony it repeats
   churchMode?: { name: ChurchMode; final: PitchClass }; // motets: key.mode is only the third over the final, `fifths` is the signature of the church mode

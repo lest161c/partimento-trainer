@@ -5,10 +5,11 @@
 // tools/check-combinations.mjs composes every one of them in every version.
 import { DEFAULT_SETTINGS, STYLES, stylesOf } from './constants.js';
 import { BLOCK_BY_ID } from './catalogue.js';
-import { GENRE_BY_ID, genreFiguration, genreSettings } from './genres.js';
+import { GENRE_BY_ID, genreFiguration, genreSettings, scenesIn } from './genres.js';
 import { LANGUAGES } from './languages.js';
 import { MEANS_BY_ID, relationsFor, writable } from './modulations.js';
 import { rng } from './random.js';
+import { PLAYS, drawPlay } from '../figuration/scenes.js';
 
 export const CATEGORIES = [
   { id: 'first', label: 'First steps', hint: 'Few blocks, short, no hard corners' },
@@ -23,9 +24,16 @@ export const CATEGORIES = [
   { id: 'colour', label: 'Colours', hint: 'Chords as sounds, not as steps of a cadence' },
   { id: 'keys', label: 'Changes of key', hint: 'Particular ways into another key' },
 ];
-const B = 'baroque', R = 'renaissance', M = 'romantic', I = 'impressionist';
+const B = 'baroque', R = 'renaissance', I = 'impressionist';
 /** slots: places separated by blanks, the first opens, the last closes. shape: "form:bars" choices. Several values are separated by "|". */
-const c = (language, id, categories, label, slots, shape, style, about, tip, more = {}) => ({ language, id, categories: categories.split(' '), label, slots: slots.split(' ').map((x) => x.split('|')), shape: shape.split(' ').map((x) => { const [form, bars] = x.split(':'); return { form, bars: +bars }; }), style, about, tip, ...more });
+const c = (language, id, categories, label, slots, shape, style, about, tip, more = {}) => ({ language, id, categories: categories.split(' '), label, slots: slots.split(' ').map((x) => x.split('|')), shape: shape.split(' ').map(shapeOf), style, about, tip, ...more });
+/** "form:bars" as an object; capital letters are a scheme of parts. */
+function shapeOf(text) { const [form, bars] = text.split(':'); return { ...(/^[A-E]+$/.test(form) ? { form: 'custom', scheme: form } : { form }), bars: +bars }; }
+/** The ways of playing a romantic combination (src/figuration/scenes.js). They bring metre, length, form and tempo with them; the other languages have none. */
+export const waysOf = (x) => (x.language === 'romantic' ? PLAYS[x.id] ?? [] : []);
+const all = (list) => [...new Set(list)];
+/** A romantic combination: shape and metre are those of its ways of playing. */
+const m = (id, categories, label, slots, style, about, tip, more = {}) => c('romantic', id, categories, label, slots, all(PLAYS[id].flatMap((w) => w.shapes.split(' '))).join(' '), style, about, tip, { metre: all(PLAYS[id].flatMap((w) => w.metres)).join('|'), ...more });
 export const COMBINATIONS = [
   // Baroque and galant
   c(B, 'octave_cadences', 'first', 'Rule of the octave and cadences', 'ro_up ro_down cad_simple|cad_compound', 'period:16 sentence:16 auto:24', 'strict', 'The scale up, the scale down, and a cadence to close both. Everything later grows out of this.', 'Change the mode to minor: the same steps carry other chords.', { metre: '4/4', difficulty: 1 }),
@@ -80,31 +88,31 @@ export const COMBINATIONS = [
   c(R, 'ren_phrygian', 'cadence', 'The cadence of mourning', 'ren_fauxbourdon|seq_step76 cad_phrygian ren_basis', 'period:16', 'ren_motet', 'The bass falls a semitone into its goal. No leading note, no triumph.', 'Compare it with the bass clausula that closes the piece.', { mode: 'minor', metre: '2/2|4/4' }),
   c(R, 'ren_keys', 'keys', 'Clausulae in other keys', 'ren_fauxbourdon|ren_plagal ren_basis', 'auto:16 bar:16', 'ren_motet', 'A new key begins where a clausula is made on another step. Nothing else is needed.', 'Tick the Phrygian clausula too for a darker way.', { means: 'tenorclausula|bassclausula', metre: '2/2|4/4' }),
   // Romantic
-  c(M, 'rom_first', 'first chromatic', 'One chromatic neighbour', 'rom_ctdim cad_compound|cad_simple', 'period:8 period:12 sentence:16', 'rom_song', 'The tonic is coloured by a diminished seventh that keeps its root. Then a plain cadence.', 'Add the Neapolitan sixth before the cadence.', { difficulty: 1, still: true, metre: '4/4' }),
-  c(M, 'rom_cadences', 'cadence chromatic', 'Three coloured cadences', 'rom_aug6 rom_neapolitan rom_thirteenth', 'ternary:24', 'rom_song', 'Lowered 6, lowered 2, or a third held over the dominant: three ways to deepen one cadence.', 'Set "Last cadence" to the one you find hardest.', { metre: '4/4' }),
-  c(M, 'rom_chromatic', 'chromatic', 'Omnibus and mediants', 'rom_omnibus rom_mediant rom_ctdim rom_dominants', 'ternary:16 sentence:16', 'rom_nocturne', 'Four turns in which single voices creep by semitone and the chords follow.', 'Practise the outer voices alone first. In the omnibus they move apart.', { mode: 'major', metre: '12/8', difficulty: 4 }),
-  c(M, 'rom_song_plan', 'character', 'Song without words', 'rom_ctdim|rom_round|rom_sigh6|rom_mediant rom_dominants|rom_neapolitan cad_compound|rom_thirteenth', 'ternary:24', 'rom_song', 'A tune over a rocking left hand, with one shadow in the middle.', 'Choose "Plain chords" under the figurations and find the harmony first.', { genre: 'song', mode: 'major' }),
-  c(M, 'rom_nocturne_plan', 'character pedal', 'Nocturne', 'ped_tonic|rom_ctdim rom_mediant|rom_dominants rom_aug6|rom_neapolitan', 'ternary:12', 'rom_nocturne', 'Night music: a still bass, a far chord, a dark cadence.', 'Let the return come with ornaments of your own.', { genre: 'nocturne', mode: 'major' }),
-  c(M, 'rom_waltz_plan', 'dance character', 'Waltz', 'rom_ctdim|rom_round|rom_sigh6 cad_compound|cad_simple rom_thirteenth', 'song:32', 'rom_song', 'A tune twice, a bridge, the tune again. The left hand only dances.', 'Count in whole bars, not in beats.', { genre: 'waltz' }),
-  c(M, 'rom_mazurka_plan', 'dance', 'Mazurka', 'rom_ctdim|rom_round|rom_sigh6 rom_dominants|rom_neapolitan cad_compound|cad_simple', 'rondo:24', 'rom_song', 'A refrain with a pull towards the later beats.', 'Lean on beat two the first time and on beat three the second.', { genre: 'mazurka' }),
-  c(M, 'rom_funeral', 'character', 'Funeral march', 'rom_ctdim|rom_round|rom_sigh6|ped_tonic rom_neapolitan|cad_phrygian cad_compound|rom_aug6', 'ternary:24', 'rom_song', 'Even heavy steps in minor, and the lowered 2 as a cry.', 'Let the middle part be in the major key.', { genre: 'funeral_march' }),
-  c(M, 'rom_fantasia_plan', 'character keys', 'Fantasia', 'rom_ctdim|rom_round|rom_sigh6 rom_aug6 rom_neapolitan|rom_dominants rom_thirteenth', 'custom:32', 'rom_nocturne', 'Several ideas, far keys, and only at the end the beginning again.', 'Give the form letters of your own, for example ABCDA.', { genre: 'fantasia' }),
-  c(M, 'rom_minor_colour', 'chromatic cadence', 'Minor shadows in major', 'rom_ctdim|rom_round|rom_sigh6|cad_simple rom_minor_plagal cad_compound|rom_thirteenth', 'ternary:16', 'rom_song', 'The lowered 6 slips into the major key and out again: farewell in one note.', 'Look for the same semitone in the chromatic mediant.', { mode: 'major', metre: '4/4|3/4' }),
-  c(M, 'rom_creeping', 'chromatic sequence', 'Creeping basses', 'ped_tonic|rom_ctdim seq_chromatic|rom_omnibus rom_aug6|cad_double', 'sentence:16', 'rom_nocturne', 'The bass moves by semitones, and every step asks for a new chord.', 'Name each bass note by its degree before you play.', { metre: '12/8|4/4', difficulty: 4 }),
-  c(M, 'rom_old_new', 'sequence', 'Old sequences, new clothes', 'sch_fonte|seq_romanesca rom_dominants|seq_fifths|seq_down3_up2 cad_compound|rom_aug6', 'sentence:24', 'rom_song', 'The falling fifths stay, but now their sevenths slide by semitones.', 'Play the baroque "Around the circle and home" directly before it.', { metre: '4/4|3/4', difficulty: 3 }),
-  c(M, 'rom_sighs', 'suspension character', 'Sighs', 'rom_ctdim|rom_round|rom_sigh6|ro_down sus_43|sus_98|sus_76 cad_deceptive|cad_evaded rom_thirteenth|cad_compound', 'sentence:24', 'rom_song', 'Suspensions, a cadence that is denied, and at last the close.', 'Slow down before every resolution, never on it.', { metre: '4/4' }),
-  c(M, 'rom_long_wait', 'pedal cadence', 'The long dominant', 'rom_ctdim|rom_round|rom_sigh6|sch_monte cad_half|sch_indugio ped_dominant cad_double|cad_compound', 'sentence:24', 'rom_song', 'Expectation is made by standing on 5 for longer than is comfortable.', 'Ask for a broad pace of the harmony and let the waiting grow.', { metre: '4/4', difficulty: 3 }),
-  c(M, 'rom_coda', 'cadence pedal', 'A quiet ending', 'ro_up|rom_ctdim rom_dominants cad_compound sch_quiescenza', 'ternary:16 binary:16', 'rom_song', 'The piece is over, yet the tonic goes on glowing.', 'Replace the ending by the minor subdominant (major keys only).', { metre: '4/4', difficulty: 3 }),
-  c(M, 'rom_far_keys', 'keys chromatic', 'A third away', 'rom_ctdim|rom_round|rom_sigh6|cad_simple cad_compound|rom_thirteenth', 'auto:16 ternary:12', 'rom_song', 'One common note is held, and everything round it changes key.', 'Find the common note first and play it alone through the change.', { mode: 'major', means: 'mediant', targets: 'fVI xIII fIII', metre: '4/4|3/4' }),
-  c(M, 'rom_enharmonic', 'keys chromatic', 'The chord with two faces', 'rom_ctdim|rom_round|rom_sigh6|cad_simple rom_aug6|cad_compound', 'auto:16 ternary:16', 'rom_nocturne', 'A dominant seventh and a German sixth sound alike. One is entered, the other is left.', 'Write the chord down in both spellings.', { means: 'aug6', targets: 'fII xIII fVI VI', metre: '4/4|12/8', difficulty: 4 }),
-  c(M, 'rom_openings', 'first character', 'Ways to begin', 'rom_round|rom_climb|rom_inner|rom_sigh6 rom_supertonic|rom_thirteenth', 'period:8 sentence:16', 'rom_song', 'A round of chords, a climbing bass, a creeping inner voice or a sigh: four first bars, one kind of close.', 'Play only the outer voices and hear how different the beginnings are.', { difficulty: 3, still: true, metre: '4/4' }),
-  c(M, 'rom_dominant_colours', 'cadence', 'Colours of the dominant', 'rom_round|rom_climb rom_ninth|rom_dim_dominant rom_thirteenth|rom_supertonic', 'ternary:24', 'rom_song', 'A ninth, a raised 4 in the bass, a sixth that falls a third: the same step to 1, each time with another light.', 'Find the plain dominant seventh inside every one of them.', { metre: '4/4|3/4' }),
-  c(M, 'rom_sixths', 'cadence chromatic', 'Italian, French, German', 'rom_sigh6|rom_round rom_french rom_aug6', 'ternary:24', 'rom_nocturne', 'Lowered 6 in the bass and raised 4 above it, with one more note each time.', 'Resolve both outer notes outwards into the octave on 5.', { metre: '4/4', difficulty: 4 }),
-  c(M, 'rom_descent', 'chromatic', 'Down by semitones', 'rom_round|rom_sigh6 rom_creep|rom_dim_chain rom_neapolitan|rom_supertonic', 'ternary:24', 'rom_nocturne', 'The bass or all the voices sink by semitones, and the cadence catches them.', 'Hold the notes that stay and move only the others.', { metre: '4/4', difficulty: 4 }),
-  c(M, 'rom_put_off', 'cadence', 'The close put off', 'rom_round|rom_climb rom_deceptive|rom_evaded', 'sentence:16 period:12', 'rom_song', 'The cadence turns aside, tries again, and only then arrives.', 'Get louder before the turn and softer after it.', { metre: '4/4', difficulty: 4 }),
-  c(M, 'rom_lingering', 'cadence', 'Lingering over the last bass', 'rom_round|rom_climb rom_sigh|rom_farewell', 'sentence:16 period:12', 'rom_song', 'The bass is home already, and the voices above it still take their leave.', 'Sound the last bass once and let it carry everything above.', { metre: '4/4', difficulty: 4 }),
-  c(M, 'rom_from_afar', 'chromatic character', 'Beginning away from home', 'rom_away rom_aug_dominant|rom_dominants rom_supertonic|rom_ninth', 'sentence:16', 'rom_song', 'The first chord is not the tonic. The key is a discovery.', 'Stop before the first tonic and sing it.', { mode: 'major', metre: '4/4', difficulty: 4 }),
-  c(M, 'rom_epilogue', 'pedal cadence', 'Epilogue', 'rom_climb|rom_inner rom_ninth rom_afterthought', 'auto:16', 'rom_song', 'After the last cadence the harmony moves once more above a still bass.', 'Let every chord be softer than the one before.', { metre: '4/4', difficulty: 4 }),
+  m('rom_first', 'first chromatic', 'One chromatic neighbour', 'rom_ctdim cad_compound|cad_simple', 'rom_song', 'The tonic is coloured by a diminished seventh that keeps its root. Then a plain cadence.', 'Add the Neapolitan sixth before the cadence.', { difficulty: 1, still: true }),
+  m('rom_cadences', 'cadence chromatic', 'Three coloured cadences', 'rom_aug6 rom_neapolitan rom_thirteenth', 'rom_song', 'Lowered 6, lowered 2, or a third held over the dominant: three ways to deepen one cadence.', 'Set "Last cadence" to the one you find hardest.'),
+  m('rom_chromatic', 'chromatic', 'Omnibus and mediants', 'rom_omnibus rom_mediant rom_ctdim rom_dominants', 'rom_nocturne', 'Four turns in which single voices creep by semitone and the chords follow.', 'Practise the outer voices alone first. In the omnibus they move apart.', { mode: 'major', difficulty: 4 }),
+  m('rom_song_plan', 'character', 'Song without words', 'rom_round|rom_climb|rom_sigh6|rom_mediant rom_dominants|rom_neapolitan cad_compound|rom_thirteenth', 'rom_song', 'A tune over broken chords, rocking in six-eight, or sung in the tenor, with one shadow in the middle.', 'Choose "Plain chords" under the figurations and find the harmony first.', { genre: 'song' }),
+  m('rom_nocturne_plan', 'character pedal', 'Nocturne', 'ped_tonic|rom_climb|rom_sigh6 rom_mediant|rom_dominants rom_aug6|rom_neapolitan', 'rom_nocturne', 'Night music: a low bass under wide broken chords, a far chord, a dark cadence.', 'Let the return come with ornaments of your own.', { genre: 'nocturne' }),
+  m('rom_waltz_plan', 'dance character', 'Waltz', 'rom_ctdim|rom_round|rom_sigh6 cad_compound|cad_simple rom_thirteenth', 'rom_song', 'A tune twice, a bridge, the tune again. Brilliant, slow, or with the tune in the left hand.', 'Count in whole bars, not in beats.', { genre: 'waltz' }),
+  m('rom_mazurka_plan', 'dance', 'Mazurka', 'rom_ctdim|rom_round|rom_sigh6 rom_dominants|rom_neapolitan cad_compound|cad_simple', 'rom_song', 'A refrain with a pull towards the later beats.', 'Lean on beat two the first time and on beat three the second.', { genre: 'mazurka' }),
+  m('rom_funeral', 'character', 'Funeral march', 'rom_ctdim|rom_round|rom_sigh6|ped_tonic rom_neapolitan|cad_phrygian cad_compound|rom_aug6', 'rom_song', 'Bells in the depth or heavy chords in minor, and the lowered 2 as a cry.', 'The middle part is in the major key: play it softly and without weight.', { genre: 'funeral_march' }),
+  m('rom_fantasia_plan', 'character keys', 'Fantasia', 'rom_ctdim|rom_climb|rom_inner rom_aug6 rom_neapolitan|rom_dominants rom_thirteenth', 'rom_nocturne', 'Several ideas, far keys, and only at the end the beginning again.', 'Give the form letters of your own, for example ABCDA.', { genre: 'fantasia' }),
+  m('rom_minor_colour', 'chromatic cadence', 'Minor shadows in major', 'rom_round|rom_climb|rom_sigh6|cad_simple rom_minor_plagal cad_compound|rom_thirteenth', 'rom_song', 'The lowered 6 slips into the major key and out again: farewell in one note.', 'Look for the same semitone in the chromatic mediant.', { mode: 'major' }),
+  m('rom_creeping', 'chromatic sequence', 'Creeping basses', 'ped_tonic|rom_inner seq_chromatic|rom_omnibus rom_aug6|cad_double', 'rom_nocturne', 'The bass moves by semitones, and every step asks for a new chord.', 'Name each bass note by its degree before you play.', { difficulty: 4 }),
+  m('rom_old_new', 'sequence', 'Old sequences, new clothes', 'sch_fonte|seq_romanesca rom_dominants|seq_fifths|seq_down3_up2 cad_compound|rom_aug6', 'rom_song', 'The falling fifths stay, but now their sevenths slide by semitones.', 'Play the baroque "Around the circle and home" directly before it.', { difficulty: 3 }),
+  m('rom_sighs', 'suspension character', 'Sighs', 'rom_round|rom_sigh6|ro_down sus_43|sus_98|sus_76 cad_deceptive|cad_evaded rom_thirteenth|cad_compound', 'rom_song', 'Suspensions, a cadence that is denied, and at last the close.', 'Slow down before every resolution, never on it.'),
+  m('rom_long_wait', 'pedal cadence', 'The long dominant', 'rom_climb|rom_round|sch_monte cad_half|sch_indugio ped_dominant cad_double|cad_compound', 'rom_song', 'Expectation is made by standing on 5 for longer than is comfortable.', 'Ask for a broad pace of the harmony and let the waiting grow.', { difficulty: 3 }),
+  m('rom_coda', 'cadence pedal', 'A quiet ending', 'ro_up|rom_climb rom_dominants cad_compound sch_quiescenza', 'rom_song', 'The piece is over, yet the tonic goes on glowing.', 'Replace the ending by the minor subdominant (major keys only).', { difficulty: 3 }),
+  m('rom_far_keys', 'keys chromatic', 'A third away', 'rom_round|rom_climb|rom_sigh6|cad_simple cad_compound|rom_thirteenth', 'rom_song', 'One common note is held, and everything round it changes key.', 'Find the common note first and play it alone through the change.', { mode: 'major', means: 'mediant', targets: 'fVI xIII fIII' }),
+  m('rom_enharmonic', 'keys chromatic', 'The chord with two faces', 'rom_round|rom_climb|rom_sigh6|cad_simple rom_aug6|cad_compound', 'rom_nocturne', 'A dominant seventh and a German sixth sound alike. One is entered, the other is left.', 'Write the chord down in both spellings.', { means: 'aug6', targets: 'fII xIII fVI VI', difficulty: 4 }),
+  m('rom_openings', 'first character', 'Ways to begin', 'rom_round|rom_climb|rom_inner|rom_sigh6 rom_supertonic|rom_thirteenth', 'rom_song', 'A round of chords, a climbing bass, a creeping inner voice or a sigh: four first bars, one kind of close.', 'Play only the outer voices and hear how different the beginnings are.', { difficulty: 3, still: true }),
+  m('rom_dominant_colours', 'cadence', 'Colours of the dominant', 'rom_round|rom_climb rom_ninth|rom_dim_dominant rom_thirteenth|rom_supertonic', 'rom_song', 'A ninth, a raised 4 in the bass, a sixth that falls a third: the same step to 1, each time with another light.', 'Find the plain dominant seventh inside every one of them.'),
+  m('rom_sixths', 'cadence chromatic', 'Italian, French, German', 'rom_sigh6|rom_round rom_french rom_aug6', 'rom_nocturne', 'Lowered 6 in the bass and raised 4 above it, with one more note each time.', 'Resolve both outer notes outwards into the octave on 5.', { difficulty: 4 }),
+  m('rom_descent', 'chromatic', 'Down by semitones', 'rom_round|rom_sigh6 rom_creep|rom_dim_chain rom_neapolitan|rom_supertonic', 'rom_nocturne', 'The bass or all the voices sink by semitones, and the cadence catches them.', 'Hold the notes that stay and move only the others.', { difficulty: 4 }),
+  m('rom_put_off', 'cadence', 'The close put off', 'rom_round|rom_climb rom_deceptive|rom_evaded', 'rom_song', 'The cadence turns aside, tries again, and only then arrives.', 'Get louder before the turn and softer after it.', { difficulty: 4 }),
+  m('rom_lingering', 'cadence', 'Lingering over the last bass', 'rom_round|rom_climb rom_sigh|rom_farewell', 'rom_song', 'The bass is home already, and the voices above it still take their leave.', 'Sound the last bass once and let it carry everything above.', { difficulty: 4 }),
+  m('rom_from_afar', 'chromatic character', 'Beginning away from home', 'rom_away rom_aug_dominant|rom_dominants rom_supertonic|rom_ninth', 'rom_song', 'The first chord is not the tonic. The key is a discovery.', 'Stop before the first tonic and sing it.', { mode: 'major', difficulty: 4 }),
+  m('rom_epilogue', 'pedal cadence', 'Epilogue', 'rom_climb|rom_inner rom_ninth rom_afterthought', 'rom_song', 'After the last cadence the harmony moves once more above a still bass.', 'Let every chord be softer than the one before.', { difficulty: 4 }),
   // Impressionist
   c(I, 'imp_first', 'first colour', 'The gliding hand', 'imp_triads imp_eleventh|cad_simple', 'sentence:8 period:12', 'imp_prelude', 'One hand shape, moved as a whole. What was forbidden in the other languages is the point here.', 'Add "Parallel triads over a pedal": the bass stays while the hand glides.', { difficulty: 1, still: true, metre: '4/4|3/4' }),
   c(I, 'imp_parallels', 'colour', 'Parallel chords', 'imp_triads imp_ninths imp_pedal', 'auto:16', 'imp_prelude', 'Triads, ninths and triads over a held note: three kinds of gliding.', 'Look at the hand, not at the notes. The shape never changes.', { metre: '4/4', difficulty: 3 }),
@@ -122,9 +130,9 @@ export const COMBINATION_BY_ID = Object.fromEntries(COMBINATIONS.map((x) => [x.i
 export const combinationsFor = (language = null, category = null) => COMBINATIONS.filter((x) => (!language || x.language === language) && (!category || x.categories.includes(category)));
 export const blocksOf = (x) => [...new Set(x.slots.flat())];
 export const modesOf = (x) => { const own = x.mode ?? (x.genre && GENRE_BY_ID[x.genre].mode); return ['major', 'minor'].filter((m) => (!own || own === m) && x.slots.every((slot) => slot.some((id) => BLOCK_BY_ID[id].modes.includes(m)))); };
-export const metresOf = (x) => (x.genre ? [GENRE_BY_ID[x.genre].metre] : x.metre ? x.metre.split('|') : [STYLES[x.style].metres[0]]);
-/** How it is played: the figurations of its genre, else plain chords. `now` is the reader's present choice. */
-export const figurationOf = (x, now) => genreFiguration(x.genre, now);
+export const metresOf = (x) => (x.metre ? x.metre.split('|') : [x.genre ? GENRE_BY_ID[x.genre].metre : STYLES[x.style].metres[0]]);
+/** How it is played: a romantic one in one of its ways, with the few ornaments of its manner; the others as their genre is, else in plain chords. `now` is the reader's present choice. */
+export const figurationOf = (x, now) => (waysOf(x).length ? scenesIn(x.manner ?? GENRE_BY_ID[x.genre]?.manner ?? 'mendelssohn', now, x.genre) : genreFiguration(x.genre, now));
 
 const EASY = { major: ['C', 'G', 'F', 'D', 'Bb', 'A', 'Eb'], minor: ['A', 'D', 'E', 'G', 'C', 'B'] };
 const pc = (name) => ({ step: name[0], alter: name.endsWith('#') ? 1 : name.length > 1 ? -1 : 0 });
@@ -137,25 +145,28 @@ export function rolesOf(x) {
   return x.slots.map((slot, i) => [i === 0 ? 'Opens' : i === many - 1 ? 'Closes' : 'Goes on', slot]);
 }
 
-/** All versions of a combination as {mode, metre, shape, blocks, way}: for the check of the whole store. */
-export function versionsOf(x) {
+/** All versions of a combination as {mode, metre, shape, blocks, way, play}: for the check of the whole store. `play`: the way of playing that brought metre and shape. */
+export function versionsOf(x, plays = waysOf(x)) {
   const out = [], product = (lists) => lists.reduce((all, l) => all.flatMap((a) => l.map((v) => [...a, v])), [[]]);
-  for (const mode of modesOf(x)) for (const metre of metresOf(x)) for (const shape of x.shape) for (const way of x.means?.split('|') ?? [null])
-    for (const ids of product(x.slots.map((slot) => slot.filter((id) => BLOCK_BY_ID[id].modes.includes(mode))))) out.push({ mode, metre, shape, blocks: ids, way });
+  const settings = plays.length ? plays.map((play) => ({ play, modes: play.modes, metres: play.metres, shapes: play.shapes.split(' ').map(shapeOf) })) : [{ metres: metresOf(x), shapes: x.shape }];
+  for (const { play = null, modes, metres, shapes } of settings) for (const mode of modesOf(x).filter((q) => !modes || modes.includes(q))) for (const metre of metres) for (const shape of shapes) for (const way of x.means?.split('|') ?? [null])
+    for (const ids of product(x.slots.map((slot) => slot.filter((id) => BLOCK_BY_ID[id].modes.includes(mode))))) out.push({ mode, metre, shape, blocks: ids, way, play });
   return out.filter((v) => !v.way || reach(v.way, v.mode).length);
 }
 /** Complete settings for one version. */
 export function versionSettings(x, v, { tonic, seed }) {
   const L = LANGUAGES[x.language], home = { tonic: pc(tonic), mode: v.mode }, base = x.genre ? genreSettings(x.genre, { key: { tonic, mode: v.mode }, seed }) : null;
   const wanted = (x.targets ? x.targets.split(' ') : v.way ? reach(v.way, v.mode) : L.targets[v.mode]).filter((r) => relationsFor(x.language, v.mode).includes(r) && (!v.way || reach(v.way, v.mode).includes(r)) && writable(home, r));
-  const quiet = x.still || v.shape.form === 'ground', targets = wanted.length ? wanted : L.targets[v.mode].filter((r) => writable(home, r));
+  const quiet = x.still || v.shape.form === 'ground', targets = wanted.length ? wanted : L.targets[v.mode].filter((r) => writable(home, r)), { form, scheme, bars } = v.shape;
   return { ...structuredClone(DEFAULT_SETTINGS), language: x.language, style: x.style, difficulty: x.difficulty ?? 2, texture: { ...DEFAULT_SETTINGS.texture, voices: STYLES[x.style].voices }, ...base,
-    key: { tonic, mode: v.mode }, seed, metre: v.metre, bars: v.shape.bars, form: { ...(base?.form.id === v.shape.form ? base.form : { returns: 'same' }), id: v.shape.form }, blocks: v.blocks.map((id) => ({ id, weight: 2 })),
-    modulation: { enabled: !quiet, targets, count: 'auto', means: v.way && !quiet ? [v.way] : 'auto' } };
+    key: { tonic, mode: v.mode }, seed, metre: v.metre, bars, form: { ...(base?.form.id === form ? base.form : { returns: base?.form.returns ?? 'same' }), id: form, ...(scheme ? { scheme } : {}) }, blocks: v.blocks.map((id) => ({ id, weight: 2 })),
+    ...(v.play ? { tempo: v.play.bpm[0] + rng(seed, 'tempo', x.id).int(v.play.bpm[1] - v.play.bpm[0] + 1), ...(v.play.pace ? { pace: v.play.pace } : {}) } : {}),
+    modulation: { enabled: !quiet, targets, count: 'auto', means: v.way && !quiet ? [v.way] : 'auto' }, idea: x.id };
 }
-/** One version, drawn by the seed. `keep`: a key that stays if the combination exists in its mode. */
+/** One version, drawn by the seed: for a romantic one first the way of playing, and the rest to suit it. `keep`: a key that stays if the combination exists in its mode. */
 export function combinationSettings(id, { seed = 1, keep = null } = {}) {
-  const x = COMBINATION_BY_ID[id], R2 = rng(seed, 'combination', id), all = versionsOf(x), mine = keep ? all.filter((v) => v.mode === keep.mode) : [];
+  const x = COMBINATION_BY_ID[id], R2 = rng(seed, 'combination', id), stays = Boolean(keep && modesOf(x).includes(keep.mode)), ways = waysOf(x).filter((w) => !stays || !w.modes || w.modes.includes(keep.mode));
+  const all = versionsOf(x, ways.length ? [drawPlay(ways, { seed, idea: id })] : []), mine = keep ? all.filter((v) => v.mode === keep.mode) : [];
   const usable = mine.length ? mine : all, mode = mine.length ? keep.mode : R2.pick([...new Set(usable.map((v) => v.mode))]);
   const v = R2.pick(usable.filter((q) => q.mode === mode)), tonic = mine.length && !(x.keys && !x.keys.includes(keep.tonic)) ? keep.tonic : R2.pick(x.keys ?? EASY[mode]);
   return versionSettings(x, v, { tonic, seed });

@@ -6,16 +6,19 @@ import { fileURLToPath } from 'node:url';
 import { generate } from '../src/generate.js';
 import { normaliseSettings } from '../src/shared/settings.js';
 import { COMBINATIONS, versionSettings, versionsOf } from '../src/shared/combinations.js';
+import { playOf } from '../src/figuration/scenes.js';
 
 const KEYS = { major: ['C', 'G', 'F', 'D', 'Bb', 'A', 'Eb'], minor: ['A', 'D', 'E', 'G', 'C', 'B'] };
 export function* jobs(seeds, only = []) {
   let n = 0;
-  for (const x of COMBINATIONS) if (!only.length || only.includes(x.id)) for (const v of versionsOf(x)) for (let i = 0; i < seeds; i++, n++) { const keys = x.keys ?? KEYS[v.mode]; yield { n, x, v, tonic: keys[(n + i) % keys.length], seed: 100 + n }; }
+  for (const x of COMBINATIONS) if (!only.length || only.includes(x.id)) for (const v of versionsOf(x)) for (let i = 0; i < seeds; i++, n++) { const keys = x.keys ?? KEYS[v.mode]; yield { n, x, v, tonic: keys[(n + i) % keys.length], seed: seedOf(x, v, 100 + n) }; }
 }
+/** A seed that draws the way of playing of this version, as on the page: the tune depends on it. */
+function seedOf(x, v, seed) { for (let s = seed; v.play && s < seed + 90000; s += 1000) if (playOf(versionSettings(x, v, { tonic: 'C', seed: s }))?.id === v.play.id) return s; return seed; }
 /** @returns {string|null} what is wrong with it */
 export function fault({ x, v, tonic, seed }) {
   const s = versionSettings(x, v, { tonic, seed }), told = normaliseSettings(s).issues.filter((i) => i.severity !== 'info');
-  const name = `${x.id} | ${v.blocks.join(' ')} | ${v.shape.form}:${v.shape.bars} ${v.metre} ${tonic} ${v.mode}${v.way ? ` ${v.way}` : ''}`;
+  const name = `${x.id} | ${v.blocks.join(' ')} | ${v.shape.form}:${v.shape.bars} ${v.metre} ${tonic} ${v.mode}${v.way ? ` ${v.way}` : ''}${v.play ? ` ${v.play.id} ${seed}` : ''}`;
   if (told.length) return `${name}: ${told.map((i) => i.id)}`;
   try {
     const r = generate(s), lost = r.exercise.plan.dropped.filter((d) => !d.startsWith('relaxed'));
