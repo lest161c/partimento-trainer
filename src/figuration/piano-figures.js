@@ -6,7 +6,7 @@ import { degreePc, midi, pcDegree, samePitch } from '../shared/pitch.js';
 import { rng } from '../shared/random.js';
 import { scaleNote } from '../realise/diminish.js';
 import { at, end } from './parts.js';
-import { CEILING, DEEP, between, fifthOf, full, grip, keysOf, lacking, number, places, raise, semi, short } from './piano-tools.js';
+import { CEILING, DEEP, between, fifthOf, full, grip, keysOf, lacking, number, places, raise, semi, short, sway } from './piano-tools.js';
 
 const member = (x, p) => x.pcs.some((pc) => semi(pc) === semi(p)), altered = (x, p) => /[#b]/.test(pcDegree(x.h.key, p)), moment = (x, c, k) => add(x.start, mul(c.length, frac(Math.round(k * 2), 2)));
 const nearest = (list, goal) => list.reduce((a, b) => (Math.abs(midi(b) - goal) < Math.abs(midi(a) - goal) ? b : a));
@@ -84,6 +84,15 @@ function voicing(c) {
 /** 0 1 2 3 2 1 0 1 ... within so many notes. */
 const zigzag = (i, width) => { const w = Math.max(1, 2 * (width - 1)), y = i % w; return Math.min(y, w - y); };
 
+/** Instead of a struck chord: the right hand holds it, or lets its lower notes follow after the beat, while the left one goes on in eighths through octave and fifth. */
+function answered(x, c, { k, b, low, left, right, w, held }) {
+  const up = x.over.flatMap((pc) => places(pc, low + (low < DEEP ? 7 : 5), Math.min(w.top - 3, midi(right[0]) - 1, low + 19))).sort((p, q) => midi(p) - midi(q)).filter((p, i, l) => !i || midi(p) - midi(l[i - 1]) > 2);
+  const odd = c.answers++ % 2, way = up.length ? [up[0], up[Math.min(up.length - 1, odd ? 1 : 2)] ?? up[0]] : [x.low, x.low];
+  if (held || !up.length) { c.put('B', k, b, left); const inner = right.length > 2 ? sway(x, right, { from: Math.max(w.peak - c.reach, low + 7), to: w.top - 3, reach: 12, way: odd ? 1 : -1 }) : []; c.put('A', k, inner.length ? 1 : b, right); if (inner.length) c.put('A', k + 1, b - 1, inner); return; }
+  c.put('B', k, 1, left.slice(0, 1)); for (let i = 1; i < b; i++) c.put('B', k + i, 1, [way[i - 1]]);
+  if (odd) c.put('A', k, b, right); else c.put('A', k + 1, b - 1, right);
+}
+
 export const MORE = {
   /** A low bass and its chord in two halves, the second one higher. */
   split(x, c) {
@@ -124,7 +133,8 @@ export const MORE = {
     c.near = set.map(midi);
     if (n === 1) return c.put('B', 0, 1, chord);
     const deep = x.first && c.opens(x) && low - 12 >= 28 && x.over === x.pcs, rest = !deep && c.bar(x) % 4 === 1 && n > 3 ? 1 : 0;
-    play('B', Array.from({ length: n - rest }, (_, k) => [k, 1 + (rest && k === n - 2 ? 1 : 0), deep && !k ? [raise(x.low, -1)] : chord]), x, c);
+    const half = c.compound ? 3 : 2, moved = c.romantic && n >= 4 * half ? sway(x, set, { from: low + (low < 46 ? 7 : 3), to: Math.min(x.top - 2, low + c.reach), reach: 12, way: c.turn++ % 2 ? -1 : 1 }) : []; // the chord moves inside before it moves on
+    play('B', Array.from({ length: n - rest }, (_, k) => [k, 1 + (rest && k === n - 2 ? 1 : 0), deep && !k ? [raise(x.low, -1)] : moved.length && k >= Math.ceil(n / half / 2) * half ? [x.low, ...moved] : chord]), x, c);
   },
   /** One note of the harmony in even eighths in the middle, the fifth of the key where it belongs to the chord; bass and a third voice move slowly round it. */
   note(x, c) {
@@ -216,14 +226,16 @@ export const MORE = {
   chords(x, c) {
     const n = c.count(x), b = c.compound ? 3 : 2, start = placeOf(x, c), dotted = c.compound ? (c.metre.beats > 6 ? 2 : 1) : c.metre.beats % 3 === 0 ? 1 : 2;
     const low = midi(x.low), single = x.over !== x.pcs, octave = raise(x.low, 1), five = !single && low >= 31 && x.pcs.find((pc) => (semi(pc) - semi(x.low) + 12) % 12 === 7), fifth = five && places(five, low + 7, low + 7)[0];
+    const bar = c.romantic && !single && !c.slow ? c.bar(x) - (c.begin ?? 0) : 0, answer = c.hymn ? bar % 8 === 7 : bar % 8 > 3; // four bars of chords, then the left hand moves; under a hymn only an inner voice at the end of every other phrase
     for (let k = 0; k < n;) {
       const len = Math.min(b - ((start + k) % b), n - k), w = under(x, c, k, len), beat = Math.floor((start + k) / b), sung = w.sounds, lean = leans(x, c, k), deep = single || midi(octave) > w.top - 9;
       const left = deep ? [x.low] : !k || beat === 0 ? [x.low, octave] : fifth ? [x.low, fifth, octave] : [x.low, octave];
-      const twin = sung && !lean && c.has('A') && member(x, sung) && w.peak - midi(sung) < 3 && midi(sung) - 12 > (deep ? low : midi(octave)) + 2 && !(single && semi(sung) === semi(x.low)) ? raise({ step: sung.step, alter: sung.alter, octave: sung.octave }, -1) : null;
+      const twin = sung && !lean && c.has('A') && member(x, sung) && w.peak - midi(sung) < 3 && midi(sung) - 12 < w.top - 2 && midi(sung) - 12 > (deep ? low : midi(octave)) + 2 && !(single && semi(sung) === semi(x.low)) ? raise({ step: sung.step, alter: sung.alter, octave: sung.octave }, -1) : null;
       const below1 = (t) => [...(t ? [t] : []), ...grip(w, { from: Math.max(w.peak - c.reach, (deep ? low : midi(octave)) + 3, t ? midi(t) + 3 : 48), to: w.top - 3, size: t ? 2 : 3, reach: 12, near: c.near, centre: w.top - 7, not: lean ? goalOf(x, c, k) : null })];
       const free = below1(null), rich = twin ? below1(twin) : free, right = lacking(w, free) < lacking(w, rich) ? free : rich; // the whole harmony comes before the octave
       c.near = right.map(midi);
-      const own = strokes(x, c, k, len), at5 = strokes(x, c, k + 1, 0.5), snap = beat === dotted && len === b && !c.slow && (c.bare ? own > 1 && !at5 : !own || !at5) /* under a hymn the chords take the dotted beat from it */, cuts = snap ? [[0, 1.5], [1.5, 0.5], ...(b > 2 ? [[2, 1]] : [])] : [[0, len]];
+      const own = strokes(x, c, k, len), at5 = strokes(x, c, k + 1, 0.5), snap = !(answer && c.hymn) && beat === dotted && len === b && !c.slow && (c.bare ? own > 1 && !at5 : !own || !at5) /* under a hymn the chords take the dotted beat from it */, cuts = snap ? [[0, 1.5], [1.5, 0.5], ...(b > 2 ? [[2, 1]] : [])] : [[0, len]];
+      if (answer && len === b && (!c.hymn || beat === 1) && right.length > 1 && !lean) { answered(x, c, { k, b, low, left, right, w, held: c.hymn }); k += len; continue; }
       cuts.forEach(([a, l], i) => { c.put('B', k + a, l, i && !deep && fifth ? [x.low, fifth, octave] : left); if (right.length) c.put('A', k + a, l, right); });
       k += len;
     }
@@ -267,7 +279,7 @@ export const SPARE = { note: 'grips', below: 'repeated', late: 'repeated', rise:
 /** The last harmony rests: a deep bass, then its chord over two octaves or more, in one or two strokes. */
 export function ending(x, c) {
   const n = c.count(x), b = c.compound ? 3 : Math.round(1 / c.unit), long = n >= 4 * b && c.draw.ending % 2 ? 2 * b : b, first = n > b && (c.dance || c.draw.ending % 3) ? long : 0, octave = raise(x.low, 1), low = x.over === x.pcs && midi(octave) < x.top - 5 ? [x.low, octave] : [x.low];
-  const w = first ? under(x, c, first, n - first) : x, floor = midi(low.at(-1)) + 3, right = c.has('A') ? c.below ? grip(w, { from: first ? Math.max(w.peak + 3, 60) : w.peak + 3, to: first ? Math.max(w.peak + 14, 79) : w.peak + 12, size: 3, reach: 12, near: c.near, centre: Math.max(w.peak + 8, first ? 68 : 0) }) : grip(w, { from: Math.max(w.peak - c.reach, floor, 48), to: w.top - 3, size: 3, reach: 12, near: null, centre: w.top - 8 }) : [];
+  const w = first ? under(x, c, first, n - first) : x, floor = midi(low.at(-1)) + 3, right = c.has('A') ? c.below ? grip(w, { from: first ? Math.max(w.peak + 3, 60) : w.peak + 3, to: first ? Math.max(w.peak + 14, 79) : w.peak + 12, size: 3, reach: 12, near: c.near, thin: 6, centre: first ? Math.max(w.peak + 8, 68) : w.peak + 9 }) : grip(w, { from: Math.max(w.peak - c.reach, floor, 48), to: w.top - 3, size: 3, reach: 12, near: null, centre: w.top - 8 }) : [];
   if (right.length > 1) {
     c.put('B', 0, n, low);
     return c.put('A', first, n - first, right);

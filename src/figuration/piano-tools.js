@@ -5,6 +5,7 @@ import { chordOf, chordPcs } from '../shared/chord.js';
 import { degreePc, midi, pcDegree, samePitch } from '../shared/pitch.js';
 import { pieces } from '../realise/rhythm.js';
 import { at, earlier, end } from './parts.js';
+import { pcsFor } from './piano-clean.js';
 
 export const LOW = 33, GAP = 3, CEILING = 67, DEEP = 48; // lowest bass note; distance to the melody; highest note of the left hand; below DEEP thirds are mud
 export const HALF = [1, 2], semi = (p) => midi({ ...p, octave: 4 }) % 12;
@@ -25,12 +26,12 @@ export function stretches(ex, until, S) {
   const plain = (a, b) => { if (cmp(b, a) > 0) out.push({ start: a, stop: b, h: null }); };
   harmonies.forEach((h, i) => {
     plain(t, h.start); t = end(h);
-    const note = at(notes.B, h.start), pcs = chordPcs(h), over = tender(h, pcs) ? pcs.slice(1) : pcs; // `over` = what may stand above the bass
-    if (cmp(h.start, until) >= 0 || !note?.pitch || semi(note.pitch) !== semi(pcs[0]) || note.role === 'solo') return plain(h.start, t);
+    const note = at(notes.B, h.start), whole = chordPcs(h), drone = tender(h, whole);
+    if (cmp(h.start, until) >= 0 || !note?.pitch || semi(note.pitch) !== semi(whole[0]) || note.role === 'solo') return plain(h.start, t);
     for (let a = h.start; cmp(a, t) < 0;) {
-      const b = earlier(t, add(sub(a, mod(a, bar)), bar)), above = keysOf(S, a, b), next = harmonies[i + 1];
+      const b = earlier(t, add(sub(a, mod(a, bar)), bar)), pcs = ex.settings?.language === 'romantic' ? pcsFor(h, S, a, b) : whole, over = drone ? pcs.slice(1) : pcs, above = keysOf(S, a, b), next = harmonies[i + 1];
       const held = Boolean(bass && samePitch(bass, note.pitch) && at(notes.B, a)?.tieStop && !eq(a, note.start));
-      out.push({ start: a, stop: b, h, pcs, over, bass: note.pitch, held: held || (h.held && cmp(a, h.start) === 0) || cmp(a, h.start) > 0, first: eq(a, h.start), top: above.length ? Math.min(...above) : 72, peak: above.length ? Math.max(...above) : 72, sounds: at(notes.S, a)?.pitch ?? null, before: notes.S.findLast((n) => cmp(n.start, a) < 0)?.pitch ?? null, closing: h.bass === '5' && Boolean(next) && (semi(chordPcs(next)[0]) - semi(pcs[0]) + 12) % 12 === 5, last: i === harmonies.length - 1 && eq(b, t) });
+      out.push({ romantic: ex.settings?.language === 'romantic', start: a, stop: b, h, pcs, over, bass: note.pitch, held: held || (h.held && cmp(a, h.start) === 0) || cmp(a, h.start) > 0, first: eq(a, h.start), top: above.length ? Math.min(...above) : 72, peak: above.length ? Math.max(...above) : 72, sounds: at(notes.S, a)?.pitch ?? null, goes: notes.S.findLast((n) => n.pitch && cmp(n.start, b) < 0)?.pitch ?? null, before: notes.S.findLast((n) => cmp(n.start, a) < 0)?.pitch ?? null, closing: h.bass === '5' && Boolean(next) && (semi(chordPcs(next)[0]) - semi(pcs[0]) + 12) % 12 === 5, last: i === harmonies.length - 1 && eq(b, t) });
       bass = note.pitch; a = b;
     }
     return undefined;
@@ -111,9 +112,10 @@ export function grip(x, { from, to, size, reach, near, centre, under = null, alo
     const m = set.map(midi), all = under ? [midi(under), ...m] : m, have = new Set([...(alone ? [] : [semi(x.low)]), ...(x.sounds ? [semi(x.sounds)] : []), ...set.map(semi)]);
     let cost = (size - set.length) * thin + (!under && set.length === 1 ? 4 : 0);
     x.pcs.forEach((pc) => { if (!have.has(semi(pc))) cost += number(x, pc) === 5 ? 2 : 6; });
-    for (let i = 1; i < all.length; i++) { const gap = all[i] - all[i - 1]; if (gap <= 2) cost += gap === 1 ? 5 : 1.5; else if (gap === 3 && all[i - 1] < 48) cost += 1; if (all[i - 1] < 48 && gap < 7) cost += (all[i - 1] < 43 ? 1.2 : 0.4) * (7 - gap); }
+    for (let i = 1; i < all.length; i++) { const gap = all[i] - all[i - 1]; if (gap <= 2) cost += x.romantic && all[i - 1] < 59 ? 9 : gap === 1 ? 5 : 1.5; else if (gap === 3 && all[i - 1] < 48) cost += 1; if (all[i - 1] < 48 && gap < 7) cost += (all[i - 1] < 43 ? 1.2 : 0.4) * (7 - gap); }
     for (const p of set) { if (x.sounds && semi(p) === semi(x.sounds)) cost += lead; if (semi(p) === semi(x.low)) cost += alone ? 0 : 1; }
     if (alone && semi(set[0]) !== semi(x.low)) cost += 1;
+    if (x.romantic && x.closing && !under && x.goes && semi(set[0]) === semi(x.goes)) cost += 3; // the lowest note of the chord would go into the tonic in octaves with the melody
     if (single && set.filter((p) => semi(p) === semi(x.low)).length > 1) cost += 20;
     if (deep !== null && parallel(x, m[0], deep)) cost += 4;
     if (new Set(set.map(semi)).size < set.length) cost += 1.5;
@@ -128,14 +130,27 @@ export function grip(x, { from, to, size, reach, near, centre, under = null, alo
   grow([], 0);
   return best?.set ?? [];
 }
+/** The same chord with one voice at the next note of the harmony: what repeats for long moves inside. Where no place is free the top note is left out; empty for a bare pair. */
+export function sway(x, chord, { from, to, reach, way = 1 }) {
+  const m = chord.map(midi), out = [];
+  for (let i = m.length - 1; i >= 0; i--) for (const pc of x.over) for (const p of places(pc, from, to)) {
+    const set = chord.map((q, k) => (k === i ? p : q)).sort((a, b) => midi(a) - midi(b)), n = set.map(midi), d = midi(p) - m[i];
+    if (!d || m.includes(midi(p)) || Math.abs(d) > 7 || n.at(-1) - n[0] > reach || n.some((v, k) => k && v - n[k - 1] < 3)) continue;
+    out.push({ set, cost: Math.abs(Math.abs(d) - 3) * 0.5 + 6 * Math.max(0, lacking(x, set) - lacking(x, chord)) + (Math.sign(d) === way ? 0 : 1) + (i === m.length - 1 ? 0 : i ? 0.5 : 1) });
+  }
+  return out.length ? out.reduce((a, b) => (b.cost < a.cost ? b : a)).set : chord.length > 2 ? chord.slice(0, -1) : [];
+}
 /** How many notes of the harmony, but for its fifth, neither the bass nor the melody nor these have. */
 export const lacking = (x, set) => { const heard = new Set([x.low, ...set, ...(x.sounds ? [x.sounds] : [])].map(semi)); return x.pcs.filter((pc) => !heard.has(semi(pc)) && number(x, pc) !== 5).length; };
 /** The inner notes for the hand that has them in this phrase; if they are not complete there, for the left one. */
 export function between(x, c, right, left) {
   const near = { size: 3, near: c.near }, high = reaches(x, c), first = high ? grip(x, { ...near, ...right }) : [];
-  if (high && !lacking(x, first)) return ['A', first];
+  if (high && !lacking(x, first) && (!c.romantic || first.length > 1)) return ['A', first];
   const low = midi(x.low), second = grip(x, { ...near, from: Math.max(low + (low < DEEP ? 7 : 3), 45), to: Math.min(x.top - GAP, 64), centre: 56, ...left });
-  return first.length && lacking(x, first) <= lacking(x, second) ? ['A', first] : ['T', second];
+  const own = first.length && lacking(x, first) <= lacking(x, second) && !(c.romantic && first.length < 2 && second.length > 1) ? ['A', first] : ['T', second];
+  if (!c.romantic || own[1].length > 1) return own;
+  const wide = grip(x, { from: low + (low < DEEP ? 7 : 3), to: Math.min(x.top - 1, CEILING), size: 3, reach: 12, near: null, centre: Math.max(55, x.top - 9) }); // one note is no chord: the left hand looks further down and closer to the melody
+  return wide.length > own[1].length ? ['T', wide] : own;
 }
 /** Bass and chord struck together where no time is left for one after the other. The bass stands an octave higher if the hand cannot reach the third from the low one. */
 export function full(x, c, size = 2) {
