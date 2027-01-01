@@ -160,7 +160,7 @@ export function versionSettings(x, v, { tonic, seed }) {
   const quiet = x.still || v.shape.form === 'ground', targets = wanted.length ? wanted : L.targets[v.mode].filter((r) => writable(home, r)), { form, scheme, bars } = v.shape;
   return { ...structuredClone(DEFAULT_SETTINGS), language: x.language, style: x.style, difficulty: x.difficulty ?? 2, texture: { ...DEFAULT_SETTINGS.texture, voices: STYLES[x.style].voices }, ...base,
     key: { tonic, mode: v.mode }, seed, metre: v.metre, bars, form: { ...(base?.form.id === form ? base.form : { returns: base?.form.returns ?? 'same' }), id: form, ...(scheme ? { scheme } : {}) }, blocks: v.blocks.map((id) => ({ id, weight: 2 })),
-    ...(v.play ? { tempo: v.play.bpm[0] + rng(seed, 'tempo', x.id).int(v.play.bpm[1] - v.play.bpm[0] + 1) } : {}),
+    ...(v.play ? { tempo: v.play.bpm[0] + rng(seed, 'tempo', x.id).int(v.play.bpm[1] - v.play.bpm[0] + 1), ...(v.play.pace ? { pace: v.play.pace } : {}) } : {}),
     modulation: { enabled: !quiet, targets, count: 'auto', means: v.way && !quiet ? [v.way] : 'auto' }, idea: x.id };
 }
 /** One version, drawn by the seed: for a romantic one first the way of playing, and the rest to suit it. `keep`: a key that stays if the combination exists in its mode. */

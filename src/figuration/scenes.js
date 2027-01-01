@@ -5,7 +5,7 @@ import { rng } from '../shared/random.js';
 
 /** One way: `first` carries the first part and its returns, `others` the contrasting parts in turn (none = one texture from beginning to end), `last` the last return if it changes.
  *  `bpm` counts the beats of the metre (dotted quarters in 6/8 and 12/8). `shapes` = "form:bars", a scheme of letters for a form of its own; without it those of the combination.
- *  `tune` = what the melody is like (`TUNES` in src/shared/cantilena.js). */
+ *  `pace: 'flowing'`: a chord on every beat also at a quick tempo. `tune` = what the melody is like (`TUNES` in src/shared/cantilena.js). */
 const way = (id, metres, [from, to], textures, more = {}) => { const [first, ...others] = textures.split(' '); return { id, metres: metres.split(' '), bpm: [from, to], first, others, ...more }; };
 const minor = { modes: ['minor'] }, major = { modes: ['major'] };
 
@@ -18,13 +18,13 @@ export const PLAYS = {
     way('sixteenths', '4/4', [66, 80], 'rising_run', { tune: 'plain', shapes: 'period:8 sentence:16' }),
   ],
   rom_cadences: [ // the one preset in which a hymn is at home
-    way('chorale', '4/4', [44, 54], 'full_chords free_voices', { ...minor, tune: 'march', shapes: 'ternary:12 ternary:16' }),
+    way('chorale', '4/4', [44, 54], 'full_chords free_voices', { ...minor, tune: 'march', shapes: 'ternary:24' }),
     way('sarabande', '3/4', [54, 66], 'low_gymnopedie free_voices', { tune: 'plain', shapes: 'ternary:24' }),
     way('pulsing', '4/4', [54, 66], 'creeping_chords inner_arpeggio', { tune: 'still', shapes: 'ternary:24' }),
   ],
   rom_chromatic: [
-    way('wave', '12/8', [46, 56], 'nocturne after_held', { tune: 'plain', shapes: 'ternary:16 ternary:24' }),
-    way('split', '12/8', [40, 50], 'split_chord full_chords', { tune: 'song', shapes: 'ternary:16 ternary:24' }),
+    way('wave', '12/8', [46, 56], 'nocturne after_held', { tune: 'plain', shapes: 'ternary:24' }),
+    way('split', '12/8', [40, 50], 'split_chord full_chords', { tune: 'song', shapes: 'ternary:24' }),
     way('pulsing', '4/4', [54, 66], 'creeping_chords inner_arpeggio', { tune: 'still', shapes: 'ternary:24 sentence:16' }),
   ],
   rom_song_plan: [
@@ -42,7 +42,7 @@ export const PLAYS = {
   rom_waltz_plan: [
     way('brilliant', '3/4', [138, 168], 'waltz_low low_gymnopedie', { ...major, shapes: 'song:32' }),
     way('cello', '3/4', [96, 120], 'tune_below waltz_low', { ...minor, tune: 'slow_waltz', shapes: 'song:32' }),
-    way('sixths', '3/4', [108, 126], 'waltz_low duet', { ...major, tune: 'slow_waltz', shapes: 'song:16 song:32' }),
+    way('sixths', '3/4', [108, 126], 'waltz_low duet', { ...major, tune: 'slow_waltz', shapes: 'song:32' }),
     way('minor', '3/4', [126, 152], 'waltz_low double_grips', { ...minor, shapes: 'song:32' }),
   ],
   rom_mazurka_plan: [
@@ -69,12 +69,12 @@ export const PLAYS = {
   ],
   rom_creeping: [ // a tune that hardly moves, so that the bass is heard
     way('pulsing', '4/4', [54, 66], 'creeping_chords', { tune: 'still', shapes: 'sentence:16' }),
-    way('grips', '3/4', [84, 100], 'double_grips', { tune: 'still', shapes: 'sentence:16 sentence:24' }),
+    way('grips', '3/4', [84, 100], 'double_grips', { tune: 'still', shapes: 'sentence:24' }),
     way('bells', '12/8', [48, 58], 'after_held inner_arpeggio', { tune: 'still', shapes: 'sentence:16' }),
     way('bare', '4/4', [52, 62], 'double_grips', { ...minor, tune: 'still', shapes: 'sentence:16', weight: 1 }),
   ],
   rom_old_new: [ // the figure is the same in every leg and changes only after the sequence
-    way('dance', '3/4', [112, 138], 'waltz_low', { tune: 'legs', shapes: 'sentence:24' }),
+    way('dance', '3/4', [112, 138], 'waltz_low', { tune: 'legs', pace: 'flowing', shapes: 'sentence:24' }),
     way('running', '4/4', [72, 88], 'rising_run stride', { tune: 'legs', shapes: 'sentence:24' }),
     way('striding', '4/4', [63, 76], 'stride inner_arpeggio', { tune: 'legs', shapes: 'sentence:24' }),
   ],
@@ -82,10 +82,10 @@ export const PLAYS = {
     way('cello', '3/4', [50, 60], 'tune_below after_held', { ...minor, tune: 'sighs', shapes: 'sentence:24' }),
     way('late', '4/4', [60, 72], 'stride inner_arpeggio', { tune: 'late_sighs', shapes: 'sentence:24' }),
     way('sorrow', '4/4', [66, 80], 'after_held free_voices', { tune: 'sighs', shapes: 'sentence:24' }),
-    way('swaying', '12/8', [44, 54], 'after_held', { tune: 'sighs', shapes: 'sentence:16 sentence:24' }),
+    way('swaying', '12/8', [44, 54], 'after_held', { tune: 'sighs', shapes: 'sentence:24' }),
   ],
   rom_long_wait: [
-    way('pulsing', '6/8', [60, 72], 'soft_chords', { tune: 'plain', shapes: 'sentence:32' }),
+    way('pulsing', '12/8', [60, 72], 'soft_chords', { tune: 'plain', shapes: 'sentence:24' }),
     way('drops', '4/4', [60, 72], 'repeated_note', { tune: 'song', shapes: 'sentence:24' }),
     way('swelling', '4/4', [63, 76], 'nocturne etude', { tune: 'plain', shapes: 'sentence:24' }),
   ],
@@ -123,8 +123,8 @@ export const PLAYS = {
   ],
   rom_descent: [
     way('pulsing', '4/4', [56, 66], 'creeping_chords nocturne', { tune: 'still', shapes: 'ternary:24' }),
-    way('grips', '3/4', [80, 96], 'double_grips free_voices', { tune: 'still', shapes: 'ternary:24' }),
-    way('falling', '4/4', [69, 84], 'etude after_held', { tune: 'plain', shapes: 'ternary:24' }),
+    way('grips', '4/4', [63, 76], 'double_grips free_voices', { tune: 'still', shapes: 'ternary:24' }),
+    way('falling', '12/8', [50, 62], 'etude after_held', { tune: 'plain', shapes: 'ternary:24' }),
   ],
   rom_put_off: [ // a push towards the cadence that fails
     way('driving', '4/4', [76, 92], 'rising_run', { tune: 'plain', shapes: 'sentence:16 period:12' }),
