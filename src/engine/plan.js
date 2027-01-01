@@ -77,7 +77,7 @@ function opensKey(m, voices) {
 
 /** Broad layouts are for closes. Where one chord fills a bar, only wide patterns stay, and chosen blocks that have no wide one. */
 function layouts(list, quick, chosen) {
-  if (!quick) return list.filter((m) => !m.layout || (m.layout !== 'full' && (m.cadence || m.block.startsWith('cad_'))));
+  if (!quick) return list.filter((m) => !m.layout || m.layout === 'waiting' || (m.layout !== 'full' && (m.cadence || m.block.startsWith('cad_'))));
   const calm = (m) => isWide(m) || isLight(m) || isShortLead(m), wide = new Set(list.filter(calm).map((m) => m.block)), kept = new Set(chosen.map((b) => b.id).filter((id) => !wide.has(id)));
   return list.filter((m) => calm(m) || (kept.has(m.block) && !m.layout));
 }

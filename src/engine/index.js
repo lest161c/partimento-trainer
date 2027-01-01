@@ -4,6 +4,7 @@ import { RANGES, METRES, STYLES } from '../shared/constants.js';
 import { degreePc, dia, midi, fromDia, parseDegree, pcKey } from '../shared/pitch.js';
 import { planCandidates, noSolution, STEPS_DOWN } from './plan.js';
 import { formCandidates } from './form-plan.js';
+import { rulesFor } from '../shared/heard.js';
 import { formsFor, planOf } from '../shared/forms.js';
 import { frameBarsOf } from '../shared/settings.js';
 import { lineShape, linePenalty } from '../shared/line.js';
@@ -161,8 +162,14 @@ export function compose(settings, { attempt = 0 } = {}) { return composeWithSkel
  *  skeleton[i] = {harmony, top: degree, fixed: boolean, first: pitch class key or null, voicesMax}. */
 export function composeWithSkeleton(settings, { attempt = 0 } = {}) {
   const why = [], forms = formsToTry(settings);
-  for (const [relax, loosen, form] of [...forms.flatMap((f) => [[0, 0, f], [0, 2, f]]), ...STEPS_DOWN]) {
-    const list = form ? formCandidates(settings, form, rng(settings.seed, 'form', form.id, attempt, loosen), { loosen }) : planCandidates(settings, rng(settings.seed, 'plan', attempt, relax, loosen), relax, loosen);
+  // A romantic combination promises something (src/shared/heard.js). If no plan that keeps it can be voiced, others are drawn; the first piece stays in reserve.
+  const tries = rulesFor(settings).length ? [0, 1, 2, 3] : [0];
+  const finish = (best) => ({ exercise: assemble({ ...best, settings, attempt, home: best.c.home, plan: best.c.plan, moves: best.c.moves }),
+    skeleton: best.events.map((e, i) => ({ harmony: `h${i + 1}`, top: e.top, fixed: e.topFixed, first: e.topFirst, voicesMax: e.voicesMax })) });
+  let reserve = null;
+  for (const [relax, loosen, form, again] of [...forms.flatMap((f) => [...tries.map((n) => [0, 0, f, n]), [0, 2, f, 0]]), ...STEPS_DOWN]) {
+    if (reserve && !again) break;
+    const list = form ? formCandidates(settings, form, rng(settings.seed, 'form', form.id, attempt, again ? `again${again}` : loosen), { loosen }) : planCandidates(settings, rng(settings.seed, 'plan', attempt, relax, loosen), relax, loosen);
     if (!form && settings.form && !['free', 'auto'].includes(settings.form.id)) for (const c of list) c.plan.dropped.push(`form:${settings.form.id}`);
     let n = 0;
     const kept = [];
@@ -180,13 +187,14 @@ export function composeWithSkeleton(settings, { attempt = 0 } = {}) {
     kept.sort(byScore);
     if (sings(settings)) { // singing costs the most, so only the best frames get a melody; the best of these wins
       const sung = kept.splice(0).slice(0, SUNG).map((r) => ({ ...r, voices: singTop(r, r.voices, r.c.plan.form, rng(settings.seed, 'cantilena', attempt)) }));
-      kept.push(...sung.map((r) => ({ ...r, score: r.worth - dullness(r) - 1.2 * flatness(r.voices.S) })).sort((a, b) => a.c.plan.dropped.length - b.c.plan.dropped.length || byScore(a, b))); // a better tune is no reason to leave out a pattern
+      kept.push(...sung.map((r) => ({ ...r, score: r.worth - dullness(r) - 1.2 * flatness(r.voices.S) })).sort((a, b) => (a.c.unheard ?? 0) - (b.c.unheard ?? 0) || a.c.plan.dropped.length - b.c.plan.dropped.length || byScore(a, b))); // a better tune is no reason to leave out a pattern
     }
-    const [best] = kept;
     if (globalThis.TRACE) globalThis.TRACE([relax, loosen], list.length, n, why.splice(0));
-    if (!best) continue;
-    const exercise = assemble({ ...best, settings, attempt, home: best.c.home, plan: best.c.plan, moves: best.c.moves });
-    return { exercise, skeleton: best.events.map((e, i) => ({ harmony: `h${i + 1}`, top: e.top, fixed: e.topFixed, first: e.topFirst, voicesMax: e.voicesMax })) };
+    if (!kept.length) continue;
+    if (!kept[0].c.unheard) return finish(kept[0]);
+    if (!form || loosen || tries.length < 2) return finish(reserve ?? kept[0]);
+    reserve ??= kept[0];
   }
+  if (reserve) return finish(reserve);
   throw noSolution(`no exercise for these settings (${[...new Set(why)].slice(0, 4).join('; ') || 'no plan'})`);
 }

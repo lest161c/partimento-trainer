@@ -53,7 +53,7 @@ function makeMove(block, variant, mode, frame, alt, name = variant.id, layout = 
     broad: total / events.length >= 1.9, average: total / events.length, dissonant: DISSONANT.has(id), plain: PLAIN.has(id),
   };
 }
-const cache = new Map();
+const cache = new Map(), WAITING = { 4: [2, 2, 2, 2, 4, 4], 3: [2, 1, 2, 1, 3, 3] };
 /** All moves of one mode ('major'|'minor') and frame ('d'|'t'), or only those of one harmonic language. */
 export function movesFor(mode, frame, language = null) {
   const k = mode + frame + (language ?? '');
@@ -64,6 +64,7 @@ export function movesFor(mode, frame, language = null) {
       const m = makeMove(block, v, mode, frame, alt);
       if (!m) continue;
       out.push(m);
+      if (block === 'ped_dominant' && v.id === 'basic') out.push(makeMove(block, v, mode, frame, alt, v.id, 'waiting', WAITING[m.spb])); // romantic: a phrase that only waits, its last seventh a whole bar
       const closes = m.cadence || block === 'cad_half' || block === 'cad_phrygian';
       if (m.idiom === 'chromatic' || (closes && inLanguage(block, 'romantic'))) for (const [layout, slots] of broadRhythms(m.events, m.slots, m.spb, closes)) out.push(makeMove(block, v, mode, frame, alt, v.id, layout, slots));
     }
