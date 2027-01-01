@@ -14,7 +14,7 @@ test('tune and bass of a composed piece do not go in parallel fifths or octaves'
 test('a close that is written anew does not take away the step that a long note waits for', () => few((p) => { const old = frozen(p.plain); return frozen(p.ex).filter((f) => !old.some((g) => Math.abs(g.at - f.at) < 2.1)); }, 1));
 test('the highest note of a tune stands outside the first quarter', () => few((p) => early(p.plain), 2));
 test('the highest note is struck once', () => few((p) => twice(p.plain), 9));
-test('no note but the last one is held for about two bars', () => few((p) => stands(p.plain), 6));
+test('no note but the last one is held for about two bars', () => few((p) => stands(p.plain), 0));
 test('two notes do not alternate for a bar or longer', () => few((p) => wobbles(p.plain), 70));
 test('no fifth or wider leap there and straight back', () => few((p) => zigzags(p.plain), 3));
 test('within a part the tune does not jump up by a sixth from one bar to the next', () => few((p) => lifts(p.plain), 18));

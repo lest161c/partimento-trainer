@@ -200,7 +200,8 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
     const from = total - 2 * bar, to = total - bar, quiet = frames.at(-1)?.tick === to && phrases.every((p) => p.variation === undefined) ? [...on.values()].filter((o) => o.tick > from && o.tick < to && !o.frame && !o.rest) : [];
     for (const o of quiet.filter((x) => x.tick % SLOT).concat(quiet.filter((x) => !(x.tick % SLOT)).slice(1))) on.delete(o.tick);
     const middle = from + (spb === 4 ? 2 : 1) * SLOT; // but it does not stand still
-    if (settings.idea && frames.at(-1)?.tick === to && phrases.every((p) => p.variation === undefined) && ![...on.keys()].some((t) => t > from && t < to) && !frames.findLast((f) => f.tick <= from)?.sung && !held.has(frames.findLast((f) => f.tick <= from))) on.set(middle, { tick: middle, want: -1, rest: false, lean: false, soft: false, again: true });
+    const calm = settings.idea && frames.at(-1)?.tick === to && phrases.every((p) => p.variation === undefined) && !frames.findLast((f) => f.tick <= from)?.sung, moves = [...on.values()].filter((o) => o.tick > from && o.tick < to);
+    if (calm && !moves.length) on.set(middle, { tick: middle, want: -1, rest: false, lean: false, soft: false, again: true }); else if (calm && moves.length === 1 && !moves[0].rest) moves[0].again = true;
     return [...on.values()].sort((a, b) => a.tick - b.tick);
   };
   if (phrases.some((p) => p.richer)) {
