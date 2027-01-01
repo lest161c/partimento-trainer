@@ -6,7 +6,7 @@ import { normaliseSettings } from './shared/settings.js';
 import { isMotet } from './shared/motet.js';
 import { composeMotet } from './motet/index.js';
 
-import { flatness } from './shared/cantilena.js';
+import { flatness, sunken } from './shared/cantilena.js';
 import { withExpression } from './shared/expression.js';
 import { lineShape, linePenalty } from './shared/line.js';
 import { midi } from './shared/pitch.js';
@@ -31,11 +31,12 @@ const CODA_WORTH = 1; // a romantic piece that drew a coda should not lose it to
 const codaWorth = (s) => (s.genre === 'waltz' ? 4 : CODA_WORTH); // a waltz ends with one
 const MORE = 4; // so many attempts more for a romantic melody that never reaches a high point, or a romantic piece that lacks a wished pattern
 const lost = ({ plan }) => plan.dropped.filter((d) => !d.startsWith('relaxed')).length;
-const wanting = (x) => x.settings.language === 'romantic' && (lost(x) || x.settings.difficulty > 1 && x.settings.upperDiminution !== 'none' && !x.notes.S?.some((n) => n.summit));
+const wanting = (x) => x.settings.language === 'romantic' && (lost(x) || (x.settings.difficulty > 1 || x.settings.idea) && x.settings.upperDiminution !== 'none' && !x.notes.S?.some((n) => n.summit));
 const flat = ({ settings, notes, plan }) => {
-  if (settings.language !== 'romantic' || settings.difficulty < 2 || !notes.S) return 0;
+  if (settings.language !== 'romantic' || (settings.difficulty < 2 && !settings.idea) || !notes.S) return 0;
   const line = notes.S.filter((n) => !n.tieStop).map((n) => ({ ...n, p: n.pitch }));
-  return flatness(line) + (settings.upperDiminution === 'florid' ? 3 * Math.max(0, 7 - line.length / plan.frameBars) : 0); // who wishes a florid line gets the richer one
+  return flatness(line) + (settings.idea ? sunken(line) + (line.some((n) => n.summit) ? 0 : 6) : 0) + ( // the tune of a combination has a high point
+    settings.upperDiminution === 'florid' ? 3 * Math.max(0, 7 - line.length / plan.frameBars) : 0); // who wishes a florid line gets the richer one
 };
 const roughness = (report, exercise) => flat(exercise) + (exercise.settings.language === 'romantic' ? 6 * lost(exercise) : 0) + 0.4 * linePenalty(lineShape(topLine(exercise), exercise.length[0] / exercise.length[1]), exercise.plan.frameBars) + report.findings.reduce((sum, f) => sum + (f.severity === 'warning' ? WEIGHT[f.rule] ?? 1 : 0), 0);
 const errorRules = (report) => [...new Set(report.findings.filter((f) => f.severity === 'error').map((f) => f.rule))];

@@ -15,7 +15,7 @@ import { planDiminutions } from './diminution.js';
 import { buildVoices, attackBreaches } from './texture.js';
 import { assemble } from './assemble.js';
 import { sings, singTop, phrasesFor } from './top-line.js';
-import { archOf, flatness } from '../shared/cantilena.js';
+import { archOf, flatness, sunken } from '../shared/cantilena.js';
 
 /** Solo of an imitation: contour of its degrees, octave so that it leads into the first structural note. */
 function placeSolo(solo, first, key) {
@@ -153,6 +153,8 @@ function formsToTry(settings) {
   const r = rng(settings.seed, 'which form'), usual = formsFor(settings.language ?? 'baroque').filter((f) => !f.still && planOf(f, F) && (!f.keys || settings.modulation.enabled));
   return usual.map((f) => ({ f, at: r.next() })).sort((a, b) => a.at - b.at).slice(0, 3).map(({ f }) => ({ ...form, id: f.id }));
 }
+/** Semitones from the lowest to the highest note. */
+const compassOf = (notes) => { const m = notes.filter((n) => n.p).map((n) => midi(n.p)); return Math.max(...m) - Math.min(...m); };
 const KEEP = 6, KEEP_SUNG = 4, SUNG = 3; // complete realisations that are compared; how many where a melody will be sung to them, and how many get one
 /** Composes one exercise. Pure and deterministic in (settings, attempt). Contract: SPEC section 11.
  *  @param {Settings} settings already normalised @param {{attempt?: number}} [options] @returns {Exercise} */
@@ -180,15 +182,16 @@ export function composeWithSkeleton(settings, { attempt = 0 } = {}) {
         if (!r) continue;
         const worth = c.score - 1.2 * (r.cost / r.events.length) - 3 * plainRepeats(r);
         kept.push({ ...r, c, worth, score: worth - dullness(r) });
-        if (++n >= (sings(settings) ? KEEP_SUNG : KEEP)) break;
+        if (++n >= (sings(settings) ? Math.max(KEEP_SUNG, settings.idea && settings.difficulty < 2 ? 5 : 0) : KEEP)) break;
       }
       if (kept.length) break;
     }
+    const easy = Boolean(settings.idea) && settings.difficulty < 2; // few chords leave little room: here the range decides
     const byScore = (a, b) => b.score - a.score;
     kept.sort(byScore);
     if (sings(settings)) { // singing costs the most, so only the best frames get a melody; the best of these wins
-      const sung = kept.splice(0).slice(0, SUNG).map((r) => ({ ...r, voices: singTop(r, r.voices, r.c.plan.form, rng(settings.seed, 'cantilena', attempt)) }));
-      kept.push(...sung.map((r) => ({ ...r, score: r.worth - dullness(r) - 1.2 * flatness(r.voices.S) })).sort((a, b) => failing(a.c) - failing(b.c) || a.c.plan.dropped.length - b.c.plan.dropped.length || byScore(a, b))); // a better tune is no reason to leave out a pattern
+      const sung = kept.splice(0).slice(0, easy ? 5 : SUNG).map((r) => ({ ...r, voices: singTop(r, r.voices, r.c.plan.form, rng(settings.seed, 'cantilena', attempt)) }));
+      kept.push(...sung.map((r) => ({ ...r, score: r.worth - dullness(r) - 1.2 * flatness(r.voices.S) - (easy ? 3 * Math.max(0, 12 - compassOf(r.voices.S)) : 0) - (settings.idea ? sunken(r.voices.S) + (r.voices.S.some((n) => n.summit) ? 0 : 12) : 0) })).sort((a, b) => failing(a.c) - failing(b.c) || a.c.plan.dropped.length - b.c.plan.dropped.length || byScore(a, b))); // a better tune is no reason to leave out a pattern
     }
     if (globalThis.TRACE) globalThis.TRACE([relax, loosen], list.length, n, why.splice(0));
     if (!kept.length) continue;
