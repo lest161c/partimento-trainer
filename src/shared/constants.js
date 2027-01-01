@@ -2,11 +2,15 @@
 export const VERSION = 1;
 
 // frame 'd' = 4 slots, 't' = 3 slots per frame bar. slot = length of one slot in quarter notes (Frac).
-/** Metres of historical pieces only: METRES['3/8'] finds them, but they are not offered for composing (Object.keys does not list them). */
+/** Metres of historical and imported pieces only: METRES['3/8'] finds them, but they are not offered for composing (Object.keys does not list them).
+ *  `as`: a bar of this metre is made of two bars of that one; note values and figurations follow it. */
 const PIECE_METRES = {
   '2/4': { beats: 2, beatType: 4, bar: [2, 1], frame: 'd', slot: [1, 1], barsPerFrame: 2, slotStrength: [3, 1, 2, 1], beat: [1, 1] },
   '3/2': { beats: 3, beatType: 2, bar: [6, 1], frame: 't', slot: [2, 1], barsPerFrame: 1, slotStrength: [3, 1, 1], beat: [2, 1] },
   '3/8': { beats: 3, beatType: 8, bar: [3, 2], frame: 't', slot: [1, 2], barsPerFrame: 1, slotStrength: [3, 1, 1], beat: [1, 2] },
+  '9/8': { beats: 9, beatType: 8, bar: [9, 2], frame: 't', slot: [3, 2], barsPerFrame: 1, slotStrength: [3, 1, 1], beat: [3, 2] },
+  '6/4': { beats: 6, beatType: 4, bar: [6, 1], frame: 'd', slot: [3, 1], barsPerFrame: 2, slotStrength: [3, 1, 3, 1], beat: [3, 1], as: '3/4' },
+  '4/2': { beats: 4, beatType: 2, bar: [8, 1], frame: 'd', slot: [2, 1], barsPerFrame: 1, slotStrength: [3, 1, 2, 1], beat: [2, 1], as: '2/2' },
 };
 export const METRES = {
   __proto__: PIECE_METRES,
@@ -16,6 +20,8 @@ export const METRES = {
   '6/8': { beats: 6, beatType: 8, bar: [3, 1], frame: 'd', slot: [3, 2], barsPerFrame: 2, slotStrength: [3, 1, 3, 1], beat: [3, 2] },
   '12/8': { beats: 12, beatType: 8, bar: [6, 1], frame: 'd', slot: [3, 2], barsPerFrame: 1, slotStrength: [3, 1, 2, 1], beat: [3, 2] },
 };
+/** Can a piece in this metre ("9/8") be opened at all? Composing knows fewer metres: Object.keys(METRES). */
+export const usableMetre = (name) => Object.hasOwn(METRES, name) || Object.hasOwn(PIECE_METRES, name);
 export const LENGTHS = [8, 12, 16, 24, 32];
 export const TONICS = {
   major: ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'F', 'Bb', 'Eb', 'Ab', 'Db'],

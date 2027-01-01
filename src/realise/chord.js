@@ -58,6 +58,7 @@ function omission(tones, have, N, n) {
   const room = n - have.size;
   for (const t of tones) {
     if (t.doubling || have.has(t.num)) continue;
+    if (t.keep) return null; // printed in an imported score
     if (t.optional) { cost += 0.2; continue; }
     if (t.num === 1) { cost += 0.5; continue; }
     if (n >= 3) { if (t.num !== 5) return null; cost += t.down === 2 ? 3 : 1.5; continue; } // 6/5 without its 5 is a plain 6

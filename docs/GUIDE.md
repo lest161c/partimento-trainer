@@ -49,7 +49,36 @@ Press **Save** on the practice page, or S on the keyboard. Give the piece a name
 
 The trainer keeps the notes themselves, the key, the choice of upper voices and the figuration. The piece stays there after you close the browser.
 
+**Move** puts a piece into a folder. The shelf shows one folder after another; press a name to open or close it. "Next piece" on the practice page then stays in the folder.
+
 The shelf belongs to this browser on this device. If you clear the browser's data, it is gone. "Save the shelf to a file" makes a safe copy, and "Add pieces from a file" brings it back, also on another device.
+
+## Importing scores
+
+Any score in MusicXML can become a partimento: its bass with figures, and a suggestion for the upper voices.
+
+1. Open **Library**, **My shelf**, and press **Import scores**. Or drop the files anywhere on the page. Several at once are fine.
+2. Look at the title and the composer. If the file names no composer, the field asks for one. "Unknown" is allowed.
+3. Choose a folder, or type the name of a new one.
+4. Press **Import**, then **Practise it now**.
+
+The line above the preview says where the figures come from:
+
+| What the page says | What it means |
+|---|---|
+| Figures as printed | The score has a basso continuo. Its bass and its figures are taken as they stand. |
+| Figures read from the other parts | The score has no figures. The program reads the chords that sound over the bass, without passing notes. This is a suggestion. |
+| Figures by the rule of the octave | There is only a bass. |
+
+You can choose another bass, other bars, another source of the figures and another key. To correct a figure, press it or the bass note above it, type for example `6/5`, `7/#` or `#`, and press Enter. Two figures one after the other are typed with a space: `7 6`. An empty field is a plain triad. Corrected places are marked.
+
+On the practice page an imported piece works like the historical basses: other keys, drills, figurations. If the upper parts of the score are at most three single lines, you find them under **Voicing** as "The original parts".
+
+Good to know:
+
+- Programs write MusicXML under Export: MuseScore, Sibelius, Finale, Dorico. Their own files, PDF and pictures cannot be read.
+- An exercise has one metre and one key signature and at most 96 bars. From a longer score the page suggests 32 bars.
+- The files stay on your computer. An imported piece cannot travel in a link; save the shelf to a file instead.
 
 ## Rules of the octave
 
@@ -82,12 +111,13 @@ Each scale opens as a small piece in the manner of the composer, with a metre, a
 - **C. Pattern.** A thick line marks a pattern that you can drill, for example a cadence.
 - **D. Figures.** The intervals above the bass, as in the old prints.
 - **E. Scale degrees.** The place of the bass note in the current key, always in a circle. So a 6 is an interval, and ⑥ is a degree.
-- **F. Form line.** The whole piece in one line. Press a pattern to loop it, or drag over bar numbers to loop these bars. In a new piece with a form the top row shows its parts: press a letter to loop that part.
+- **F. Form line.** The whole piece in one line. Press a pattern to loop it, or drag over bar numbers to loop these bars. In a piece with a form the top row shows its parts: press a letter to loop that part. In melodies each letter is a line of the verse, in partimenti a part between cadences; the same letter means that the music comes back.
 - **G. Now.** The figure, the bass note and its degree, in large type.
 - **H. Keyboard.** A square mark is the bass, round marks are the upper voices.
 - **I. Player.** Stop, step back, play, step forward, loop, tempo.
 - **J. Realisation.** Hidden, top voice only, or shown. **Uncover** shows everything for a moment.
 - **K. Picture.** Opens the panel described below.
+- **Analysis.** Under the score, closed at first. It lists each part with its keys, its patterns, in melodies also its chords, and the way into a new key. In melodies and historical basses this is the reading of the program, not of the composer.
 
 "View, sound" holds the rest: which labels are shown, the size of the score, the metronome, the count-in and ten sounds, among them harpsichord, piano, organs and strings.
 

@@ -16,6 +16,7 @@ test('the slow movement: first piece, detail, link, and leaving it', { timeout: 
     await p.click('detail-frame'); await wait(400); const frame = await count(); await p.click('detail-chords'); await wait(400);
     assert.ok(frame < full); assert.equal(await p.eval('partimento.practice.exercise.sonata.detail'), 'chords'); assert.deepEqual(await json(p, 'partimento.practice.exercise.key'), key);
     await p.click('detail-full'); await wait(400); assert.equal(await count(), full);
+    assert.match(await p.eval('document.getElementById("analysis").textContent'), /Theme.*Climax.*Theme again/s); // the analysis names the parts
     await p.click('tab-settings'); assert.ok(await p.eval('document.getElementById("form-sonata").checked && !document.getElementById("sonata-note").hidden'));
     await p.click('block-sus_76');
     assert.deepEqual(await json(p, '[partimento.state.settings.form.id, partimento.state.settings.blocks.map((b) => b.id), partimento.state.settings.modulation.enabled]'), ['auto', ['sus_76'], true]);

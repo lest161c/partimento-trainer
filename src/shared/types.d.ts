@@ -52,6 +52,7 @@ export interface Note {
 }
 export interface Figure { number: number | null; accidental: -2 | -1 | 0 | 1 | 2 | null }
 export interface Harmony {
+  numeral?: string; // given pieces only: the chord in the key of its place, "V7/IV"
   id: string; // "h1", "h2", ...
   start: Frac; dur: Frac;
   block: number; // index into blocks (the block that begins here if elided)
@@ -63,18 +64,21 @@ export interface Harmony {
 export interface BlockSpan {
   index: number; id: string; variant: string; role: BlockRole; label: string;
   start: Frac; end: Frac; // end = end of its last harmony; overlaps the next block when that one is elided
+  short?: string; // name for a narrow place
   key: Key; relation: Relation; drilled: boolean; // true if the user selected this block id
   answerOf: number | null; // imitation only: index of the voice phrase it answers, otherwise null
 }
 export interface KeySpan {
   key: Key; relation: Relation; start: Frac; end: Frac; // contiguous, cover the piece; a new span begins at the pivot harmony
   pivot: null | { harmony: string; oldDegree: Degree; newDegree: Degree; signal: Degree }; // signal = first new degree foreign to the old key
+  signal?: Degree | null; // given pieces only: the new note, also where no common chord leads over
+  passing?: true; // given pieces only: shorter than two bars and no line closes in it, told as touched and not as a new key
   confirmedBy: number | null; // block index of the cadence in this key
 }
 export interface Exercise {
   version: 1; id: string; // "pt-" + 8 hex digits of hash32(JSON.stringify(settings)+attempt)
   title: string; settings: Settings; attempt: number;
-  metre: Settings['metre']; bars: number; length: Frac;
+  metre: Settings['metre'] | '2/4' | '3/2' | '3/8' | '9/8' | '6/4' | '4/2'; bars: number; length: Frac; // the last six only in historical and imported pieces
   key: Key; fifths: number; // written key signature, constant for the whole piece
   tempo: { beat: Frac; bpm: number; words?: string };
   voices: { id: VoiceId; staff: 1 | 2 }[]; // top to bottom, bass always last
@@ -83,6 +87,7 @@ export interface Exercise {
   balance?: Partial<Record<VoiceId, number>>; // loudness of a voice in playback, 1 = usual
   plain?: Exercise; // the same music as plain chords, for an exercise in a texture: figurations are drilled on this
   form?: FormSpans; // only when the settings ask for a form (SPEC-FORMS.md)
+  outline?: { form: 'song' | 'ternary' | 'period' | 'bar' | null; sections: { letter: string; start: Frac; end: Frac }[] }; // only in pieces of the library: the form as src/library/analyse.js reads it; empty if there is one part
   returns?: (number | null)[]; // per harmony: index of the harmony it repeats
   churchMode?: { name: ChurchMode; final: PitchClass }; // motets: key.mode is only the third over the final, `fifths` is the signature of the church mode
   lowest?: Note[]; // motets: the lowest sounding voice as one gapless line, ids "L1", "L2" ...: the figured bass for practice
@@ -93,6 +98,11 @@ export interface Exercise {
 export interface SonataFacts {
   detail: 'full' | 'frame' | 'chords'; // with ornaments, main notes, plain chords: the same piece with layers taken away
   parts: { part: 'theme' | 'answer' | 'chain' | 'climax' | 'return'; start: Frac; close: Frac; relation: string }[]; // close = the arrival; relation = its key against the home key
+}
+/** An imported score before it is an exercise: SPEC-IMPORT.md, section 3; read by cleanSource in src/library/source.js. */
+export interface Source {
+  version: 1; title: string; composer: string; metre: string; fifths: number; key: { tonic: string; mode: Mode };
+  notes: string; figures: string; given: 'printed' | 'parts' | 'octave'; firstBar: number; tempo?: number; upper?: { voice: 'S' | 'A' | 'T'; notes: string }[];
 }
 export interface FormSpans {
   id: string; sections: { letter: string; start: Frac; end: Frac }[];
