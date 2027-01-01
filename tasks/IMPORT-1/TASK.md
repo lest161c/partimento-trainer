@@ -36,7 +36,7 @@ Import any score in MusicXML and practise it as a partimento. If a basso continu
 - Build started: lane A (1, then 2) and lane B (3, then 4) side by side; then three reviews (music, page, code) and one round of corrections.
 - Added by the user: a printed continuo is always what the exercise is built on.
 - Baseline, 20963f0 on a clean copy with a fresh build: 821 of 821 tests pass. In the main checkout 13 of 819 failed; its `dist` is older than its last commits. Build before the browser tests.
-- Build, three reviews and corrections done. 32 findings of the reviews: all corrected but two, which were refused (below), and the merge, done here.
+- Build, three reviews and corrections done. 31 findings of the reviews; not corrected: appoggiaturas read as chord tones (below). The merge with `main` was done here.
 - `main` (4a4fe19, analysis under the score) merged into this branch; imported pieces get the analysis too. 821 of 822 test scores import and are analysed without an error; the other one is percussion only.
 - After the merge: 938 of 938 tests pass; fingerprints and all 162 library pieces as on `main`. On a phone-wide window with a fixed scrollbar the dialog was cut off: corrected, browser tests run again.
 
