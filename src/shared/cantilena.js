@@ -93,15 +93,18 @@ export function phrasesOf(bars, form = null, settings = null) {
   const before = (p, i) => form.phrases.slice(0, i).filter((q) => q.motif === p.motif).length;
   const dance = ['waltz', 'mazurka'].includes(settings?.genre);
   if (form) return form.phrases.map((p, i) => ({ from: p.from, bars: p.bars, motif: p.motif, richer: form.id !== 'ground' && p.like !== null && (settings.form?.returns === 'varied' || before(p, i) > 2 && before(p, i) % 2 === 1 && before(p, form.phrases.length) > 5),
-    later: before(p, i) > (dance ? 0 : 1), turns: before(p, i) % 2 === 1 && p.bars > 1 && form.id !== 'ground', coda: p.close === 'coda', ...(dance ? { middle: p.motif[0] !== form.phrases[0].motif[0] && p.close !== 'coda' } : {}), known: form.id !== 'ground' && before(p, i) > 0, ...(form.id === 'ground' ? { variation: i } : {}) }));
+    later: before(p, i) > (dance ? 0 : 1), turns: Boolean(settings?.idea) && before(p, i) % 2 === 1 && p.bars > 1 && form.id !== 'ground', coda: p.close === 'coda', ...(dance ? { middle: p.motif[0] !== form.phrases[0].motif[0] && p.close !== 'coda' } : {}), known: form.id !== 'ground' && before(p, i) > 0, ...(form.id === 'ground' ? { variation: i } : {}) }));
   const out = [];
   for (let at = 0, k = 0; at < bars; k++) { const n = bars - at < 7 && bars - at > 4 ? bars - at : Math.min(4, bars - at); out.push({ from: at, bars: n, motif: 'aaba'[k % 4], section: k % 4 === 2 ? 1 : 0 }); at += n; }
   return out;
 }
 
+/** A piece from a combination has a tune, however easy it is, unless a plain top voice is wished for. */
+export const alwaysSings = (settings) => Boolean(settings.idea && ownPlays(settings)) && settings.upperDiminution !== 'none';
+
 /** How much the line may move: 0 plain, 1 simple, 2 rich. */
 export function richness(settings, level) {
-  if (level === 'none') return ownPlays(settings) ? 1 : 0;
+  if (level === 'none') return alwaysSings(settings) ? 1 : 0;
   return level === 'florid' || (settings.upperDiminution === 'style' && settings.difficulty >= 4) ? 2 : 1;
 }
 
@@ -386,7 +389,9 @@ function path(on) {
   return out;
 }
 
-const LOW = 69;
+/** Where the tune of a combination begins: above its chords, which fill the octave below it. Other pieces use the whole compass. */
+export const compass = (settings) => (settings.idea && ownPlays(settings) ? { floor: 69, low: 69, swing: 8, pull: 1.1 } : { floor: 65, low: 63, swing: 5, pull: 0.5 });
+const TURN = 3;
 const CLIMBS = 16; // places that are tried
 /** Places for the one high point, best first: a chord note or a leaning note above all other frames, a beat long and on a beat, near 70 per cent of the piece, never in the coda (`ending`) and rather not where a known phrase begins (`recalled`).
  *  Not in music that comes back later, since its return would reach as high; but a return may leave its model there and rise above it, after the first note of a harmony. */
@@ -403,13 +408,12 @@ function summits(on, frames, total, ending, recalled) {
   return out.sort((a, b) => b.score - a.score).slice(0, CLIMBS);
 }
 
-const FLOOR = 69; // where the arch begins: the tune lies above its chords, which fill the octave below it
 /** The arch the hand follows: from the middle of the voice up to the high point and back, with a smaller arch in every phrase. */
-export function archOf(phrases, frameBars, random) {
-  const peak = 0.64 + 0.12 * random.next();
+export function archOf(phrases, frameBars, random, settings) {
+  const { floor, swing } = compass(settings), peak = 0.64 + 0.12 * random.next();
   return (bar) => {
     const t = bar / frameBars, p = phrases.find((x) => x.from <= bar && x.from + x.bars > bar), k = p ? (bar - p.from) / p.bars : 0;
-    return FLOOR + (80 - FLOOR) * (t < peak ? 0.75 * (t / peak) ** 1.3 + (t > peak - 0.12 ? 0.25 : 0) : 1 - 0.85 * ((t - peak) / (1 - peak)) ** 0.8) + 5 * Math.max(0, 1 - Math.abs(t - peak) * frameBars) + 8 * Math.sin(Math.PI * Math.min(1, k * 1.15)) - 4 + (p?.middle ? -5 : p?.middle === false ? 1 : 0) + (p?.variation === undefined ? 0 : p === phrases.at(-1) ? -12 : p === phrases.at(-2) ? 2 : 0); // the middle part lies elsewhere
+    return floor + (80 - floor) * (t < peak ? 0.75 * (t / peak) ** 1.3 + (t > peak - 0.12 ? 0.25 : 0) : 1 - 0.85 * ((t - peak) / (1 - peak)) ** 0.8) + 5 * Math.max(0, 1 - Math.abs(t - peak) * frameBars) + swing * Math.sin(Math.PI * Math.min(1, k * 1.15)) - swing / 2 + (p?.middle ? -5 : p?.middle === false ? 1 : 0) + (p?.variation === undefined ? 0 : p === phrases.at(-1) ? -12 : p === phrases.at(-2) ? 2 : 0); // the middle part lies elsewhere
   };
 }
 
@@ -448,7 +452,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
   on.forEach(prepare);
   const dance = Boolean(GENRE[settings.genre]?.[3]);
   let top = null;
-  const places = summits(on, frames, total, (t) => phrases.some((p) => t >= (p.from + (p.coda || p.variation && p === phrases.at(-1) ? 0 : p.bars - 1)) * spb * SLOT && t < (p.from + p.bars) * spb * SLOT), (t) => phrases.some((p) => p.known && t >= p.from * spb * SLOT && t < (p.from + p.bars / 2) * spb * SLOT)), arch = archOf(phrases, total / (spb * SLOT), { next: () => 0.5 }), banned = new Set(), whole = on, roof = Math.max(...frames.map((f) => midi(f.pitch))) + 3;
+  const places = summits(on, frames, total, (t) => phrases.some((p) => t >= (p.from + (p.coda || p.variation && p === phrases.at(-1) ? 0 : p.bars - 1)) * spb * SLOT && t < (p.from + p.bars) * spb * SLOT), (t) => phrases.some((p) => p.known && t >= p.from * spb * SLOT && t < (p.from + p.bars / 2) * spb * SLOT)), arch = archOf(phrases, total / (spb * SLOT), { next: () => 0.5 }, settings), banned = new Set(), whole = on, roof = Math.max(...frames.map((f) => midi(f.pitch))) + 3;
   /** The attacks with room for this high point: it lasts a beat, and the way up and down is marked. */
   const climbing = (x) => {
     const down = x.o.tick + SLOT, list = whole.filter((o) => !(o.tick > x.o.tick && o.tick < down)).map((o) => ({ ...o, climb: undefined }));
@@ -461,14 +465,18 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
     return { list, top: { o: list[i], m: x.m } };
   };
   let place = null;
+  const { low } = compass(settings);
   const price = (wishes, list = on) => list.forEach((o, i) => o.cands.forEach((c) => {
     if (!c) return;
     c.price = c.cost + 0.05 * Math.max(0, Math.abs(c.m - arch(o.tick / (spb * SLOT))) - 4) + (c.type === 'A' && banned.has(o.of) ? NO : 0);
     if (top) { if (o === top.o && c.m === top.m) c.price -= 25; else if ((c.type !== 'F' || top.o.of === o.of) && c.m >= top.m) c.price += 12; else if (c.type !== 'F' && c.m === top.m - 1) c.price += 0.6; } else c.price += 4 * Math.max(0, c.m - roof); // rather no high point than one that sticks out
     if (top && o.tick < top.o.tick && o.tick >= top.o.tick - 6 * SLOT) c.price += 0.12 * Math.max(0, Math.abs(c.m - top.m + 2 + (1.2 * (top.o.tick - o.tick)) / SLOT) - 3); // the way up
-    c.price += 0.15 * Math.max(0, LOW - c.m); // below that the tune drowns in its chords
+    c.price += 0.15 * Math.max(0, low - c.m); // below that the tune drowns in its chords
     if (wishes?.[i] !== undefined) c.price += c.d === wishes[i] ? -4 : 0;
   }));
+  // a phrase that is sung a second time turns elsewhere in its second half: there every note but those of the hand position would rather be another
+  const turning = phrases.flatMap((p) => { const q = p.turns && phrases.find((x) => x.motif === p.motif); return q && q.bars === p.bars ? [{ from: (p.from + p.bars / 2) * spb * SLOT, to: (p.from + p.bars) * spb * SLOT, way: (p.from - q.from) * spb * SLOT }] : []; });
+  const elsewhere = () => turning.length && on.forEach((o) => { const t = turning.find((x) => o.tick >= x.from && o.tick < x.to), c = t && line[place.get(o.tick - t.way)]; if (c) for (const x of o.cands) if (x?.m === c.m) x.price += TURN; });
   let line = null;
   const reached = (list, l) => { // 3 left by step, 2 by a third, 1 reached or left by a leap, 0 not at all
     const i = l ? list.indexOf(top.o) : -1, up = i > 0 && l[i - 1] ? l[i].d - l[i - 1].d : 9, down = i > 0 && l[i + 1] ? l[i].d - l[i + 1].d : 9;
@@ -492,7 +500,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
       const wishes = on.map((o) => { const g = o.of.like, i = place.get(o.tick - o.of.tick + (g?.tick ?? 0)); return g && !o.extra && !o.free && i !== undefined && line[i] && on[i].of === g ? line[i].d + dia(o.of.pitch) - dia(g.pitch) : undefined; });
       wishes.forEach((w, i) => { const g = on[i].of.like; if (g && w !== undefined) wishes[place.get(on[i].tick - on[i].of.tick + g.tick)] ??= line[place.get(on[i].tick - on[i].of.tick + g.tick)].d; });
       if (top?.o.of.like) on.forEach((o, i) => { if (o.of === top.o.of && !o.frame) wishes[i] = undefined; }); // there the return goes its own way
-      price(wishes); line = path(on);
+      price(wishes); elsewhere(); line = path(on);
       if (!line) return null;
     }
     // appoggiaturas must not make parallels from harmony to harmony

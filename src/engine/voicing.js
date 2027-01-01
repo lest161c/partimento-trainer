@@ -1,6 +1,7 @@
 // Upper voices: shortest path through all legal hand positions per harmony; the rules are SPEC section 7.
 import { RANGES, HAND_SPANS, rangesFor } from '../shared/constants.js';
 import { degreePc, midi, dia, pcKey, withOctave, fromDia, parseDegree } from '../shared/pitch.js';
+import { compass } from '../shared/cantilena.js';
 
 const NO = Infinity;
 const perfect = (dm, dd) => { const s = ((dd % 7) + 7) % 7, p = ((dm % 12) + 12) % 12; return s === 4 && p === 7 ? 5 : s === 0 && p === 0 ? 8 : 0; };
@@ -201,7 +202,7 @@ export function voiceEvents(events, { pitches: bass, ends }, settings, rng, bind
   events.forEach((e, i) => {
     const n = Math.min(voices, e.voicesMax - 1), info = analyse(e, events[i + 1]), pc = (d) => pcKey(degreePc(e.key, d));
     const base = { event: i, info, n, like: like?.[i] ?? null, bass: bass[i], bassEnd: ends[i], bassTop: Math.max(midi(bass[i]), midi(ends[i])), bassLow: Math.min(midi(bass[i]), midi(ends[i])),
-      aim: aimAt(e.tick), pull: aim ? 1.1 : 0.16, apart: Boolean(aim), bassDegree: e.bass, openGoal: (e.source === 'sch_cudworth' && i === events.length - 1), fixed: e.topFixed, dir: e.guideDir, dirHard: e.guideHard,
+      aim: aimAt(e.tick), pull: aim ? compass(settings).pull : 0.16, apart: Boolean(aim), bassDegree: e.bass, openGoal: (e.source === 'sch_cudworth' && i === events.length - 1), fixed: e.topFixed, dir: e.guideDir, dirHard: e.guideHard,
       melody: e.melody ? (p) => e.melody.map(([d]) => midi(fromDia(degreePc(e.key, d), dia(p) + parseDegree(d).degree - parseDegree(e.top).degree))) : null };
     // in two parts the top voice has to bring the leading note of a new key
     const ln = e.key.mode === 'major' ? '7' : '#7', needsLn = voices === 1 && e.source.startsWith('mod_') && e.bass !== ln && info.tones.some((t) => t.degree === ln && t.leading);

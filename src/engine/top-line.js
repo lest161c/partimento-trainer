@@ -1,13 +1,12 @@
 // Hands the harmonies of a romantic piece to the singing line (src/shared/cantilena.js) and puts the result in the place of the plain top voice.
 import { METRES, STYLES } from '../shared/constants.js';
-import { chordOf, phrasesOf, richness, sing, SLOT } from '../shared/cantilena.js';
+import { alwaysSings, chordOf, phrasesOf, richness, sing, SLOT } from '../shared/cantilena.js';
 import { degreePc, dia, pcKey } from '../shared/pitch.js';
-import { ownPlays } from '../figuration/scenes.js';
 import { closesOnTonic } from '../shared/catalogue.js';
 import { diminutionLevels } from './diminution.js';
 import { attackBreaches } from './texture.js';
 
-export const sings = (settings) => settings.language === 'romantic' && (diminutionLevels(settings).top !== 'none' || ownPlays(settings)); // a piece from a combination has a tune, however easy it is
+export const sings = (settings) => settings.language === 'romantic' && (diminutionLevels(settings).top !== 'none' || alwaysSings(settings));
 /** Seconds of a sixteenth note. */
 export const sixteenth = (settings) => { const M = METRES[settings.metre], bpm = settings.tempo === 'auto' ? STYLES[settings.style].tempo[settings.metre] ?? 72 : settings.tempo; return 60 / bpm / ((4 * M.beat[0]) / M.beat[1]); };
 export const phrasesFor = (form, bars, settings) => phrasesOf(bars, form, settings);

@@ -1,8 +1,7 @@
 // The singing top line of the romantic language (src/shared/cantilena.js) over another voicing of the same harmonies.
 import { METRES } from '../shared/constants.js';
-import { chordOf, phrasesOf, richness, sing, SLOT } from '../shared/cantilena.js';
+import { alwaysSings, chordOf, phrasesOf, richness, sing, SLOT } from '../shared/cantilena.js';
 import { add, cmp, div, frac, mul, toNumber } from '../shared/fraction.js';
-import { ownPlays } from '../figuration/scenes.js';
 import { closesOnTonic } from '../shared/catalogue.js';
 import { degreePc, pcKey } from '../shared/pitch.js';
 import { rng } from '../shared/random.js';
@@ -14,7 +13,7 @@ export const sings = (settings) => settings.language === 'romantic';
 
 /** `exercise` has plain voices from `voices[i]` over `events[i]`; the top one is replaced. Unchanged where no line is wanted or found. */
 export function singOver(exercise, events, bass, voices, { ornaments = true } = {}) {
-  const { settings, metre, notes, form } = exercise, M = METRES[metre], kind = settings.difficulty > 1 || settings.upperDiminution !== 'style' ? topKind(settings) : 'none', own = ownPlays(settings);
+  const { settings, metre, notes, form } = exercise, M = METRES[metre], kind = settings.difficulty > 1 || settings.upperDiminution !== 'style' ? topKind(settings) : 'none', own = alwaysSings(settings);
   if ((kind === 'none' && !own) || !notes.S?.length || events.some((e) => e.melody) || cmp(events[0].at, [0, 1]) > 0) return exercise;
   const tick = (t) => Math.round(SLOT * toNumber(div(t, M.slot))), time = (n) => mul(frac(n, SLOT), M.slot), perBar = (M.frame === 'd' ? 4 : 3) * SLOT, total = tick(exercise.length);
   const lower = Object.fromEntries(Object.keys(notes).filter((v) => v !== 'S').map((v) => [v, notes[v].map((n) => ({ tick: tick(n.start), ticks: tick(n.dur), p: n.pitch }))]));

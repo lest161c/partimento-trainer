@@ -85,7 +85,7 @@ function realise(candidate, settings, attempt, number, why, { bind = true, turn 
   let bass = placeBass(events, rng(settings.seed, 'bass', attempt, number));
   if (!bass) { why.push('bass'); return null; }
   const returns = events.some((e) => e.like !== undefined), spb = METRES[settings.metre].frame === 'd' ? 4 : 3, bars = slots / spb;
-  const arch = settings.language === 'romantic' ? archOf(phrasesFor(candidate.plan.form, bars, settings), bars, rng(settings.seed, 'arch', attempt, number)) : null, aim = arch && ((tick) => arch(tick / TICKS / spb));
+  const arch = settings.language === 'romantic' ? archOf(phrasesFor(candidate.plan.form, bars, settings), bars, rng(settings.seed, 'arch', attempt, number), settings) : null, aim = arch && ((tick) => arch(tick / TICKS / spb));
   if (returns) bass = placeBass(events, rng(settings.seed, 'bass', attempt, number), likeness(events, (i) => bass.pitches[i]).map((p) => p && midi(p))) ?? bass;
   const { pitches, ends } = bass;
   let v = voiceEvents(events, bass, settings, rng(settings.seed, 'voicing', attempt, number), bind, null, aim);
@@ -166,6 +166,7 @@ export function composeWithSkeleton(settings, { attempt = 0 } = {}) {
   const tries = rulesFor(settings).length ? [0, 1, 2, 3, 4, 5] : [0];
   const finish = (best) => ({ exercise: assemble({ ...best, settings, attempt, home: best.c.home, plan: best.c.plan, moves: best.c.moves }),
     skeleton: best.events.map((e, i) => ({ harmony: `h${i + 1}`, top: e.top, fixed: e.topFixed, first: e.topFirst, voicesMax: e.voicesMax })) });
+  const failing = (c) => (tries.length > 1 ? (c.unheard ?? 0) + c.plan.dropped.filter((d) => !d.startsWith('relaxed')).length : 0); // promises that are not kept, chosen blocks that found no place
   let reserve = null;
   for (const [relax, loosen, form, again] of [...forms.flatMap((f) => [...tries.map((n) => [0, 0, f, n]), [0, 2, f, 0]]), ...STEPS_DOWN]) {
     if (reserve && !again) break;
@@ -187,13 +188,13 @@ export function composeWithSkeleton(settings, { attempt = 0 } = {}) {
     kept.sort(byScore);
     if (sings(settings)) { // singing costs the most, so only the best frames get a melody; the best of these wins
       const sung = kept.splice(0).slice(0, SUNG).map((r) => ({ ...r, voices: singTop(r, r.voices, r.c.plan.form, rng(settings.seed, 'cantilena', attempt)) }));
-      kept.push(...sung.map((r) => ({ ...r, score: r.worth - dullness(r) - 1.2 * flatness(r.voices.S) })).sort((a, b) => (a.c.unheard ?? 0) - (b.c.unheard ?? 0) || a.c.plan.dropped.length - b.c.plan.dropped.length || byScore(a, b))); // a better tune is no reason to leave out a pattern
+      kept.push(...sung.map((r) => ({ ...r, score: r.worth - dullness(r) - 1.2 * flatness(r.voices.S) })).sort((a, b) => failing(a.c) - failing(b.c) || a.c.plan.dropped.length - b.c.plan.dropped.length || byScore(a, b))); // a better tune is no reason to leave out a pattern
     }
     if (globalThis.TRACE) globalThis.TRACE([relax, loosen], list.length, n, why.splice(0));
     if (!kept.length) continue;
-    if (!kept[0].c.unheard) return finish(kept[0]);
+    if (!failing(kept[0].c)) return finish(kept[0]);
     if (!form || loosen || tries.length < 2) return finish(reserve ?? kept[0]);
-    reserve ??= kept[0];
+    if (!reserve || failing(kept[0].c) < failing(reserve.c)) reserve = kept[0];
   }
   if (reserve) return finish(reserve);
   throw noSolution(`no exercise for these settings (${[...new Set(why)].slice(0, 4).join('; ') || 'no plan'})`);
