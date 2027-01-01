@@ -18,7 +18,7 @@ export const PLAYS = {
     way('sixteenths', '4/4', [66, 80], 'rising_run', { tune: 'plain', shapes: 'period:8 sentence:16' }),
   ],
   rom_cadences: [ // the one preset in which a hymn is at home
-    way('chorale', '4/4', [44, 54], 'full_chords free_voices', { ...minor, tune: 'march', shapes: 'ternary:24' }),
+    way('chorale', '4/4', [44, 54], 'full_chords', { ...minor, tune: 'march', shapes: 'ternary:24' }),
     way('sarabande', '3/4', [54, 66], 'low_gymnopedie free_voices', { tune: 'plain', shapes: 'ternary:24' }),
     way('pulsing', '4/4', [54, 66], 'creeping_chords inner_arpeggio', { tune: 'still', shapes: 'ternary:24' }),
   ],
@@ -53,14 +53,14 @@ export const PLAYS = {
   ],
   rom_funeral: [
     way('bells', '4/4', [46, 58], 'march nocturne', { tune: 'march', shapes: 'ternary:24 ternary:32', weight: 3 }),
-    way('procession', '4/4', [44, 52], 'full_chords nocturne', { tune: 'march', shapes: 'ternary:24' }),
+    way('procession', '4/4', [44, 52], 'full_chords', { tune: 'march', shapes: 'ternary:24' }),
     way('late_chords', '4/4', [46, 54], 'after_held inner_arpeggio', { tune: 'march', shapes: 'ternary:24' }),
   ],
   rom_fantasia_plan: [
     way('storm', '4/4', [80, 96], 'rising_run full_chords free_voices', { shapes: 'ABCA:32' }),
     way('sweeping', '4/4', [66, 80], 'etude tune_below full_chords', { shapes: 'ABACA:32' }),
     way('pulsing', '12/8', [54, 66], 'soft_chords nocturne etude', { shapes: 'ABCA:32' }),
-    way('octaves', '4/4', [72, 84], 'full_chords etude creeping_chords', { ...minor, tune: 'march', shapes: 'ABCA:32' }),
+    way('octaves', '4/4', [72, 84], 'etude full_chords creeping_chords', { ...minor, tune: 'march', shapes: 'ABCA:32' }),
   ],
   rom_minor_colour: [ // the lowered 6 lies in an inner voice and has to be heard there
     way('drops', '4/4', [60, 72], 'repeated_note tune_below', { tune: 'song', shapes: 'ternary:24' }),
@@ -180,7 +180,7 @@ export const PLAYS = {
   fantasia: [
     way('storm', '4/4', [60, 108], 'rising_run full_chords free_voices'),
     way('sweeping', '4/4', [60, 108], 'etude tune_below full_chords'),
-    way('octaves', '4/4', [60, 108], 'full_chords etude creeping_chords', { ...minor, tune: 'march' }),
+    way('octaves', '4/4', [60, 108], 'etude full_chords creeping_chords', { ...minor, tune: 'march' }),
     way('pulsing', '12/8', [44, 76], 'soft_chords nocturne etude'),
   ],
   intermezzo: [
@@ -205,7 +205,7 @@ export const PLAYS = {
   ],
   funeral_march: [
     way('bells', '4/4', [40, 66], 'march nocturne', { weight: 3 }),
-    way('procession', '4/4', [40, 66], 'full_chords nocturne'),
+    way('procession', '4/4', [40, 66], 'full_chords'),
     way('late_chords', '4/4', [40, 66], 'after_held inner_arpeggio'),
   ],
   // ---- any other piece in the romantic language, or a metre that none of the ways above has

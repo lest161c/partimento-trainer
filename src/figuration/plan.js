@@ -37,7 +37,7 @@ export function draft(ex, choice, reserved = []) {
   const hands = list.filter((p) => p.hand), kinds = amount === 'all' ? 0 : MANNER_BY_ID[c.manner]?.kinds, all = list.filter((p) => !p.hand), free = all.filter((p) => !p.at.includes('cadence'));
   const kept = kinds ? order(free, (p) => (p.weight >= 5 ? 1000 : p.weight), makeRng(ex.settings.seed ?? 0, 'kinds', c.manner, c.turn)).slice(0, kinds) : free, graces = all.filter((p) => !free.includes(p) || kept.includes(p)); // a piece lives on few figures
   const items = hands.length ? carry(ex, { hands, graces, map, r, amount, until, render, through: reserved.through }).flatMap((x) => shares(ex, x, list, render)).flatMap((x) => (reserved.through && (!x.voices.includes('S') || romantic(x)) ? [x] : without(x, reserved))) : [];
-  for (const V of ['B', 'S']) items.push(...adorn(ex, { graces: graces.filter((p) => p.voice === V), V, map, r, amount, until, taken: [...items, ...reserved.map((x) => ({ ...x, voices: [V] }))], quick: quickOf(ex, c.pace), choice: c }));
+  for (const V of ['B', 'S']) items.push(...adorn(ex, { graces: graces.filter((p) => p.voice === V), V, map, r, amount, until: ex.settings?.language === 'romantic' && !ex.piece && !c.model && amount !== 'all' ? sub(ex.length, mul(bar, [2, 1])) : until, taken: [...items, ...reserved.map((x) => ({ ...x, voices: [V] }))], quick: quickOf(ex, c.pace), choice: c }));
   items.sort((a, b) => cmp(a.from, b.from) || (a.layer < b.layer ? -1 : a.layer > b.layer ? 1 : 0));
   return { items, played, until };
 }
@@ -218,7 +218,7 @@ function adorn(ex, { graces, V, map, r, amount, until, taken, quick, choice }) {
       return { p, place, weight: place && fits(p, x) && (x.next || home === 'final') ? p.weight * (home && home !== 'close' ? 40 : 1) * (x.seq && at.includes('sequence') ? 3 : 1) * (at.length ? 1 : 0.02) : 0 };
     }).filter((y) => y.weight);
   }
-  function fits(p, x) { return possible(p.id, x.note, x.next, quick, p.play); }
+  function fits(p, x) { return !(p.id === 'trill' && ex.settings?.language === 'romantic' && !ex.piece && toNumber(x.note.dur) > 1.5) && possible(p.id, x.note, x.next, quick, p.play); }
   const groups = new Map();
   for (const x of all) { x.pool = pool(x); if (x.pool.length) groups.has(x.group) ? groups.get(x.group).push(x) : groups.set(x.group, [x]); }
   const gap = mul(METRES[ex.metre].bar, amount === 'few' ? [1, 1] : [1, 2]), picked = new Map();

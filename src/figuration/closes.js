@@ -3,6 +3,7 @@
 import { HAND_SPANS, METRES, RANGES } from '../shared/constants.js';
 import { add, cmp, eq, frac, key, mod, mul, sub, toNumber } from '../shared/fraction.js';
 import { degreePc, dia, midi, pcDegree, samePitch, STEPS } from '../shared/pitch.js';
+import { bareTune } from '../shared/cantilena.js';
 import { rng } from '../shared/random.js';
 import { writeVoice } from '../realise/rhythm.js';
 import { CLOSES, NEUTRAL } from './close-data.js';
@@ -92,8 +93,8 @@ function composed(source, c, levels, avoid) {
   const none = { ex: source, regions: [], report: { missed: 0, plain: 0 } }, language = source.settings?.language ?? 'baroque';
   const manner = c.manner in CLOSES ? CLOSES[c.manner] : NEUTRAL[language], compound = compoundOf(source.metre), data = manner?.[compound ? 'c' : METRES[source.metre].beats % 3 ? 4 : 3];
   if (!data || c.model || c.manner === 'own') return none; // the reader's own set is played as he set it: closes belong to the manners
-  const fixed = Boolean(source.piece), r = rng(source.settings?.seed ?? 0, 'closes', c.manner, c.turn), pace = speedOf(source), bar = METRES[source.metre].bar, wide = language === 'romantic';
-  const fits = (x) => (!/slow/.test(x.when ?? '') || pace < 1.5) && (!/quick/.test(x.when ?? '') || pace >= 1.5) && read(x.text).flat().every((t) => !t.len || pace / toNumber(t.len) <= 13);
+  const fixed = Boolean(source.piece), r = rng(source.settings?.seed ?? 0, 'closes', c.manner, c.turn), pace = speedOf(source), bar = METRES[source.metre].bar, wide = language === 'romantic', bare = wide && !fixed && bareTune(source.settings);
+  const fits = (x) => (!/slow/.test(x.when ?? '') || pace < 1.5) && (!/quick/.test(x.when ?? '') || pace >= 1.5) && read(x.text).flat().every((t) => !t.len || pace / toNumber(t.len) <= 13 && (!bare || toNumber(t.len) >= 0.25));
   const drawn = (list) => { const left = (list ?? []).filter(fits).map((x) => ({ ...x, weight: x.w })), out = []; while (left.length) { const x = r.weighted(left); out.push(x); left.splice(left.indexOf(x), 1); } return out; };
   const singable = (parts) => parts.flat().every((t) => !t.len || pace / toNumber(t.len) <= 13), ops = data.ops ?? [];
   /** A formula in the shape it has in this piece, then as it stands in the data. */
@@ -120,7 +121,8 @@ function composed(source, c, levels, avoid) {
     const P = source.form?.phrases ?? [], broad = ({ x, parts }) => Boolean(x.late) || toNumber(total(parts.at(-1))) >= 2; // an arrival on the second beat makes room as well
     if (wide && data === manner[3] && close.kind === 'full' && ((data.roomy && levels.get(close.phrase) === 2) || (P[close.phrase]?.like == null && !P.some((p) => p.like === close.phrase)))) lines.sort((a, b) => broad(b) - broad(a)); // nothing holds these chords in place: room for a broad dominant
     if (pulse) lines.sort((a, b) => (beats(b.parts) === beats(pulse.parts)) - (beats(a.parts) === beats(pulse.parts)));
-    if (model?.parts.length && !again) lines = [{ x: model.x, parts: model.parts }, ...lines];
+    if (wide && !fixed && (bare || close.final)) { const notes = ({ parts }) => Math.max(...parts.map((p) => p.length / Math.max(1, toNumber(total(p))))) + parts.flat().length; lines.sort((a, b) => Math.max(4, notes(a)) - Math.max(4, notes(b))); } // broad at the very end, and throughout under a plain tune
+    if (model?.parts.length && !again && !(wide && close.final)) lines = [{ x: model.x, parts: model.parts }, ...lines];
     const tails = [...(model && !close.final && !again ? [{ text: model.after }] : []), ...turn(close.final ? order.last : close.kind === 'half' ? order.stay : order.after), ...(close.kind === 'half' ? ['5/*', '7,/*', '2/*'] : ['1/*', '3/*', '5/*']).map((text) => ({ text }))]; // at the least one long note
     const level = levels.get(close.phrase) ?? (changes(source, close) ? 1 : 0); used.set(close.phrase, level);
     const made = attempt(ex, close, lines, tails, { fixed, still: fixed || level === 3, level, places: model && placesIn(source, close.phrase) === placesIn(source, model.phrase) ? model.places : null, avoid, wide, floor, bar, compound, span, fresh: data.fresh && close.kind === 'full', onTonic: onTonic && close.kind === 'full' });

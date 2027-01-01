@@ -56,6 +56,8 @@ const TUNES = {
 };
 /** The wishes for the tune of a piece that was drawn from a combination or a kind of piece; nothing for any other. */
 const tuneOf = (settings) => (ownPlays(settings) ? TUNES[playOf(settings)?.tune] ?? {} : {});
+/** No closes and ornaments in short notes for this tune. */
+export const bareTune = (settings) => Boolean(settings && tuneOf(settings).bare);
 const UPBEAT_SHARE = 0.55; // of the pieces try to begin with an upbeat; not every first harmony has room for it
 // Variations over a ground: notes in one bar of 6/8 (a bar of the frame has a third more), from plain to flowing, the last one calm again.
 const GROW = [3, 5, 8, 11];
@@ -186,7 +188,12 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
     for (const t of [...on.keys()]) if (t > f.tick && t < f.tick + f.ticks) on.delete(t);
     for (const o of [...on.values()]) { const t = o.tick + f.echo; if (t > f.tick && t < f.tick + f.ticks && !o.soft && !(held.has(f) && (o.rest || t >= f.tick + f.ticks / 2))) on.set(t, { ...o, frame: undefined, tick: t }); }
   });
-  const list = () => [...on.values()].sort((a, b) => a.tick - b.tick);
+  /** The bar before the last one is calmer than the rest: the harmonies and at most one note between them on a beat. */
+  const list = () => {
+    const from = total - 2 * bar, to = total - bar, quiet = frames.at(-1)?.tick === to && phrases.every((p) => p.variation === undefined) ? [...on.values()].filter((o) => o.tick > from && o.tick < to && !o.frame && !o.rest) : [];
+    for (const o of quiet.filter((x) => x.tick % SLOT).concat(quiet.filter((x) => !(x.tick % SLOT)).slice(1))) on.delete(o.tick);
+    return [...on.values()].sort((a, b) => a.tick - b.tick);
+  };
   if (phrases.some((p) => p.richer)) {
     const all = list();
     all.forEach((o, i) => {
@@ -223,7 +230,7 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
   return list();
   /** The tune enters after the accompaniment: late in the first harmony, so that it leads into the next one as an upbeat, or, where the way of playing asks for it, after one beat. The phrases that bring the first one back begin in the same way. */
   function begin({ late = false }) {
-    const starts = (late || rng(settings.seed ?? 0, 'upbeat').next() < UPBEAT_SHARE ? phrases.filter((p, i) => p.variation === undefined && (!i || p.motif === phrases[0].motif && !p.richer && (late || settings.form?.returns !== 'varied'))) : []).map((p) => p.from * bar);
+    const starts = (late || rng(settings.seed ?? 0, 'upbeat', settings.idea ?? settings.genre ?? '').next() < UPBEAT_SHARE ? phrases.filter((p, i) => p.variation === undefined && (!i || p.motif === phrases[0].motif && !p.richer && (late || settings.form?.returns !== 'varied'))) : []).map((p) => p.from * bar);
     const two = random.next() < 0.5; // how long the upbeat is, the same in every phrase
     for (const t of starts) {
       const f = frames.find((x) => x.tick === t), next = frames[frames.indexOf(f) + 1], step = SLOT;
