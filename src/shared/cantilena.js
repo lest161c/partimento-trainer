@@ -398,14 +398,15 @@ const TURN = 3;
 const CLIMBS = 16; // places that are tried
 /** Places for the one high point, best first: a chord note or a leaning note above all other frames, a beat long and on a beat, near 70 per cent of the piece, never in the coda (`ending`) and rather not where a known phrase begins (`recalled`).
  *  Not in music that comes back later, since its return would reach as high; but a return may leave its model there and rise above it, after the first note of a harmony. */
-function summits(on, frames, total, ending, recalled) {
+function summits(on, frames, total, ending, recalled, calm) {
   const models = new Set(frames.flatMap((f) => (f.like ? [f.like] : []))), out = [];
+  const around = (t) => { const l = frames.filter((f) => f.tick < t && f.tick + f.ticks > t - 4 * SLOT); return l.reduce((a, f) => a + midi(f.pitch), 0) / l.length; }; // the bar before: the way up begins there
   for (const [i, o] of on.entries()) {
     const t = o.tick / total, after = on.find((x) => x.tick >= o.tick + SLOT);
     if (t < 0.5 || t > 0.85 || o.tick % SLOT || o.rest || o.of.sung || ending(o.tick) || on[i - 1].rest || !after || (after.rest && after.tick === o.tick + SLOT) || on.some((x) => x.tick > o.tick && x.tick < o.tick + SLOT && x.frame) || (o.frame && o.of.like)) continue;
     const high = Math.max(...frames.map((f) => (o.frame && f === o.of ? 0 : midi(f.pitch))));
     for (const c of o.cands) if (c && ('FC'.includes(c.type) ? !c.tense : c.type === 'A' && c.d > dia(o.of.pitch)) && c.m > high && c.m <= high + 7) {
-      out.push({ o, m: c.m, score: -4 * Math.max(0, Math.ceil((c.d - dia(o.of.pitch)) / 3) - on.filter((x) => x.tick > o.of.tick && x.tick <= o.tick).length) + 1.8 * Math.min(6, c.m - high) - 14 * Math.abs(t - 0.7) - (models.has(o.of) ? 5 : o.of.like ? 1 : 0) - (recalled(o.tick) ? 5 : 0) - 0.5 * Math.max(0, c.m - midi(o.of.pitch) - 3) + (o.strong ? 1.5 : 0) + (c.type === 'A' ? 1.5 : 0) });
+      out.push({ o, m: c.m, score: -4 * Math.max(0, Math.ceil((c.d - dia(o.of.pitch)) / 3) - on.filter((x) => x.tick > o.of.tick && x.tick <= o.tick).length) + 1.8 * Math.min(6, c.m - high) - 14 * Math.abs(t - 0.7) - (models.has(o.of) ? 5 : o.of.like ? 1 : 0) - (recalled(o.tick) ? 5 : 0) - 0.5 * Math.max(0, c.m - midi(o.of.pitch) - 3) - (calm ? 1.5 * Math.max(0, c.m - around(o.tick) - 9) : 0) + (o.strong ? 1.5 : 0) + (c.type === 'A' ? 1.5 : 0) });
     }
   }
   return out.sort((a, b) => b.score - a.score).slice(0, CLIMBS);
@@ -418,6 +419,24 @@ export function archOf(phrases, frameBars, random, settings) {
     const t = bar / frameBars, p = phrases.find((x) => x.from <= bar && x.from + x.bars > bar), k = p ? (bar - p.from) / p.bars : 0;
     return floor + (80 - floor) * (t < peak ? 0.75 * (t / peak) ** 1.3 + (t > peak - 0.12 ? 0.25 : 0) : 1 - 0.85 * ((t - peak) / (1 - peak)) ** 0.8) + 5 * Math.max(0, 1 - Math.abs(t - peak) * frameBars) + swing * Math.sin(Math.PI * Math.min(1, k * 1.15)) - swing / 2 + (p?.middle ? -5 : p?.middle === false ? 1 : 0) + (p?.variation === undefined ? 0 : p === phrases.at(-1) ? -12 : p === phrases.at(-2) ? 2 : 0); // the middle part lies elsewhere
   };
+}
+
+/** What only a look at more than three notes shows, in the tune of a combination: two notes in turn for a bar or longer, a fifth or more there and back, a bar that suddenly lies a sixth higher within a phrase.
+ *  @returns {{i: number, by: number}[]} the attacks whose notes should be others, and how much dearer these become */
+function restless(on, line, bar, starts) {
+  const L = [], out = [];
+  line.forEach((c, i) => { const last = L.at(-1); if (c && last?.c && last.c.m === c.m) { last.all.push(i); last.end = on[i].tick + on[i].ticks; } else L.push({ c, all: [i], tick: on[i].tick, end: on[i].tick + on[i].ticks }); });
+  const dear = (x, by) => { for (const i of x.all) out.push({ i, by }); };
+  for (let i = 0; i + 1 < L.length;) {
+    let k = i + 1;
+    while (L[i].c && L[k]?.c && L[k + 1]?.c?.m === L[k - 1].c?.m) k++;
+    if (k - i >= 4 && L[k].end - L[i].tick >= bar) for (let j = i + 2; j <= k; j++) dear(L[j], L[j].c.type === 'F' ? 1.5 : 4); // the first two may stay
+    i = Math.max(i + 1, k);
+  }
+  for (let i = 1; i + 1 < L.length; i++) { const [a, b, c] = [L[i - 1].c, L[i].c, L[i + 1].c]; if (a && b && c && Math.abs(b.d - a.d) > 3 && Math.abs(c.d - b.d) > 3 && (b.d - a.d) * (c.d - b.d) < 0) for (const x of [L[i - 1], L[i], L[i + 1]]) dear(x, x.c.type === 'F' ? 2 : 6); }
+  const mean = (k) => { let sum = 0, all = 0; line.forEach((c, i) => { const t = c ? Math.min(on[i].tick + on[i].ticks, (k + 1) * bar) - Math.max(on[i].tick, k * bar) : 0; if (t > 0) { sum += t * c.m; all += t; } }); return all ? sum / all : null; };
+  for (let k = 1; k * bar < on.at(-1).tick; k++) { const a = mean(k - 1), b = mean(k); if (a !== null && b !== null && b - a >= 8 && !starts.includes(k * bar)) line.forEach((c, i) => { if (c && on[i].tick >= (k - 1) * bar && on[i].tick < (k + 1) * bar && (on[i].tick < k * bar ? c.m <= a : c.m >= b)) out.push({ i, by: 3 }); }); }
+  return out;
 }
 
 /** @param {{frames: object[], lower: Record<string, object[]>, phrases: object[], settings: object, rich: number, second: number, random: object, total: number}} x
@@ -455,7 +474,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
   on.forEach(prepare);
   const dance = Boolean(GENRE[settings.genre]?.[3]);
   let top = null;
-  const places = summits(on, frames, total, (t) => phrases.some((p) => t >= (p.from + (p.coda || p.variation && p === phrases.at(-1) ? 0 : p.bars - 1)) * spb * SLOT && t < (p.from + p.bars) * spb * SLOT), (t) => phrases.some((p) => p.known && t >= p.from * spb * SLOT && t < (p.from + p.bars / 2) * spb * SLOT)), arch = archOf(phrases, total / (spb * SLOT), { next: () => 0.5 }, settings), banned = new Set(), whole = on, roof = Math.max(...frames.map((f) => midi(f.pitch))) + 3;
+  const places = summits(on, frames, total, (t) => phrases.some((p) => t >= (p.from + (p.coda || p.variation && p === phrases.at(-1) ? 0 : p.bars - 1)) * spb * SLOT && t < (p.from + p.bars) * spb * SLOT), (t) => phrases.some((p) => p.known && t >= p.from * spb * SLOT && t < (p.from + p.bars / 2) * spb * SLOT), Boolean(settings.idea)), arch = archOf(phrases, total / (spb * SLOT), { next: () => 0.5 }, settings), banned = new Set(), whole = on, roof = Math.max(...frames.map((f) => midi(f.pitch))) + 3;
   /** The attacks with room for this high point: it lasts a beat, and the way up and down is marked. */
   const climbing = (x) => {
     const down = x.o.tick + SLOT, list = whole.filter((o) => !(o.tick > x.o.tick && o.tick < down)).map((o) => ({ ...o, climb: undefined }));
@@ -468,6 +487,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
     return { list, top: { o: list[i], m: x.m } };
   };
   let place = null;
+  const worn = new Map(); // notes that made the line restless, by attack and pitch
   const { low } = compass(settings);
   const price = (wishes, list = on) => list.forEach((o, i) => o.cands.forEach((c) => {
     if (!c) return;
@@ -476,6 +496,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
     if (top && o.tick < top.o.tick && o.tick >= top.o.tick - 6 * SLOT) c.price += 0.12 * Math.max(0, Math.abs(c.m - top.m + 2 + (1.2 * (top.o.tick - o.tick)) / SLOT) - 3); // the way up
     c.price += 0.15 * Math.max(0, low - c.m); // below that the tune drowns in its chords
     if (wishes?.[i] !== undefined) c.price += c.d === wishes[i] ? -4 : 0;
+    const more = worn.get(o.tick)?.get(c.m); if (more && !(top && o === top.o)) c.price += more;
   }));
   // a phrase that is sung a second time turns elsewhere in its second half: there every note but those of the hand position would rather be another
   const turning = phrases.flatMap((p) => { const q = p.turns && phrases.find((x) => x.motif === p.motif); return q && q.bars === p.bars ? [{ from: (p.from + p.bars / 2) * spb * SLOT, to: (p.from + p.bars) * spb * SLOT, way: (p.from - q.from) * spb * SLOT }] : []; });
@@ -496,15 +517,15 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
   if (!line) return null;
   const mild = top && reached(on, line) > 1;
   place = new Map(on.map((o, i) => [o.tick, i]));
-  for (let round = 0; round < 8; round++) {
-    if (round) { price(null); line = path(on); }
-    if (!line) return null;
+  const compose = () => { for (let round = 0; round < 8; round++) {
+    if (round || worn.size) { price(null); line = path(on); }
+    if (!line) return false;
     if (frames.some((f) => f.like)) { // second hearing: what returns sings the notes of the first time, moved into its key
       const wishes = on.map((o) => { const g = o.of.like, i = place.get(o.tick - o.of.tick + (g?.tick ?? 0)); return g && !o.extra && !o.free && i !== undefined && line[i] && on[i].of === g ? line[i].d + dia(o.of.pitch) - dia(g.pitch) : undefined; });
       wishes.forEach((w, i) => { const g = on[i].of.like; if (g && w !== undefined) wishes[place.get(on[i].tick - on[i].of.tick + g.tick)] ??= line[place.get(on[i].tick - on[i].of.tick + g.tick)].d; });
       if (top?.o.of.like) on.forEach((o, i) => { if (o.of === top.o.of && !o.frame) wishes[i] = undefined; }); // there the return goes its own way
       price(wishes); elsewhere(); line = path(on);
-      if (!line) return null;
+      if (!line) return false;
     }
     // appoggiaturas must not make parallels from harmony to harmony
     const bad = frames.filter((f, i) => i && [f, frames[i - 1]].every((g) => line[place.get(g.tick)]) && [f, frames[i - 1]].some((g) => line[place.get(g.tick)].type === 'A') && Object.values(lower).some((list) => {
@@ -513,6 +534,18 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
     }));
     if (!bad.length) break;
     for (const f of bad) { banned.add(f); banned.add(frames[frames.indexOf(f) - 1]); }
+  } return true; };
+  if (!compose()) return null;
+  if (settings.idea && !phrases.some((p) => p.variation !== undefined)) { // the whole line is looked at a few times, and the calmest one stays
+    const bar = spb * SLOT, starts = phrases.filter((p, i) => i && p.motif !== phrases[i - 1].motif).map((p) => p.from * bar), weigh = (l) => restless(on, l, bar, starts);
+    let best = line, faults = weigh(line);
+    for (let n = 0, now = faults; n < 4 && now.length; n++) {
+      for (const { i, by } of now) { const at = worn.get(on[i].tick) ?? new Map(); at.set(line[i].m, (at.get(line[i].m) ?? 0) + by); worn.set(on[i].tick, at); }
+      if (!compose()) break;
+      now = weigh(line);
+      if (now.length < faults.length && (!top || reached(on, line) >= Math.min(2, reached(on, best)))) [best, faults] = [line, now];
+    }
+    line = best;
   }
   const out = [], peak = top && Math.max(...line.map((c) => c?.m ?? 0)) === top.m && line.filter((c) => c?.m === top.m).length === 1 && mild ? on.indexOf(top.o) : -1;
   on.forEach((o, i) => {
