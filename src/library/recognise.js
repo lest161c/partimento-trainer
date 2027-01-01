@@ -7,7 +7,7 @@ import { degreePc, dia, midi, pcDegree, samePc, STEPS } from '../shared/pitch.js
 import { localKeys } from './build.js';
 
 const E = 1e-6, num = toNumber;
-const plain = (d) => d?.at(-1);
+const plain = (d) => d?.at(-1), sharp = (d) => d.replace('#', '♯').replace('b', '♭');
 const over = (bass, pc) => ((STEPS.indexOf(pc.step) - STEPS.indexOf(bass.step) + 7) % 7) + 1;
 const lead = (key) => degreePc(key, key.mode === 'major' ? '7' : '#7');
 
@@ -55,8 +55,42 @@ function byRule(g, up) {
 /** Over the dominant: L = the leading note sounds, 4 = the tonic note keeps its place on a beat. */
 const stages = (r, g, key) => g.parts.map((s) => (s.pcs.some((p) => samePc(p, lead(key))) ? 'L' : s.pcs.some((p) => samePc(p, key.tonic)) && (s.len >= r.beat - E || Math.abs((s.q - g.q0) % r.beat) < E) ? '4' : '')).join('').replace(/(.)\1+/g, '$1');
 
+const ROMAN = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V', 6: 'VI', 7: 'VII' }, half = (a, b) => (((midi({ ...b, octave: 4 }) - midi({ ...a, octave: 4 })) % 12) + 12) % 12;
+/** The chord over its root: {root, minor, dim, seventh, dominant}, or null if the notes do not stand in thirds. */
+function chordOf(pcs) {
+  const gap = (a, b) => (STEPS.indexOf(b.step) - STEPS.indexOf(a.step) + 7) % 7;
+  const root = pcs.filter((a) => pcs.every((b) => [0, 2, 4, 6].includes(gap(a, b))) && pcs.some((b) => gap(a, b) === 2)).sort((a, b) => Math.max(...pcs.map((x) => gap(a, x))) - Math.max(...pcs.map((x) => gap(b, x))))[0];
+  if (!root) return null;
+  const note = (n) => pcs.find((x) => gap(root, x) === n), third = half(root, note(2)), fifth = note(4) ? half(root, note(4)) : 7, seventh = note(6) ? half(root, note(6)) : null;
+  return third === 3 || third === 4 ? { root, third, fifth, seventh } : null;
+}
+const scaleNote = (key, pc) => { const d = pcDegree(key, pc); return Boolean(d) && (/^[1-7]$/.test(d) || (key.mode === 'minor' && d === '#7')); };
+/** Roman numeral of a chord in a key: "V7", "vi", "vii°", and for a borrowed dominant "V7/IV". `next` is the chord after it, {root}. */
+export function numeralOf(pcs, key, next = null) {
+  const c = chordOf(pcs); if (!c) return null;
+  const { root, third, fifth, seventh } = c, sign = (fifth === 6 ? (seventh === 10 ? 'ø' : '°') : fifth === 8 ? '+' : '') + (seventh === null ? '' : '7'), cased = (d, low) => (low ? ROMAN[d].toLowerCase() : ROMAN[d]);
+  const degree = pcDegree(key, root); if (pcs.every((pc) => scaleNote(key, pc)) && degree) return cased(degree.at(-1), third === 3) + sign;
+  const major = third === 4 && fifth === 7 && (seventh === null || seventh === 10), dim = third === 3 && fifth === 6, leads = (by, step) => STEPS.map((_, i) => degreePc(key, String(i + 1))).find((x) => half(root, x) === by && (STEPS.indexOf(x.step) - STEPS.indexOf(root.step) + 7) % 7 === step);
+  const name = (x) => { const d = pcDegree(key, x), up = degreePc(key, String(((Number(d) + 1) % 7) + 1)); return cased(d, half(x, up) === 3); };
+  const goal = major ? leads(5, 3) : dim ? leads(1, 1) : null;
+  if (goal && !samePc(goal, key.tonic)) return `${major ? 'V' : 'vii'}${sign}/${name(goal)}`;
+  const two = third === 3 && !goal ? leads(10, 6) : null; // the chord before a borrowed dominant
+  if (two && next && !samePc(two, key.tonic) && (samePc(next.root, two) || half(two, next.root) === 7)) return `ii${sign}/${name(two)}`;
+  return degree ? `${/^[b#]/.test(degree) && !(key.mode === 'minor' && degree === '#7') ? (degree[0] === 'b' ? '♭' : '♯') : ''}${cased(degree.at(-1), third === 3)}${sign}` : null;
+}
+/** One numeral or null for each chord of the list; a six-four that waits on the dominant counts with it. */
+function numerals(list) {
+  const pcs = list.map((x) => [x.bass, ...x.tones.map((t) => t.pc)].filter((p, i, l) => l.findIndex((o) => samePc(o, p)) === i));
+  return list.map((x, i) => {
+    const c = chordOf(pcs[i]), after = pcs.slice(i + 1, i + 3).map(chordOf).find(Boolean);
+    if (c && samePc(c.root, x.key.tonic) && samePc(x.bass, degreePc(x.key, '5')) && list[i + 1] && samePc(list[i + 1].bass, x.bass)) return null;
+    if (c && samePc(c.root, degreePc(x.key, '3')) && samePc(x.bass, degreePc(x.key, '5')) && c.seventh === null) return 'V'; // the sixth over 5 stands for its fifth
+    return numeralOf(pcs[i], x.key, after);
+  });
+}
+
 function cadences(r, G) {
-  const out = [];
+  const out = [], names = numerals(r.list);
   for (let k = 1; k < G.length; k++) {
     const g = G[k], p = G[k - 1], key = g.key, was = pcDegree(key, p.bass), before = G[k - 2], prior = before && pcDegree(key, before.bass), seventh = was === '5' && p.parts.some((x) => ['4', '2'].every((d) => x.pcs.some((pc) => samePc(pc, degreePc(key, d))))), led = sounds(p, lead(key)) || seventh, triad = !g.ns.has(6) && !g.ns.has(4);
     const done = (id, weight, extra = {}) => out.push({ from: k - 1, to: k, id, key, weight, prep: 2, ...extra });
@@ -72,6 +106,7 @@ function cadences(r, G) {
     }
     if (g.d === '4' && was === '5' && led && g.parts[0].ns.has(2) && G[k + 1] && pcDegree(key, G[k + 1].bass) === '3' && ready && /4/.test(way)) out.push({ from: k - 1, to: k + 1, id: 'cad_evaded', key, weight: 16, prep: 2 });
     if (!g.end) continue;
+    const before0 = out.length;
     if (g.d === '5' && sounds(g, lead(key)) && was !== '5') {
       if (key.mode === 'minor' && was === '6' && p.parts.some((s) => s.ns.has(6))) done('cad_phrygian', 28, { prep: 1 });
       else if (was === '#4' && prior === '4' && topHas(r, g, key, lead(key) && (key.mode === 'major' ? '7' : '#7'))) out.push({ from: k - 2, to: k, id: 'sch_converging', key, weight: 28, prep: 1 });
@@ -80,6 +115,9 @@ function cadences(r, G) {
       if (was === '2' && led) done('ren_tenor', 24, { prep: 1 });
       else if (was === '4' && !p.parts.some((x) => x.len >= r.beat - E && x.pcs.some((pc) => samePc(pc, lead(key))))) done('ren_plagal', 22, { prep: 0 });
     }
+    // a line that ends in another way is told by its last chord and the step of the bass
+    const last = names.slice(g.from, g.to + 1).findLast(Boolean);
+    if (out.length === before0 && !out.some((x) => x.to === k) && last && was && g.d) done('', 24, { prep: 0, close: last, label: `Close on ${last}${scaleNote(key, p.bass) && scaleNote(key, g.bass) ? `, bass ${sharp(was)} to ${sharp(g.d)}` : ''}` });
   }
   return out;
 }
@@ -134,8 +172,10 @@ function schemata(r, G) {
   for (let k = 0; k + 3 < G.length; k++) {
     if (!resolves(G[k], G[k + 1]) || !resolves(G[k + 2], G[k + 3])) continue;
     const by = semitones(G[k + 1], G[k + 3]), minorFirst = sounds(G[k + 1], degreePc({ tonic: G[k + 1].bass, mode: 'minor' }, '3'));
-    if (by === -2 && minorFirst) out.push({ from: k, to: k + 3, id: 'sch_fonte', key: { tonic: G[k + 3].bass, mode: 'major' }, weight: 17 });
-    if (by === 2 && !minorFirst) out.push({ from: k, to: k + 3, id: 'sch_monte', key: G[k + 3].key, weight: 17 });
+    // the second goal of a Fonte is the tonic, a Monte goes to 4 and 5: of the home key, or of the key before or after
+    const near = [r.home, G[k].key, G[k - 1]?.key, G[k + 4]?.key ?? G[k + 3].key].filter(Boolean), goals = (a, b) => near.some((key) => pcDegree(key, G[k + 1].bass) === a && pcDegree(key, G[k + 3].bass) === b && near.slice(0, 1).concat(G[k + 4]?.key ?? []).includes(key));
+    if (by === -2 && minorFirst && goals('2', '1')) out.push({ from: k, to: k + 3, id: 'sch_fonte', key: { tonic: G[k + 3].bass, mode: 'major' }, weight: 17 });
+    if (by === 2 && !minorFirst && goals('4', '5')) out.push({ from: k, to: k + 3, id: 'sch_monte', key: G[k + 3].key, weight: 17 });
   }
   G.forEach((g, k) => {
     const key = g.key;
@@ -228,7 +268,7 @@ export function readPatterns(ex, ends = [], { given = false, ownTop = true, fixe
     const moves = motions(r, G), chained = (f) => /^ro_/.test(f.id) && G.filter((g, n) => g.q0 >= f.q0 - E && g.q1 <= f.q1 + E && moves.some((m) => /^(seq_step|sus_)/.test(m.id) && m.from <= n && n <= m.to)).reduce((sum, g) => sum + g.q1 - g.q0, 0) > 0.6 * (f.q1 - f.q0); // a scale that carries a chain of suspensions is that chain
     const own = fixed.filter((f) => !chained(f)).map((f) => { const from = Math.max(0, G.findLastIndex((g) => g.q0 <= f.q0 + E)), to = Math.max(from, G.findLastIndex((g) => g.q0 < f.q1 - E)), dir = { ro_up: 1, ro_down: -1 }[f.id]; return { ...f, from, to, own: f, ...(dir ? { label: scaleName(G, { from, to, dir }).label } : {}) }; });
     const found = [...cadences(r, G), ...moves, ...schemata(r, G)].filter((x) => ownTop || !NAMED_BY_TOP.has(x.id));
-    patterns = choose(G, found, own).map((t) => (t.own ? { ...t.own, label: t.label, ...keyUntil(t.own.q1) } : { id: t.id, label: t.label ?? standaloneLabel(t.id) ?? BLOCK_BY_ID[t.id].label, key: t.key, relation: list[G[t.to].to].relation, q0: G[t.from].q0, q1: G[t.to].q1 }));
+    patterns = choose(G, found, own).map((t) => (t.own ? { ...t.own, label: t.label, ...keyUntil(t.own.q1) } : { id: t.id, label: t.label ?? standaloneLabel(t.id) ?? BLOCK_BY_ID[t.id].label, key: t.key, relation: list[G[t.to].to].relation, ...(t.close ? { short: t.close, close: true } : {}), q0: G[t.from].q0, q1: G[t.to].q1 }));
   };
   read();
   while (settle(r, patterns)) read();
@@ -243,5 +283,5 @@ export function readPatterns(ex, ends = [], { given = false, ownTop = true, fixe
     const [old, x] = [list[i - 1], list[i]];
     if (old.key !== x.key && !belongs(x, old.key) && list[i - 2].key === old.key && !r.closes(old.q0, old.q1) && !patterns.some((p) => /^cad_/.test(p.id) && p.key === old.key && Math.abs(p.q1 - old.q1) < E) && belongs(old, x.key) && belongs(old, old.key)) { old.key = x.key; old.relation = x.relation; i++; }
   }
-  return { keys: list.map(({ key, relation }) => ({ key, relation })), patterns, turns: turnings(list), groups: groupsOf(r).map((g) => ({ q0: g.q0, q1: g.q1, pitch: g.pitch, key: g.key, degree: g.d, root: rootOf(g) })) };
+  return { keys: list.map(({ key, relation }) => ({ key, relation })), patterns, turns: turnings(list), numerals: numerals(list), groups: groupsOf(r).map((g) => ({ q0: g.q0, q1: g.q1, pitch: g.pitch, key: g.key, degree: g.d, root: rootOf(g) })) };
 }

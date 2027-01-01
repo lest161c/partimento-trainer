@@ -34,7 +34,7 @@ export function translator(lang) {
     return found.replace(HOLE, (hole) => (parts[i] === undefined ? hole : keys(parts[i++])));
   }
   /** Nothing to translate: signs, form letters, degrees in Roman numerals. */
-  const silent = (text) => !/[A-Za-z]{2}/.test(text) || /^[A-Z]{2,6}$/.test(text) || /^[♭♯ivIV°, \d/]+$/.test(text), rest = (text) => text.replace(KEY, '');
+  const silent = (text) => !/[A-Za-z]{2}/.test(text) || /^[A-Z]{2,6}$/.test(text) || /^[♭♯ivIV°ø+–…., \d/]+$/.test(text), rest = (text) => text.replace(KEY, '');
   /** Names joined by commas, "and", "or", brackets. The longest known run wins, because some names contain a comma themselves. */
   function list(text, missing) {
     const said = []; // a quoted name is one bit, whatever stands in it
@@ -64,7 +64,7 @@ export function translator(lang) {
     const attempt = (way) => { const left = [], out = way(left); if (out !== null && (!best || left.length < best.left.length)) best = { out, left }; return best?.left.length === 0; };
     const ways = [];
     const quoted = QUOTED.exec(text); if (quoted) ways.push((m) => lang.quote(turn(quoted[1], m)));
-    const sentences = text.split(/(?<=[a-z\d)"♭♯][.!?]"?) +(?=[A-Z"(\d])/);
+    const sentences = text.split(/(?<=[a-zIV°\d)"♭♯][.!?]"?) +(?=[A-Z"(\d])/);
     if (sentences.length > 1) ways.push((m) => sentences.map((s) => turn(s, m)).join(' '));
     for (const [rule, to] of lang.rules) { const m = rule.exec(text); if (m) ways.push((left) => to.replace(/([$&])(\d)/g, (_, kind, n) => (m[n] === undefined ? '' : kind === '&' ? notes(m[n]) : turn(m[n], left)))); }
     ways.push((m) => list(text, m));

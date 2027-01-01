@@ -1,5 +1,6 @@
 // Answers "what is happening at quarter q?" for playback, stepping and drawing. Pure.
 import { METRES } from '../shared/constants.js';
+import { chordsOf } from '../library/analyse.js';
 import { hintOf } from '../shared/catalogue.js';
 import { MEANS_BY_ID, meansOf } from '../shared/modulations.js';
 import { degreePc, members, midi } from '../shared/pitch.js';
@@ -22,7 +23,7 @@ function passageHint(exercise, block) {
   if (/^Sequence/.test(block.label)) return 'The bass says the same again on other steps';
   const from = toNumber(block.start), to = toNumber(block.end), bass = exercise.harmonies.filter((h) => toNumber(h.start) >= from - EPS && toNumber(h.start) < to - EPS).map((h) => degreeText(h.bass)).filter((d, i, l) => d !== l[i - 1]);
   if (/^(Rising|Falling) scale/.test(block.label) && bass.length > 1) return `The bass goes by step from ${bass[0]} to ${bass.at(-1)}`;
-  return bass.length ? `No named pattern. Bass: ${bass.slice(0, 8).join(' ')}${bass.length > 8 ? ' …' : ''}` : '';
+  return bass.length ? `Bass: ${bass.slice(0, 8).join(' ')}${bass.length > 8 ? ' …' : ''}` : '';
 }
 /** Short explanation of a block span, for the "Now" panel. */
 export function blockHint(exercise, block) {
@@ -37,7 +38,9 @@ export function blockHint(exercise, block) {
   if (!exercise.outline) return hintOf(block.id, block.variant);
   // a given piece: a key may also change inside a pattern
   const next = exercise.blocks[block.index + 1], inside = exercise.keys.slice(1).find((k) => toNumber(k.start) >= toNumber(block.start) - EPS && toNumber(k.start) < toNumber(next?.start ?? block.end) - EPS);
-  return [block.role === 'modulation' ? '' : block.id && !/^(Rising|Falling) scale/.test(block.label) ? hintOf(block.id, block.variant) : passageHint(exercise, block), inside && turnText(exercise, inside)].filter(Boolean).join('. ');
+  const told = block.role === 'modulation' ? '' : block.id === 'ren_plagal' ? 'The line closes from IV to I, without a dominant' : block.id && !/^(Rising|Falling) scale/.test(block.label) ? hintOf(block.id, block.variant) : passageHint(exercise, block);
+  const chords = chordsOf(exercise.harmonies.filter((h) => toNumber(h.start) >= toNumber(block.start) - EPS && toNumber(h.start) < toNumber(block.end) - EPS));
+  return [told === 'Opening' ? '' : told, block.role !== 'filler' && chords.length > 1 && chords.length < 9 && `Chords: ${chords.join(' – ')}`, inside && turnText(exercise, inside)].filter(Boolean).join('. ');
 }
 
 export function indexExercise(exercise) {

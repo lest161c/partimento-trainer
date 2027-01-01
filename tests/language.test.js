@@ -121,7 +121,7 @@ test('the analysis of every melody and every partimento has German', () => {
       for (const b of index.blocks) { look(blockTitle(x, b)); look(blockHint(x, b)); } for (const r of rowsOf(index)) r.turns.forEach(look); for (const h of x.harmonies) look(h.note ?? '');
     }
   }
-  look('Loop this part'); assert.deepEqual([...missing], []);
+  look('Loop this part'); assert.equal(say('Close on iii, bass 4 to 3'), 'Schluss auf iii, Bass 4 nach 3'); assert.equal(say('Chords: ii7/IV – IV – I. 6 of E♭ major = 2 of B♭ major. New note: 7, A'), 'Akkorde: ii7/IV – IV – I. 6 in Es-Dur = 2 in B-Dur. Neuer Ton: 7, A'); assert.equal(say('The line closes from IV to I, without a dominant. Chords: IV – I'), 'Die Zeile schließt von der IV zur I, ohne Dominante. Akkorde: IV – I'); assert.deepEqual([...missing], []);
   assert.equal(say('13 bars of 4/4, three-part form A B C D A B. Harmonise the melody.'), '13 Takte im 4/4-Takt, dreiteilige Form A B C D A B. Harmonisiere die Melodie.');
   assert.equal(say('Analysis: 6 parts, keys F major, D minor and B♭ major'), 'Analyse: 6 Teile, Tonarten F-Dur, d-Moll und B-Dur'); assert.equal(say('Analysis: one part, all in B minor'), 'Analyse: ein Teil, durchgehend in h-Moll');
   assert.equal(say('D minor is only touched in passing. New note: ♯7, C♯'), 'd-Moll wird nur vorübergehend berührt. Neuer Ton: ♯7, Cis'); assert.equal(say('The bass goes by step from ♯7 to 3'), 'Der Bass geht schrittweise von ♯7 nach 3'); assert.equal(say('B♭ major, in passing'), 'B-Dur, vorübergehend'); assert.equal(say('Falling scale, 8 to 5'), 'Fallende Tonleiter, 8 nach 5');

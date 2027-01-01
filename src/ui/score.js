@@ -3,7 +3,7 @@ import { el } from './dom.js';
 import { shownText } from './language.js';
 import { untouched } from './lang/translate.js';
 import { keyText } from './text.js';
-import { blockTitle } from './form-map.js';
+import { blockTitle, tellsChords } from './form-map.js';
 import { relationLabel } from '../shared/modulations.js';
 import { huesOf } from './form-picture.js';
 
@@ -100,7 +100,7 @@ export class Score {
     const spans = index.blocks.flatMap((b, i) => {
       const next = index.blocks[i + 1], q1 = next ? Math.min(b.q1, next.q0) : b.q1; // a shared event is shown with the later block
       return this.pieces(b.q0, q1).map(({ s, left, right }, k) => {
-        const span = el('div', { class: `span ${b.drilled ? 'drilled' : ''}`, style: `left:${left}px;width:${Math.max(12, right - left)}px;top:${s.ceiling - 22}px` }, !k && el('span', {}, starts.has(b) && el('b', { class: 'part-letter', text: starts.get(b) }), blockTitle(index.exercise, b)));
+        const span = el('div', { class: `span ${b.drilled ? 'drilled' : ''}${tellsChords(b) ? ' untold' : ''}`, style: `left:${left}px;width:${Math.max(12, right - left)}px;top:${s.ceiling - 22}px` }, !k && el('span', {}, starts.has(b) && el('b', { class: 'part-letter', text: starts.get(b) }), el('em', { class: 'name', text: blockTitle(index.exercise, b) })));
         span.span = b; return span;
       });
     });

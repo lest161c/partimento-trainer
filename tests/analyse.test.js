@@ -59,6 +59,17 @@ test('bass patterns that were set by hand for the puzzles are found again', () =
   const slots = PUZZLES.filter((y) => y.kind === 'bass' && !y.from.startsWith('own:')).flatMap((z) => z.slots.map((s) => [z, s])), missed = slots.filter(([z, s]) => !has(first(z.from), s.block, s.from, s.to)).map(([z, s]) => `${z.id}: ${s.block} at ${s.from}`);
   assert.ok(slots.length > 30); assert.ok(missed.length <= slots.length * 0.05, missed.join(', ')); // four notes of a scale may belong to the cadence they lead to
 });
+test('Ach Herr, lass dein lieb Engelein: chords, closes and what it is not', () => {
+  const x = first('melody-ach-herr'), rows = rowsOf(indexExercise(x)), chords = rows.map((r) => r.chords.map((c) => c.names).join(' | ')), names = rows.map((r) => r.patterns.map(([p]) => p).join());
+  assert.equal(x.outline.form, null, 'two like lines are no pair of Stollen'); assert.ok(x.blocks.every((b) => b.id !== 'sch_fonte'), 'C minor to B flat is no Fonte in E flat');
+  assert.equal(chords[0], 'I – V – vi – iii – ii7/IV – IV – I'); assert.match(chords[2], /V7\/IV – ii – V7\/V – V7 – I$/); assert.match(chords[8], /^V\/iv – iv .* V – I$/);
+  assert.equal(names[1], 'Close on iii, bass 4 to 3'); assert.match(names[4], /Close on I, bass 7 to 1/); assert.ok(num(x.blocks[1].start) > 3, 'the rest before the upbeat has no name');
+});
+test('every line of a verse has its close, and no stretch is told in general words', () => {
+  let open = 0, lines = 0, vague = 0;
+  for (const id of MELODY_IDS) { const x = first(id); for (const s of x.outline.sections) { lines++; if (!x.blocks.some((b) => Math.abs(num(b.end) - num(s.end)) < 1e-6 && (/^(cad_|ren_|sch_)/.test(b.id) || /^Close on/.test(b.label)))) open++; } vague += x.blocks.filter((b) => /(onic|ominant)$/.test(b.label) && b.role === 'filler').length; }
+  assert.ok(lines > 200); assert.ok(open <= lines * 0.03, `${open} of ${lines}`); assert.ok(vague < 4, String(vague));
+});
 test('the analysis is not finer than the music', () => {
   const row = (id) => first(id).blocks.map((b) => [b.id, num(b.start), num(b.end)].join(' '));
   assert.ok(row('handel-15').includes('seq_step76 22 38'), 'one chain, not two');
@@ -79,7 +90,7 @@ test('Bach: cadences, keys and schemata known from the score', () => {
   assert.ok(has(first('melody-ich-will-dich'), 'cad_double', 44, 52)); assert.ok(has(first('melody-wie-soll-ich'), 'cad_phrygian', 7, 11)); assert.ok(has(first('melody-aus-meines'), 'ro_up', 45, 49));
 });
 test('forms are read from what comes back', () => {
-  for (const [letters, form] of [['A A B A', 'song'], ['A B A', 'ternary'], ["A A'", 'period'], ['A B A B C', 'bar'], ['A A B', 'bar'], ['A B C D', null], ['A B C D A B', 'ternary'], ["A B A B'", 'period'], ['A', null]]) assert.equal(formOf(letters.split(' ')), form, letters);
+  for (const [letters, form] of [['A A B A', 'song'], ['A B A', 'ternary'], ["A A'", 'period'], ['A B A B C', 'bar'], ['A A B', null], ['A A B C C', null], ['A B C D', null], ['A B C D A B', 'ternary'], ["A B A B'", 'period'], ['A', null]]) assert.equal(formOf(letters.split(' ')), form, letters);
   const grade = openById('melody-ein-feste-burg').voicings.find((v) => v.exercise.piece.printed)?.exercise ?? first('melody-ein-feste-burg');
   assert.equal(outlineText(grade), ', bar form A B A B C D E F B'); assert.match(outlineText(first('melody-bin-ich-gleich')), /^, song form A B A B C D A B'$/);
 });

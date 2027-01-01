@@ -52,6 +52,7 @@ export interface Note {
 }
 export interface Figure { number: number | null; accidental: -2 | -1 | 0 | 1 | 2 | null }
 export interface Harmony {
+  numeral?: string; // given pieces only: the chord in the key of its place, "V7/IV"
   id: string; // "h1", "h2", ...
   start: Frac; dur: Frac;
   block: number; // index into blocks (the block that begins here if elided)
