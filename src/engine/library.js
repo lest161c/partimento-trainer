@@ -56,9 +56,15 @@ function makeMove(block, variant, mode, frame, alt, name = variant.id, layout = 
 const cache = new Map(), WAITING = { 4: [2, 2, 2, 2, 4, 4], 3: [2, 1, 2, 1, 3, 3] };
 /** Two moves that share a chord keep the top note of the first one. Does it then run into the second chord in fifths or octaves with the bass? */
 export function sharedFifths(x, y) {
-  if (!y.events[1] || !x.lastGuide) return false;
-  const pc = (d) => midi({ ...degreePc({ tonic: { step: 'C', alter: 0 }, mode: y.mode }, d), octave: 4 }) % 12, over = (top, bass) => (pc(top) - pc(bass) + 12) % 12, a = over(x.lastGuide, y.events[0].bass), b = over(y.events[1].tones.find((t) => t.guide).degree, y.events[1].bass);
-  return a === b && (a === 7 || a === 0) && y.events[0].bass !== y.events[1].bass;
+  const k = `${y.mode} ${y.no} ${x.lastGuide}`;
+  if (!fifths.has(k)) fifths.set(k, runsInFifths(x.lastGuide, y));
+  return fifths.get(k);
+}
+const fifths = new Map();
+function runsInFifths(top, { mode, events: [first, second] }) {
+  if (!second || !top || first.bass === second.bass) return false;
+  const pc = (d) => midi({ ...degreePc({ tonic: { step: 'C', alter: 0 }, mode }, d), octave: 4 }) % 12, over = (t, bass) => (pc(t) - pc(bass) + 12) % 12, a = over(top, first.bass);
+  return (a === 7 || a === 0) && a === over(second.tones.find((t) => t.guide).degree, second.bass);
 }
 /** All moves of one mode ('major'|'minor') and frame ('d'|'t'), or only those of one harmonic language. */
 export function movesFor(mode, frame, language = null) {
