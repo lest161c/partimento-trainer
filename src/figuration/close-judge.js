@@ -8,7 +8,7 @@ import { midi } from '../shared/pitch.js';
 import { parallel } from './ornaments.js';
 import { end } from './parts.js';
 
-const WEIGHT = { chord_incomplete: 4, dissonance_resolution: 4, parallel_octaves: 6, parallel_fifths: 6, voice_crossing: 4, hand_span: 2, melodic_leap: 2, augmented_second: 4, leading_note_doubled: 3 };
+const WEIGHT = { chord_incomplete: 4, dissonance_resolution: 4, parallel_octaves: 6, parallel_fifths: 6, voice_crossing: 4, hand_span: 2, melodic_leap: 2, augmented_second: 4, leading_note_doubled: 3, unheard: 0.5 };
 /** Errors by rule among the chords `first` to `last`. `free.span`: the left hand will take the inner voices, so nobody hears their leaps, and the leading note may lie in both hands and go up in both; `free.arrival`: melody and bass may reach this moment in contrary octaves. */
 function faults(ex, first, last, free) {
   const { harmonies: H } = ex, a = Math.max(0, first - 2), z = Math.min(H.length - 1, last + 2), from = H[a].start, to = end(H[z]), low = H[Math.max(0, first - 1)].start, high = end(H[last]);
@@ -19,7 +19,7 @@ function faults(ex, first, last, free) {
     if (cmp(f.start, low) < 0 || cmp(f.start, high) > 0) continue;
     const outer = f.voices.join() === 'S,B' && /^parallel/.test(f.rule);
     if (free.span && f.rule === 'melodic_leap' && !/^[SB]$/.test(f.voices[0])) continue;
-    if (free.span && f.rule === 'parallel_octaves' && f.voices[0] === 'S' && f.voices[1] !== 'B' && free.arrival && eq(f.start, free.arrival)) continue;
+    if (free.span && f.rule === 'parallel_octaves' && f.voices[0] === 'S' && f.voices[1] !== 'B' && free.arrival && eq(f.start, free.arrival)) { sum.unheard = (sum.unheard ?? 0) + 1; continue; } // the left hand lays out these voices anew; a close without them is still the better one
     if (outer && free.arrival && eq(f.start, free.arrival) && /^Consecutive/.test(f.message)) continue;
     if (f.severity === 'error') sum[f.rule] = (sum[f.rule] ?? 0) + 1;
   }

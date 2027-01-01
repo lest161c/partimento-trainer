@@ -12,9 +12,21 @@ import { loudReturn } from '../shared/returns.js';
 import { compoundOf, copy, earlier, end, later, speedOf } from './parts.js';
 import { FIGURATION_BY_ID } from './patterns.js';
 import { playOf } from './scenes.js';
-import { CEILING, DEEP, GAP, HALF, between, climb, clone, fifthOf, full, grip, hands, keysOf, lacking, moving, places, raise, registers, roll, run, short, stretches, wave } from './piano-tools.js';
+import { CEILING, DEEP, GAP, HALF, between, climb, clone, fifthOf, full, grip, hands, keysOf, lacking, moving, places, raise, registers, roll, run, short, stretches, sway, wave } from './piano-tools.js';
+import { clean } from './piano-clean.js';
 import { DEPTH, MORE, breaths, breathe, ending } from './piano-figures.js';
 
+/** At least two notes for a broken chord: where the band between bass and melody holds only one, the left hand looks further down and closer to the melody. */
+function several(x, c, [v, tones]) {
+  if (tones.length > 2) return [v, tones];
+  const low = midi(x.low), wide = grip(x, { from: low + (low < DEEP ? 7 : 3), to: Math.min(x.top - 1, CEILING), size: 3, reach: 14, near: null, centre: Math.max(55, x.top - 9) });
+  const [hand, set] = wide.length > tones.length ? ['T', wide] : [v, tones];
+  if (set.length !== 2 || c.count(x) < 5) return [hand, set];
+  // two notes that take turns for long are a trill: one of them joins an octave higher or lower
+  const m = set.map(midi), from = hand === 'A' ? Math.max(x.peak - c.reach, low + 3) : low + (low < DEEP ? 7 : 3), more = x.over.flatMap((pc) => places(pc, from, hand === 'A' ? x.top - GAP : Math.min(x.top - 1, CEILING))).filter((p) => { const all = [...m, midi(p)].sort((a, b) => a - b); return all[2] - all[0] <= 14 && all[1] - all[0] > 2 && all[2] - all[1] > 2; });
+  const third = more.length ? more.reduce((a, b) => (Math.abs(midi(b) - m[0]) < Math.abs(midi(a) - m[0]) ? b : a)) : null;
+  return [hand, third ? [...set, third].sort((a, b) => midi(a) - midi(b)) : set];
+}
 /** The figure of each texture. A figure writes the notes of one stretch: `put(voice, from, length, pitches)`; what is left open are rests. */
 const FIGURES = {
   /** One line from the low bass up through the chord and back. */
@@ -30,9 +42,10 @@ const FIGURES = {
   inner(x, c) {
     const n = c.count(x), size = Math.round(c.group / c.unit);
     if (n === 1) return c.put('B', 0, 1, full(x, c));
-    const [v, tones] = between(x, c, { from: Math.max(52, x.peak - c.reach, midi(x.low) + 3), to: x.top - GAP, reach: 12, centre: x.top - 8 }, { reach: 12 });
+    const [v, tones] = several(x, c, between(x, c, { from: Math.max(52, x.peak - c.reach, midi(x.low) + 3), to: x.top - GAP, reach: 12, centre: x.top - 8 }, { reach: 12 }));
     c.put('B', 0, n, [x.low]);
     if (!tones.length) return;
+    if (tones.length < 2 && !x.last) return c.put(v, n > 2 ? 1 : 0, n - (n > 2 ? 1 : 0), tones); // one note is no figure: it is held
     c.near = tones.map(midi);
     if (x.last) { const k = tones.length > 1 ? moving(x, c, tones.length) : 0; for (let i = 0; i < k; i++) c.put(v, i, 1, [tones[i]]); c.put(v, k, n - k, tones); return; }
     const far = v === 'T' && midi(tones[0]) - midi(x.low) > c.reach; // too far to be struck with the bass
@@ -46,12 +59,17 @@ const FIGURES = {
     if (n === 1) return c.put('B', 0, 1, full(x, c));
     let chord = hand(Math.max(midi(x.low) + 3, DEEP));
     if (chord.length < 2) { const lower = hand(midi(x.low) + (midi(x.low) < DEEP ? 7 : 3)); if (lower.length > chord.length) chord = lower; }
+    if (c.romantic && chord.length < 2 && n > 2) chord = several(x, c, ['T', chord])[1].filter((p) => midi(p) < x.top);
     if (!chord.length) return c.put('B', 0, n, [x.low]);
+    if (c.romantic && chord.length < 2 && n > 2 && !x.last) { c.put('B', 0, 1, [x.low]); return c.put('B', 1, n - 1, chord); }
     c.near = chord.map(midi);
     if (x.last) { c.put('B', 0, 1, [x.low]); return c.put('B', 1, n - 1, chord); }
+    const part = n >= 2 * size ? size : c.compound && n >= 6 ? 3 : 0, other = c.romantic && (part || x.held) ? sway(x, chord, { from: Math.max(midi(x.low) + 3, DEEP), to: Math.min(to + 3, x.top - 1), reach: Math.min(12, c.reach), way: c.turn++ % 2 ? -1 : 1 }) : []; // in the second half of a harmony one voice has moved
+    const still = c.romantic && !other.length && (part || (x.held && n > 3)); // nothing to move to: every second group is held instead
     for (let k = 0; k < n; k++) {
+      if (still && (!part || Math.floor(k / part) % 2) && (k - 1) % (part || n) === 0) { const len = Math.min((part || n) - 1, n - k); c.put('B', k, len, chord); k += len - 1; continue; }
       const end1 = c.romantic && n - k === 2 && k % size > 0 && (c.bar(x) % 4 === 1 || c.stir(x, k, 2) > 2); // no bar is like the three before it: the last chord is held, or where the tune runs
-      c.put('B', k, end1 ? 2 : 1, k % size ? chord : [x.low]); if (end1) break;
+      c.put('B', k, end1 ? 2 : 1, k % size ? other.length && (!part || Math.floor(k / part) % 2) ? other : chord : [x.low]); if (end1) break;
     }
   },
   /** A low bass note on the strong beat, close chords from C3 upwards on the others, whatever the harmony does: if it changes inside the bar,
@@ -204,7 +222,7 @@ export function piano(ex, f, c, until) {
   hands(ex, list);
   const quick = !f.chords && (c.pace === 'fast' || (c.pace === 'auto' && speed * 4 <= (f.speed ?? 6) && !(f.figure === 'wave' && metre === '12/8'))), usual = quick ? 0.25 : 0.5;
   const last = list.findLast((x) => x.h && x.last), slow = last && sub(last.start, mod(last.start, M.bar)), end1 = slow && sub(slow, M.bar);
-  const state = { compound, metre: { ...M, name: metre }, triple: compound || M.beats % 3 === 0, reach: HAND_SPANS[ex.settings.texture?.handSpan] ?? HAND_SPANS.ninth, near: null, bars: 0, deep: null, S, list, speed, romantic, turn: 0, below: f.figure === 'below', dance: f.figure === 'dance', has: (v) => ex.voices.some((x) => x.id === v), bar: (x) => Math.floor(toNumber(div(x.start, M.bar))), opens: (x) => x.start[0] === 0 || Boolean(ex.form?.phrases?.some((p) => eq(p.start, x.start))) };
+  const state = { compound, metre: { ...M, name: metre }, triple: compound || M.beats % 3 === 0, reach: HAND_SPANS[ex.settings.texture?.handSpan] ?? HAND_SPANS.ninth, near: null, bars: 0, deep: null, S, list, speed, romantic, turn: 0, answers: 0, hymn: f.figure === 'chords' && playOf(ex.settings)?.first === 'full_chords', begin: c.begin ?? 0, below: f.figure === 'below', dance: f.figure === 'dance', has: (v) => ex.voices.some((x) => x.id === v), bar: (x) => Math.floor(toNumber(div(x.start, M.bar))), opens: (x) => x.start[0] === 0 || Boolean(ex.form?.phrases?.some((p) => eq(p.start, x.start))) };
   const draws = rng(ex.settings?.seed ?? 0, 'rest'), pauses = romantic && !c.model ? breaths(ex) : new Map(); state.draw = { ending: Math.floor(draws.next() * 6) };
   const own = new Map(ex.voices.map((v) => [v.id, v]));
   for (const x of list) {
@@ -226,6 +244,7 @@ export function piano(ex, f, c, until) {
       else if (calm) breathe(play, x, state, 'hold', Math.max(2, Math.ceil(state.count(x) * 0.6)));
       else play();
     }
+    if (romantic) clean(parts, x, { reach: state.reach, drone: ['note', 'below', 'chords'].includes(f.figure), unit: quarterOf(unit), below: state.below && !x.last, lower: lowerOf(f), S });
     if (parts.B.length) state.deep = Math.min(...parts.B.flatMap((p) => p.list.map(midi)));
     // what the right hand cannot reach below the melody goes to the left one
     if (!state.below) parts.A = parts.A.flatMap((p) => {
@@ -245,10 +264,11 @@ export function piano(ex, f, c, until) {
       if (cmp(t, stop) < 0) out[v].push(rest(t, stop, x.h));
     }
   }
-  const lower = ['inner', 'after', 'sweep', 'note', 'late', 'rise', 'free'].includes(f.figure);
+  const lower = lowerOf(f);
   const voices = ['S', 'A', 'T', 'B'].map((id) => ({ id, staff: id === 'B' || (id === 'T' && lower) ? 2 : 1 })), notes = Object.fromEntries(['A', 'T', 'B'].map((v) => [v, untied(writeVoice(v, joined(out[v]), metre))]));
-  return { voices, lower, notes: { ...notes, S }, below: f.figure === 'below' ? [{ start: [0, 1], end: until }] : [], pedal: !['repeated', 'creep', 'free'].includes(f.figure) && (cmp(until, ex.length) < 0 ? [{ start: [0, 1], end: until }] : true), balance: { S: 1.2, A: 0.6, T: 0.6, B: 0.72 } };
+  return { voices, lower, notes: { ...notes, S }, below: f.figure === 'below' ? [{ start: [0, 1], end: last && romantic && S.some((n) => eq(n.start, last.start)) ? last.start : until }] : [] /* the last chord over its deep octave is for the right hand, melody and all */, pedal: !['repeated', 'creep', 'free'].includes(f.figure) && (cmp(until, ex.length) < 0 ? [{ start: [0, 1], end: until }] : true), balance: { S: 1.2, A: 0.6, T: 0.6, B: 0.72 } };
 }
+const lowerOf = (f) => ['inner', 'after', 'sweep', 'note', 'late', 'rise', 'free'].includes(f.figure), quarterOf = (unit) => (cmp(unit, HALF) > 0 ? HALF : unit);
 const rest = (a, b, h) => ({ start: a, dur: sub(b, a), pitch: null, harmony: h?.id ?? null, role: 'rest', join: false });
 /** Rests that follow each other become one, inside a harmony or not; bar lines are cut when the voice is written. */
 function joined(list) {
@@ -259,7 +279,7 @@ function joined(list) {
 /** Several textures in one piece. Every one is laid out for the whole piece, then the parts are put together: an accompaniment that reaches over the joint is cut there, a note of the melody stays as it was struck. */
 function drama(ex, f, c, until) {
   const parts = scenes(ex), kinds = new Map(parts.map(([, k]) => [k, null])), to = (i) => parts[i + 1]?.[0] ?? ex.length;
-  for (const k of kinds.keys()) kinds.set(k, piano(ex, { id: 'scene', group: f.group, ...k }, c, until));
+  for (const k of kinds.keys()) { const t = parts.find(([, y]) => y === k)[0]; kinds.set(k, piano(ex, { id: 'scene', group: f.group, ...k }, { ...c, begin: Math.floor(toNumber(div(t, METRES[ex.metre].bar))) }, until)); }
   const notes = {}, all = [...kinds.values()], lower = all.some((k) => k.lower), heads = [];
   ex.notes.S.forEach((n, i) => heads.push(n.tieStop && i ? heads[i - 1] : n.start));
   const names = (v, l) => l.map((n, i) => ({ ...n, id: `${v}${i + 1}` }));
@@ -268,13 +288,13 @@ function drama(ex, f, c, until) {
   const gather = (of) => { // only under the parts that want it; neighbours share one stretch
     const out = [];
     parts.forEach(([a, k], i) => {
-      const b = earlier(to(i), until), p = out.at(-1);
-      if (!of(kinds.get(k)) || cmp(a, b) >= 0) return;
+      const own = of(kinds.get(k)), b = earlier(earlier(to(i), until), own?.[0]?.end ?? until), p = out.at(-1);
+      if (!own || cmp(a, b) >= 0) return;
       if (p && eq(p.end, a)) p.end = b; else out.push({ start: a, end: b });
     });
     return out;
   };
-  return { ...all[0], voices: all[0].voices.map((v) => (v.id === 'T' && lower ? { ...v, staff: 2 } : v)), lower, notes, pedal: gather((k) => k.pedal), below: gather((k) => k.below.length) };
+  return { ...all[0], voices: all[0].voices.map((v) => (v.id === 'T' && lower ? { ...v, staff: 2 } : v)), lower, notes, pedal: gather((k) => k.pedal), below: gather((k) => k.below.length && k.below) };
 }
 /** The notes of a voice between two moments; what crosses the edge is cut. */
 const cutout = (v, list, a, b, metre) => list.filter((n) => cmp(n.start, b) < 0 && cmp(end(n), a) > 0).flatMap((n) => (cmp(n.start, a) >= 0 && cmp(end(n), b) <= 0 ? [n] : writeVoice(v, copy([n], a, b), metre)));
