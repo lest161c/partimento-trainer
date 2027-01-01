@@ -13,7 +13,8 @@ const bundle = async (entry) => (await build({ entryPoints: [root + entry], bund
 /** Text inside a script element must not close it. */
 const inScript = (code) => code.replaceAll('</script', '<\\/script').replaceAll('<!--', '<\\!--');
 const picture = (name) => `data:image/svg+xml,${encodeURIComponent(read(`src/ui/${name}.svg`)).replace(/%20/g, ' ').replace(/%3D/g, '=').replace(/%3A/g, ':').replace(/%2F/g, '/').replace(/%2C/g, ',').replace(/%22/g, "'")}`;
-const css = (await build({ entryPoints: [root + 'src/ui/style.css'], minify: true, charset: 'utf8', write: false })).outputFiles[0].text.replace(/"?PICTURE-(INITIAL|ICON)"?/g, (_, name) => `"${picture(name.toLowerCase())}"`);
+const sheet = async (name) => (await build({ entryPoints: [`${root}src/ui/${name}.css`], minify: true, charset: 'utf8', write: false })).outputFiles[0].text;
+const css = (await sheet('style') + await sheet('sections')).replace(/"?PICTURE-(INITIAL|ICON)"?/g, (_, name) => `"${picture(name.toLowerCase())}"`);
 const sounds = readdirSync(root + 'src/ui/sounds').filter((f) => f.endsWith('.mp3')).sort().map((f) => `<script type="text/plain" id="sound-${f.slice(0, -4)}">${readFileSync(`${root}src/ui/sounds/${f}`).toString('base64')}</script>`).join('\n');
 const parts = {
   CSS: css, ICON: picture('icon'), WORKER: inScript(await bundle('src/ui/worker.js')), APP: inScript(await bundle('src/ui/main.js')),

@@ -201,10 +201,15 @@ If you hide the figures and the upper voices, the picture shows only the bass. I
 
 ![The Compose page, with letters on its parts](images/settings.png)
 
-- **A. Let the program choose.** Draws a combination of blocks that work well together and fills in everything below. Limit it to a period or a kind, or pick one from the list.
-- **B. Harmonic language.** Baroque, Renaissance, romantic or impressionist. Each has its own patterns and its own rules.
-- **C. Dance or kind of piece.** The quick way: a minuet, a pavane, a nocturne. It fills in everything below.
-- **D. Compose.** The same settings and seed always give the same piece. "Compose with a new seed" gives a new one.
+Everything is set so that it goes together. You can press Compose at once and change only what you want to practise.
+
+- **A. Search.** Finds sections, blocks, forms, dances and styles by name or description, in English and in German. Everything else is hidden meanwhile; Escape or "Show everything" brings it back.
+- **B. All sections.** The one you are reading is highlighted. A click leads there. On a phone this is one line below the header.
+- **C. Harmonic language.** Baroque, Renaissance, romantic or impressionist. Each has its own patterns and its own rules.
+- **D. Dance or kind of piece.** The quick way: a minuet, a pavane, a nocturne. It fills in everything below.
+- **E. Compose.** The same settings and seed always give the same piece. "Compose with a new seed" gives a new one.
+
+A folded section says in one line what is set in it. Press the line to open it; the browser remembers what you opened. Under **Let the program choose** you draw a combination of blocks that work well together. It fills in the whole page. Limit it to a period or a kind, or pick one from the list.
 
 ### Combinations and recipes
 
@@ -263,13 +268,13 @@ A motet that you saved or shared earlier, made of blocks, still opens as it was.
 
 ### Key and patterns
 
-Press a field of the circle for the key, and tick the related keys that the exercise may visit. Below them you can tick **ways of changing the key**. With nothing ticked, the exercise takes what is usual in its language.
+Press a field of the circle for the key, and tick the related keys that the exercise may visit. Under "What is drilled" you can tick **ways of changing the key**. With nothing ticked, the exercise takes what is usual in its language.
 
 ![Romantic ways of changing the key on the first page](images/keys.png)
 
 Each way says from which level the program uses it by itself, and which keys it reaches. Capital numbers are major keys, small ones minor keys.
 
-Further down you choose what the exercise drills:
+Under "Building blocks" you choose what the exercise drills:
 
 ![Building blocks as cards, each with a small picture of its bass](images/blocks.png)
 

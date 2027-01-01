@@ -76,7 +76,7 @@ function store() {
   try { history.replaceState(null, '', makeHash(state)); } catch { /* some browsers forbid this for local files */ }
 }
 function settingsChanged() { settings.sync(); setupView.sync(); store(); }
-function viewChanged() { setupView.sync(); practice.changed(); store(); }
+function viewChanged() { setupView.sync(); settings.status(); practice.changed(); store(); }
 function say(text) { const t = byId('toast'); t.textContent = text; t.classList.add('shown'); clearTimeout(say.timer); say.timer = setTimeout(() => t.classList.remove('shown'), 4000); }
 /** The link describes the exercise on the page, also when the settings have changed since. */
 async function share() {
