@@ -8,7 +8,7 @@ import { figurate } from '../src/figuration/index.js';
 import { genreSettings } from '../src/shared/genres.js';
 import { normaliseSettings } from '../src/shared/settings.js';
 import { midi } from '../src/shared/pitch.js';
-import { isSonata } from '../src/shared/sonata.js';
+import { fromLayers, isSonata, withLayers } from '../src/shared/sonata.js';
 import { toMusicXml } from '../src/xml/index.js';
 
 const wish = (tonic, mode, seed, more = {}) => ({ ...genreSettings('adagio', { key: { tonic, mode }, seed }), ...more });
@@ -46,4 +46,10 @@ test('settings: what does not go with a slow movement is named, and old settings
 test('a figuration is painted over the plain chords, and the score can be written', () => {
   const ex = generateWithVoicings(wish('D', 'major', 2)).exercise, painted = figurate(ex, { manner: 'own', patterns: ['alberti'], amount: 'all' });
   assert.ok(painted.figuration.spans.length > 0); assert.match(toMusicXml(ex, { realisation: 'full', figures: 'full', degrees: true, blockLabels: true, keyLabels: true }), /<score-partwise/);
+});
+test('on the shelf a piece keeps its levels of detail, without being composed again', () => {
+  const r = generateWithVoicings(wish('G', 'minor', 4)), kept = JSON.parse(JSON.stringify(withLayers([{ exercise: r.exercise }, ...r.voicings]))), back = fromLayers(kept);
+  assert.deepEqual(back.exercise.notes, r.exercise.notes); assert.ok(!('main' in back.exercise)); assert.deepEqual(back.others.map((v) => v.exercise.sonata.detail), ['frame', 'chords']);
+  back.others.forEach((v, i) => { assert.deepEqual(v.exercise.notes, r.voicings[i].exercise.notes); assert.equal(check(v.exercise).errors, 0); });
+  assert.deepEqual(fromLayers(JSON.parse(JSON.stringify(r.exercise))).others, [], 'a piece saved before is only itself'); assert.equal(withLayers([{ exercise: { notes: {} } }]), null);
 });

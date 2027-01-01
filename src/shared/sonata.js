@@ -15,6 +15,16 @@ export const PARTS = {
   climax: { label: 'Climax', letter: 'C', hint: 'The voices climb to the highest note, then the cadence relieves.' },
   return: { label: 'Theme again', letter: 'A', hint: 'The theme comes home and closes the piece.' },
 };
+/** For the shelf: the whole piece, and its main notes beside it; the plain chords are in `plain` already. Nothing is composed again when it is opened, so it stays what it was. */
+export function withLayers(versions) {
+  const [whole, frame] = ['full', 'frame'].map((id) => versions.find((v) => v.exercise.sonata?.detail === id)?.exercise); if (!whole?.plain || !frame) return null;
+  const { plain, ...main } = frame; return { ...whole, main };
+}
+/** The levels of detail of a piece from the shelf: {exercise, others: [{label, exercise}]}. A piece saved without them is only itself. */
+export function fromLayers({ main, ...exercise }) {
+  const plan = exercise.plan, plain = exercise.plain && { ...exercise.plain, plan }, label = (id) => DETAILS.find((d) => d.id === id).label; if (!main || !plain || !exercise.sonata) return { exercise, others: [] };
+  return { exercise, others: [{ label: label('frame'), exercise: { ...main, plan, plain } }, { label: label('chords'), exercise: plain }] };
+}
 export const partOf = (block) => Object.values(PARTS).find((p) => p.label === block?.label) ?? null;
 /** One line under the title. */
 export const sonataLine = (ex) => `${ex.bars} bars of ${ex.metre}, after Corelli's slow movements. ${ex.blocks.map((b) => b.label).join(', ')}`;

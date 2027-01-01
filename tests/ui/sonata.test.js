@@ -17,6 +17,11 @@ test('the slow movement: first piece, detail, link, and leaving it', { timeout: 
     assert.ok(frame < full); assert.equal(await p.eval('partimento.practice.exercise.sonata.detail'), 'chords'); assert.deepEqual(await json(p, 'partimento.practice.exercise.key'), key);
     await p.click('detail-full'); await wait(400); assert.equal(await count(), full);
     assert.match(await p.eval('document.getElementById("analysis").textContent'), /Theme.*Climax.*Theme again/s); // the analysis names the parts
+    // the shelf keeps all three, and opens with the one that was shown
+    await p.click('detail-chords'); await wait(400); const chords = await count(), shelf = async (fn) => { await p.eval('document.getElementById("save-menu").showPopover()'); await p.click(fn); await wait(500); };
+    await shelf('save-new'); await p.click('tab-pieces'); await p.click('book-own'); await wait(300); await p.click(await p.eval('document.querySelector("#pieces-page [id^=piece-s]").id')); await p.until(DRAWN); await wait(500);
+    assert.equal(await count(), chords); assert.ok(await p.eval('!document.querySelector(".detail").hidden && document.getElementById("detail-chords").checked'));
+    await p.click('detail-full'); await wait(400); assert.equal(await count(), full);
     await p.click('tab-settings'); assert.ok(await p.eval('document.getElementById("form-sonata").checked && !document.getElementById("sonata-note").hidden'));
     await p.click('block-sus_76');
     assert.deepEqual(await json(p, '[partimento.state.settings.form.id, partimento.state.settings.blocks.map((b) => b.id), partimento.state.settings.modulation.enabled]'), ['auto', ['sus_76'], true]);

@@ -28,7 +28,7 @@ import { GENRE_BY_ID } from '../shared/genres.js';
 import { chordPcs } from '../shared/chord.js';
 import { isMotet } from '../shared/motet.js';
 import { modeDegree } from '../xml/degrees.js';
-import { DETAILS, sonataLine } from '../shared/sonata.js';
+import { DETAILS, sonataLine, withLayers } from '../shared/sonata.js';
 import { motetChoice, motetLine, ornamentMotet, overLowest, withLowest } from './motet.js';
 import { shownText } from './language.js';
 import { nextSaved, titleOf } from './folders.js';
@@ -364,6 +364,8 @@ export function practicePage({ state, onView, onShown, onNew, onShare, onRenew, 
     get exercise() { return exercise; },
     /** For the shelf: the music in its first key with the chosen upper voices, without the figuration. */
     get plain() { return base; },
+    /** A slow movement with all its levels of detail, or null. */
+    get layers() { return withLayers(versions); },
     named(entry) {
       named = entry; if (!plain) return;
       if (imported()) for (const v of versions) v.exercise.title = titleOf(entry);

@@ -16,6 +16,7 @@ import { importDialog } from './import.js';
 import { untouched } from './lang/translate.js';
 import { keyOfPiece, keyText } from './text.js';
 import { isMotet } from '../shared/motet.js';
+import { fromLayers } from '../shared/sonata.js';
 import { genreSettings } from '../shared/genres.js';
 import { check } from '../check/index.js';
 import { BLOCK_BY_ID } from '../shared/catalogue.js';
@@ -145,8 +146,8 @@ function tryCombination(id, now) {
 }
 /** Keeps what is on the practice page on the reader's own shelf. */
 async function savePiece({ name, tags, composer, fresh }) {
-  const { saved, imported, ...shown } = state.shown, was = saved ? listSaved().find((x) => x.id === saved) : null, old = fresh ? null : was, ex = practice.plain, { plan, ...music } = ex;
-  const entry = { id: old?.id ?? newId(), name: name.trim() || keyText(keyOfPiece(ex)), tags: cleanTags(tags), saved: Date.now(), ...shown, piece: shown.piece ?? null, voicing: shown.piece || imported ? shown.voicing : 0, figuration: cleanChoice(state.view.figuration),
+  const { saved, imported, ...shown } = state.shown, was = saved ? listSaved().find((x) => x.id === saved) : null, old = fresh ? null : was, layers = practice.layers, ex = layers ?? practice.plain, { plan, ...music } = ex;
+  const entry = { id: old?.id ?? newId(), name: name.trim() || keyText(keyOfPiece(ex)), tags: cleanTags(tags), saved: Date.now(), ...shown, piece: shown.piece ?? null, voicing: shown.piece || imported || layers ? shown.voicing : 0, figuration: cleanChoice(state.view.figuration),
     data: shown.piece || imported ? null : await pack(music), source: imported ? source : null, composer: imported ? cleanName(composer) : was?.composer ?? '', folder: was?.folder ?? '', about: { key: keyText(keyOfPiece(practice.exercise)), metre: ex.metre, bars: ex.bars, tags: pieces.tagsFor(ex), incipit: incipitOf(practice.exercise) } };
   if (!pieces.save(entry)) return say('The browser did not keep it: its storage is full or switched off. Use Export instead.');
   state.shown.saved = entry.id; practice.named(entry); store();
@@ -158,7 +159,7 @@ async function openSaved(entry) {
   try {
     if (entry.piece) result = openById(entry.piece);
     else if (entry.source) result = analysed(buildSourceWithVoicings({ ...await unpackSource(entry.source), title: entry.name, composer: entry.composer }));
-    else { const exercise = analyse({ ...await unpackData(entry.data), plan: { frameBars: 0, items: [], dropped: [] } }); result = { exercise, report: check(exercise), voicings: [] }; }
+    else { const { exercise: music, others } = fromLayers({ ...await unpackData(entry.data), plan: { frameBars: 0, items: [], dropped: [] } }), exercise = analyse(music); result = { exercise, report: check(exercise), voicings: others.map((v) => ({ ...v, report: check(v.exercise) })) }; }
     if (entry.piece !== undefined && kindOf(entry.piece) !== 'melody') viewFor(entry.piece, wholeOf(result.exercise));
     state.view.figuration = cleanChoice(entry.figuration);
     source = entry.source;
