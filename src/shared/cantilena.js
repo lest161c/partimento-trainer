@@ -344,8 +344,8 @@ function shapeCost(a, b, c, o, next) {
   if (x >= 4) cost += turned && y === 1 ? -0.5 : turned || !y ? 0.2 : 2.2;
   if (x >= 2 && y >= 2 && !turned) cost += [6, 8].includes(x + y) ? 2.5 : x + y > 7 ? 2 : 0.2;
   if (x >= 2 && y >= 2 && turned) cost += x >= 3 && y >= 3 ? 1.2 : 0.5;
-  if (x >= 5 && y >= 5 && turned) { if (![a, b, c].every((n) => n.type === 'F')) return NO; cost += 12; } // there and back again without a reason
-  if (x >= 5 && !y && !(next?.frame && c.type === 'F')) cost += 5; // and where it is held first, the way back would be forgotten
+  if (o.calm && x >= 5 && y >= 5 && turned) { if (![a, b, c].every((n) => n.type === 'F')) return NO; cost += 60; } // there and back again without a reason
+  if (o.calm && x >= 5 && !y && !(next?.frame && c.type === 'F')) cost += 5; // and where it is held first, the way back would be forgotten
   if (into >= 5 && out <= -3) cost += 4; // a leap that only falls back is a hiccup
   if (into >= 5 && o.strong && out === -1 && 'FC'.includes(b.type)) cost -= 0.7; // the expressive leap
   if (a.m === c.m && x) cost += 0.6;
@@ -441,7 +441,7 @@ export function sing({ frames, lower, phrases, settings, rich, second, random, t
   const frameAt = (t) => frames.findLastIndex((f) => f.tick <= t);
   const prepare = (o, i, list) => {
     const end = list[i + 1]?.tick ?? total, k = frameAt(o.tick), f = frames[k];
-    o.ticks = end - o.tick; o.of = f; o.tied = Boolean(o.frame && f.prepared && i); o.strong = o.tick % SLOT === 0 && M.slotStrength[(o.tick / SLOT) % spb] > 1;
+    o.ticks = end - o.tick; o.of = f; o.calm = Boolean(settings.idea); o.tied = Boolean(o.frame && f.prepared && i); o.strong = o.tick % SLOT === 0 && M.slotStrength[(o.tick / SLOT) % spb] > 1;
     const g = frames[k - 1]; const gap = g ? Math.abs(dia(f.pitch) - dia(g.pitch)) : 9;
     o.closes = Boolean(o.frame && gap === 1 && pcDegree(f.key, f.pitch) === '1' && g.chord.some((c) => c.tense)); // the last step into 1 stays a step
     o.slips = Boolean(o.frame && g && gap === 0 && midi(g.pitch) - midi(f.pitch) === 1 && f.chord.some((c) => c.tense && pcKey(c.pc) === pcKey(f.pitch))); // a seventh that a sinking line brings is prepared by the note a semitone above

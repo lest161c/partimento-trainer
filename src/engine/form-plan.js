@@ -22,7 +22,7 @@ const NEAR = { major: ['V', 'vi', 'IV'], minor: ['III', 'v', 'iv'] };
 const WANTS = { 7: '1', '#7': '1', 4: '3', 2: '13' };
 const sings = (x, m) => m.idiom !== 'chromatic' || !x.fixed || !m.fixed || x.end !== 'D' || !WANTS[x.lastGuide] || WANTS[x.lastGuide].includes(m.firstGuide);
 const follows = (x, m) => sings(x, m) && (m.start === 'Q' ? x.end === 'T' && x.cadence : FOLLOW[x.end]?.includes(m.start));
-const shares = (x, m) => join(x, m)?.elided && !sharedFifths(x, m);
+const sharing = (own) => (x, m) => join(x, m)?.elided && !(own && sharedFifths(x, m));
 
 /** Keys for the roles near, other and third. Without modulation every part stays at home. */
 function chooseKeys(ctx, rng, sections) {
@@ -59,17 +59,17 @@ function fill(ctx, rng, spec) {
   let nodes = 0;
   const linkRole = to.relation === ctx.homeId ? 'mod_back' : from.relation === ctx.homeId ? 'mod_out' : 'mod_on';
   // Romantic links may dwell for three bars; one that stops on the dominant ends its phrase there.
-  const romantic = ctx.settings.language === 'romantic', fits = (m) => m.bars === 2 || romantic && (m.end === 'T' ? (m.bars === 3 || m.variant.includes('/aug6_long')) && bars >= 4 && !(lead && head) : m.bars === 3 && turn && close === 'h');
+  const romantic = ctx.settings.language === 'romantic', own = romantic && Boolean(ctx.settings.idea), fits = (m) => (own || !m.variant.includes('/aug6_long')) && (m.bars === 2 || romantic && (m.end === 'T' ? (m.bars === 3 || m.variant.includes('/aug6_long')) && bars >= 4 && !(lead && head) : m.bars === 3 && turn && close === 'h'));
   const lure = (m, n, pos) => (!spec.wanted ? 1 : spec.wanted(m, n, pos === bars) * LURE || 1);
   const links = (lead || turn ? linksFor(ctx, from.key, to.key, linkRole).filter(({ m }) => fits(m) && m.endOnZero && !(m.after === 'cadence' && !lead)) : [])
-    .map((x) => (!romantic ? x : { ...x, w: x.w * (x.m.end === 'D' ? 20 : 1) * lure(x.m, 0, 0) * (lead && head?.[0].m.fixed && x.m.lastGuide !== head[0].m.firstGuide ? 0.15 : 1) })); // what returns with a top line of its own is led to
+    .map((x) => (!romantic ? x : { ...x, w: x.w * (x.m.end === 'D' ? 20 : 1) * lure(x.m, 0, 0) * (own && lead && head?.[0].m.fixed && x.m.lastGuide !== head[0].m.firstGuide ? 0.15 : 1) })); // what returns with a top line of its own is led to
   const ends = (s) => s.pos === bars && s.key === to && s.x.endOnZero && s.x.lastSlots === s.x.spb && (last ? closers.has(s.x.id)
     : close === 'f' ? s.x.cadence && (!closers || closers.has(s.x.id)) : close === 'h' ? s.x.end === 'D' : close === 'x' || close === 'c' ? s.x.end === 'T' && !s.x.cadence : !s.x.cadence && ['D', 'T3', 'T'].includes(s.x.end));
   const step = (s) => {
     if (s.pos === bars) return ends(s) ? s.items : null;
     if (++nodes > NODES) return null;
-    // what follows depends on nothing but this; the other languages keep their order of random numbers, and with it their pieces
-    const state = romantic ? `${s.pos} ${s.x?.no} ${s.key === to} ${s.copied} ${s.items.length}` : null;
+    // what follows depends on nothing but this; what is not drawn from a combination keeps its order of random numbers, and with it its pieces
+    const state = own ? `${s.pos} ${s.x?.no} ${s.key === to} ${s.copied} ${s.items.length}` : null;
     if (dead.has(state)) return null;
     const opts = [], n = s.items.length;
     const put = (m, elided, w, kind = 'block') => { const pos = s.pos + m.bars - (elided ? 1 : 0); if (pos > bars || !(w > 0)) return; const rank = -Math.log(rng.next() + 1e-9) / w; if (pos < bars || ends({ pos, x: m, key: kind === 'link' ? to : s.key })) opts.push({ m, elided, pos, kind, rank }); };
@@ -91,7 +91,7 @@ function fill(ctx, rng, spec) {
         const short = head && s.copied === head.length && n === head.length + (lead ? 1 : 0) && s.pos - 1 < Math.min(2, bars / 2); // the return would be cut off
         const j = !s.x ? { elided: false } : n && short && m.layout !== 'roomy' ? (follows(s.x, m) ? { elided: false } : null) : n ? join(s.x, m) : follows(s.x, m) ? { elided: false } : null;
         if (!j || (lead && n === 1 && !j.elided)) continue;
-        if (romantic && j.elided && sharedFifths(s.x, m)) continue;
+        if (own && j.elided && sharedFifths(s.x, m)) continue;
         let weight = close === 'c' ? w : w * (sel ? (used.has(m.block) ? 1 : romantic ? 9 : 5) : used.has(m.block) ? 0.25 : 1);
         if (m.block === s.x?.block) weight *= 0.05;
         if (romantic && !ctx.quick && !n && bars === 4 && (m.end === 'D' || m.bars > 2)) weight *= 0.25; // leaves no room for a broad close
@@ -118,7 +118,7 @@ function fill(ctx, rng, spec) {
       if (r) return r;
       if (nodes > NODES) return null;
     }
-    if (romantic) dead.add(state);
+    if (own) dead.add(state);
     return null;
   };
   void first;
@@ -146,6 +146,7 @@ function recolour(ctx, rng, got) {
   const it = got.at(-1), before = got.at(-2)?.m, bass = (m) => m.events.map((e) => e.bass).join();
   if (!it.m.cadence) return true;
   const put = (list) => { got[got.length - 1] = { ...it, m: rng.weighted(list.map((m) => ({ m, weight: ctx.weightOf[m.block] ? 3 : 1 }))).m, from: null }; };
+  const shares = sharing(Boolean(ctx.settings.idea));
   const bars = got.reduce((a, x) => a + x.m.bars - (x.elided ? 1 : 0), 0), spares = (m) => bars - m.bars >= 2; // two bars of the tune stay as they were
   if (ctx.quick && it.elided && !isFull(it.m)) { // the same tune, but now the dominant takes a whole bar; if need be the pattern before the close makes room
     const wides = [...new Set([...ctx.colours, ...ctx.closing.map((o) => o.m)])].filter((m) => keepsHead(m) && spares(m) && !ctx.putOff.has(m.block) && m.mode === it.m.mode);

@@ -87,7 +87,7 @@ export function context(settings, relax, loosen = 0, quick = !relax && byTheBar(
   const metre = METRES[settings.metre], frame = metre.frame, F = frameBarsOf(settings), form = formFor(F);
   const home = { tonic: parseTonic(settings.key.tonic), mode: settings.key.mode };
   const style = STYLES[settings.style], level = settings.difficulty;
-  const L = languageOf(settings), romantic = settings.language === 'romantic', stock = {}, moves = (mode) => (stock[mode] ??= layouts(movesFor(mode, frame, settings.language ?? 'baroque').filter((m) => m.minVoices <= settings.texture.voices), quick, settings.blocks));
+  const L = languageOf(settings), romantic = settings.language === 'romantic', stock = {}, moves = (mode) => (stock[mode] ??= layouts(movesFor(mode, frame, settings.language ?? 'baroque').filter((m) => (settings.idea || m.layout !== 'waiting') && m.minVoices <= settings.texture.voices), quick, settings.blocks));
   let selected = settings.blocks.filter((b) => BLOCK_BY_ID[b.id].kind === 'pattern');
   const dropped = [];
   for (let n = 1; n <= Math.min(relax, 3); n++) dropped.push(`relaxed:${n}`);
