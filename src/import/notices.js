@@ -34,6 +34,14 @@ const REMARKS = {
   'bar-long': (n) => bars(n, 'holds more than its metre allows', 'hold more than their metre allows'),
   'bar-short': (n) => bars(n, 'is not filled by every part', 'are not filled by every part'),
   'no-metre': () => 'The file gives no metre. It was guessed from the length of the bars.',
+  'too-long': (n) => `An exercise holds at most ${n.n ?? 96} bars. The rest is left out.`,
+  'signature-changes': () => 'The signature changes in these bars. The notes are right, but they are written with the first signature.',
+  'bass-simplified': (n) => `Triplets and very short notes in the bass are simplified in ${n.n > 1 ? `${n.n} bars, the first is ${bar(n)}` : bar(n)}.`,
+  'bass-goes-on': (n) => `Broken chords and chords after the beat are not taken for the bass: their lowest note goes on, from ${bar(n)}.`,
+  'no-printed-figures': () => 'This part has no printed figures. They are read from the other parts.',
+  'no-figures-here': () => 'No figures are printed in these bars.',
+  'only-a-bass': () => 'Nothing else sounds over this bass. Its chords follow the rule of the octave.',
+  'figure-refused': (n) => `This is not a figure that can be read${n.what ? `: “${n.what}”` : ''}${n.bar ? `, ${bar(n)}` : ''}. Write numbers from 2 to 9, with #, b or n before them, for example 6/5 or #.`,
 };
 const SENTENCES = new Map([...Object.entries(ERRORS), ...Object.entries(REMARKS)]);
 

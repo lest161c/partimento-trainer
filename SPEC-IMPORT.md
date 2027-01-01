@@ -18,12 +18,14 @@ The reader sees which of the three was used, can choose another one, and can cor
 | `src/import/xml.js` | tolerant XML reader for files of other programs, linear in time; `src/xml/read.js` stays strict |
 | `src/import/read-score.js` | bytes → `Score`. Knows nothing about harmony |
 | `src/import/reduce.js` | `Score` + options → `Source`. Chooses the bass, cuts the bars, normalises the figures |
-| `src/import/harmony.js` | figures from the parts that sound |
+| `src/import/harmony.js` | figures from the parts that sound; what figures mean to the library (`readChords`, as `harmonies` in `build.js`) |
+| `src/import/key.js` | the home key of an excerpt |
 | `src/import/notices.js` | `noticeText(notice)`: every English sentence about a file, in one place; `NOTICE_EXAMPLES`: one of each, for the language test |
-| `src/import/index.js` | the only door for the page: `readScore`, `TICKS`, `describe`, `reduce`, `noticeText`, `NOTICE_EXAMPLES`, `ImportError` |
+| `src/import/index.js` | the only door for the page: `readScore`, `TICKS`, `describe`, `reduce`, `typedFigure` (does this text name a figure? `null` if not), `noticeText`, `NOTICE_EXAMPLES`, `ImportError` |
 | `src/library/build.js` | `buildSource(source, { voicing })`, `buildSourceWithVoicings(source)` beside `buildPiece` |
 | `src/library/source.js` | `cleanSource`: a source may come from a foreign shelf file, so nothing in it is taken on trust |
 | `src/ui/saved.js` | entries with `source`, `composer`, `folder` |
+| `src/ui/folders.js` | the field that chooses a folder, the order of the pieces, `nextSaved` |
 | `src/ui/import.js` | the dialog, drag and drop |
 
 ## 3. Types
@@ -75,6 +77,17 @@ interface Source { // the same notation as src/library/fenaroli.js, so parsePiec
 
 Figures in a source: `time=text`, for example `32=6/5`. Accidentals are `#`, `b`, `n`, and `##`, `bb` for the double ones; they name the note itself, whatever the signature says. `32=` with nothing behind it is a plain triad without a figure; with `given: 'octave'` every figure in the source is one that the reader has set against the rule. A source whose bass only rests is refused, so `reduce` must not hand it over.
 
+**What `reduce` does**
+
+- Places: `at` and the keys of `edits` are `"bar:time"`; the bar counts from 0 inside the source, time in 1/16 of a quarter. They belong to this excerpt: with another `from` the page drops the edits. `chords[].bar` is the number in the score. `chords` has every chord the library strikes, also those without a figure (`text: ''`). With `figures: 'octave'` the texts are empty; the exercise has the chords.
+- `suggested.key` is always null: then the key is found anew for each excerpt, and `source.key` says which. A key in the options is used as it is.
+- Printed figures: order and numbers as printed (10 and more counted from 1 again). An accidental is translated to the note it means. Three things are decided by the parts that sound, because the page is ambiguous: whether an accidental at 5 or 7 belongs to the third, whether a stroke through 5 lowers or raises, and whether a short unfigured note on the beat belongs to the chord before or has its own triad (then `time=` with nothing behind it, which prints nothing). Where a line of extension runs over a bass note that would strike a new chord, the held chord is written out over it, for example 7/4/2.
+- Figures from the parts never leave a sixth chord over a leading note unwritten, although the library would take it of itself.
+- **The bass.** In a part: the lowest line of its lowest staff. Chords after the beat (waltz, march) are no bass, and in a keyboard part the lowest note of a broken chord stands for all of it: the bass note goes on, notice `bass-goes-on`. A printed continuo keeps every note.
+- A bar that is a whole multiple of its metre becomes several bars of the source. Other long bars cut the section and are not usable (`rhythm`). 4/8, 8/8, 8/4, 2/1 and 12/4 are read as 2/4, 4/4, 4/2, 4/2 and 12/8.
+- `upper` leaves out lines that double the bass or each other; only if at most three remain, each of them single and on the grid, are they handed over.
+- **[D]** Suspensions, sixth chords of half a beat and the like are weighed by costs (`WEIGHTS` in `harmony.js`), which were found with half of 143 chorales by Bach and 25 movements by Corelli. `node tools/compare-figures.mjs <folder>` compares with printed figures by meaning.
+
 The result of `buildSource` is that of `buildPiece`. `exercise.piece = { kind: 'import', figured, given, composer, firstBar }`; `figured` is false only for the rule of the octave. If `source.upper` exists, the first of `voicings` is called "The original parts" (`ORIGINAL_PARTS`) and shows them as they are: `exercise.piece.original` is true, the report is empty, and `figurate` leaves it alone. The parts take the places S, A, T from the top, without gaps: a tenor alone stands in the place of S. `exercise.voices` has only the voices that exist.
 
 Every clean source opens. Where no position of the hand holds a chord, the bass and its figure stand alone and the report says so. Over a bass above A4 nothing is added. Where the bass rests for a bar or more the chords rest as well. The only error is `DAMAGED_SOURCE`.
@@ -97,4 +110,7 @@ An entry on the shelf: `{ ...as now, source: packed string, composer, folder }` 
 - **Dialog:** list of files, and for the chosen one: title, composer, folder, bass, bars, figures, key; below it the score with its figures. Press a figure or a bass note to correct it. What was guessed or left out is said in words.
 - **Composer:** if the file has none the field is marked and asks for it, with one press to use it for all files. "Unknown" is allowed.
 - **Folder:** one of the existing folders, a new one, or none. The last one used is suggested. My shelf shows its pieces by folder; a piece can be moved.
+- **Import with names missing:** the first press on Import goes to the first file without a composer; a name or "Unknown" is needed. "Use for all" touches only files that name none themselves. **[D]**
+- **Corrections** belong to one bass line and to a place in the whole score: another excerpt keeps them, another bass has its own. Leaving the dialog with corrections asks once. The preview and its labels count the bars as the score does; on the practice page bars count from 1, and the line under the title says from which bar of the score. **[D]**
+- **Practice page:** the line under the title says where the figures come from and is shown on phones too. For the original parts no figuration is on offer and nothing is judged.
 - Every text has its German in `src/ui/lang/de.js`. Titles, composers and folders are the reader's own words and carry `translate="no"`.
