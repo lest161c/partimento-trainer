@@ -50,8 +50,8 @@ const TUNES = {
   sighs: { cells: PAIRS, bare: true }, late_sighs: { cells: PAIRS, late: true, bare: true },
   still: { bare: true, cells: { 4: { open: ['12* 4+1', '12* 4-1', '16*', '8* 8+1', '12* 2+1 2-1'], answer: ['12* 4-1', '16*', '8*a 8-1'] }, 3: { open: ['8* 4+1', '12*', '8* 4-1', '8* 2+1 2-1'], answer: ['12*', '8* 4-1', '8*a 4-1'] }, 6: { open: ['10* 2+1', '12*', '6* 6-1', '12*'], answer: ['12*', '6*a 6-1', '10* 2-1'] } } },
   march: { bare: true, cells: { 4: { open: ['4* 3+0 1+0 8+0', '4* 4+1 3+0 1-1 4+1', '4* 4+0 3+1 1+0 4+0', '4* 3+0 1+0 4+2 4-1'], answer: ['4* 4-1 3-1 1+0 4-1', '8*a 8-1', '4* 3-1 1-1 8-1', '8* 3-1 1-1 4-1'] } } },
-  hymn: { bare: true, cells: { 4: { open: ['4* 4+1 3-1 1+1 4+0', '4* 4+1 4+1 4-1', '4* 4-1 3+1 1+1 4-1', '4* 4+2 4-1 4-1'], answer: ['4* 4-1 3+1 1-1 4-1', '4* 4-1 4-1 4+0', '4* 4+1 8-1'] } } },
-  dotted: { bare: true, cells: { 3: { open: ['3* 1+1 4+0 4+0', '3*a 1-1 4+2 4+0', '3* 1+1 4+3 4-1'], answer: ['12*', '8* 4r', '8*a 4-1'] } } },
+  hymn: { bare: true, cells: { 4: { open: ['4* 4+1 3-1 1+1 4+0', '4* 4+1 4+1 4-1', '4* 4-1 3+1 1+1 4-1', '4* 4+2 4-1 4-1'], answer: ['4* 4-1 3+1 1-1 4-1', '4* 4-1 4-1 4+0', '4* 4+1 4-1 4+0'] } } },
+  dotted: { bare: true, cells: { 3: { open: ['3* 1+1 8+1', '6* 6+1', '6* 2+1 4+2'], answer: ['12*', '8* 4r', '8*a 4-1'] } } },
   slow_waltz: { cells: { 3: { open: ['6* 2+1 2+1 2-1', '6* 2-1 2+2 2-1', '4* 2+1 2+1 4+2', '6*a 2-1 4+3', '4* 4+4 2-1 2-1'], second: ['4* 4+4 4-1', '2* 2+2 2+2 2+2 4-1', '8* 2+1 2-1', '6* 2+1 4+4'], answer: ['8*a 4-1', '6* 2-1 4-1', '4* 2-1 2-1 4-1', '12*'], other: ['4* 2+2 2+2 2-1 2-1', '4* 4+5 4-1'] } } },
   running: { cells: { 3: { open: ['2* 2+1 2+1 2+1 2-1 2-1', '2* 2-1 2-1 2-1 2+1 2+1', '4* 2+1 2-1 2-1 2-1', '2* 2+2 2+2 2+2 2-1 2-1'], answer: ['4* 2-1 2-1 2-1 2-1', '8*a 4-1', '2* 2-1 2-1 2-1 4+1'] } } },
 };
@@ -393,7 +393,7 @@ function path(on) {
 }
 
 /** Where the tune of a combination begins: above its chords, which fill the octave below it. Other pieces use the whole compass. */
-export const compass = (settings) => (settings.idea && ownPlays(settings) ? { floor: 69, low: 69, swing: 8, pull: 1.1 } : { floor: 65, low: 63, swing: 5, pull: 0.5 });
+export const compass = (settings) => (settings.idea && ownPlays(settings) ? { floor: settings.difficulty > 1 ? 69 : 66, low: settings.difficulty > 1 ? 69 : 66, swing: 8, pull: 1.1 } : { floor: 65, low: 63, swing: 5, pull: 0.5 });
 const TURN = 3;
 const CLIMBS = 16; // places that are tried
 /** Places for the one high point, best first: a chord note or a leaning note above all other frames, a beat long and on a beat, near 70 per cent of the piece, never in the coda (`ending`) and rather not where a known phrase begins (`recalled`).
