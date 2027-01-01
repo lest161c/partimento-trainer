@@ -37,8 +37,13 @@ export function lifts(ex) {
 }
 /** Semitones from the lowest to the highest note. */
 export const range = (ex) => { const m = tune(ex).map((n) => n.m); return Math.max(...m) - Math.min(...m); };
-/** The first two bars have a dotted or tied note, and the next two their rhythm again. */
+/** The pointed rhythm of a bar (a dotted note and its short one) that is heard most often: {bars, text}. */
 export function motif(ex) {
-  const B = barOf(ex), L = tune(ex), of = (k) => L.filter((n) => n.a >= k * B - E && n.a < (k + 2) * B - E).map((n) => [n.a - k * B, n.b - n.a]), one = of(0), two = of(2), starts = (l) => l.map(([a]) => a.toFixed(2)).join();
-  return { pointed: one.some(([, d]) => [0.75, 1.5, 2.5].some((x) => Math.abs(x - d) < E)), carried: starts(one) === starts(two), even: new Set(one.map(([, d]) => d)).size < 2 };
+  const B = barOf(ex), L = tune(ex), seen = new Map();
+  for (let k = 0; k < Math.round(lengthOf(ex) / B); k++) {
+    const own = L.filter((n) => n.a >= k * B - E && n.a < (k + 1) * B - E), at = own.findIndex((n, i) => own[i + 1] && [3, 7].some((x) => Math.abs((n.b - n.a) - x * (own[i + 1].b - own[i + 1].a)) < E));
+    if (at >= 0) { const text = own.map((n) => (n.a - k * B).toFixed(2)).join(' '); seen.set(text, (seen.get(text) ?? 0) + 1); }
+  }
+  const [text, bars] = [...seen].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
+  return { bars, text };
 }

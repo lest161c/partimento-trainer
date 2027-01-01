@@ -42,11 +42,13 @@ const GENRE = { // `second`: the third bar of a phrase; `other`: the last but on
   funeral_march: { 4: { open: ['4* 3+0 1+0 8+1', '4* 3+1 1+1 4+1 4-1', '8* 3+1 1+1 4+1', '6* 2+1 8+2', '4* 3+0 1+1 6+2 2-1'], answer: ['4*a 3-1 1-1 8-1', '6* 2-1 8-1', '8*a 4-1 4-1', '4* 3-1 1-1 4-1 4-1', '8* 3-1 1-1 4-1'] } },
 };
 // What the way of playing asks of the tune (`tune` in src/figuration/scenes.js): rhythms of its own by beats in the bar (6 = half a bar of 12/8), or so many notes in such a bar (`per`).
-// `sings`: long held notes as in a song; `late`: every phrase of the first part begins after the beat; `same`: one rhythm for every bar; `bare`: no turns and neighbour notes [D].
+// `sings`: long held notes as in a song; `late`: every phrase of the first part begins after the beat; `motif`: one rhythm of two bars for the whole piece, from the first beat on; `bare`: no turns and neighbour notes [D].
 const PAIRS = { 4: { open: ['4*a 4-1 4*a 4-1', '6*a 2-1 6*a 2-1', '8*a 4-1 4r', '4*a 4-1 4r 4+2'], answer: ['8*a 4-1 4r', '4*a 4-1 8r', '6*a 2-1 8-1', '4*a 4-1 4*a 4-1'] },
   3: { open: ['4*a 4-1 4+3', '8*a 4-1', '6*a 2-1 4+2', '4*a 4-1 4r'], answer: ['8*a 4-1', '4*a 4-1 4r', '6*a 2-1 4r'] }, 6: { open: ['4*a 2-1 6+2', '4*a 2-1 4*a 2-1', '6*a 6-1', '6*a 4-1 2r'], answer: ['6*a 4-1 2r', '4*a 2-1 6r', '6*a 6-1'] } };
 const TUNES = {
-  plain: { per: { 4: 3.4, 3: 2.8, 6: 2.6 } }, song: { per: { 4: 4.4, 3: 3.4, 6: 3.4 }, sings: true }, legs: { per: { 4: 3.6, 3: 3.4, 6: 3 }, same: true, bare: true }, late: { per: { 4: 4.2, 3: 3.4, 6: 3.2 }, sings: true, late: true },
+  plain: { per: { 4: 3.4, 3: 2.8, 6: 2.6 } }, song: { per: { 4: 4.4, 3: 3.4, 6: 3.4 }, sings: true }, legs: { per: { 4: 3.6, 3: 3.4, 6: 3 }, motif: true, bare: true, cells: { // one motif of two bars, pointed in its first bar, that every leg of the sequence takes up
+    4: { open: ['3* 1+1 4+1 6+2 2-1', '3* 1+1 4+2 8-1', '4* 3+1 1+1 8+2', '3* 1-1 4+3 4+1 4-1', '6* 2+1 4+2 4-1'], answer: ['8* 4-1 4-1', '4* 4-1 8+1', '8*a 8-1', '4*a 4-1 8-1'] },
+    3: { open: ['3* 1+1 4+1 4+2', '3* 1+1 8+2', '3* 1-1 4+3 4-1', '4* 3+1 1+1 4+1'], answer: ['8* 4-1', '4* 8+1', '8*a 4-1', '12*'] }, 6: { open: ['6* 4+2 2-1', '10* 2+1'], answer: ['6*a 6-1', '12*'] } } }, late: { per: { 4: 4.2, 3: 3.4, 6: 3.2 }, sings: true, late: true },
   sighs: { cells: PAIRS, bare: true }, late_sighs: { cells: PAIRS, late: true, bare: true },
   still: { bare: true, cells: { 4: { open: ['12* 4+1', '12* 4-1', '16*', '8* 8+1', '12* 2+1 2-1'], answer: ['12* 4-1', '16*', '8*a 8-1'] }, 3: { open: ['8* 4+1', '12*', '8* 4-1', '8* 2+1 2-1'], answer: ['12*', '8* 4-1', '8*a 4-1'] }, 6: { open: ['10* 2+1', '12*', '6* 6-1', '12*'], answer: ['12*', '6*a 6-1', '10* 2-1'] } } },
   march: { bare: true, cells: { 4: { open: ['4* 3+0 1+0 8+0', '4* 4+1 3+0 1-1 4+1', '4* 4+0 3+1 1+0 4+0', '4* 3+0 1+0 4+2 4-1'], answer: ['4* 4-1 3-1 1+0 4-1', '8*a 8-1', '4* 3-1 1-1 8-1', '8* 3-1 1-1 4-1'] } } },
@@ -128,8 +130,8 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
       motifs.set(id, { a, b, a2: own.second ? ownCells(own.second, [a[0].text, b[0].text]) : a, run: b, other: own.other && ownCells(own.other, [a[0].text, b[0].text]) });
     }
     if (!motifs.has(id)) {
-      const heard = [...motifs.values()].flatMap((m) => [...m.a, ...m.b].map((x) => x.text)), a = cells(OPEN, more, heard), b = wish.same ? a : cells(ANSWER, more - 0.4, heard);
-      motifs.set(id, { a, b, a2: compound ? [a[0], ...cells(ANSWER, more, [a[0].text]).slice(0, 1)] : a, run: wish.same ? a : cells(RUN, more + 1, heard) });
+      const heard = [...motifs.values()].flatMap((m) => [...m.a, ...m.b].map((x) => x.text)), a = cells(OPEN, more, heard), b = cells(ANSWER, more - 0.4, heard);
+      motifs.set(id, { a, b, a2: compound ? [a[0], ...cells(ANSWER, more, [a[0].text]).slice(0, 1)] : a, run: cells(RUN, more + 1, heard) });
     }
     return motifs.get(id);
   };
@@ -140,7 +142,7 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
       let list = k === p.bars - 1 ? null : p.later && m.other && k >= p.bars / 2 ? (k === p.bars - 2 ? m.other : k % 2 ? m.a : m.a2) : k % 4 === 0 ? m.a : k % 4 === 2 ? m.a2 : k === p.bars - 2 && rich > 1 && p.bars > 2 && i % 2 ? m.run : m.b;
       if (!list) { const c = choose(CLOSE[kind], tempo(-0.6), random); list = compound ? [{ cell: parse(last ? '12*' : '6* 6*') }, last ? { cell: parse('12r') } : c] : [last ? { cell: parse(`${spb * 4}*`) } : c]; }
       let t = (p.from + k) * bar;
-      for (const { cell } of list) for (const x of cell) { put(t, { want: x.want, rest: x.rest, lean: x.lean, again: x.want === 0, figure: Boolean(p.variation) }); t += x.len * unit; }
+      for (const { cell } of list) for (const x of cell) { put(t, { want: x.want, rest: x.rest, lean: x.lean, again: x.want === 0 || Boolean(wish.motif && p.variation === undefined), figure: Boolean(p.variation) }); t += x.len * unit; }
     }
   });
   phrases.forEach((p, i) => { const o = on.get(p.from * bar); if (i && o) o.want = random.pick([4, 5, 3, null]); }); // the upbeat lies below
@@ -171,6 +173,7 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
       room.splice(room.indexOf(f), 1);
       const inner = [...on.values()].filter((o) => o.tick > f.tick && o.tick < f.tick + f.ticks && !o.rest).sort((a, b) => a.tick - b.tick);
       let o = inner.find((x, i) => inner[i + 1] && x.tick >= f.tick + 2 * unit) ?? inner.find((x) => x.tick <= f.tick + (f.ticks * 2) / 3);
+      if (!o && wish.motif) continue; // the rhythm of the motif stays
       if (!o) { o = { tick: f.tick + (f.ticks >= 3 * SLOT ? SLOT : f.ticks / 2), rest: false, lean: false, soft: false }; on.set(o.tick, o); }
       const next = inner.find((x) => x.tick > o.tick);
       o.want = 5; o.leap = true; if (next) { next.want = -1; next.lean = false; }
@@ -234,7 +237,7 @@ function rhythm({ frames, phrases, settings, second, rich, random, total }) {
   return list();
   /** The tune enters after the accompaniment: late in the first harmony, so that it leads into the next one as an upbeat, or, where the way of playing asks for it, after one beat. The phrases that bring the first one back begin in the same way. */
   function begin({ late = false }) {
-    const starts = (late || ownPlays(settings) && rng(settings.seed ?? 0, 'upbeat', settings.idea ?? settings.genre ?? '').next() < UPBEAT_SHARE ? phrases.filter((p, i) => p.variation === undefined && (!i || p.motif === phrases[0].motif && !p.richer && (late || settings.form?.returns !== 'varied'))) : []).map((p) => p.from * bar);
+    const starts = (late || !wish.motif && ownPlays(settings) && rng(settings.seed ?? 0, 'upbeat', settings.idea ?? settings.genre ?? '').next() < UPBEAT_SHARE ? phrases.filter((p, i) => p.variation === undefined && (!i || p.motif === phrases[0].motif && !p.richer && (late || settings.form?.returns !== 'varied'))) : []).map((p) => p.from * bar);
     const two = random.next() < 0.5; // how long the upbeat is, the same in every phrase
     for (const t of starts) {
       const f = frames.find((x) => x.tick === t), next = frames[frames.indexOf(f) + 1], step = SLOT;
