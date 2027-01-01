@@ -12,12 +12,16 @@ const EPS = 1e-6;
 export function turnText(exercise, span) {
   const old = exercise.keys[exercise.keys.indexOf(span) - 1], { pivot } = span, signal = pivot ? pivot.signal : span.signal;
   const news = signal ? ` New note: ${degreeText(signal)}, ${pcText(degreePc(span.key, signal))}` : '';
+  if (span.passing) return `${keyText(span.key)} is only touched in passing.${news}`;
   return pivot ? `${degreeText(pivot.oldDegree)} of ${keyText(old.key)} = ${degreeText(pivot.newDegree)} of ${keyText(span.key)}.${news}` : `${keyText(span.key)} enters without a common chord.${news}`;
 }
+/** Does this key only take up again the one before a key touched in passing? */
+export const resumes = (keys, i) => i > 1 && Boolean(keys[i - 1].passing) && keyText(keys.slice(0, i).findLast((k) => !k.passing).key) === keyText(keys[i].key);
 /** A passage of a given piece in which no pattern of the catalogue was found: its bass is told instead. */
 function passageHint(exercise, block) {
   if (/^Sequence/.test(block.label)) return 'The bass says the same again on other steps';
   const from = toNumber(block.start), to = toNumber(block.end), bass = exercise.harmonies.filter((h) => toNumber(h.start) >= from - EPS && toNumber(h.start) < to - EPS).map((h) => degreeText(h.bass)).filter((d, i, l) => d !== l[i - 1]);
+  if (/^(Rising|Falling) scale/.test(block.label) && bass.length > 1) return `The bass goes by step from ${bass[0]} to ${bass.at(-1)}`;
   return bass.length ? `No named pattern. Bass: ${bass.slice(0, 8).join(' ')}${bass.length > 8 ? ' …' : ''}` : '';
 }
 /** Short explanation of a block span, for the "Now" panel. */
@@ -33,7 +37,7 @@ export function blockHint(exercise, block) {
   if (!exercise.outline) return hintOf(block.id, block.variant);
   // a given piece: a key may also change inside a pattern
   const next = exercise.blocks[block.index + 1], inside = exercise.keys.slice(1).find((k) => toNumber(k.start) >= toNumber(block.start) - EPS && toNumber(k.start) < toNumber(next?.start ?? block.end) - EPS);
-  return [block.role === 'modulation' ? '' : block.id ? hintOf(block.id, block.variant) : passageHint(exercise, block), inside && turnText(exercise, inside)].filter(Boolean).join('. ');
+  return [block.role === 'modulation' ? '' : block.id && !/^(Rising|Falling) scale/.test(block.label) ? hintOf(block.id, block.variant) : passageHint(exercise, block), inside && turnText(exercise, inside)].filter(Boolean).join('. ');
 }
 
 export function indexExercise(exercise) {

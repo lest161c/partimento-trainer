@@ -92,7 +92,7 @@ export class Score {
     const { index } = this, home = index.keys[0];
     const areas = index.keys.flatMap((k) => this.pieces(k.q0, k.q1).map(({ s, left, right }, i) => {
       const area = el('div', { class: `area hue-${k.relation}`, style: `left:${left}px;width:${right - left}px;top:${s.ceiling}px;height:${s.bottom - s.ceiling + 12}px` },
-        el('span', { class: 'area-label' }, i ? `(${keyText(k.key)})` : keyText(k.key), k.relation !== home.relation && !i && el('i', { text: ` ${relationLabel(k.relation)}` })));
+        el('span', { class: `area-label${k.passing ? ' passing' : ''}`, ...(k.passing ? { title: `${keyText(k.key)}, in passing` } : {}) }, i ? `(${keyText(k.key)})` : keyText(k.key), k.relation !== home.relation && !i && !k.passing && el('i', { text: ` ${relationLabel(k.relation)}` })));
       area.span = k; return area;
     }));
     const starts = new Map(index.exercise.motet ? [] : index.sections.map((s) => [index.blocks.find((b) => b.q0 >= s.q0 - 1e-6 && b.q0 < s.q1 - 1e-6), s.letter]).filter(([b]) => b));

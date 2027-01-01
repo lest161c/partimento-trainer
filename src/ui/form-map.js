@@ -45,7 +45,7 @@ export function formMap({ onBar, onRange, onBlock }) {
       const parts = i.sections, hues = huesOf(parts.map((s) => s.letter));
       sections.hidden = !parts.length;
       sections.replaceChildren(...parts.map((s, n) => el('button', { type: 'button', class: `letter-${hues[n]}`, style: `left:${pct(s.q0)};width:${pct(s.q1 - s.q0)}`, title: `Loop part ${s.letter}`, 'aria-label': `Loop part ${s.letter}, bars ${i.barAt(s.q0)} to ${i.barAt(s.q1 - 0.01)}`, text: s.letter, onclick: () => onRange(i.barAt(s.q0), i.barAt(s.q1 - 0.01)) })));
-      keys.replaceChildren(...i.keys.map((k) => el('span', { class: `hue-${k.relation}`, style: `left:${pct(k.q0)};width:${pct(k.q1 - k.q0)}`, title: keyText(k.key), text: keyText(k.key) })));
+      keys.replaceChildren(...i.keys.map((k) => el('span', { class: `hue-${k.relation}${k.passing ? ' passing' : ''}`, style: `left:${pct(k.q0)};width:${pct(k.q1 - k.q0)}`, title: `${keyText(k.key)}${k.passing ? ', in passing' : ''}`, text: keyText(k.key) })));
       blocks.replaceChildren(...i.blocks.map((b, n) => {
         const q1 = i.blocks[n + 1] ? Math.min(b.q1, i.blocks[n + 1].q0) : b.q1, name = blockTitle(i.exercise, b);
         return el('button', { type: 'button', class: b.drilled ? 'drilled' : '', style: `left:${pct(b.q0)};width:${pct(q1 - b.q0)}`, title: `Loop: ${name}`, 'aria-pressed': 'false', 'aria-label': `Loop ${name}, ${keyText(b.key)}`, onclick: () => onBlock(n) }, el('span', { class: 'long', text: name }), el('span', { class: 'short', text: shortTitle(b, i.exercise) }));

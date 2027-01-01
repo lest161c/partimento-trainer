@@ -71,6 +71,7 @@ export interface KeySpan {
   key: Key; relation: Relation; start: Frac; end: Frac; // contiguous, cover the piece; a new span begins at the pivot harmony
   pivot: null | { harmony: string; oldDegree: Degree; newDegree: Degree; signal: Degree }; // signal = first new degree foreign to the old key
   signal?: Degree | null; // given pieces only: the new note, also where no common chord leads over
+  passing?: true; // given pieces only: shorter than two bars and no line closes in it, told as touched and not as a new key
   confirmedBy: number | null; // block index of the cadence in this key
 }
 export interface Exercise {
