@@ -6,6 +6,7 @@ import { degreePc, midi } from '../shared/pitch.js';
 import { writeVoice } from '../realise/rhythm.js';
 import { at, compoundOf, copy, end, speedOf } from './parts.js';
 import { piano } from './piano.js';
+import { SPARE } from './piano-figures.js';
 import { suite } from './suite.js';
 
 /** Length of one note of a broken chord: about four notes to a chord, but not more than about eight in a second. */
@@ -118,11 +119,11 @@ function above(h, bass, room, wide) {
 }
 
 /** Textures for the piano (piano.js). They lay out all lower voices anew. An exercise with fewer voices gets what it can carry: without an alto the figure goes to
- *  the left hand, without a tenor the alto takes both parts. `low`: voices that belong on the lower staff; `pedal`: stretches {start, end} that count on the pedal. */
+ *  the left hand, without a tenor the alto takes both parts. `low`: voices that belong on the lower staff; `pedal`: stretches {start, end} that count on the pedal; `below`: those with the melody in the left hand. */
 function romantic(ex, f, c, until) {
-  const has = (v) => ex.voices.some((x) => x.id === v), figure = f.figure !== 'scenes' && !has('A') && BETWEEN.includes(f.figure) ? 'wave' : f.figure, { notes, lower, pedal } = piano(ex, { ...f, figure }, c, until), out = { ...notes };
+  const has = (v) => ex.voices.some((x) => x.id === v), figure = f.figure !== 'scenes' && !has('A') && BETWEEN.includes(f.figure) ? 'wave' : !has('A') ? SPARE[f.figure] ?? f.figure : f.figure, { notes, lower, pedal, below } = piano(ex, { ...f, figure }, c, until), out = { ...notes };
   if (has('A') && !has('T') && notes.T.some((n) => n.pitch)) out.A = writeVoice('A', ex.harmonies.flatMap((h) => copy(notes[notes.T.some((n) => n.pitch && cmp(n.start, end(h)) < 0 && cmp(end(n), h.start) > 0) ? 'T' : 'A'], h.start, end(h))), ex.metre);
-  return Object.defineProperties(out, { low: { value: lower ? ['T'] : [] }, pedal: { value: pedal === true ? [{ start: [0, 1], end: until }] : pedal || [] } });
+  return Object.defineProperties(out, { low: { value: lower ? ['T'] : [] }, pedal: { value: pedal === true ? [{ start: [0, 1], end: until }] : pedal || [] }, below: { value: below ?? [] } });
 }
 const BETWEEN = ['inner', 'after', 'sweep'];
 

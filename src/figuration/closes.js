@@ -342,7 +342,7 @@ function falls(h, p) {
 export function finishCloses(out, ex, regions) {
   const { harmonies: H, metre } = ex, bar = toNumber(METRES[metre].bar), written = [];
   // A voice that the accompaniment took over everywhere is gone from the painted piece: here it is silent, not as composed.
-  const silent = (v) => writeVoice(v, H.map((h) => ({ start: h.start, dur: h.dur, pitch: null, harmony: h.id, role: 'rest', join: false })), metre), notes = Object.fromEntries(ex.voices.map(({ id }) => [id, out.notes[id] ?? silent(id)]));
+  const silent = (v) => writeVoice(v, [...(H[0]?.start[0] ? [{ start: [0, 1], dur: H[0].start, pitch: null, harmony: null, role: 'rest', join: false }] : []), ...H.map((h) => ({ start: h.start, dur: h.dur, pitch: null, harmony: h.id, role: 'rest', join: false }))], metre), notes = Object.fromEntries(ex.voices.map(({ id }) => [id, out.notes[id] ?? silent(id)]));
   for (const x of regions) {
     const { arrival: from, to, data } = x, length = sub(to, from), ids = ['A', 'T'].filter((v) => ex.notes[v]), put = (v, list) => { notes[v] = splice(v, notes[v], [{ from, to, notes: writeVoice(v, list, metre) }], metre); };
     const h = H[x.arrive], part = (v) => (notes[v] ?? []).filter((n) => cmp(n.start, from) >= 0 && cmp(n.start, to) < 0), bass = part('B'), chord = (v) => at(ex.notes[v], sub(to, [1, 8]))?.pitch, seg = (start, end1, pitch) => ({ start, dur: sub(end1, start), pitch, harmony: h.id, role: pitch ? 'chord' : 'rest', join: false });

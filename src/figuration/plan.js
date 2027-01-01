@@ -32,11 +32,11 @@ function palette(c) {
 /** @returns {{items: object[], played: Map<string, object>, drill: boolean, until: number[]}} the plan, and each accompaniment used as rendered for the whole piece */
 export function draft(ex, choice, reserved = []) {
   const c = cleanChoice(choice), bar = METRES[ex.metre].bar, until = c.model ? earlier(mul(bar, frac(MODEL_BARS)), ex.length) : ex.length, amount = c.model && c.amount !== 'cadence' ? 'all' : c.amount;
-  const list = palette(c), map = placesOf(ex), r = makeRng(ex.settings.seed ?? 0, 'figures', c.manner, c.patterns.join(), c.turn), played = new Map();
+  const list = palette(c), romantic = (x) => FIGURATION_BY_ID[x.pattern].group === 'romantic', map = placesOf(ex), r = makeRng(ex.settings.seed ?? 0, 'figures', c.manner, c.patterns.join(), c.turn), played = new Map();
   const render = (p) => { if (!played.has(p.id)) played.set(p.id, accompany(ex, p.f, c, until)); return played.get(p.id); };
   const hands = list.filter((p) => p.hand), kinds = amount === 'all' ? 0 : MANNER_BY_ID[c.manner]?.kinds, all = list.filter((p) => !p.hand), free = all.filter((p) => !p.at.includes('cadence'));
   const kept = kinds ? order(free, (p) => (p.weight >= 5 ? 1000 : p.weight), makeRng(ex.settings.seed ?? 0, 'kinds', c.manner, c.turn)).slice(0, kinds) : free, graces = all.filter((p) => !free.includes(p) || kept.includes(p)); // a piece lives on few figures
-  const items = hands.length ? carry(ex, { hands, graces, map, r, amount, until, render, through: reserved.through }).flatMap((x) => shares(ex, x, list, render)).flatMap((x) => (reserved.through && !x.voices.includes('S') ? [x] : without(x, reserved))) : [];
+  const items = hands.length ? carry(ex, { hands, graces, map, r, amount, until, render, through: reserved.through }).flatMap((x) => shares(ex, x, list, render)).flatMap((x) => (reserved.through && (!x.voices.includes('S') || romantic(x)) ? [x] : without(x, reserved))) : [];
   for (const V of ['B', 'S']) items.push(...adorn(ex, { graces: graces.filter((p) => p.voice === V), V, map, r, amount, until, taken: [...items, ...reserved.map((x) => ({ ...x, voices: [V] }))], quick: quickOf(ex, c.pace), choice: c }));
   items.sort((a, b) => cmp(a.from, b.from) || (a.layer < b.layer ? -1 : a.layer > b.layer ? 1 : 0));
   return { items, played, until };
@@ -44,10 +44,10 @@ export function draft(ex, choice, reserved = []) {
 /** @param {import('../shared/types').Exercise} exercise @param {object} choice @param {{from: number[], to: number[]}[]} [reserved] regions left alone: no ornament is planned there, accompaniments stop at their edge (closesOf in places.js); with `through` only those that would take the melody stop
  *  @returns {{from: number[], to: number[], pattern: string, layer: 'accompaniment'|'ornament', voices: string[], place: string, play?: object, others?: object[], group?: string, variant?: number}[]} `others`: what may stand there instead if the first does not sound clean */
 export const planFigures = (exercise, choice, reserved) => draft(exercise, choice, reserved).items;
-/** The motion of a suite wanders through all voices: the lower ones are one item, the melody counts only where it really moves, so that its other notes are free for ornaments and closes. */
+/** A texture for the piano may double the melody or lay it in the left hand, but in some parts only. The motion of a suite wanders through all voices: the lower ones are one item, the melody counts only where it really moves, so that its other notes are free for ornaments and closes. */
 function shares(ex, x, list, render) {
   const p = list.find((y) => y.id === x.pattern), lower = x.voices.filter((v) => v !== 'S');
-  if (p.f.group !== 'suite' || !x.voices.includes('S')) return [x];
+  if (!['suite', 'romantic'].includes(p.f.group) || !x.voices.includes('S')) return [x];
   const { spans } = effect({ ...ex, voices: [{ id: 'S' }] }, render(p), x.from, x.to);
   return [...(lower.length ? [{ ...x, voices: lower }] : []), ...spans.map((s) => ({ ...x, ...s, voices: ['S'] }))];
 }
@@ -119,12 +119,12 @@ function carry(ex, { hands, graces, map, r, amount, until, render, through }) {
     for (const y of first) if (put(y, { from: x.from, to: stop ?? x.to }, x.place)) break;
   }
   // Then whole phrases. A phrase that returns has the accompaniment of the first time.
-  const families = [];
+  const families = [], whole1 = hands.every((p) => p.f.group === 'romantic') && (ex.settings?.language === 'romantic' || hands.some((p) => p.f.figure === 'below')); // a texture for the piano has its own end
   for (const p of phrases) (families.find((f) => f[0].root === p.root) ?? (families.push([]), families.at(-1))).push(p);
   const last = phrases.at(-1);
   const halves = (q) => {
     const p = { ...q, from: q.enter ?? q.from, to: q.turn ?? q.to };
-    const rest = p.end && (!full || (steady && amount !== 'all' && q === last && !through)) ? p.end.close.from : p.to, middle = add(p.from, mul(sub(p.to, p.from), [1, 2]));
+    const rest = p.end && (!full || (steady && amount !== 'all' && q === last && !through && !whole1)) ? p.end.close.from : p.to, middle = add(p.from, mul(sub(p.to, p.from), [1, 2]));
     const half = ex.harmonies.filter((h) => mod(h.start, bar)[0] === 0 && cmp(h.start, p.from) > 0 && cmp(h.start, rest) < 0).map((h) => h.start).sort((a, b) => Math.abs(toNumber(sub(a, middle))) - Math.abs(toNumber(sub(b, middle))))[0];
     return half && length(p) > 5 * toNumber(bar) ? [{ from: p.from, to: half }, { from: half, to: rest }] : [{ from: p.from, to: rest }];
   };
