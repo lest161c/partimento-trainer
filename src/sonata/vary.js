@@ -70,14 +70,15 @@ export function bare(out, chords, story) {
 export function vary(out, chords, story, hand) {
   const own = { ...out }, runs = story.flatMap((x, k) => x.runs.map((r) => ({ ...r, job: x.job, key: r.key ?? x.key, phrase: k }))), where = (t) => runs.find((r) => t >= r.t - 1e-6 && t < r.t + r.len - 1e-6);
   const first = story[0].runs[0].id, dotted = (r) => r.dotted ??= ['S', 'A'].some((v) => own[v].some((n) => !n.p && n.len <= 0.25 && n.t >= r.t && n.t < r.t + r.len));
+  const summit = story.find((x) => x.job === 'climax'), crown = Math.max(...out.S.filter((n) => n.p && n.t >= summit.at && n.t < summit.close).map((n) => midi(n.p))), reaches = (line, a, b) => line.some((n) => n.p && n.t >= a && n.t < b && midi(n.p) >= crown); // no small note takes the height away from the climax
   const phraseEnd = (t) => story.find((x) => x.close > t + 1e-6)?.close ?? Infinity, chance = (...sign) => hash32([hand.salt, ...sign].join('|')) / 4294967296;
   bare(out, chords, story);
-  for (const v of ['S', 'A']) for (const r of runs) if (r.id === first ? chance('keep', r.id) < hand.keep : !dotted(r) && chance('keep', r.id, v) < 0.15) put(out, v, own[v], r.t, r.t + r.len); // here and there Corelli's own figure stays
+  for (const v of ['S', 'A']) for (const r of runs) if (r.id === first ? chance('keep', r.id) < hand.keep : !dotted(r) && chance('keep', r.id, v) < 0.15) if (r.job === 'climax' || !reaches(own[v], r.t, r.t + r.len)) put(out, v, own[v], r.t, r.t + r.len); // here and there Corelli's own figure stays
   for (const v of ['B', 'S', 'A']) for (let i = 0; i < out[v].length - 1; i++) {
-    const n = out[v][i], next = out[v][i + 1]; if (!n.p || !next.p || n.arrival || next.tie || n.len < 1) continue;
+    const n = out[v][i], next = out[v][i + 1]; if (!n.p || !next.p || n.arrival || next.tie || n.len < 1) continue; if (v === 'S' && where(n.t)?.cell) continue; // see gesture
     const end = n.t + n.len, r = where(end - 0.5), left = phraseEnd(end - 0.5) - end; if (!r || left < (v === 'B' ? 2 : 1)) continue; // the cadence stays as it is
-    const wake = { theme: 0.55, return: 0.45, answer: 0.8, chain: 1.1, climax: left > 6 ? 1.5 : 1 }[r.job];
-    const gap = dia(next.p) - dia(n.p), chord = chords[Math.max(0, Math.ceil(2 * end) - 1)], sign = [r.id, Math.round(2 * (end - r.t + r.i)), v], rush = (w) => w !== v && out[w].some((x) => x.t > end - 0.99 && x.t < end - 1e-6 && x.t % 1);
+    const wake = { theme: 0.55, return: 0.55, answer: 0.7, chain: 1.1, climax: left > 6 ? 1.5 : 1 }[r.job];
+    const gap = dia(next.p) - dia(n.p), chord = chords[Math.max(0, Math.ceil(2 * end) - 1)], spot = end - r.t + r.i, sign = [r.cell ? 'climb' : r.id, Math.round(2 * (r.cell ? spot % r.cell : spot)), v], rush = (w) => w !== v && out[w].some((x) => x.t > end - 0.99 && x.t < end - 1e-6 && x.t % 1);
     const list = (v === 'B' ? FOOT : WAYS).filter((x) => x.gaps.includes(gap) && n.len >= x.min).map((x) => {
       const small = x.notes(gap).map(([d, len], k, l) => { const to = l[k + 1] ? dia(n.p) + l[k + 1][0] : dia(next.p), p = d === 0 ? n.p :  Math.abs(d) === 7 ? { ...n.p, octave: n.p.octave + d / 7 } : dia(n.p) + d === dia(next.p) ? next.p : spell(dia(n.p) + d, chord, r.key, to); return { p: p && { step: p.step, alter: p.alter, octave: p.octave }, len }; });
       if (small.some((y) => !y.p)) return { w: 0 };
@@ -90,11 +91,44 @@ export function vary(out, chords, story, hand) {
     for (const { small } of order) {
       const take = small.reduce((a, x) => a + x.len, 0), line = [n.p, ...small.map((x) => x.p), next.p];
       if (line.some((p, k) => k && hard(p, line[k - 1])) || line.some((p) => (v === 'B' ? midi(p) < 36 || midi(p) > 64 : midi(p) < 55 || midi(p) > 86))) break;
+      if (v !== 'B' && r.job !== 'climax' && small.some((x) => midi(x.p) >= crown)) break;
       if (v === 'B' ? [0, 1].some((k) => { const o = sounding(out[k ? 'S' : 'A'], end - 0.25); return o && Math.max(...small.map((x) => midi(x.p))) > midi(o) - 3; }) : small.some((x) => { const b = sounding(out.B, end - 0.25); return b && midi(x.p) < midi(b) + 3; })) break;
       let t = end - take; const was = out[v], notes = small.map((x) => { const y = { t, len: x.len, p: x.p, tie: false }; t += x.len; return y; });
       out[v] = [...was.slice(0, i), { ...n, len: n.len - take }, ...notes, ...was.slice(i + 1)];
       if (clash(out, v, notes) || !clean(out, end - take, next.t)) out[v] = was; else i += small.length;
       break;
+    }
+  }
+  for (const r of runs) if (r.cell) gesture(out, chords, own.S, story[0], r, chance);
+  face(out, story);
+}
+/** Gestures for a theme that has none of its own: [time, length, steps from the main note]. */
+const PLAIN = [[[0, 1.5, 0], [1.5, 0.5, 0]], [[0, 1.5, 0], [1.5, 0.5, -2]], [[0, 1, 0], [1, 0.5, null], [1.5, 0.5, 0]], [[0, 1, 0], [1, 1, -2]], [[0, 1.5, 0], [1.5, 0.5, 1]], [[0, 1, 0], [1, 0.5, 1], [1.5, 0.5, 0]], [[0, 1.5, 0], [1.5, 0.25, -1], [1.75, 0.25, 0]]].map((way) => way.map(([t, len, d]) => ({ t, len, d })));
+const still = (way) => way.every((n) => !n.d); // only the note struck again
+/** The climb takes a gesture of the theme: its rhythm and its turn of a half bar, on every step of the climb a step higher. Where the theme has none that fits, the hand's own figure stays. */
+function gesture(out, chords, main, theme, r, chance) {
+  const from = theme.at, was = out.S, ways = [];
+  for (let a = from; a < from + 10 && a + 2 <= theme.close; a += 2) { const l = was.filter((n) => n.t >= a - 1e-6 && n.t < a + 2 - 1e-6); if (l.length > 1 && l.length < 5 && l[0].p && Math.abs(l[0].t - a) < 1e-6 && l.every((n, k) => !n.p || (Math.abs(dia(n.p) - dia(l[0].p)) <= (k === l.length - 1 ? 2 : 4) && n.t + n.len <= a + 2 + 1e-6))) ways.push(l.map((n) => ({ t: n.t - a, len: n.len, d: n.p ? dia(n.p) - dia(l[0].p) : null }))); }
+  const first = Math.floor(chance('which') * ways.length), order = [...ways.slice(first), ...ways.slice(0, first)].sort((a, b) => Number(a.length > 3) - Number(b.length > 3)); if (chance('moving') < 0.65) order.sort((a, b) => Number(still(a)) - Number(still(b))); if (chance('plain') < 0.6) order.push(PLAIN[Math.floor(chance('kind') * PLAIN.length)]);
+  const slots = []; for (let t = r.t; t < r.t + r.len - 2; t += 2) { const n = main.find((x) => x.t <= t + 1e-6 && x.t + x.len >= t + 2 - 1e-6); if (n?.p && (Math.abs(n.t - t) < 1e-6 || t - r.t < r.cell)) slots.push({ t, p: n.p }); }
+  for (const way of order) {
+    out.S = was; let done = 0;
+    for (const [k, { t, p }] of slots.entries()) {
+      const notes = way.map(({ t: u, len, d: e }, j) => { const d = k === slots.length - 1 && j === way.length - 1 && e < -1 ? 0 : e; /* the last step to the top is no leap */ return { u, len, d }; }).map(({ u, len, d }) => { const chord = chords[Math.floor(2 * (t + u))]; return { t: t + u, len, p: d === null ? null : d === 0 ? p : spell(dia(p) + d, chord, r.key, dia(p)), tie: false, chord }; }), next = main.find((x) => x.t >= t + 2 - 1e-6), line = [...notes, next].filter((n) => n?.p);
+      const fits = line.length > 1 && notes.every((n) => n.p !== undefined) && notes.every((n, i) => !n.p || inside(n.chord, n.p) || (n.t % 1 > 1e-6 && [notes[i - 1], notes[i + 1] ?? next].every((q) => q?.p && Math.abs(dia(q.p) - dia(n.p)) <= 1))) && line.every((n, i) => !i || (!hard(n.p, line[i - 1].p) && Math.abs(midi(n.p) - midi(line[i - 1].p)) !== 6 && Math.abs(dia(n.p) - dia(line[i - 1].p)) <= 4)) && Math.max(...notes.map((n) => (n.p ? midi(n.p) : 0))) <= midi(p) + 2;
+      if (!fits) continue; const old = out.S; put(out, 'S', notes.map(({ chord: _, ...n }) => n), t, t + 2); if (out.S !== old) done++;
+    }
+    if (done >= Math.max(3, slots.length - 1)) return;
+  }
+  out.S = was;
+}
+/** The theme that comes home has the face it had at first: where it goes the same way it takes the same small notes. */
+function face(out, story) {
+  const home = story.at(-1); for (const r of home.runs) for (const q of story[0].runs) {
+    const i = Math.max(r.i, q.i), end = Math.min(r.i + r.len, q.i + q.len); if (q.id !== r.id || end - i < 2) continue; const from = q.t + i - q.i, to = r.t + i - r.i;
+    for (const v of ['S', 'A', 'B']) for (let len = end - i; len >= 2; len--) {
+      const own = out[v].filter((n) => n.t >= from - 1e-6 && n.t < from + len - 1e-6), a = sounding(out[v], from), b = sounding(out[v], to); if (!own.length || (a && b && mod(midi(a) - midi(b), 12)) || Boolean(a) !== Boolean(b)) continue;
+      const o = a ? (midi(b) - midi(a)) / 12 : 0, was = out[v]; put(out, v, own.map((n) => ({ ...n, t: n.t - from + to, p: n.p && { ...n.p, octave: n.p.octave + o } })), to, to + len); if (out[v] !== was) break;
     }
   }
 }
