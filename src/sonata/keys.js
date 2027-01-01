@@ -34,6 +34,17 @@ function inMajor(x, key) {
   const cut = (l) => l.filter((n) => n.t < beats).map(({ good: _, ...n }) => ({ ...n, len: Math.min(n.len, beats - n.t) }));
   return { ...x, key, job: 'theme', beats, S: cut(voices.S), A: cut(voices.A), B: cut(voices.B), to: null, chords: chords.slice(0, 2 * beats) };
 }
+/** The beginning of a major block in a minor key: the same degrees, the seventh raised where it is the leading note of a dominant; as far as no other note stands outside the scale. */
+function inMinor(x, key) {
+  const own = degreesOf(x.key), other = degreesOf(key), raised = degreePc(key, '#7'), tonic = dia({ ...x.key.tonic, octave: 4 }), dd = mod(dia({ ...key.tonic, octave: 4 }) - tonic + 3, 7) - 3, place = (p) => mod(dia({ ...p, octave: 4 }) - tonic, 7);
+  const plain = (p) => p.alter === own[place(p)].alter, dominant = (c) => [4, 6].includes(place(c[0])), turn = (p, c) => (place(p) === 6 && dominant(c) ? raised : other[place(p)]);
+  const good = (i) => { const c = x.chords[i]; return c.every(plain) && (dominant(c) || !c.some((p) => place(p) === 6) || place(c[0]) === 2) && place(c[0]) !== 2; };
+  const voices = Object.fromEntries(['S', 'A', 'B'].map((v) => [v, x[v].map((n) => ({ ...n, good: !n.p || plain(n.p), p: n.p && { ...turn(n.p, x.chords[Math.floor(2 * n.t)]), octave: Math.floor((dia(n.p) + dd) / 7) } }))]));
+  for (const v of ['S', 'A', 'B']) voices[v].forEach((n, i) => { const q = voices[v][i - 1]; if (n.p && q?.p && Math.abs(dia(n.p) - dia(q.p)) === 1 && Math.abs(midi(n.p) - midi(q.p)) === 3) n.good = false; });
+  let beats = 0; while (beats < x.beats - 1 && good(2 * beats) && good(2 * beats + 1) && ['S', 'A', 'B'].every((v) => voices[v].every((n) => n.good || n.t >= beats + 1 || n.t + n.len <= beats))) beats++;
+  if (beats < 5) return null; const cut = (l) => l.filter((n) => n.t < beats).map(({ good: _, ...n }) => ({ ...n, len: Math.min(n.len, beats - n.t) }));
+  return { ...x, key, job: 'theme', beats, S: cut(voices.S), A: cut(voices.A), B: cut(voices.B), to: null, chords: x.chords.slice(0, 2 * beats).map((c) => c.map((p) => turn(p, c))) };
+}
 const degreesOf = (key) => ['1', '2', '3', '4', '5', '6', '7'].map((d) => degreePc(key, d));
 
 const pools = new Map();
@@ -41,6 +52,7 @@ const pools = new Map();
 export function poolOf(home) {
   const k = `${home.tonic.step}${home.tonic.alter}${home.mode}`;
   if (!pools.has(k)) pools.set(k, Object.assign(NEAR[home.mode].flatMap((rel) => { const key = relatedKey(home, rel); const same = BLOCKS.filter((b) => keyOf(b.key).mode === key.mode).map((b) => ({ ...carry(b, key), rel }));
+    if (home.mode === 'major' && key.mode === 'minor') return [...same, ...BLOCKS.filter((b) => b.job === 'open' && keyOf(b.key).mode === 'major').map((b) => inMinor(carry(b, home), key)).filter(Boolean).map((x) => ({ ...x, rel }))];
     return home.mode === 'minor' && rel === 'III' ? [...same, ...BLOCKS.filter((b) => b.job === 'open' && keyOf(b.key).mode === 'minor').map((b) => inMajor(carry(b, home), key)).filter(Boolean).map((x) => ({ ...x, rel }))] : same;
   }), { parts: new Map() }));
   return pools.get(k);

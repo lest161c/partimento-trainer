@@ -21,6 +21,14 @@ function ground(line) {
   const k = line.findIndex((n) => n.t >= last.t - 2), deep = line.slice(k).map(low); if (deep.every((n) => !n.p || midi(n.p) >= 36)) return [...line.slice(0, k), ...deep];
   const q = line.at(-2).p; return q && midi(q) - (midi(last.p) - 12) <= 7 ? [...line.slice(0, -1), low(last)] : line;
 }
+/** The leading note of a close is no flick: it has the whole last beat before the tonic. */
+function leading(out, chords, story) {
+  for (const { close } of story) for (const v of ['S', 'A']) {
+    const i = out[v].findIndex((n) => Math.abs(n.t + n.len - close) < 1e-6), n = out[v][i], chord = chords[2 * close - 1]; if (!n?.p || n.len >= 1 || !chords[2 * close - 2].some((q) => q.step === chord[1].step && q.alter === chord[1].alter) || n.p.step !== chord[1].step || n.p.alter !== chord[1].alter) continue;
+    const old = out[v], start = close - 1, rest = old.slice(0, i).filter((x) => x.t < start).map((x) => ({ ...x, len: Math.min(x.len, start - x.t) })), before = rest.at(-1); if (!before?.p || hard(before.p, n.p) || Math.abs(dia(before.p) - dia(n.p)) > 4) continue;
+    out[v] = [...rest, { ...n, t: start, len: 1, tie: false }, ...old.slice(i + 1)]; if (!clean(out, start, close)) out[v] = old;
+  }
+}
 /** At a join: in the second half of an arrival bass and soprano walk towards what comes next. */
 function lead(out, chords) {
   for (const v of ['B', 'S']) for (let i = 0; i < out[v].length - 1; i++) {
@@ -75,7 +83,7 @@ function tenor(out, chords, beats) {
   return line.reduce((list, p, i) => { const l = list.at(-1); if (l && ((!l.p && !p) || (l.p && p && midi(l.p) === midi(p)))) l.len += 0.5; else list.push({ t: i / 2, len: 0.5, p, tie: false }); return list; }, []);
 }
 export function finish({ out, chords, story, beats }, rng) {
-  out.B = ground(out.B);
+  out.B = ground(out.B); leading(out, chords, story);
   const hand = drawHand(rng), copy = { S: [...out.S], A: [...out.A], B: [...out.B] }; bare(copy, chords, story); const frame = { S: copy.S, A: copy.A, T: tenor(copy, chords, beats), B: copy.B };
   vary(out, chords, story, hand);
   lead(out, chords);
