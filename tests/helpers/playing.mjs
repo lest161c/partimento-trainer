@@ -38,6 +38,21 @@ export function frozen(ex) {
   });
   return out;
 }
+/** Notes of the melody that lean on the chord, or lie outside it, for a whole bar or more: no step that follows makes that good. A suspension counts although the figures of its chord name it. */
+export function leaning(ex) {
+  const B = bar(ex);
+  return struck(ex, 'S').filter((x) => x.n.role !== 'solo').flatMap((x) => {
+    let t = x.a; for (let h = at(ex, t); h && t < x.b - E && q(h.start) + q(h.dur) > t + E && (x.n.role === 'suspension' ? t === x.a : !own(h, x.n.pitch) && !(x.n.role === 'chord' && left(h, x.n.pitch))); h = at(ex, t)) t = Math.min(x.b, q(h.start) + q(h.dur));
+    return t - x.a >= B - E ? [{ at: x.a, text: `${name(x.m[0])} for ${t - x.a} over ${at(ex, x.a).bass}:${at(ex, x.a).tones}` }] : [];
+  });
+}
+const length = (ex) => q(ex.length), highest = (ex) => { const S = struck(ex, 'S'), top = Math.max(...S.map((x) => x.m[0])); return S.filter((x) => x.m[0] === top); };
+/** The highest note of the melody stands in the first quarter of the piece. A melody that the left hand sings an octave lower for a while counts as it is written. */
+export const early = (ex) => { const [x] = highest(ex), lower = struck(ex, 'S').some((y) => below(ex, y.a)); return !lower && x.a < length(ex) / 4 ? [{ at: x.a, text: `highest note ${name(x.m[0])} after ${Math.round((100 * x.a) / length(ex))} %` }] : []; };
+/** A note of about two bars before the last two bars. */
+export const stands = (ex) => struck(ex, 'S').slice(0, -1).filter((x) => x.b - x.a >= Math.max(6, 1.75 * bar(ex)) - E && x.a < length(ex) - 2 * bar(ex) - E).map((x) => ({ at: x.a, text: `${name(x.m[0])} held for ${x.b - x.a}` }));
+/** Doubled notes of the melody above A6. */
+export const shrill = (ex) => struck(ex, 'S').filter((x) => Math.max(...x.m) > 93).map((x) => ({ at: x.a, text: x.m.map(name).join('+') }));
 /** Where the accompaniment strikes one single key four times running, without another note between. Not in the texture that is called after it. */
 const below = (ex, t) => ex.figuration?.below?.some((p) => q(p.start) <= t + E && q(p.end) > t + E);
 export function stuck(ex) {

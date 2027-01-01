@@ -2488,6 +2488,8 @@ export const de = {
     'Creeping chords': 'Schlei­chende Akkorde',
     'Close chords in even eighths with the bass inside them': 'Enge Akkorde in gleichmäßigen Achteln, der Bass liegt mit im Akkord',
     'From chord to chord only a voice or two move, by the smallest step': 'Von Akkord zu Akkord rücken nur eine oder zwei Stimmen um den kleinsten Schritt weiter',
+    'Creeping chords, broken': 'Schlei­chende Akkorde, gebrochen',
+    'The same close chords, taken apart: the voice that moves is struck on the beat, the others after it': 'Dieselben engen Akkorde, aufgelöst: die Stimme, die sich bewegt, erklingt auf dem Schlag, die übrigen danach',
     'Repeated note': 'Ton­repe­tition',
     'One note goes on in even eighths like a drop of water; bass and a third voice move slowly round it': 'Ein Ton klingt in gleichmäßigen Achteln weiter wie ein Wassertropfen; Bass und eine dritte Stimme bewegen sich langsam um ihn herum',
     'Melody in the left hand': 'Melodie in der linken Hand',
