@@ -57,10 +57,10 @@ export function registers(list, { centre, shifts, from = LOW, to = 127, room = 0
   let ways = [{ cost: 0, path: [], bass: null }];
   for (const x of list) {
     if (!x.h) { ways = ways.map((w) => ({ ...w, bass: null })); continue; }
-    const own = midi(x.bass), floor = rest && x.last ? 28 : lowest, next = (x.last ? more : shifts).map((s) => [s, own + 12 * s]).filter(([s, m]) => !s || (m >= floor && m < x.top - 7)).map(([s, m]) => {
+    const own = midi(x.bass), floor = rest && x.last ? 28 : lowest, next = (x.last ? more : shifts).map((s) => [s, own + 12 * s]).filter(([s, m]) => !s || (m >= floor && m < x.top - (span ? 2 : 7))).map(([s, m]) => {
       const cost = (w) => { if (w.bass === null) return w.cost; const wide = Math.abs(m - w.bass), step = Math.abs(own - w.own); return w.cost + (x.last && rest && wide % 12 === step % 12 ? 1 : wide > step ? (step <= 2 ? 9 : wide <= 7 ? 0.5 : 3) : 0) + (wide > 12 ? 4 : 0) + (parallel(x, m, w.bass) ? 8 : 0); };
       const best = ways.reduce((a, b) => (cost(b) < cost(a) ? b : a));
-      return { cost: cost(best) + Math.abs(m - centre) * 0.25 + (m < (x.last ? floor : from) || m > to ? 12 : 0) + (x.top - m < room ? 4 : 0) + (x.last ? m * 0.25 : 0) + (rest && x.last && m > 39 ? 12 : 0) + (span && x.sounds ? Math.max(0, midi(x.sounds) - m - span) * 1.5 + (m > x.top - 3 ? 60 : 0) : 0), bass: m, own, path: [...best.path, s] };
+      return { cost: cost(best) + Math.abs(m - centre) * 0.25 + (m < (x.last ? floor : from) || m > to ? 12 : 0) + (x.top - m < room ? 4 : 0) + (x.last ? m * 0.25 : 0) + (rest && x.last && m > (span ? 45 : 39) ? 12 : 0) + (span && x.sounds ? Math.max(0, midi(x.sounds) - m - (x.last ? 127 : span)) * 3 + (m > x.top - 3 ? 60 : 0) : 0), bass: m, own, path: [...best.path, s] };
     });
     ways = next;
   }

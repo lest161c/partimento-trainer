@@ -54,7 +54,7 @@ function stepFrom(x, p, way) {
 /** A chord from 46 upwards for the left hand, well below the melody. */
 const leftChord = (x, c, { from = Math.max(midi(x.low) + (midi(x.low) < DEEP ? 7 : 3), 46), to = Math.min(x.top - 7, 64), size = 3, centre = Math.min(x.top - 14, 55), near = c.near, reach = Math.min(12, c.reach) } = {}) => {
   const list = grip(x, { from, to, size, reach, near, centre });
-  return list.length ? list : grip(x, { from: midi(x.low) + 3, to: Math.min(x.top - 2, CEILING), size: 2, reach, near: null, centre });
+  return list.length ? list : grip(x, { from: midi(x.low) + (midi(x.low) < 46 ? 7 : 3), to: Math.min(x.top - 2, CEILING), size: 2, reach, near: null, centre });
 };
 
 /** The static inner voices of every stretch: alto and tenor with the shortest ways. */
@@ -134,7 +134,7 @@ export const MORE = {
     c.note = m;
     const have = new Set([semi(x.low), semi(p), ...(sung !== null ? [sung] : [])]), miss = (set) => x.pcs.reduce((a, pc) => a + (have.has(semi(pc)) || set.some((q) => semi(q) === semi(pc)) ? 0 : number(x, pc) === 5 ? 3 : 8), 0);
     const pool3 = x.over.flatMap((pc) => places(pc, low + (low < DEEP ? 7 : 3), x.top - 3)).filter((q) => Math.abs(midi(q) - m) > 2), lower = pool3.filter((q) => midi(q) < m && m - midi(q) <= 14), upper = pool3.filter((q) => midi(q) > m && c.has('A') && c.has('T') && midi(q) >= x.peak - c.reach);
-    const sets = [lower, upper].flatMap((l) => l.flatMap((q, i) => [[q], ...l.slice(i + 1).filter((t) => Math.abs(midi(t) - midi(q)) > 2 && Math.abs(midi(t) - midi(q)) < 11).map((t) => [q, t].sort((y, z) => midi(y) - midi(z)))]));
+    const sets = [lower, upper].flatMap((l) => l.flatMap((q, i) => [[q], ...l.slice(i + 1).filter((t) => Math.abs(midi(t) - midi(q)) > (Math.min(midi(t), midi(q)) < DEEP ? 6 : 2) && Math.abs(midi(t) - midi(q)) < 11).map((t) => [q, t].sort((y, z) => midi(y) - midi(z)))]));
     const worth = (set) => miss(set) + 2.5 * (set.length - 1) + set.reduce((a, q) => a + (have.has(semi(q)) ? 2 : 0) + (midi(q) > x.top - 6 ? 1.5 : 0), 0) + 0.3 * Math.abs(midi(set[0]) - (c.mid ?? m - 6)), slow = sets.length ? sets.reduce((a, b) => (worth(b) < worth(a) ? b : a)) : null;
     if (slow) c.mid = midi(slow[0]);
     const v = c.has('T') ? 'T' : 'A', b = c.compound ? 3 : 2, tenor = slow && midi(slow[0]) < m, step = n > b ? b : 1;
@@ -146,8 +146,8 @@ export const MORE = {
   },
   /** The melody lies in the left hand, an octave lower; the right hand has its chord on every beat and repeats the top note after it. */
   below(x, c) {
-    const n = c.count(x), b = c.compound ? 3 : 2, slots = [], short1 = n > b && !x.held ? b : Math.min(n, b);
-    c.put('B', 0, short1, [x.low]);
+    const n = c.count(x), b = c.compound ? 3 : 2, slots = [], near = under(x, c, 0, n).peak - midi(x.low) <= c.reach; // the hand lets go of a bass that is too far from the melody
+    c.put('B', 0, near ? n : Math.min(n, b), [x.low]);
     for (let k = 0; k < n; k += b) {
       const len = Math.min(b, n - k), w = under(x, c, k, len), set = grip({ ...x, sounds: w.sounds }, { from: Math.max(w.peak + 3, 60), to: Math.max(w.peak + 15, 77), size: 3, reach: Math.min(12, c.reach), near: c.near, centre: Math.max(w.peak + 9, 69) });
       if (!set.length) continue;
@@ -159,7 +159,7 @@ export const MORE = {
   },
   /** A single bass, then grips of two notes in eighths whose voices go apart and come together again. Between two grips of the harmony they may pass by step. */
   grips(x, c) {
-    const n = c.count(x), low = midi(x.low), pool = x.over.flatMap((pc) => places(pc, Math.max(low + (low < DEEP ? 7 : 3), 46), Math.min(x.top - 5, 64))).sort((a, b) => midi(a) - midi(b)), pairs = [];
+    const n = c.count(x), low = midi(x.low), pool = x.over.flatMap((pc) => places(pc, Math.max(low + (low < DEEP ? 7 : 3), 46), Math.min(x.top - 5, 66))).sort((a, b) => midi(a) - midi(b)), pairs = [];
     if (n === 1) return c.put('B', 0, 1, full(x, c));
     for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) { const gap = midi(pool[j]) - midi(pool[i]); if (gap > 2 && gap <= 12) pairs.push([pool[i], pool[j]]); }
     if (!pairs.length) return short(x, c);
@@ -169,7 +169,7 @@ export const MORE = {
       const [a, b, d, e] = [...one, ...two].map(midi), apart = d < a && e > b, half = !apart && ((d === a && e > b) || (d < a && e === b));
       if (n > 2 && !apart && !half) continue;
       const near = (i) => (i > 0 && i < 5 ? 0 : 3); // near enough to pass by step
-      const cost = miss(n > 2 ? [...one, ...two] : one) + (half ? 3 : near(a - d) + near(e - b)) + (b - a > 7 ? 2 : 0) + (e - d < 7 ? 1 : e - d === 12 ? 3 : 0) + 0.3 * (Math.abs((a + b) / 2 - Math.min(x.top - 13, 55)) + Math.abs(a - d - 3) + Math.abs(e - b - 3)) + (c.near ? 0.25 * Math.abs(a - c.near[0]) + 0.25 * Math.abs(b - c.near[1]) : 0);
+      const cost = miss(n > 2 ? [...one, ...two] : one) + (half ? 3 : near(a - d) + near(e - b)) + (b - a > 7 ? 2 : 0) + (e - d < 7 ? 1 : e - d === 12 ? 3 : 0) + 0.3 * (1.6 * Math.abs((a + b) / 2 - Math.min(x.top - 12, 58)) + Math.abs(a - d - 3) + Math.abs(e - b - 3)) + (c.near ? 0.25 * Math.abs(a - c.near[0]) + 0.25 * Math.abs(b - c.near[1]) : 0);
       if (!best || cost < best.cost) best = { cost, one, two };
     }
     const { one, two } = best ?? { one: pairs[0], two: pairs.at(-1) }, way = one.map((p, i) => { const d = midi(two[i]) - midi(p), q = Math.abs(d) > 2 && Math.abs(d) < 5 ? stepFrom(x, p, Math.sign(d)) : null; return q && Math.abs(midi(two[i]) - midi(q)) < 3 ? q : Math.abs(d) < 3 && d ? p : null; }), pass = way.every(Boolean) && way.some((p, i) => p !== one[i]) ? way : null;
@@ -218,13 +218,13 @@ export const MORE = {
     const low = midi(x.low), single = x.over !== x.pcs, octave = raise(x.low, 1), five = !single && low >= 31 && x.pcs.find((pc) => (semi(pc) - semi(x.low) + 12) % 12 === 7), fifth = five && places(five, low + 7, low + 7)[0];
     for (let k = 0; k < n;) {
       const len = Math.min(b - ((start + k) % b), n - k), w = under(x, c, k, len), beat = Math.floor((start + k) / b), sung = w.sounds, lean = leans(x, c, k), deep = single || midi(octave) > w.top - 9;
-      const left = deep ? [x.low] : !k || beat === 0 ? [x.low, octave] : fifth ? [fifth, octave] : [x.low, octave];
+      const left = deep ? [x.low] : !k || beat === 0 ? [x.low, octave] : fifth ? [x.low, fifth, octave] : [x.low, octave];
       const twin = sung && !lean && c.has('A') && member(x, sung) && w.peak - midi(sung) < 3 && midi(sung) - 12 > (deep ? low : midi(octave)) + 2 && !(single && semi(sung) === semi(x.low)) ? raise({ step: sung.step, alter: sung.alter, octave: sung.octave }, -1) : null;
       const below1 = (t) => [...(t ? [t] : []), ...grip(w, { from: Math.max(w.peak - c.reach, (deep ? low : midi(octave)) + 3, t ? midi(t) + 3 : 48), to: w.top - 3, size: t ? 2 : 3, reach: 12, near: c.near, centre: w.top - 7, not: lean ? goalOf(x, c, k) : null })];
       const free = below1(null), rich = twin ? below1(twin) : free, right = lacking(w, free) < lacking(w, rich) ? free : rich; // the whole harmony comes before the octave
       c.near = right.map(midi);
       const own = strokes(x, c, k, len), at5 = strokes(x, c, k + 1, 0.5), snap = beat === dotted && len === b && (own < 2 || !at5), cuts = snap ? [[0, 1.5], [1.5, 0.5], ...(b > 2 ? [[2, 1]] : [])] : [[0, len]];
-      cuts.forEach(([a, l], i) => { c.put('B', k + a, l, i && !deep ? [fifth || x.low, octave] : left); if (right.length) c.put('A', k + a, l, right); });
+      cuts.forEach(([a, l], i) => { c.put('B', k + a, l, i && !deep && fifth ? [x.low, fifth, octave] : left); if (right.length) c.put('A', k + a, l, right); });
       k += len;
     }
   },
@@ -258,7 +258,7 @@ export const MORE = {
 
 /** How deep the bass of each texture lies (registers in piano-tools.js). */
 export const DEPTH = {
-  split: { centre: 40, shifts: [0, -1], room: 20 }, stride: { centre: 42, shifts: [0, -1], room: 20 }, creep: { centre: 51, shifts: [0, -1, 1], from: 46, to: 57 }, note: { centre: 41, shifts: [0, -1] }, below: { centre: 43, shifts: [0, -1, -2], to: 50, span: 16 },
+  split: { centre: 40, shifts: [0, -1], room: 20 }, stride: { centre: 42, shifts: [0, -1], room: 20 }, creep: { centre: 51, shifts: [0, -1, 1], from: 46, to: 57 }, note: { centre: 41, shifts: [0, -1] }, below: { centre: 44, shifts: [0, -1, -2, 1], to: 57, span: 16 },
   grips: { centre: 41, shifts: [0, -1], room: 20 }, late: { centre: 43, shifts: [0, -1], room: 15 }, rise: { centre: 40, shifts: [0, -1], room: 19 }, chords: { centre: 35, shifts: [0, -1, -2], from: 28, to: 43, lowest: 28 }, free: { centre: 45, shifts: [0, -1], room: 17 },
 };
 /** Figures that need a hand between melody and bass; an exercise without it has something else. */
@@ -267,7 +267,7 @@ export const SPARE = { note: 'grips', below: 'repeated', late: 'repeated', rise:
 /** The last harmony rests: a deep bass, then its chord over two octaves or more, in one or two strokes. */
 export function ending(x, c) {
   const n = c.count(x), b = c.compound ? 3 : Math.round(1 / c.unit), long = n >= 4 * b && c.draw.ending % 2 ? 2 * b : b, first = n > b && (c.dance || c.draw.ending % 3) ? long : 0, octave = raise(x.low, 1), low = x.over === x.pcs && midi(octave) < x.top - 5 ? [x.low, octave] : [x.low];
-  const w = first ? under(x, c, first, n - first) : x, floor = midi(low.at(-1)) + 3, right = c.has('A') ? c.below ? grip(w, { from: Math.max(w.peak + 3, 60), to: Math.max(w.peak + 14, 79), size: 3, reach: 12, near: c.near, centre: Math.max(w.peak + 8, 68) }) : grip(w, { from: Math.max(w.peak - c.reach, floor, 48), to: w.top - 3, size: 3, reach: 12, near: null, centre: w.top - 8 }) : [];
+  const w = first ? under(x, c, first, n - first) : x, floor = midi(low.at(-1)) + 3, right = c.has('A') ? c.below ? grip(w, { from: first ? Math.max(w.peak + 3, 60) : w.peak + 3, to: first ? Math.max(w.peak + 14, 79) : w.peak + 12, size: 3, reach: 12, near: c.near, centre: Math.max(w.peak + 8, first ? 68 : 0) }) : grip(w, { from: Math.max(w.peak - c.reach, floor, 48), to: w.top - 3, size: 3, reach: 12, near: null, centre: w.top - 8 }) : [];
   if (right.length > 1) {
     c.put('B', 0, n, low);
     return c.put('A', first, n - first, right);

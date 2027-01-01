@@ -9,6 +9,7 @@ import { add, cmp, eq, mod, toNumber } from '../src/shared/fraction.js';
 import { degreePc, midi, pcDegree } from '../src/shared/pitch.js';
 import { loudReturn } from '../src/shared/returns.js';
 import { genreFiguration, genreSettings } from '../src/shared/genres.js';
+import { PLAYS } from '../src/figuration/scenes.js';
 import { toMusicXml, parseMusicXml } from '../src/xml/index.js';
 
 const settings = (x) => generate({ bars: 8, seed: 5, ...x }).exercise, kinds = FIGURATIONS.filter((f) => f.id !== 'none');
@@ -245,4 +246,96 @@ test('soft chords: the bass alone on the beat, the chord above C3 and away from 
     for (const h of ex.harmonies.slice(0, -1).filter((x) => cmp(x.dur, [1, 1]) >= 0)) assert.ok(!sounding(out, 'B').find((n) => eq(n.start, h.start)).with, ex.title);
     for (const n of sounding(out, 'B')) if (n.with && n.dur[0] / n.dur[1] === 0.5) for (const s of S.filter((x) => cmp(x.start, add(n.start, n.dur)) < 0 && cmp(add(x.start, x.dur), n.start) > 0)) assert.ok(Math.max(...all(n)) <= midi(s.pitch) - 2 && Math.max(...all(n)) <= 67, ex.title);
   }
+});
+
+// ---------------------------------------------------------------- the textures for the lyric pieces (piano-figures.js)
+const NEW = ['split_chord', 'stride', 'creeping_chords', 'repeated_note', 'tune_below', 'double_grips', 'after_held', 'rising_run', 'full_chords', 'free_voices'], q = toNumber;
+const lyric = [['4/4', 'F', 'minor'], ['12/8', 'Eb', 'major'], ['3/4', 'A', 'minor'], ['6/8', 'F#', 'minor'], ['2/2', 'D', 'major'], ['3/4', 'Db', 'major'], ['12/8', 'C', 'minor'], ['4/4', 'B', 'major']]
+  .map(([metre, tonic, mode], i) => settings({ language: 'romantic', bars: 16, metre, key: { tonic, mode }, seed: 41 + i, texture: { voices: 4 } }));
+const struck = (ex, voices = ['A', 'T', 'B']) => voices.flatMap((v) => sounding(ex, v).filter((n) => !n.tieStop).flatMap((n) => all(n).map((m) => ({ v, m, t: q(n.start), d: q(n.dur), n: all(n).length, n0: n }))));
+const mid = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
+test('lyric textures: tune, bass of every harmony, register, hands', () => {
+  for (const id of NEW) {
+    const gaps = [], lows = [], lowest = [];
+    for (const ex of lyric) {
+      const out = figurate(ex, { kind: id }), name = `${id} ${ex.title} ${ex.metre}`, down = id === 'tune_below' ? 12 : 0, S = sounding(out, 'S'), list = struck(out), bar = q(METRES[ex.metre].bar);
+      whole(out, name); assert.ok(parseMusicXml(toMusicXml(out)), name);
+      assert.deepEqual(S.map((n) => [n.start, n.dur, midi(n.pitch) + down, n.frame, n.summit, n.role]), sounding(ex, 'S').map((n) => [n.start, n.dur, midi(n.pitch), n.frame, n.summit, n.role]), `${name}: the tune with its marks`);
+      for (const h of ex.harmonies) if (!h.held) { const at = list.filter((x) => Math.abs(x.t - q(h.start)) < 1e-6), low = Math.min(...at.map((x) => x.m)); assert.equal(low % 12, midi({ ...degreePc(h.key, h.bass), octave: 4 }) % 12, `${name}: bass at ${q(h.start)}`); }
+      const last = q(ex.harmonies.at(-1).start), body = list.filter((x) => x.t < last);
+      for (const t of new Set(body.map((x) => x.t))) for (const hand of [['A'], ['T', 'B']]) { const l = body.filter((x) => x.t === t && hand.includes(x.v)).map((x) => x.m).sort((a, b) => a - b); if (l.length > 1) { assert.ok(l.at(-1) - l[0] <= 16 || (hand[0] === 'T' && body.some((x) => x.t === t && x.v === 'T')), `${name} at ${t}: ${l}`); if (l[0] < 46) assert.ok(l[1] - l[0] >= 7, `${name} at ${t}: mud ${l}`); } }
+      for (let k = 0; k * bar < last; k++) { const l = body.filter((x) => Math.floor(x.t / bar + 1e-9) === k).map((x) => x.m), floor = Math.min(...l), sung = S.filter((n) => Math.floor(q(n.start) / bar + 1e-9) === k).map((n) => midi(n.pitch)); if (sung.length) gaps.push(mid(sung) - mid(l.filter((m) => m > floor).length ? l.filter((m) => m > floor) : l)); lows.push(floor); }
+      lowest.push(Math.min(...body.map((x) => x.m)));
+    }
+    if (id === 'tune_below') assert.ok(mid(gaps) <= -8, `${id}: ${mid(gaps)}`); else assert.ok(mid(gaps) >= 10 && mid(gaps) <= 17, `${id}: ${mid(gaps)} below the tune`);
+    const close = id === 'creeping_chords' ? [46, 54] : id === 'full_chords' ? [30, 40] : id === 'tune_below' ? [40, 50] : [36, 47]; assert.ok(mid(lows) >= close[0] && mid(lows) <= close[1], `${id}: bass ${mid(lows)}`); assert.ok(mid(lowest) <= 42, `${id}: lowest ${mid(lowest)}`);
+  }
+});
+/** The moments struck below the tune in the bars that do not rest, as places in the bar. */
+const places1 = (id, ex) => { const out = figurate(ex, { kind: id }), bar = q(METRES[ex.metre].bar); return Map.groupBy(struck(out), (x) => Math.floor(x.t / bar + 1e-9)); };
+test('each lyric texture has the motion that its name says', () => {
+  const four = lyric[7], twelve = lyric[1], n = (ex) => ex.harmonies.filter((h) => q(h.dur) >= 2 && !h.held && q(h.start) < q(ex.length) * 0.8);
+  const under = (id, ex, h) => struck(figurate(ex, { kind: id })).filter((x) => x.t >= q(h.start) - 1e-6 && x.t < q(h.start) + q(h.dur) - 1e-6).map((x) => ({ ...x, k: x.t - q(h.start) })), most = (ex, is) => { const l = n(ex).map(is); assert.ok(l.length > 3); return l.filter(Boolean).length / l.length; };
+  const top = (l, k) => Math.max(...l.filter((x) => Math.abs(x.k - k) < 1e-6).map((x) => x.m)), count = (l, k) => l.filter((x) => Math.abs(x.k - k) < 1e-6).length;
+  for (const ex of [four, twelve]) {
+    assert.ok(most(ex, (h) => { const l = under('split_chord', ex, h); return count(l, 0) === 1 && count(l, 0.5) >= 1 && count(l, 1) >= 1 && top(l, 1) >= top(l, 0.5) && top(l, 0.5) > top(l, 0); }) > 0.7, `split chord ${ex.metre}`);
+    assert.ok(most(ex, (h) => { const l = under('repeated_note', ex, h).filter((x) => x.v === 'T'); return l.length >= 2 && new Set(l.map((x) => x.m)).size === 1 && l.every((x) => x.d === 0.5 || x.d >= 1); }) > 0.9, `repeated note ${ex.metre}`);
+    assert.ok(most(ex, (h) => { const l = under('after_held', ex, h); return count(l, 0) === 1 && count(l, 0.5) >= 1 && l.filter((x) => x.k === 0.5).every((x) => x.n0.tieStart || x.d >= 1); }) > 0.7, `held after the beat ${ex.metre}`);
+    assert.ok(most(ex, (h) => { const l = under('double_grips', ex, h).filter((x) => x.k > 0); return l.every((x) => x.n === 2 || x.n === 3); }) > 0.9, `double notes ${ex.metre}`);
+    const below = figurate(ex, { kind: 'tune_below' }); assert.ok(sounding(below, 'A').every((a) => sounding(below, 'S').every((s) => q(s.start) >= q(a.start) + q(a.dur) || q(s.start) + q(s.dur) <= q(a.start) || midi(s.pitch) < midi(a.pitch))));
+  }
+  const run = struck(figurate(four, { kind: 'rising_run' }), ['T']).filter((x) => x.d === 0.25), steps = run.slice(1).filter((x, i) => x.t - run[i].t === 0.25 && x.t % 1 !== 0).map((x, i, l) => x.m - (run.find((y) => y.t === x.t - 0.25)?.m ?? x.m));
+  assert.ok(steps.length > 40 && steps.filter((d) => d > 0).length / steps.length > 0.7, 'the figure rises');
+  // creeping chords: from one chord to the next the voices hardly move
+  const moves = lyric.flatMap((ex) => { const B = sounding(figurate(ex, { kind: 'creeping_chords' }), 'B').filter((x) => x.with?.length === 2).map(all); return B.slice(1).map((x, i) => x.slice(1).map((m, k) => Math.abs(m - B[i][k + 1]))).filter((d) => Math.max(...d)).map((d) => Math.min(...d)); });
+  assert.ok(mid(moves) <= 2, `${mid(moves)} semitones`);
+  // full chords: both hands on every beat, octaves in the bass, a dotted beat in most bars
+  const bars1 = places1('full_chords', four), inner = [...bars1].filter(([k]) => k < 14).map(([, l]) => l); assert.ok(inner.filter((l) => l.some((x) => x.t % 1 === 0.75)).length >= inner.length / 3); assert.ok(inner.every((l) => [0, 1, 3].every((b) => l.some((x) => x.t % 4 === b) || l.length < 12)));
+  // free voices: never two inner voices at once between the beats
+  for (const ex of lyric) { const out = figurate(ex, { kind: 'free_voices' }), off = struck(out, ['A', 'T']).filter((x) => x.t % 1 && !(ex.metre.endsWith('/8') && x.t % 1.5 === 0)), starts = new Set(ex.harmonies.map((h) => q(h.start))); const late = (x) => starts.has(x.t - 0.5); for (const t of new Set(off.filter((x) => !late(x)).map((x) => x.t))) assert.ok(new Set(off.filter((x) => x.t === t).map((x) => x.v)).size < 2, `${ex.title} at ${t}`); }
+});
+test('where the tune leans on a strange note no chord is struck with it', () => {
+  const wrong = []; let seen = 0;
+  for (const ex of lyric) for (const id of ['split_chord', 'stride', 'creeping_chords', 'tune_below', 'free_voices']) {
+    const out = figurate(ex, { kind: id });
+    for (const s of sounding(ex, 'S').filter((n) => ['suspension', 'appoggiatura'].includes(n.role) && !n.tieStop && q(n.start) < q(ex.harmonies.at(-1).start))) {
+      const h = harmonyAt(ex, s.start); if ([h.bass, ...h.tones].includes(pcDegree(h.key, s.pitch))) continue;
+      seen++; const l = struck(out).filter((x) => x.t === q(s.start)); if (l.length > 1 && l.filter((x) => x.v !== 'B').length + (l.filter((x) => x.v === 'B').length > 1 ? 1 : 0)) wrong.push(`${id} ${ex.title} at ${q(s.start)}`);
+    }
+  }
+  assert.ok(seen > 20, `${seen}`); assert.ok(wrong.length <= seen * 0.1, `${wrong.length} of ${seen}: ${wrong.slice(0, 5)}`);
+});
+test('the accompaniment breathes at the ends of phrases, and the piece ends low and quietly', () => {
+  for (const id of [...NEW, 'nocturne', 'inner_arpeggio', 'soft_chords', 'barcarolle', 'etude']) {
+    let calm = 0, breathing = 0;
+    for (const ex of lyric) {
+      const out = figurate(ex, { kind: id }), bar = q(METRES[ex.metre].bar), on = (k) => new Set(struck(out).filter((x) => Math.floor(x.t / bar + 1e-9) === k).map((x) => x.t)).size, last = ex.bars - 1, usual = mid(Array.from({ length: last - 1 }, (_, k) => on(k)));
+      const end = struck(out).filter((x) => x.t >= q(ex.harmonies.at(-1).start)), tune = sounding(out, 'S').filter((n) => q(n.start) + q(n.dur) > q(ex.length) - 1e-6).map((n) => midi(n.pitch)), sizes = new Set([...end.map((x) => x.m), ...tune]);
+      assert.ok(on(last) <= 3, `${id} ${ex.title}: ${on(last)} attacks at the end`); assert.ok(on(last - 1) <= usual + 2, `${id} ${ex.title}: ${on(last - 1)} before the end, usually ${usual}`);
+      assert.ok(Math.min(...sizes) >= 28 && Math.min(...sizes) <= (id === 'tune_below' ? 45 : 41), `${id} ${ex.title}: last bass ${Math.min(...sizes)}`); assert.ok(sizes.size >= 4 && Math.max(...sizes) - Math.min(...sizes) >= 22, `${id} ${ex.title}: last chord ${[...sizes]}`);
+      const ends = (ex.form?.phrases ?? [4, 8, 12, 16].map((k) => ({ end: [k * bar, 1] }))).map((p) => Math.round(q(p.end) / bar) - 1).filter((k) => k < last - 1); breathing += ends.length; calm += ends.filter((k) => on(k) < usual).length;
+    }
+    // the others have so few strokes in a bar that a pause hardly shows in their number
+    if (!['full_chords', 'free_voices', 'tune_below', 'stride', 'after_held'].includes(id)) assert.ok(calm / breathing > 0.35, `${id}: ${calm} of ${breathing} phrases`);
+  }
+});
+test('the tune in the left hand is written there and stays the melody', () => {
+  const ex = lyric[0], out = figurate(ex, { kind: 'tune_below' }), xml = parseMusicXml(toMusicXml(out)), plain = parseMusicXml(toMusicXml(figurate(ex, { kind: 'stride' })));
+  assert.deepEqual(out.figuration.below, [{ start: [0, 1], end: ex.length }]);
+  const notes = (x) => JSON.stringify(x).match(/"staff":2/g)?.length ?? 0; assert.ok(notes(xml) > sounding(ex, 'S').length); assert.ok(!figurate(ex, { kind: 'stride' }).figuration.below); assert.ok(notes(plain) > 0);
+  const text = toMusicXml(out); for (const m of text.matchAll(/<note id="S\d+"[\s\S]*?<\/note>/g)) assert.match(m[0], /<staff>2<\/staff>/);
+});
+test('a way of playing from scenes.js: first part, others, rest; the joints have no hole and no loose tie', () => {
+  const old = PLAYS.default, key1 = 'test idea';
+  try {
+    for (const [first, others, last] of [['rising_run', ['full_chords'], 'free_voices'], ['tune_below', ['nocturne', 'creeping_chords'], undefined], ['split_chord', ['tune_below'], 'after_held'], ['repeated_note', ['stride'], undefined], ['double_grips', [], undefined]]) for (const seed of [3, 4, 9]) for (const form of ['ternary', 'period']) {
+      PLAYS[key1] = [{ id: 'x', metres: ['4/4', '12/8', '3/4'], first, others, last }];
+      const made = generate({ language: 'romantic', bars: form === 'ternary' ? 24 : 16, seed, metre: ['4/4', '12/8', '3/4'][seed % 3], form: { id: form, returns: 'same' } }).exercise, ex = { ...made, settings: { ...made.settings, idea: key1 } }, out = figurate(ex, { kind: 'scenes' }), name = `${first} ${others} ${form} ${seed}`;
+      whole(out, name); tied(out, name); assert.ok(parseMusicXml(toMusicXml(out)), name);
+      for (const n of sounding(out, 'S')) { const down = out.figuration.below?.some((p) => cmp(p.start, n.start) <= 0 && cmp(p.end, n.start) > 0), was = ex.notes.S.find((x) => eq(x.start, n.start)); if (!n.tieStop) assert.equal(midi(n.pitch), midi(was.pitch) - (down ? 12 : 0), `${name} at ${q(n.start)}`); }
+      for (const h of ex.harmonies.filter((x) => !x.held)) assert.ok(struck(out).some((x) => x.t === q(h.start) && x.m % 12 === midi({ ...degreePc(h.key, h.bass), octave: 4 }) % 12), `${name}: bass at ${q(h.start)}`);
+      const whom = (t) => (sounding(out, 'S').find((n) => q(n.start) >= t) ?? {}).pitch; assert.ok(whom(0));
+      if (first === 'tune_below' && form === 'ternary') { const B = ex.form.sections[1]; assert.ok(out.figuration.below[0].start[0] === 0 && eq(out.figuration.below[0].end, B.start), name); }
+    }
+  } finally { delete PLAYS[key1]; if (old) PLAYS.default = old; }
 });
