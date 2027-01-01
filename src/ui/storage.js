@@ -2,14 +2,14 @@
 import { DEFAULT_SETTINGS, DEFAULT_VIEW } from '../shared/constants.js';
 import { isPiece } from '../library/index.js';
 import { SOUNDS } from './audio.js';
-import { FIGURATION_BY_ID, FIGURATION_DEFAULT } from '../figuration/index.js';
+import { cleanChoice } from '../figuration/index.js';
 
 /** Pictures beside the score; drawn by pictures.js. */
 const PICTURE_IDS = ['none', 'tonnetz', 'fifths', 'clock', 'steps', 'lines'];
 
 const STORE = 'partimento-trainer/v1';
 /** Display choices of this interface on top of the shared defaults. */
-export const VIEW_DEFAULTS = { ...DEFAULT_VIEW, keyboard: true, now: true, size: 1, sound: 'plucked', picture: 'none', figuration: { ...FIGURATION_DEFAULT } };
+export const VIEW_DEFAULTS = { ...DEFAULT_VIEW, keyboard: true, now: true, size: 1, sound: 'plucked', picture: 'none', figuration: cleanChoice() };
 const object = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 /** Only known fields of the right type survive, so that an old or damaged link cannot break the page. */
 function merge(base, input) {
@@ -24,10 +24,11 @@ function merge(base, input) {
 }
 export function completeView(input) {
   const v = merge(VIEW_DEFAULTS, input);
+  v.figuration = cleanChoice(object(input).figuration); // from the raw input: merge() would drop the older {kind, where}
   const oneOf = (o, k, list, d) => { if (!list.includes(o[k])) o[k] = d; };
   oneOf(v, 'realisation', ['none', 'guide', 'full'], 'guide'); oneOf(v, 'figures', ['none', 'sparse', 'full'], 'full');
   oneOf(v, 'sound', SOUNDS.map((s) => s.id), 'plucked'); oneOf(v.play, 'reveal', ['off', 'bar'], 'off');
-  oneOf(v, 'picture', PICTURE_IDS, 'none'); oneOf(v.figuration, 'kind', Object.keys(FIGURATION_BY_ID), 'none'); oneOf(v.figuration, 'pace', ['auto', 'slow', 'fast'], 'auto'); oneOf(v.figuration, 'where', ['all', 'some', 'cadence'], 'all');
+  oneOf(v, 'picture', PICTURE_IDS, 'none');
   v.play.speed = Math.min(1.5, Math.max(0.4, v.play.speed)); v.size = Math.min(1.6, Math.max(0.6, v.size));
   return v;
 }
@@ -37,7 +38,7 @@ export function completeSettings(input) {
   const nested = (k) => ({ ...d[k], ...object(s[k]) });
   const out = { ...d };
   for (const k of Object.keys(d)) if (s[k] !== undefined) out[k] = structuredClone(s[k]);
-  for (const k of ['form', 'genre', 'surplus']) if (s[k] !== undefined && s[k] !== null) out[k] = structuredClone(s[k]); // absent in settings from before there were forms
+  for (const k of ['form', 'genre', 'surplus', 'motet']) if (s[k] !== undefined && s[k] !== null) out[k] = structuredClone(s[k]); // absent in settings from before there were forms
   out.key = nested('key'); out.modulation = nested('modulation'); out.texture = nested('texture');
   out.blocks = Array.isArray(s.blocks) ? s.blocks.filter((b) => b && typeof b.id === 'string') : d.blocks;
   if (!Array.isArray(out.modulation.targets)) out.modulation.targets = d.modulation.targets;

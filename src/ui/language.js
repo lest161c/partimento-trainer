@@ -9,20 +9,25 @@ const SPOKEN = ['title', 'aria-label', 'placeholder', 'alt', 'label', 'aria-valu
 /** Left alone: engraved music, code, and what the user has typed (translate="no"). */
 const APART = 'script, style, .sheet, [translate="no"]';
 /** Single note names are only read as such in pictures and on the keyboard; elsewhere "B" is the second part of a form. */
-const NOTES = '.net-note, .circle, .piano, .pictures svg';
+const NOTES = '.net-note, .circle, .piano, .pictures svg, .map .short, #tonic';
+/** Here a letter is a note or a chord: "F♯m7". */
+const CHORDS = '.picture-chord b, .now-degree b';
 
 let current = LANGUAGES[0], say = null;
 const texts = new WeakMap(), marks = new WeakMap(); // what the program wrote, and what is shown instead
 const inOther = (source, node) => {
   if (!say) return source;
-  const note = /^([A-Ga-g])(♭|♯|)(m|°|)$/.exec(source);
-  if (note) return node.closest?.(NOTES) ? current.note(note[1], note[2]) + note[3] : source;
+  const note = /^([A-Ga-g])(♭|♯|\u{1D12B}|\u{1D12A}|)(m|°|)$/u.exec(source);
+  if (note && node.closest?.(NOTES)) { const name = current.note(note[1].toUpperCase(), note[2]); return note[3] || note[1] > 'Z' ? name.toLowerCase() + note[3].replace('m', '') : name; }
+  const chord = node.closest?.(CHORDS) && /^([A-G])(♭|♯|\u{1D12B}|\u{1D12A}|)((?:m|maj|ø|°|\+|sus|7|$).*)$/u.exec(source);
+  if (chord) return current.note(chord[1], chord[2]) + chord[3];
+  if (note) return source;
   const [, before, text, after] = /^(\s*)([\s\S]*?)(\s*)$/.exec(source);
   return text ? before + say(text) + after : source;
 };
 function text(node) {
   const old = texts.get(node), source = old && old.shown === node.data ? old.source : node.data;
-  if (!source.trim() || node.parentElement?.closest(APART)) return;
+  if (!source.trim() || !node.parentElement || node.parentElement.closest(APART)) return; // without a parent: already taken off the page
   const shown = inOther(source, node.parentElement);
   texts.set(node, { source, shown });
   if (node.data !== shown) node.data = shown;

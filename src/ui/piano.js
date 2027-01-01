@@ -42,7 +42,7 @@ export function piano() {
       for (const n of notes) {
         const k = keys.get(n.midi);
         if (!k) continue;
-        k.g.classList.add(n.voice === 'B' ? 'bass' : 'upper'); k.text.textContent = pcText(n.pitch);
+        k.g.classList.add('BL'.includes(n.voice) ? 'bass' : 'upper'); k.text.textContent = pcText(n.pitch);
       }
       root.setAttribute('aria-label', notes.length ? `Keyboard: ${notes.map((n) => pcText(n.pitch) + n.pitch.octave).join(', ')}` : 'Keyboard');
     },

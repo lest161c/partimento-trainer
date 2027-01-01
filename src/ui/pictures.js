@@ -2,12 +2,16 @@
 // They only receive what the reader may see: covered bars and hidden voices never reach this file.
 import { el, select, svg } from './dom.js';
 import { CIRCLE, degreeText, keyFromSettings, keyText, pcText } from './text.js';
+import { churchScale } from '../shared/motet.js';
+import { modeDegree } from '../xml/degrees.js';
 import { chordOf, chordPcs, lineOfFifths, pcAt } from '../shared/chord.js';
 import { degreePc, fifths, midi } from '../shared/pitch.js';
 
 const mod12 = (n) => ((n % 12) + 12) % 12;
 const pcOf = (pc) => mod12(midi({ ...pc, octave: 4 }));
-const scaleOf = (key) => ['1', '2', '3', '4', '5', '6', '7'].map((d) => degreePc(key, d));
+/** The seven steps of a key; in a motet those of its church mode. */
+const stepsOf = (key) => (key.church ? churchScale(key.church) : ['1', '2', '3', '4', '5', '6', '7']);
+const scaleOf = (key) => stepsOf(key).map((d) => degreePc(key, d));
 const chordName = (c) => (c ? pcText(c.root) + c.suffix : '');
 const points = (list) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 const TRAIL = 7;
@@ -143,7 +147,7 @@ function bassSteps() {
     },
     show({ i, key }) {
       const h = list[i], before = list.slice(0, Math.max(0, i)).findLast((x) => degree(x) !== (h && degree(h)));
-      for (const n of notes) { const on = h && degree(h) === n.d; n.g.setAttribute('class', `net-note in-key${on ? ' on low sounds' : ''}`); n.text.textContent = on ? alter(h.bass) : n.d; n.name.textContent = key ? pcText(degreePc(key, on ? h.bass : String(n.d))) : ''; }
+      for (const n of notes) { const on = h && degree(h) === n.d; n.g.setAttribute('class', `net-note in-key${on ? ' on low sounds' : ''}`); n.text.textContent = on ? alter(modeDegree(h.key.church, h.bass)) : n.d; n.name.textContent = key ? pcText(degreePc(key, on ? h.bass : stepsOf(key)[n.d - 1])) : ''; }
       now.replaceChildren(...(h && before && keyText(before.key) === keyText(h.key) ? [curve(degree(before), degree(h), { class: 'way-now' })] : []));
     },
   };
@@ -167,9 +171,9 @@ function lines() {
         for (let b = 0; b <= span / index.barLength; b++) { const t = q0 + b * index.barLength; rows.push(svg('line', { class: 'ring', x1: x(t), x2: x(t), y1: 4, y2: H - 18 })); if (t < q0 + span) rows.push(svg('text', { class: 'small', x: x(t) + 8, y: H - 6 }, String(from + b))); }
         grid.replaceChildren(...rows);
         const out = [];
-        for (const v of 'SATB') {
+        for (const v of 'SATBL') {
           const own = shown.filter((n) => n.voice === v);
-          own.forEach((n, k) => { const a = Math.max(x(n.q0), L), b = Math.min(x(n.q1), W - 6), next = own[k + 1]; out.push(svg('line', { class: `roll ${v === 'B' ? 'low' : ''} ${n.role === 'suspension' ? 'held' : ''}`, x1: a + 1, x2: Math.max(a + 1.5, b - 1), y1: y(n.midi), y2: y(n.midi) })); if (next && Math.abs(next.q0 - n.q1) < 1e-6 && next.midi !== n.midi) out.push(svg('line', { class: `roll-join ${v === 'B' ? 'low' : ''}`, x1: b - 1, x2: b + 1, y1: y(n.midi), y2: y(next.midi) })); });
+          own.forEach((n, k) => { const a = Math.max(x(n.q0), L), b = Math.min(x(n.q1), W - 6), next = own[k + 1]; out.push(svg('line', { class: `roll ${v === 'B' || v === 'L' ? 'low' : ''} ${n.role === 'suspension' ? 'held' : ''}`, x1: a + 1, x2: Math.max(a + 1.5, b - 1), y1: y(n.midi), y2: y(n.midi) })); if (next && Math.abs(next.q0 - n.q1) < 1e-6 && next.midi !== n.midi) out.push(svg('line', { class: `roll-join ${v === 'B' || v === 'L' ? 'low' : ''}`, x1: b - 1, x2: b + 1, y1: y(n.midi), y2: y(next.midi) })); });
         }
         marks.replaceChildren(...out);
       }

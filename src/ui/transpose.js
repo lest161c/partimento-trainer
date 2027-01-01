@@ -2,6 +2,7 @@
 import { RANGES, TONICS } from '../shared/constants.js';
 import { STEPS, degreePc, dia, fifths, midi } from '../shared/pitch.js';
 import { parseTonic } from '../shared/settings.js';
+import { churchName } from '../shared/motet.js';
 import { tonicName } from './text.js';
 
 const SEMI = [0, 2, 4, 5, 7, 9, 11];
@@ -28,8 +29,22 @@ export function readableTonics(exercise) {
   return TONICS[exercise.key.mode].filter((t) => {
     if (t === own) return true;
     const moved = transposeExercise(exercise, parseTonic(t));
-    return moved.keys.every((k) => Math.abs(fifths(k.key)) <= 7) && Object.values(moved.notes).flat().every((n) => !n.pitch || Math.abs(n.pitch.alter) <= 2);
+    return moved.keys.every((k) => Math.abs(moved.churchMode ? moved.fifths : fifths(k.key)) <= 7) && Object.values(moved.notes).flat().every((n) => !n.pitch || Math.abs(n.pitch.alter) <= 2);
   });
+}
+/** What only a motet has. The facts about its points and cadences name notes by id, steps and degrees: they stay true in every key. */
+function moveMotet(exercise, movePc, movePitch) {
+  const churchMode = { ...exercise.churchMode, final: movePc(exercise.churchMode.final) };
+  return { churchMode, title: exercise.title.replace(/ in .*/, ` in ${churchName(churchMode)}`),
+    ...(exercise.lowest ? { lowest: exercise.lowest.map((n) => ({ ...n, pitch: movePitch(n.pitch) })) } : {}) };
+}
+/** "Cadence on A" -> "Cadence on B", in the spelling of the label. */
+const SPELL = [['-flat', '-sharp'], ['b', '#'], ['♭', '♯']];
+function moveCadence(label, movePc) {
+  const m = /^(Cadence on )([A-G])(-flat|-sharp|b|#|♭|♯)?(.*)$/.exec(label);
+  if (!m) return label;
+  const alter = !m[3] ? 0 : SPELL.some(([flat]) => flat === m[3]) ? -1 : 1, pc = movePc({ step: m[2], alter }), [flat, sharp] = SPELL.find((s) => s.includes(m[3])) ?? SPELL[1];
+  return m[1] + pc.step + (pc.alter < 0 ? flat : sharp).repeat(Math.abs(pc.alter)) + m[4];
 }
 /** @param {import('../shared/types').Exercise} exercise @param {{step:string, alter:number}} tonic @param {import('../shared/types').Exercise} like decides the octave, so that other upper voices keep the same bass @returns {import('../shared/types').Exercise} */
 export function transposeExercise(exercise, tonic, like = exercise) {
@@ -52,12 +67,13 @@ export function transposeExercise(exercise, tonic, like = exercise) {
     ...(exercise.plain ? { plain: transposeExercise(exercise.plain, tonic, like.plain) } : {}),
     id: `${exercise.id}-${tonicName(key.tonic)}`,
     title: exercise.piece ? exercise.title : exercise.title.replace(/ in .*/, ` in ${spoken(key)}`),
-    settings: { ...exercise.settings, key: { tonic: tonicName(key.tonic), mode: key.mode } },
+    settings: { ...exercise.settings, key: { tonic: tonicName(key.tonic), mode: key.mode }, ...(exercise.churchMode ? { motet: { ...exercise.settings.motet, churchMode: exercise.churchMode.name } } : {}) }, // "automatic" would mean another mode on another final
     key, fifths: fifths(key) + exercise.fifths - fifths(exercise.key), // an old signature stays one flat short
     notes: Object.fromEntries(Object.entries(exercise.notes).map(([v, list]) => [v, list.map((n) => ({ ...n, pitch: movePitch(n.pitch), ...(n.with ? { with: n.with.map(movePitch) } : {}) }))])),
     harmonies: exercise.harmonies.map((h) => ({ ...keyed(h), figures: moveFigures(h.figures, h, moveKey(h.key)) })),
-    blocks: exercise.blocks.map((b) => ({ ...keyed(b), label: b.label.replace(/^(To|Back to) .*/, (_, w) => `${w} ${spoken(moveKey(b.key))}`) })),
+    blocks: exercise.blocks.map((b) => ({ ...keyed(b), label: b.label.replace(/^(To|Back to) .*/, (_, w) => `${w} ${spoken(moveKey(b.key))}`) })).map((b) => (exercise.churchMode ? { ...b, label: moveCadence(b.label, movePc) } : b)),
     keys: exercise.keys.map(keyed),
     plan: { ...exercise.plan, items: exercise.plan.items.map(keyed) },
+    ...(exercise.churchMode ? moveMotet(exercise, movePc, movePitch) : {}),
   };
 }

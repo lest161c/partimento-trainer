@@ -2,19 +2,90 @@
 
 Our own decisions are marked **[D]**. Everything here is a layer over a finished exercise. The composer and the checker do not know it, and composed music stays as it was.
 
-## 1. Figurations (`src/figuration/index.js`) **[D]**
+## 1. Figurations (`src/figuration/`) **[D]**
 
-`figurate(exercise, {kind, pace, where, model})` returns a new exercise with other notes. `kind: 'none'` returns the same object. Harmonies, blocks and keys are not touched.
+`figurate(exercise, choice)` returns a new exercise in which several patterns are painted into chosen places. Everything between stays as composed. An empty choice returns the same object.
 
-- **Right hand:** the upper voices become one line. The pattern starts again with each harmony. The last chord is broken once and stays on its top note.
-- **Left hand:** the bass becomes a pattern of the bass and chord notes above it, always below the melody. The right hand keeps the top voice only; with broken octaves and the drum bass it keeps all voices. A harmony over a moving bass stays plain.
-- **Ornaments** change the top voice (one kind changes the bass), on notes of at least a quarter that are not part of a suspension. The main note always remains. Notes outside the chord follow the scale of the current key.
-- An ornament is left out if it would cause parallel fifths or octaves with another voice, cross the alto, or make an augmented step or a tritone leap.
-- **Speed:** "fitting" means about four notes to a chord, eighths if sixteenths would be faster than eight in a second. Ornaments use thirty-second notes, or sixteenths at a fast tempo.
-- **Two bars only** (`model`): figured up to the end of bar 2, then plain.
+- **Choice** (`choice.js`): `{manner, patterns, amount, pace, model, turn}`. `manner` is a palette from `manners.js` or `own`. `amount`: `cadence`, `few`, `some`, `all`. `turn` gives another distribution. Choices from before (`{kind, where}`) are understood and mean one pattern as a drill.
+- **Vocabulary** (`patterns.js`): each pattern has its natural places (`at`). Ornaments are data (`shapes`) or built in (`ornaments.js`).
+- **Manners** (`manners.js`): which patterns a composer, a school or a treatise uses, how often, and where. Sources and our own decisions: `docs/FIGURATION-SOURCES.md`.
+- **Places** (`places.js`): found in the form, the closes, sequences, pedals and the melody.
+- **Plan** (`plan.js`): accompaniments by phrase, ornaments note by note with a minimum distance. No voice is claimed twice at the same time. Legs of a sequence and phrases that return get the same figures. Seeded.
+- **Right hand:** the upper voices become one line. **Left hand:** the bass becomes a pattern of the bass and chord notes above it, below the melody; with broken octaves and the drum bass the right hand keeps all voices. A harmony over a moving bass stays plain. **Dance rhythms:** the inner voices strike again.
+- **Ornaments** change the top voice, a few the bass, on notes of at least a quarter that are not part of a suspension. The main note remains. An ornament that would cause parallel fifths or octaves, cross the alto, or make an augmented step or a tritone leap is replaced by another or left out.
+- **Speed:** "fitting" means about four notes to a chord, eighths if sixteenths would be faster than eight in a second.
+- **Two bars only** (`model`): painted up to the end of bar 2, then plain.
+- The result tells what was painted: `figuration.patterns` and `figuration.spans`.
 - The report below the score is about the exercise before the figuration.
 
-The choice belongs to the view (`view.figuration`), so it travels in links.
+The choice belongs to the view (`view.figuration`), so it travels in links and with saved pieces.
+
+### 1.1 Romantic textures (`src/figuration/piano.js`) **[D]**
+
+Group `romantic`. The melody stays as composed; all other voices are laid out anew from the notes of each harmony, spelled in its key. General piano writing of the time, no figure from a piece.
+
+| Texture | What the hands do |
+|---|---|
+| Nocturne arpeggio | One line: low bass, fifth or sixth, tenth, on in thirds and fourths, and back. Groups of six in compound metres |
+| Song without words | Bass held, inner arpeggio in sixteenths, melody on top. The arpeggio keeps to one band, a third or more below the melody, and to one hand for a whole phrase |
+| Repeated soft chords | Bass and two notes of the chord in eighths, from C3 upwards where the melody leaves room. Over a bass below C3 the chord is open, and the right hand adds what is missing |
+| Low bass and chords | Bass on the strong beat, close chords from C3 upwards on the others. If the harmony changes inside the bar the chords follow it, the pattern stays. In a harmony that lasts, root and fifth take turns. In 12/8 and 6/8 a bass and two chords in every group of three |
+| Mazurka with open fifths | The same with an open fifth on the bass wherever it carries a plain triad; in every second bar the chord on the second beat is held |
+| Tolling bass | The same for a slow march: octaves and fifths, their lower note between A1 and A2 |
+| Barcarolle | Bass, fifth, and two notes together that rock |
+| Chords after the beat | Bass and melody on the beat, the chord after it |
+| Etude arpeggio | From the bass to the melody through both hands. Every beat runs in one hand and, if the chord has notes enough, in one direction |
+| Melody in octaves, duet in thirds and sixths | The nocturne arpeggio below a doubled melody |
+| Changing with the form | Every part of the form has its own texture, see below |
+
+- **Bass:** each bass note may go down an octave (not below A1). The cheapest way through the whole piece is taken: near E2 to F sharp 2, no step torn into a seventh or ninth, the last note low. The soft chords lie higher, so that they do not growl.
+- **Chords struck together** stay within the hand of the settings. Arpeggios are held by the pedal and may be wider. The search wants third, seventh and altered notes first, does not double the leading note of the melody, avoids seconds and narrow intervals in the depth, and keeps close to the chord before.
+- **Limits:** nothing crosses the melody or its double. The left hand goes up to G4.
+- **Short harmonies:** three notes still give bass, fifth and tenth; of two, the second is a chord. In a dance a harmony of one beat on the strong beat has its bass alone.
+- **Depth:** struck chords have no third over a bass below C3; the next note is at least a fifth above.
+- **Ties:** a held melody note keeps the partner it was struck with. In the other voices a tie leads to the same keys or is dropped.
+- **Moving bass:** its first note carries the harmony, passing notes in the bass are left out. If the first note does not belong to the harmony, or there is no harmony (a solo entry), the music stays as written.
+- **End:** in fast figures the bar before the last harmony moves half as fast. The last harmony goes up once and rests.
+- **Two staves:** B is always on the lower one, S on the upper one. Inner notes go to A (upper staff) if they lie high enough, else to T (lower staff). Hidden rests fill the voice that is silent.
+- `exercise.balance` keeps the accompaniment below the melody. The marks for the pedal belong to branch `romantic` and are not used here.
+
+**Changing with the form** (`scenes`) reads the kind of piece from the settings. The first part and its returns share a texture, every other part has its own:
+
+| Piece | First part | Other parts |
+|---|---|---|
+| Nocturne, and pieces without a kind | arpeggio | soft chords, then chords after the beat |
+| Song without words | inner arpeggio | chords after the beat |
+| Barcarolle | barcarolle | inner arpeggio |
+| Impromptu | etude arpeggio | soft chords |
+| Intermezzo | soft chords | arpeggio |
+| Fantasia | arpeggio | soft chords, etude arpeggio |
+| Romance | duet | chords after the beat, soft chords |
+| Waltz | low bass and chords | the same with the melody in thirds and sixths |
+| Mazurka | open fifths | low bass and chords with thirds and sixths, then without |
+| Funeral march | tolling bass | arpeggio (trio) |
+
+About one last return in three is loud, with the melody in octaves up to the coda. `loudReturn` (`src/shared/returns.js`) decides it from the seed alone; an intermezzo and a berceuse always return softly. If the right hand is busy in the first part, the arpeggio of the nocturne carries the octaves.
+
+Here the textures are painted by span like every other accompaniment: one texture for a section, another for a contrasting one.
+
+### 1.2 Dances of the suite (`src/figuration/suite.js`) **[D]**
+
+Group `suite`. A piece draws two bar rhythms for the melody and two motifs, turned upside down in the second part. Where the melody holds a note, another voice goes on in the motion of the dance. The sarabande rests on the second beat or dots the first. Basses of library pieces are not touched. The seven dances have their own diminutions switched off, so that motion is not written twice.
+
+
+### 1.3 Closes (`src/figuration/closes.js`) **[D]**
+
+A manner also writes the closes: ornaments alone cannot give a Chopin close its rhythm, because the composer sets the last chords in equal lengths.
+
+- **When:** every close of a composed exercise, if a manner is chosen. With `own` every close stays as composed. In library pieces (`exercise.piece`) no bass note and no chord moves.
+- **What:** `close-time.js` gives the last chords new lengths; their order, bass and figures stay. `closes.js` writes the melody, the arrival, the breath and the upbeat after it, and the inner voices. The left hand goes on or closes.
+- **Formulas:** `close-data.js`, per manner, with weights. The last step of the melody (7-1, 2-1, 3-1, 5-1, 1-1) is drawn first. `close-vary.js` changes a formula from piece to piece.
+- **Refused:** a candidate that cannot be notated, makes parallels, crosses, or lies beyond the hand (`close-judge.js`). The next one is tried. If none is left, the close stays as composed. Closes that clash with the left hand are written again, at most six times; the best attempt is kept.
+- **Returns:** phrases that return close alike. In the manners with a sung return the melody comes back with few changes (`sung-return.js`).
+- **Bass:** the last dominant before a full close has its root as the lowest note, also under the romantic textures.
+- **Trills:** the ornaments a manner plays at cadences stand on the last long note over the dominant.
+- **Motets** (`src/ui/motet.js`): only divisions of the top voice (`motetChoice`), by hand or from a manner. Their cadences are never rewritten.
+- `figuration.closes` lists what was written. Counts from the literature and our own decisions: `docs/FIGURATION-SOURCES.md`, "Closes".
 
 ## 2. Pictures (`src/ui/pictures.js`, `src/shared/chord.js`)
 
@@ -91,6 +162,7 @@ A page of its own, opened from Home (`src/ui/puzzle.js`, data in `src/library/pu
 
 - The program writes English only. `language.js` watches the page (MutationObserver) and shows each text and label in the chosen language; it remembers the English, so the way back needs no reload. No other part knows about it, except the library search (`shownText`).
 - `lang/de.js` holds phrases, rules and note names. `#` stands for a number, `{k}` for a key. `lang/translate.js` looks a text up whole, then by rule, then by sentence, then as a list of names. What is unknown stays English.
-- `translate="no"` and the engraved score are left alone. Single note names change only in pictures and on the keyboard, because "B" is also a part of a form.
-- `tests/language.test.js` fails when a block, combination, form, dance or way of modulating has no German, or when a German text loses a number or a key.
-- Internal messages of the checker about damaged exercises are not translated; a user never sees them.
+- `translate="no"` and the engraved score are left alone. Single note names change only where a letter can only be a note (pictures, keyboard, circle, names of keys), because "B" is also a part of a form.
+- `tests/language.test.js` fails when a block, combination, form, dance, way of modulating, rule of the octave, figuration or checker message has no German, or when a German text loses a number or a key.
+- Print and MusicXML take their words through `shownText`. Only the checker's messages about damaged files (`structure.js`) are not translated.
+- Every new text needs its German in the same commit: `CLAUDE.md`.

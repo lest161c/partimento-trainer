@@ -101,6 +101,7 @@ body.titled .brand { visibility: hidden; }
 .cell:focus { outline: none; }
 .cell:focus-visible path { stroke: var(--ink); stroke-width: 4; }
 .circle-name { text-anchor: middle; font-size: 21px; font-weight: 700; fill: var(--ink); }
+.circle-name.long { font-size: 16px; }
 .circle-sign { text-anchor: middle; font: 13px var(--sans); fill: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { position: relative; cursor: pointer; }
@@ -176,8 +177,8 @@ body[data-page=practice] #app { flex: 1; min-height: 0; }
 .sheet svg { display: block; max-width: none; color: var(--ink); fill: var(--ink); }
 .under, .over { position: absolute; inset: 0; pointer-events: none; }
 .over { z-index: 2; }
-/* A resting inner voice needs no sign between the notes of the others. */
-.sheet .mRest[id^=A], .sheet .mRest[id^=T], .print-page .mRest[id^=A], .print-page .mRest[id^=T] { display: none; }
+/* A resting inner voice needs no sign between the notes of the others. In a motet it does: the entry after it matters. */
+.score-page:not(.motet) .mRest[id^=A], .score-page:not(.motet) .mRest[id^=T], #print-sheet:not(.motet) .mRest[id^=A], #print-sheet:not(.motet) .mRest[id^=T] { display: none; }
 .sheet g.tempo { display: none; } /* stands beside the tempo slider */
 /* Scale degrees stand clear of the figures and in the colour of the bass. */
 .sheet .verse, .print-page .verse { transform: translateY(190px); } .sheet .verse { color: var(--bass); fill: var(--bass); }
@@ -187,6 +188,8 @@ body[data-page=practice] #app { flex: 1; min-height: 0; }
 .sheet .on .notehead { stroke-width: 26px; }
 .sheet .marked, .sheet .marked * { color: var(--warn); fill: var(--warn); stroke: var(--warn); }
 .sheet .veiled > .staff:has(~ .staff) .layer, .sheet .veiled > .staff:has(~ .staff) .ledgerLines, .sheet .veiled > .tie.upper { opacity: 0; }
+/* A voice begins the motif of a point: a small arrow in the colour of the point. */
+.entry { position: absolute; width: 0; height: 0; border: 5px solid transparent; border-left: 8px solid var(--part); border-right: 0; } .entry.covered, .no-blocks .entry { display: none; }
 .cursor { position: absolute; left: -1px; top: 0; width: 3px; background: var(--bass); opacity: .75; border-radius: 2px; }
 .area { position: absolute; border-left: 2px solid var(--hue); background: color-mix(in srgb, var(--hue) 13%, transparent); opacity: 0; transition: opacity .5s; }
 .area-label { position: absolute; left: -2px; top: -48px; font: 700 15px/1.2 var(--serif); white-space: nowrap; padding: 1px 7px 1px 6px; border-left: 2px solid var(--hue); background: color-mix(in srgb, var(--hue) 28%, var(--sheet)); }
@@ -220,6 +223,7 @@ body[data-page=practice] #app { flex: 1; min-height: 0; }
 .map-form button { position: absolute; top: 0; bottom: 0; min-height: 0; padding: 0 7px; text-align: left; font: 700 15px/1 var(--serif); border: 1px solid var(--ground); border-radius: 3px; color: var(--ink); background: color-mix(in srgb, var(--part) 30%, var(--sheet)); overflow: hidden; }
 .letter-0 { --part: #b4532a; } .letter-1 { --part: #2f7f86; } .letter-2 { --part: #8a7a1f; } .letter-3 { --part: #6b569c; } .letter-4 { --part: #4d8a4a; }
 .form-picture { display: flex; gap: 2px; height: 20px; width: 210px; max-width: 100%; margin: 4px 0; } .form-picture span { min-width: 0; overflow: hidden; border-radius: 2px; text-align: center; font: 700 13px/20px var(--serif); background: color-mix(in srgb, var(--part) 30%, var(--sheet)); }
+.points-picture { flex-direction: column; height: 34px; } .form-picture .points-voice { position: relative; flex: 1; background: none; overflow: visible; } .points-voice i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: color-mix(in srgb, var(--part) 55%, var(--sheet)); }
 .part-letter { display: inline-block; min-width: 1.3em; margin-right: 5px; padding: 0 4px; border: 1.5px solid currentColor; border-radius: 2px; text-align: center; font-family: var(--serif); }
 .home-lead .chips { max-width: 900px; } .chip[hidden], .style[hidden] { display: none; }
 .chip input[type=radio]:checked + span { border-color: var(--bass); background: var(--bass); color: var(--on-bass); box-shadow: none; } .chip input[type=radio]:checked + span::before { content: none; }
@@ -386,10 +390,14 @@ body[data-page=practice] #toast { top: auto; bottom: 34%; }
 .field select { max-width: 100%; }
 #figuration { max-width: 13em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pop.figures { width: min(96vw, 980px); max-width: none; } .figure-group { border: 0; padding: 0; margin: 0; min-width: 0; } .figure-group legend { font-weight: 600; padding: 0 0 4px; }
-.figure-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 6px; }
-.figure-item { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 3px 9px; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; font-size: 14.5px; line-height: 1.2; } .figure-item input { position: absolute; opacity: 0; pointer-events: none; }
+.figure-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 6px; }
+.figure-item { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 3px 8px; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; font-size: 14.5px; line-height: 1.2; } .figure-item input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--bass); }
 .figure-item:hover { border-color: var(--bass); } .figure-item:has(:checked) { background: var(--bass-soft); border-color: var(--bass); font-weight: 600; } .figure-item:has(:focus-visible) { outline: 3px solid var(--bass); outline-offset: 2px; }
 .contour { flex: none; width: 56px; height: 26px; } .contour circle { fill: var(--upper); } .contour.left circle { fill: var(--bass); } .contour polyline { fill: none; stroke: var(--edge); } .figure-hint { max-width: none !important; min-height: 1.4em; }
+.figure-top { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: flex-end; justify-content: space-between; } .figure-top select { min-width: min(320px, 78vw); } .figure-line { font-weight: 600; } .pop.figures .help { margin: 0; }
+.figure-places summary { cursor: pointer; min-height: 32px; } .figure-places ul { margin: 0; padding-left: 1.2em; }
+.pop.figures .figure-hint { position: sticky; bottom: -16px; margin: 0 -16px -16px; padding: 8px 16px; background: var(--sheet); border-top: 1px solid var(--line); } .figure-hint:empty { display: none; }
+@media (max-width: 700px) { .figure-items { grid-template-columns: 1fr 1fr; } .figure-item { padding: 3px 6px; gap: 6px; font-size: 13.5px; overflow-wrap: anywhere; } .figure-item .contour { width: 42px; } }
 @media (max-width: 700px) {
   body[data-page=practice] .score-frame { flex-direction: column; height: auto; } body[data-page=practice] .score-pane { flex: none; height: 40dvh; min-height: 190px; } .head-actions { gap: 5px; } .head-actions button, .head-actions select { min-height: 36px; padding-block: 3px; } .head-actions button { padding-inline: 9px; font-size: 15px; } .head-actions .inline { font-size: 0; gap: 0; } .head-actions .inline select { font-size: 15px; } .pictures { width: 100%; } .picture-stage { flex: none; height: 260px; }
   .library { padding: 14px 14px 60px; } .tags { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; } .tag { flex: none; } .own-tags .tag { flex: initial; } .cover { width: 116px; height: 164px; padding: 14px 8px 10px 20px; } .cover-handel { height: 172px; } .cover-own { height: 156px; margin-left: 4px; } .cover-title { font-size: 14.5px; } .shelf { gap: 10px; padding-inline: 10px; } .pieces { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 12px; }
@@ -454,3 +462,5 @@ body[data-page=practice] #toast { top: auto; bottom: 34%; }
 .puzzle.done #puzzle-next { background: var(--bass); border-color: var(--bass); color: var(--on-bass); font-weight: 600; } .puzzle.done .puzzle-tray { display: none; }
 @media (max-width: 700px) { .puzzle { padding: 12px 10px 0; } .puzzle-head h1 { font-size: 20px; } .puzzle-foot { margin-inline: -10px; padding: 8px 10px 10px; } .puzzle-say { font-size: 14px; } .tile { flex-basis: 146px; } .tile small { display: none; } .puzzle-head > div { width: 100%; } .puzzle-buttons button { flex: 1; padding-inline: 8px; } #puzzle-pick { max-width: 100%; flex: 1 1 100%; } }
 @media (prefers-reduced-motion: reduce) { .place.landed, .place.refused { animation: none; } }
+/* The chorale of a motet: its title and print stand in full, on a phone too. */
+.practice-head .exercise-sub.chorale { display: block; white-space: normal; }

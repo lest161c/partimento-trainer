@@ -16,8 +16,8 @@ const names = (short, all) => { const r = READ[[...text(short)].reverse().join('
 const SHORT = { 35: [], 3: [], 5: [], 36: [6], 6: [6], 356: [6, 5], 56: [6, 5], 346: [4, 3], 34: [4, 3], 246: [4, 2], 24: [4, 2], 26: [4, 2], 357: [7], 37: [7], 57: [7], 45: [5, 4], 235: [2], 23: [2], 2357: [7, 2], 237: [7, 2] };
 
 /** @returns {{number:number|null, accidental:-1|0|1|null}[]} top to bottom; number null = accidental alone (the third). */
-export function figuresFor(key, event, prev, next, homeKey) {
-  const m = intervalSet(key, event), sig = fifths(homeKey);
+export function figuresFor(key, event, prev, next, homeKey, sig = fifths(homeKey)) {
+  const m = intervalSet(key, event);
   const has = (n) => m.has(n);
   const ninth = has(2) && has(3);
   const alt = (n) => { const pc = m.get(n); return pc && pc.alter !== signatureAlter(sig, pc.step) ? pc.alter : null; };

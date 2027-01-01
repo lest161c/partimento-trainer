@@ -5,7 +5,7 @@
 // tools/check-combinations.mjs composes every one of them in every version.
 import { DEFAULT_SETTINGS, STYLES, stylesOf } from './constants.js';
 import { BLOCK_BY_ID } from './catalogue.js';
-import { GENRE_BY_ID, genreSettings } from './genres.js';
+import { GENRE_BY_ID, genreFiguration, genreSettings } from './genres.js';
 import { LANGUAGES } from './languages.js';
 import { MEANS_BY_ID, relationsFor, writable } from './modulations.js';
 import { rng } from './random.js';
@@ -75,14 +75,15 @@ export const COMBINATIONS = [
   c(R, 'ren_moderno_dance', 'dance', 'Passamezzo in major', 'ren_moderno ren_basis', 'ground:32', 'ren_dance', 'Steps 1, 4, 1, 5: the great-grandfather of many popular songs.', 'Play it in 3/4 as a galliard after the version in four.', { mode: 'major', metre: '4/4|3/4' }),
   c(R, 'ren_pavane_plan', 'dance', 'Pavane', 'ren_fauxbourdon ren_plagal|ren_tenor ren_basis', 'strains:24', 'ren_motet', 'Three strains, each played twice. Decorate the second time.', 'Let a galliard on the same blocks follow it, as dancers expected.', { genre: 'pavane' }),
   c(R, 'ren_galliard_plan', 'dance', 'Galliard', 'ren_plagal ren_landini|ren_tenor ren_basis', 'strains:24', 'ren_dance', 'The leaping dance in three, in short closed strains.', 'Change the metre to 2/2 and slow down: it becomes its own pavane.', { genre: 'galliard' }),
-  c(R, 'ren_motet_plan', 'character suspension', 'Motet', 'ren_fauxbourdon seq_step76|ren_tenor ren_basis', 'auto:32', 'ren_motet', 'Broad phrases that overlap in their cadences.', 'Take four voices and the longest pace of the harmony.', { genre: 'motet' }),
+  // Blocks in the sound of a motet, chord against chord. A real motet has no blocks: that is the genre Motet (SPEC-MOTET.md).
+  c(R, 'ren_motet_plan', 'character suspension', 'Broad phrases with clausulae', 'ren_fauxbourdon seq_step76|ren_tenor ren_basis', 'auto:32', 'ren_motet', 'All voices move together through falling sixths and suspensions into a clausula.', 'Compose a real motet next: choose "Motet" as the kind of piece, and hear the voices enter one by one.', { metre: '2/2' }),
   c(R, 'ren_phrygian', 'cadence', 'The cadence of mourning', 'ren_fauxbourdon|seq_step76 cad_phrygian ren_basis', 'period:16', 'ren_motet', 'The bass falls a semitone into its goal. No leading note, no triumph.', 'Compare it with the bass clausula that closes the piece.', { mode: 'minor', metre: '2/2|4/4' }),
   c(R, 'ren_keys', 'keys', 'Clausulae in other keys', 'ren_fauxbourdon|ren_plagal ren_basis', 'auto:16 bar:16', 'ren_motet', 'A new key begins where a clausula is made on another step. Nothing else is needed.', 'Tick the Phrygian clausula too for a darker way.', { means: 'tenorclausula|bassclausula', metre: '2/2|4/4' }),
   // Romantic
   c(M, 'rom_first', 'first chromatic', 'One chromatic neighbour', 'rom_ctdim cad_compound|cad_simple', 'period:8 period:12 sentence:16', 'rom_song', 'The tonic is coloured by a diminished seventh that keeps its root. Then a plain cadence.', 'Add the Neapolitan sixth before the cadence.', { difficulty: 1, still: true, metre: '4/4' }),
   c(M, 'rom_cadences', 'cadence chromatic', 'Three coloured cadences', 'rom_aug6 rom_neapolitan rom_thirteenth', 'ternary:24', 'rom_song', 'Lowered 6, lowered 2, or a third held over the dominant: three ways to deepen one cadence.', 'Set "Last cadence" to the one you find hardest.', { metre: '4/4' }),
   c(M, 'rom_chromatic', 'chromatic', 'Omnibus and mediants', 'rom_omnibus rom_mediant rom_ctdim rom_dominants', 'ternary:16 sentence:16', 'rom_nocturne', 'Four turns in which single voices creep by semitone and the chords follow.', 'Practise the outer voices alone first. In the omnibus they move apart.', { mode: 'major', metre: '12/8', difficulty: 4 }),
-  c(M, 'rom_song_plan', 'character', 'Song without words', 'rom_ctdim|rom_mediant rom_dominants|rom_neapolitan cad_compound|rom_thirteenth', 'ternary:24', 'rom_song', 'A tune over a rocking left hand, with one shadow in the middle.', 'Turn the figuration off and find the plain chords first.', { genre: 'song', mode: 'major' }),
+  c(M, 'rom_song_plan', 'character', 'Song without words', 'rom_ctdim|rom_mediant rom_dominants|rom_neapolitan cad_compound|rom_thirteenth', 'ternary:24', 'rom_song', 'A tune over a rocking left hand, with one shadow in the middle.', 'Choose "Plain chords" under the figurations and find the harmony first.', { genre: 'song', mode: 'major' }),
   c(M, 'rom_nocturne_plan', 'character pedal', 'Nocturne', 'ped_tonic|rom_ctdim rom_mediant|rom_dominants rom_aug6|rom_neapolitan', 'ternary:12', 'rom_nocturne', 'Night music: a still bass, a far chord, a dark cadence.', 'Let the return come with ornaments of your own.', { genre: 'nocturne', mode: 'major' }),
   c(M, 'rom_waltz_plan', 'dance character', 'Waltz', 'rom_ctdim cad_compound|cad_simple rom_thirteenth', 'song:32', 'rom_song', 'A tune twice, a bridge, the tune again. The left hand only dances.', 'Count in whole bars, not in beats.', { genre: 'waltz' }),
   c(M, 'rom_mazurka_plan', 'dance', 'Mazurka', 'rom_ctdim rom_dominants|rom_neapolitan cad_compound|cad_simple', 'rondo:24', 'rom_song', 'A refrain with a pull towards the later beats.', 'Lean on beat two the first time and on beat three the second.', { genre: 'mazurka' }),
@@ -114,7 +115,8 @@ export const combinationsFor = (language = null, category = null) => COMBINATION
 export const blocksOf = (x) => [...new Set(x.slots.flat())];
 export const modesOf = (x) => { const own = x.mode ?? (x.genre && GENRE_BY_ID[x.genre].mode); return ['major', 'minor'].filter((m) => (!own || own === m) && x.slots.every((slot) => slot.some((id) => BLOCK_BY_ID[id].modes.includes(m)))); };
 export const metresOf = (x) => (x.genre ? [GENRE_BY_ID[x.genre].metre] : x.metre ? x.metre.split('|') : [STYLES[x.style].metres[0]]);
-export const figurationOf = (x) => (x.genre && GENRE_BY_ID[x.genre].figuration) || 'none';
+/** How it is played: the figurations of its genre, else plain chords. `now` is the reader's present choice. */
+export const figurationOf = (x, now) => genreFiguration(x.genre, now);
 
 const EASY = { major: ['C', 'G', 'F', 'D', 'Bb', 'A', 'Eb'], minor: ['A', 'D', 'E', 'G', 'C', 'B'] };
 const pc = (name) => ({ step: name[0], alter: name.endsWith('#') ? 1 : name.length > 1 ? -1 : 0 });

@@ -62,4 +62,24 @@ G. F. Handel's figured bass exercises from his composition lessons (Fitzwilliam 
 - Upper voices: the same search as for composed exercises. The given bass sometimes leaves no way that keeps every rule. Then `soft` in `src/realise/search.js` allows the step at a high price, and the report names the bar. The form rules of the checker are not applied to pieces.
 - From A4 upwards the written line is taken as the entry of an upper voice, and nothing is added.
 
+## 5. Chorale melodies for motets (`src/shared/chorales.js`)
+
+Only the melody is taken, never a setting. **Main source:** Johannes Zahn, Die Melodien der deutschen evangelischen Kirchenlieder, 6 volumes, Gütersloh 1889 to 1893, read from the scans of the Bayerische Staatsbibliothek; public domain. Zahn prints the oldest form. **Second sources**, compared note by note: P = M. Praetorius, Musae Sioniae, 1609/1610 (top voice of the four-part settings, read in the encoding of DDMAL, GPL-3, used only to compare, nothing copied); B = Bacon and Allen, The Hymns of Martin Luther, New York 1883, public domain; K = facsimile of Klug's hymnal, 1533, fol. 45; L = F. Layriz, Kern des deutschen Kirchengesangs, 1853, no. 117b, public domain.
+
+| Chorale | Zahn | Print | Mode | Checked, and what differs |
+|---|---|---|---|---|
+| Nun komm, der Heiden Heiland | 1174 | Erfurt 1524 | Dorian | P: all pitches; line 2 there in even notes |
+| Gelobet seist du, Jesu Christ | 1947 | Wittenberg 1524 | Mixolydian | P, B: small variants in line 2, at the end of line 4 and in the Kyrieleis; from 1535 line 1 ends b d c |
+| Vom Himmel hoch | 346 | Leipzig 1539 | Ionian | P, B: small variants in line 4, whole upbeats |
+| Es ist ein Ros entsprungen | 4296 | Praetorius 1609 (song: Cologne 1599) | Ionian | P: all notes and lengths. The source is his own setting; only its top voice is taken |
+| Christ lag in Todesbanden | 7012a | Wittenberg 1524 | Dorian | P, B: only the short melismas of lines 2 and 7 differ |
+| Nun freut euch, lieben Christen gmein | 4427 | Wittenberg 1524 | Mixolydian | B: line 6 begins a third lower in later prints. F sharp and C sharp are ficta |
+| Aus tiefer Not | 4437 | Wittenberg 1524 | Phrygian | B: line 6 lacks one passing note there |
+| Vater unser im Himmelreich | 2561 | Leipzig 1539 | Dorian | B: all pitches. Sharps are ficta, B flat in line 6 is printed |
+| Ein feste Burg | 7377a | Wittenberg 1533 | Ionian | K: all notes and lengths |
+| Wie schön leuchtet der Morgenstern | 8359 | Nicolai 1599 | Ionian | P: all notes and lengths but the last upbeat |
+| Wachet auf | 8405a | Nicolai 1599 | Ionian | L: all notes; Bach's form differs in two lines |
+
+Left out: "Allein Gott in der Höh" and "In dulci jubilo" (triple time, would need another rhythm), "Komm, Heiliger Geist" (Zahn himself notes errors in the print, and it is very long).
+
 The library may import `shared`, `realise` and `engine/figures.js`. The engine and the checker do not import the library.

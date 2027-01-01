@@ -102,6 +102,14 @@ test('link and storage: round trip, damaged and foreign input', () => {
   // links made before the shown exercise had settings of its own
   const { shown, ...old } = state;
   assert.deepEqual(readHash(makeHash({ ...old, tonic: 'F' })).shown, { settings: state.settings, tonic: 'F', voicing: 0 });
+  const several = { manner: 'own', patterns: ['r_waltz', 'trill', 'turn'], amount: 'few', pace: 'slow', model: true, turn: 2 }, view = completeView({ figuration: several });
+  assert.deepEqual(view.figuration, several); assert.deepEqual(readHash(makeHash({ ...state, view })).view.figuration, several);
+  view.figuration.patterns.push('slide'); assert.equal(several.patterns.length, 3); assert.deepEqual(VIEW_DEFAULTS.figuration.patterns, []);
+  // links made when there was one figuration for the whole piece
+  const once = (figuration) => readHash(makeHash({ ...state, view: { ...state.view, figuration } })).view.figuration;
+  assert.deepEqual(once({ kind: 'alberti', pace: 'slow', where: 'all', model: false }), { ...VIEW_DEFAULTS.figuration, patterns: ['alberti'], amount: 'all', pace: 'slow' });
+  assert.deepEqual(once({ kind: 'none', pace: 'auto', where: 'all', model: false }).patterns, []);
+  for (const bad of [null, 3, 'trill', [], { patterns: {} }, { patterns: ['evil', null] }]) assert.deepEqual(once(bad), VIEW_DEFAULTS.figuration);
   assert.equal(readHash(''), null); assert.equal(readHash('#other'), null);
   assert.throws(() => readHash('#s=AAAA')); assert.throws(() => readHash('#s=%%%'));
   assert.deepEqual(completeView({ figures: 'huge', size: 'x', play: { speed: 99, reveal: 3 } }), { ...VIEW_DEFAULTS, play: { ...VIEW_DEFAULTS.play, speed: 1.5 } });

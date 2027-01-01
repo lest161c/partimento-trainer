@@ -48,7 +48,8 @@ One choice is enough: "Baroque, minuet" or "Romantic, waltz". It sets metre, tem
 ![A minuet with its parts over the score and in the form line](docs/images/form.png)
 
 - **42 kinds of pieces:** 16 baroque, 9 Renaissance, 11 romantic, 6 impressionist.
-- **11 forms:** period, sentence, two-part, rounded two-part, three-part (da capo), song form, rondo, ritornello, bar form, dance in strains, variations on a ground. Or type your own, such as ABACA.
+- **12 forms:** period, sentence, two-part, rounded two-part, three-part (da capo), song form, rondo, ritornello, bar form, dance in strains, variations on a ground, points of imitation. Or type your own, such as ABACA.
+- **Motets** made of points of imitation, in six church modes and four manners (Palestrina, early Monteverdi, Schütz, Praetorius). The voices enter one after another with the same motif. You can practise from the lowest voice with figures, as an organist did. `SPEC-MOTET.md` has the rules and the scores they were measured on.
 - **What comes back sounds the same**, or returns with ornaments. A part can be looped by its letter.
 - **Eight dance rhythms** for the inner voices, among them waltz, sarabande, polonaise and siciliana.
 
@@ -88,13 +89,15 @@ The bass and the printed figures are the composers'. The upper voices, keys and 
 
 ## Language
 
-The switch at the top right shows the interface in English or German. Without a choice of your own, the language of your browser counts. German uses German note names (H, B, fis-Moll) and the library search understands both languages. Printed scores, exported files and the guide are in English.
+The switch at the top right shows the interface in English or German. Without a choice of your own, the language of your browser counts. German uses German note names (H, B, Fis, fis-Moll) and the terms of German music theory; the library search understands both languages. Printed scores and MusicXML files follow the language of the page. The guide is in English.
 
 A further language is one more file like `src/ui/lang/de.js` and one line in `src/ui/language.js`. For languages without a file, the translation built into most browsers works on the page as well, but it does not know the musical terms.
 
 ## Figurations and ornaments
 
-Any exercise or piece can be drilled in another figuration: arpeggios and broken chords in the right hand; Alberti bass, rocking and wide arpeggios, broken octaves and drum bass in the left; dance rhythms in the inner voices; or ornaments: appoggiatura, mordent, turn, trill, slide, passing and neighbour notes, divisions. "Write out two bars only" gives you the model, and you go on.
+Several figures can be mixed. They are painted into fitting places of the harmony (cadences, long notes, leaps, sequences, whole phrases for an accompaniment), and the rest stays as composed. Sixteen manners, from Ortiz and Diruta to Chopin and Ravel, are ready palettes; `docs/FIGURATION-SOURCES.md` names the sources and marks our own decisions.
+
+A single figure can also be drilled through a whole piece: arpeggios and broken chords in the right hand; Alberti bass, rocking and wide arpeggios, broken octaves and drum bass in the left; dance rhythms in the inner voices; or ornaments: appoggiatura, mordent, turn, trill, slide, passing and neighbour notes, divisions. "Write out two bars only" gives you the model, and you go on.
 
 ![Alberti bass under a melody](docs/images/figure-alberti.png)
 
@@ -109,7 +112,7 @@ Beside the score you can open a Tonnetz, a circle of fifths, a chromatic circle,
 3. **Practice.** Play, step from chord to chord, change the tempo, or loop some bars or one building block. The realisation can be hidden, reduced to the top voice or shown in full. "Uncover" shows the solution for a moment. "Voicing" offers other solutions over the same bass. "Next key" moves the piece through the circle of fifths, and "New variant" stays in that key. If you change the settings later, the page says that the exercise on view is older.
 4. **Export.** MusicXML (all voices, bass and top voice, or bass only), MIDI, print, or a link that brings back this exercise in this key.
 
-Keys: Space play, arrows step, Home start, L loop, R uncover, N new variant, K next key, F next figuration, P next picture, S save. On the Compose page Ctrl+Enter composes.
+Keys: Space play, arrows step, Home start, L loop, R uncover, N new variant, K next key, F drill the next figuration, P next picture, S save. On the Compose page Ctrl+Enter composes.
 
 `examples/` holds nine exercises as MusicXML, each with its settings. "Open a settings file" loads such a file.
 
@@ -163,7 +166,7 @@ The program is a drill machine, not a composer. Judge its pieces as exercises.
 - **Dances are recipes, too.** Metre, tempo, form and rhythm follow common descriptions; the choice of patterns is ours. The program cannot write upbeats, which a real gavotte, bourrée or allemande has. Repeats are not written as repeat signs.
 - **Styles are recipes.** They change openings, metre, rhythm, ornaments and favourite blocks. They do not imitate a composer or a period.
 - **The languages are vocabularies.** The new ones know fewer patterns than the baroque one. Renaissance pieces use major and minor, not the church modes.
-- **Ornaments and figurations are formulas.** They keep the harmony and avoid new parallels, but they do not follow the style of a period. The running bass of the toccata repeats a few figures.
+- **Ornaments and figurations are formulas.** They keep the harmony and avoid new parallels. The manners choose figures and places after historical sources, but the weights and many places are our own decisions, and no manner writes like its composer. The running bass of the toccata repeats a few figures.
 - **Imitation is one entry.** The bass answers the subject, and its head usually returns once in a related key, but not always. There is no fugue.
 - **Short pieces and many wishes conflict.** Related keys last four bars or more from 12 bars on, if there is room. If not, a key becomes shorter or is left out, or a block is dropped. The page names a key wish that failed completely and says when blocks were left out.
 - **A few settings have no solution**, 4 of 2000 in our random test. The page then asks for other settings.

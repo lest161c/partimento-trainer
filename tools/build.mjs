@@ -17,7 +17,7 @@ const css = (await build({ entryPoints: [root + 'src/ui/style.css'], minify: tru
 const sounds = readdirSync(root + 'src/ui/sounds').filter((f) => f.endsWith('.mp3')).sort().map((f) => `<script type="text/plain" id="sound-${f.slice(0, -4)}">${readFileSync(`${root}src/ui/sounds/${f}`).toString('base64')}</script>`).join('\n');
 const parts = {
   CSS: css, ICON: picture('icon'), WORKER: inScript(await bundle('src/ui/worker.js')), APP: inScript(await bundle('src/ui/main.js')),
-  SOUNDS: sounds, VEROVIO: inScript(read('node_modules/verovio/dist/verovio-toolkit-wasm.js')),
+  SOUNDS: sounds, VEROVIO: inScript(readFileSync(new URL(import.meta.resolve('verovio')), 'utf8')),
 };
 // One pass with a function: the inserted code contains "$" and could contain a marker.
 const html = read('src/ui/index.html').replace(/<!--(CSS|ICON|WORKER|APP|VEROVIO|SOUNDS)-->/g, (_, name) => parts[name]);
