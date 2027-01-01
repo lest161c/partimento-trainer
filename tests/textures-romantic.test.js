@@ -32,12 +32,13 @@ test('romantic textures keep the melody, stay below it, hold the bass low and us
   for (const ex of scenes) for (const f of romantic) {
     const out = figurate(ex, { kind: f.id }), name = `${ex.title} ${ex.metre} ${f.id}`;
     whole(out, name); assert.ok(parseMusicXml(toMusicXml(out)), name);
-    assert.deepEqual(out.notes.S.map((n) => [n.start, n.dur, n.pitch]), ex.notes.S.map((n) => [n.start, n.dur, n.pitch]), name);
+    const down = f.id === 'tune_below' ? 1 : 0; // there the left hand sings, an octave lower
+    assert.deepEqual(out.notes.S.map((n) => [n.start, n.dur, n.pitch]), ex.notes.S.map((n) => [n.start, n.dur, n.pitch && { ...n.pitch, octave: n.pitch.octave - down }]), name);
     for (const v of ['A', 'T', 'B']) for (const n of sounding(out, v)) {
-      const h = harmonyAt(ex, n.start), top = sounding(ex, 'S').filter((s) => cmp(s.start, add(n.start, n.dur)) < 0 && cmp(add(s.start, s.dur), n.start) > 0);
-      for (const p of [n.pitch, ...(n.with ?? [])]) assert.ok([h.bass, ...h.tones].includes(pcDegree(h.key, p)), `${name} at ${toNumber(n.start)}: ${p.step}${p.alter}`);
-      for (const s of top) assert.ok(Math.max(...all(n)) < midi(s.pitch), `${name} at ${toNumber(n.start)}: over the melody`);
-      assert.ok(Math.min(...all(n)) >= 33, name);
+      const h = harmonyAt(ex, n.start), top = sounding(out, 'S').filter((s) => cmp(s.start, add(n.start, n.dur)) < 0 && cmp(add(s.start, s.dur), n.start) > 0);
+      for (const p of [n.pitch, ...(n.with ?? [])]) assert.ok((n.role === 'passing' && ['double_grips', 'free_voices'].includes(f.id)) || [h.bass, ...h.tones].includes(pcDegree(h.key, p)), `${name} at ${toNumber(n.start)}: ${p.step}${p.alter}`);
+      for (const s of top) assert.ok(down && v === 'A' ? Math.min(...all(n)) > midi(s.pitch) : Math.max(...all(n)) < midi(s.pitch), `${name} at ${toNumber(n.start)}: over the melody`);
+      assert.ok(Math.min(...all(n)) >= (f.id === 'full_chords' || cmp(n.start, ex.harmonies.at(-1).start) >= 0 ? 28 : 33), name); // the last bass may lie deeper
       const a = all(n); assert.ok(Math.max(...a) - Math.min(...a) <= 14, `${name} at ${toNumber(n.start)}: a chord wider than the hand`);
     }
     // the lowest note at the start of every harmony is its bass; in a dance the bass stands on the strong beat only
@@ -56,7 +57,7 @@ test('a waltz has its bass on the strong beat and changes between root and fifth
   const line = (v, p) => [0, 1, 2, 3].map((b) => ({ id: `${v}${b + 1}`, start: [b * 3, 1], dur: [3, 1], pitch: p, tieStart: false, tieStop: false, harmony: `h${b + 1}`, role: 'chord' }));
   const ex = { ...scenes[1], bars: 4, length: [12, 1], metre: '3/4', harmonies: [0, 1, 2, 3].map((b) => chord(`h${b + 1}`, b, ['3', '5'])), voices: [{ id: 'S', staff: 1 }, { id: 'B', staff: 2 }], notes: { S: line('S', P('E', 5)), B: line('B', P('C', 3)) } };
   const out = figurate(ex, { kind: 'waltz_low' }).notes.B, strong = out.filter((n) => mod(n.start, [3, 1])[0] === 0);
-  assert.deepEqual(strong.map((n) => n.pitch.step), ['C', 'G', 'C', 'C']); assert.ok(strong.every((n) => !n.with));
+  assert.deepEqual(strong.map((n) => n.pitch.step), ['C', 'G', 'C', 'C']); assert.ok(strong.slice(0, -1).every((n) => !n.with)); assert.equal(midi(strong.at(-1).with[0]) - midi(strong.at(-1).pitch), 12, 'an octave at the end');
   assert.ok(out.filter((n) => mod(n.start, [3, 1])[0] !== 0 && cmp(n.start, [10, 1]) < 0).every((n) => n.with?.length >= 1 && midi(n.pitch) >= 47));
   assert.ok(eq(out.at(-1).dur, [2, 1]), 'the last chord comes to rest');
   const drone = figurate(ex, { kind: 'mazurka_low' }).notes.B[0]; assert.deepEqual([drone.pitch.step, drone.with.map((p) => p.step)], ['C', ['G']]);
@@ -98,7 +99,7 @@ test('a dance keeps bass and chords apart when the harmony changes on every beat
 test('no thirds in the depth; the march tolls low; inner notes keep to one hand for a phrase', () => {
   for (const ex of scenes) {
     for (const kind of ['soft_chords', ...dances]) for (const n of sounding(figurate(ex, { kind }), 'B')) { const a = all(n).sort((x, y) => x - y); assert.ok(a.length < 2 || a[0] >= 48 || a[1] - a[0] >= 7, `${ex.title} ${kind}: ${a}`); }
-    if (['4/4', '2/2'].includes(ex.metre)) { const b = sounding(figurate(ex, { kind: 'march' }), 'B').filter((n) => mod(n.start, [2, 1])[0] === 0 && cmp(n.start, ex.harmonies.at(-1).start) <= 0 && cmp(harmonyAt(ex, n.start).dur, [2, 1]) >= 0); assert.ok(b.every((n) => midi(n.pitch) <= 45 && midi(n.pitch) >= 33), `${ex.title} ${b.map((n) => `${toNumber(n.start)}:${midi(n.pitch)}`)}`); }
+    if (['4/4', '2/2'].includes(ex.metre)) { const b = sounding(figurate(ex, { kind: 'march' }), 'B').filter((n) => mod(n.start, [2, 1])[0] === 0 && cmp(n.start, ex.harmonies.at(-1).start) <= 0 && cmp(harmonyAt(ex, n.start).dur, [2, 1]) >= 0); assert.ok(b.every((n) => midi(n.pitch) <= 45 && midi(n.pitch) >= (cmp(n.start, ex.harmonies.at(-1).start) < 0 ? 33 : 28)), `${ex.title} ${b.map((n) => `${toNumber(n.start)}:${midi(n.pitch)}`)}`); }
     for (const kind of ['inner_arpeggio', 'after_beat']) for (const p of ex.form?.phrases ?? []) { const out = figurate(ex, { kind }), used = ['A', 'T'].filter((v) => sounding(out, v).some((n) => cmp(n.start, p.start) >= 0 && cmp(n.start, p.end) < 0)); assert.ok(used.length < 2, `${ex.title} ${kind}`); }
   }
 });
@@ -151,18 +152,20 @@ const isDotted = (set) => set.has(0) && set.has(0.75) && !set.has(0.5), dotted =
 const dominants = (p) => p.out.harmonies.slice(0, -1).flatMap((h, i) => { const pc = (x) => midi({ ...degreePc(x.key, x.bass), octave: 4 }) % 12, next = p.out.harmonies[i + 1]; return h.bass === '5' && (pc(next) - pc(h) + 12) % 12 === 5 ? [[toNumber(h.start), toNumber(next.start), pc(h)]] : []; });
 /** Bass alone, then chords on the later beats, and nothing of the dotted step in the left hand. A dominant that enters on the second beat has its own bass there. */
 const waltzBar = (p, k) => { const l = p.left.filter((x) => x.bar === k), n = (b) => l.filter((x) => x.at === b).length, fresh = dominants(p).some(([t]) => t === 3 * k + 1); return n(0) >= 1 && n(0) <= 2 && (fresh ? n(1) >= 1 && n(2) >= 2 : n(1) >= 2) && l.every((x) => [0, 1, 2].includes(x.at)); };
+/** The last bar of a phrase may rest on the second beat: one in four at most. */
+const pausing = (p) => { const rest = bars(p).filter((k) => !waltzBar(p, k)), calm = rest.filter((k) => { const l = p.left.filter((x) => x.bar === k); return p.ex.form.phrases.some((q) => toNumber(q.end) === 3 * (k + 1)) && l.some((x) => x.at === 0) && l.filter((x) => x.at === 1).length > 1 && !l.some((x) => x.at > 1); }); return calm.length <= p.bars / 4 ? calm : []; };
 const strayed = (p) => bars(p).filter((k) => !waltzBar(p, k));
 
 test('waltz: bass and two chords in every bar, the chords where Chopin has them', () => {
   const list = pieces('waltz'), chords = list.flatMap((p) => [1, 2].flatMap((b) => bars(p).map((k) => Math.max(...p.left.filter((x) => x.bar === k && x.at === b).map((x) => x.m))).filter(Number.isFinite)));
   assert.ok(middle(chords) >= 57 && middle(chords) <= 65, `top of the chords ${middle(chords)}`); assert.ok(share(chords, (m) => m > 67) <= 0.1);
-  for (const p of list) assert.deepEqual(strayed(p), [], `${p.name}: bars out of the rhythm`);
+  for (const p of list) assert.deepEqual(strayed(p).filter((k) => !pausing(p).includes(k)), [], `${p.name}: bars out of the rhythm`);
   const low = middle(list.flatMap((p) => bars(p).map((k) => Math.min(...p.keys.filter((x) => x.bar === k).map((x) => x.m))))); assert.ok(low >= 40 && low <= 50, `bass ${low}`);
 });
 test('mazurka: the left hand keeps bass and chords, the dotted first beat belongs to the melody', () => {
   const list = pieces('mazurka'), right = list.reduce((a, p) => a + dotted(p, (v) => v === 'S'), 0) / list.length;
   const late = (p) => new Set(p.out.figuration.closes.map((x) => toNumber(x.arrival)).filter((t) => t % 3).map((t) => Math.floor(t / 3))); // a close on the second beat, as in a third of Chopin's, has a bass on both beats
-  for (const p of list) { assert.deepEqual(strayed(p).filter((k) => !late(p).has(k)), [], `${p.name}: bars out of the rhythm`); assert.ok(dotted(p, (v) => v !== 'S') <= 0.11, p.name); assert.ok(p.out.figuration.patterns.includes('dotted_beat'), p.name); }
+  for (const p of list) { assert.deepEqual(strayed(p).filter((k) => !late(p).has(k) && !pausing(p).includes(k)), [], `${p.name}: bars out of the rhythm`); assert.ok(dotted(p, (v) => v !== 'S') <= 0.11, p.name); assert.ok(p.out.figuration.patterns.includes('dotted_beat'), p.name); }
   assert.ok(right >= 0.18 && right <= 0.5, `dotted in the melody: ${right}`);
 });
 test('the tests above notice a waltz that is played like a mazurka, and one bar that falls out of the rhythm', () => {
@@ -174,7 +177,7 @@ test('nocturne and song: a low bass, the left hand below the melody, no chords u
   for (const [genre, low, high] of [['nocturne', 48, 66], ['song', 46, 67]]) {
     const list = pieces(genre), lowest = middle(list.flatMap((p) => bars(p).map((k) => Math.min(...p.keys.filter((x) => x.bar === k).map((x) => x.m))))), top = middle(list.flatMap((p) => bars(p).map((k) => Math.max(...p.left.filter((x) => x.bar === k).map((x) => x.m)))));
     assert.ok(lowest <= low && lowest >= 33, `${genre}: lowest ${lowest}`); assert.ok(top <= high, `${genre}: top ${top}`);
-    for (const p of list) for (const v of ['A', 'T']) for (const n of sounding(p.out, v)) assert.ok(cmp(n.dur, METRES[p.ex.metre].bar) < 0, `${p.name}: ${v} holds a chord at ${toNumber(n.start)}`);
+    for (const p of list) for (const v of ['A', 'T']) for (const n of sounding(p.out, v)) assert.ok(cmp(n.start, p.ex.harmonies.at(-1).start) >= 0 || cmp(n.dur, METRES[p.ex.metre].bar) < 0, `${p.name}: ${v} holds a chord at ${toNumber(n.start)}`);
   }
 });
 test('no hand strikes a key that the other one holds, and nothing crosses the melody', () => {
@@ -207,7 +210,7 @@ test('textures for the piano together with ornaments of every kind keep all rule
   for (const ex of [scenes[0], scenes[1], scenes[3], ...sources]) for (const [i, f] of romantic.entries()) {
     const out = figurate(ex, { manner: i % 2 ? 'own' : 'chopin', patterns: [f.id, ...ornaments.filter((_, k) => k % 4 === i % 4), 'trill'], amount: ['few', 'some', 'all'][i % 3] }), name = `${ex.title} ${f.id}`;
     whole(out, name); assert.ok(parseMusicXml(toMusicXml(out)), name); tied(out, name);
-    for (const v of out.voices.map((x) => x.id).filter((x) => x !== 'S')) for (const n of sounding(out, v)) for (const s of sounding(out, 'S')) if (cmp(s.start, add(n.start, n.dur)) < 0 && cmp(add(s.start, s.dur), n.start) > 0) assert.ok(Math.min(...all(s)) >= Math.max(...all(n)), `${name}: ${v} over the melody at ${toNumber(n.start)}`);
+    for (const v of out.voices.map((x) => x.id).filter((x) => x !== 'S')) for (const n of sounding(out, v)) for (const s of sounding(out, 'S')) if (cmp(s.start, add(n.start, n.dur)) < 0 && cmp(add(s.start, s.dur), n.start) > 0) assert.ok(f.id === 'tune_below' && v === 'A' ? Math.min(...all(n)) >= Math.max(...all(s)) : Math.min(...all(s)) >= Math.max(...all(n)), `${name}: ${v} over the melody at ${toNumber(n.start)}`);
   }
 });
 test('manners with textures for the piano keep to them; the old patterns stay where they were chosen', () => {
@@ -238,8 +241,8 @@ test('the right hand reaches everything it plays; full closes end with a third',
 });
 test('soft chords: the bass alone on the beat, the chord above C3 and away from the melody', () => {
   for (const ex of scenes) {
-    const out = figurate(ex, { kind: 'soft_chords' }), S = sounding(ex, 'S'); assert.deepEqual([...sounding(out, 'A'), ...sounding(out, 'T')], []);
-    for (const h of ex.harmonies.filter((x) => cmp(x.dur, [1, 1]) >= 0)) assert.ok(!sounding(out, 'B').find((n) => eq(n.start, h.start)).with, ex.title);
+    const out = figurate(ex, { kind: 'soft_chords' }), S = sounding(ex, 'S'); assert.deepEqual([...sounding(out, 'A'), ...sounding(out, 'T')].filter((n) => cmp(n.start, ex.harmonies.at(-1).start) < 0), []);
+    for (const h of ex.harmonies.slice(0, -1).filter((x) => cmp(x.dur, [1, 1]) >= 0)) assert.ok(!sounding(out, 'B').find((n) => eq(n.start, h.start)).with, ex.title);
     for (const n of sounding(out, 'B')) if (n.with && n.dur[0] / n.dur[1] === 0.5) for (const s of S.filter((x) => cmp(x.start, add(n.start, n.dur)) < 0 && cmp(add(x.start, x.dur), n.start) > 0)) assert.ok(Math.max(...all(n)) <= midi(s.pitch) - 2 && Math.max(...all(n)) <= 67, ex.title);
   }
 });

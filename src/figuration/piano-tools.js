@@ -58,7 +58,7 @@ export function registers(list, { centre, shifts, from = LOW, to = 127, room = 0
   for (const x of list) {
     if (!x.h) { ways = ways.map((w) => ({ ...w, bass: null })); continue; }
     const own = midi(x.bass), floor = rest && x.last ? 28 : lowest, next = (x.last ? more : shifts).map((s) => [s, own + 12 * s]).filter(([s, m]) => !s || (m >= floor && m < x.top - 7)).map(([s, m]) => {
-      const cost = (w) => { if (w.bass === null) return w.cost; const wide = Math.abs(m - w.bass), step = Math.abs(own - w.own); return w.cost + (wide > step ? (step <= 2 ? 9 : wide <= 7 ? 0.5 : 3) : 0) + (wide > 12 ? 4 : 0) + (parallel(x, m, w.bass) ? 8 : 0); };
+      const cost = (w) => { if (w.bass === null) return w.cost; const wide = Math.abs(m - w.bass), step = Math.abs(own - w.own); return w.cost + (x.last && rest && wide % 12 === step % 12 ? 1 : wide > step ? (step <= 2 ? 9 : wide <= 7 ? 0.5 : 3) : 0) + (wide > 12 ? 4 : 0) + (parallel(x, m, w.bass) ? 8 : 0); };
       const best = ways.reduce((a, b) => (cost(b) < cost(a) ? b : a));
       return { cost: cost(best) + Math.abs(m - centre) * 0.25 + (m < (x.last ? floor : from) || m > to ? 12 : 0) + (x.top - m < room ? 4 : 0) + (x.last ? m * 0.25 : 0) + (rest && x.last && m > 39 ? 12 : 0) + (span && x.sounds ? Math.max(0, midi(x.sounds) - m - span) * 1.5 + (m > x.top - 3 ? 60 : 0) : 0), bass: m, own, path: [...best.path, s] };
     });
@@ -104,8 +104,8 @@ export function wave(n, tones, x) {
   return out;
 }
 /** A chord struck together, within one hand: complete, close to the chord before, no crowd in the depth. `under` = the bass, if the hand holds it as well; `alone` = the bass does not sound, the chord must tell the whole harmony. */
-export function grip(x, { from, to, size, reach, near, centre, under = null, alone = false, deep = null, cling = 0.25, thin = 2.5 }) {
-  const single = x.over !== x.pcs, pool = (alone ? x.pcs : x.over).flatMap((pc) => places(pc, from, to)).sort((a, b) => midi(a) - midi(b)), lead = x.sounds && /[#b7]/.test(pcDegree(x.h.key, x.sounds)) ? 4 : 0.6;
+export function grip(x, { from, to, size, reach, near, centre, under = null, alone = false, deep = null, cling = 0.25, thin = 2.5, not = null }) {
+  const single = x.over !== x.pcs, pool = (alone ? x.pcs : x.over).filter((pc) => semi(pc) !== not).flatMap((pc) => places(pc, from, to)).sort((a, b) => midi(a) - midi(b)), lead = x.sounds && /[#b7]/.test(pcDegree(x.h.key, x.sounds)) ? 4 : 0.6;
   let best = null;
   const judge = (set) => {
     const m = set.map(midi), all = under ? [midi(under), ...m] : m, have = new Set([...(alone ? [] : [semi(x.low)]), ...(x.sounds ? [semi(x.sounds)] : []), ...set.map(semi)]);
