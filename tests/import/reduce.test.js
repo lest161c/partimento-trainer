@@ -113,7 +113,7 @@ test('corrections: one figure replaces another, the empty one is a plain triad, 
   const bad = edit({ '0:16': 'hello', '7:0': '6', 'x': '6', '0:900': '6', '1:0': '11' });
   assert.equal(bad.source.figures, '16=6 32=6|');
   assert.deepEqual(codes(bad), ['figure-refused', 'figure-refused', 'figure-refused', 'figure-refused', 'figure-refused']);
-  assert.match(noticeText(bad.notices[0]), /“hello”, bar 1\. /);
+  assert.match(noticeText(bad.notices[0]), /not a figure that can be read, bar 1\. /);
 });
 test('what may be typed for a figure', () => {
   for (const [typed, text] of [['6', '6'], ['65', '6/5'], ['5 6', '6/5'], ['6#', '#6'], ['#6', '#6'], ['4+/2', '#4/2'], ['♭7', 'b7'], ['7 ♮', '7/n'], ['', ''], [' ', ''], ['3#', '#3'], ['6\n4', '6/4'], ['642', '6/4/2'], ['##', '##']]) assert.equal(typedFigure(typed), text, typed);
@@ -152,6 +152,11 @@ test('reduce reads figures as the library does', () => {
   const figures = new Map(r.source.figures.split('|').flatMap((bar, i) => bar.split(' ').filter(Boolean).map((f) => { const [t, text] = f.split('='); return [(i * 64 + Number(t)) * 60, text]; })));
   const set = (list) => [...new Set(list.map(pcKey))].sort().join(' ');
   assert.deepEqual(readChords(notes, figures, '4/4', 0).map((h) => [h.start / TICKS, set([h.bass, ...h.tones.map((t) => t.pc)])]), exercise.harmonies.map((h) => [h.start[0] / h.start[1], set([h.bass, ...h.tones].map((d) => degreePc(h.key, d)))]));
+});
+test('a bass that enters late is where the suggested excerpt begins', () => {
+  const s = score([{ id: 'B', notes: `${'r:4|'.repeat(50)}C3:2 G3:2|G2:2 C3:2` }]), { suggested } = describe(s);
+  assert.deepEqual([suggested.from, suggested.to], [50, 51]);
+  assert.equal(reduce(s, suggested).source.notes, 'C3:32 G3:32|G2:32 C3:32');
 });
 test('a score is never changed by reading it', () => {
   const s = score([{ id: 'S', notes: 'E5:2 D5:2~|D5:4' }, { id: 'B', notes: 'C3:2 G3:2|G2:4', figures: { '0:2': '#7' } }]), before = JSON.stringify(s);

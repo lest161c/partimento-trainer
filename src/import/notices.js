@@ -41,7 +41,7 @@ const REMARKS = {
   'no-printed-figures': () => 'This part has no printed figures. They are read from the other parts.',
   'no-figures-here': () => 'No figures are printed in these bars.',
   'only-a-bass': () => 'Nothing else sounds over this bass. Its chords follow the rule of the octave.',
-  'figure-refused': (n) => `This is not a figure that can be read${n.what ? `: “${n.what}”` : ''}${n.bar ? `, ${bar(n)}` : ''}. Write numbers from 2 to 9, with #, b or n before them, for example 6/5 or #.`,
+  'figure-refused': (n) => `This is not a figure that can be read${n.bar ? `, ${bar(n)}` : ''}. Write numbers from 2 to 9, with #, b or n before them, for example 6/5 or #.`,
 };
 const SENTENCES = new Map([...Object.entries(ERRORS), ...Object.entries(REMARKS)]);
 

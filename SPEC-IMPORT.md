@@ -99,7 +99,7 @@ An entry on the shelf: `{ ...as now, source: packed string, composer, folder }` 
 ## 4. Limits **[D]**
 
 - One metre and one signature per exercise: the reader chooses among the sections. Upbeats are filled with rests to a full bar, as in the library.
-- At most 96 bars at once; 32 are suggested if the section is longer than 48.
+- At most 96 bars at once; 32 are suggested if the section is longer than 48. If the bass rests all through them, the suggestion begins where it enters.
 - Triplets and values below a 64th in the bass are simplified to the notes that carry harmony, and the page says so. A bar that cannot be read is an error that names the bar.
 - Files up to 30 MB, 200 MB unpacked, 100 parts, 100 000 bars counted over all parts, 20 000 elements in a bar.
 - PDF, pictures, `.mscz`, `.sib`, `.musx`: refused with a sentence that says how to export MusicXML.

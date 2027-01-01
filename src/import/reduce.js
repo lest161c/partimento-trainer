@@ -98,9 +98,11 @@ export function describe(score) {
   const list = sections(score), bass = basses[0]?.id ?? LOWEST, its = line.get(bass) ?? all.flatMap((p) => p.notes), marks = figured.includes(best) ? best.figures.filter((f) => f.figures.length) : [];
   for (const s of list) if (s.usable && !within(score, s, its).length) { s.usable = false; s.why = { code: 'no-bass' }; }
   const size = (s) => (s.usable ? (s.to - s.from + 1) * (marks.length && !within(score, s, marks).length ? 0.1 : 1) : -1), chosen = list.reduce((a, b) => (size(b) > size(a) * (a === list[0] ? 1.5 : 1) ? b : a), list[0] ?? { from: 0, to: 0 });
-  const wide = chosen.to - chosen.from + 1, others = all.some((p) => p.id !== bass && within(score, chosen, p.notes).length) || within(score, chosen, all.flatMap((p) => p.notes)).length > its.length * 1.2;
+  let start = chosen.from;
+  if (chosen.usable && !within(score, { from: start, to: Math.min(chosen.to, start + SUGGESTED - 1) }, its).length) while (start < chosen.to && !within(score, { from: start, to: start }, its).length) start++; // the bass enters after the first excerpt
+  const wide = chosen.to - start + 1, others = all.some((p) => p.id !== bass && within(score, chosen, p.notes).length) || within(score, chosen, all.flatMap((p) => p.notes)).length > its.length * 1.2;
   return { title: score.title, composer: score.composer, basses, sections: list,
-    suggested: { bass, from: chosen.from, to: wide > LONG ? phraseEnd(score, chosen.from, chosen.from + SUGGESTED - 1) : chosen.to, figures: figured.length ? 'printed' : others ? 'parts' : 'octave', key: null, edits: {} } };
+    suggested: { bass, from: start, to: wide > LONG ? phraseEnd(score, start, start + SUGGESTED - 1) : chosen.to, figures: figured.length ? 'printed' : others ? 'parts' : 'octave', key: null, edits: {} } };
 }
 /** 32 bars, or a few less if a rest or long note of the whole ends there. */
 function phraseEnd(score, from, to) {
