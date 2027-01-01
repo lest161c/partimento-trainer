@@ -106,7 +106,7 @@ const RELATED = (home) => [{ key: home, relation: home.mode === 'major' ? 'I' : 
   { key: { tonic: home.tonic, mode: home.mode === 'major' ? 'minor' : 'major' }, relation: home.mode === 'major' ? 'i' : 'I' }];
 
 /** Local keys: the path that explains most notes with the fewest changes. weight(i) = how much an event counts. */
-function localKeys(list, home) {
+export function localKeys(list, home) {
   const keys = RELATED(home), leading = (k) => degreePc(k, k.mode === 'major' ? '7' : '#7');
   const cost = (h, i, k) => {
     let c = 0;
