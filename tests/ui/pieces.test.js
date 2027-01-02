@@ -121,7 +121,7 @@ test('a melody appears alone, and its harmony only when asked for', async () => 
   const p = await openPage(FILE, { width: 1366, height: 950 });
   const notes = () => p.eval('document.querySelectorAll(".sheet g.note").length'), checked = () => p.eval('document.querySelector("#practice-view-realisation input:checked").value');
   try {
-    await p.click('tab-practice'); await drawn(p); const usual = await checked();
+    await p.click('tab-practice'); await drawn(p); assert.equal(await checked(), 'full', 'a slow movement opens with all its voices'); const usual = 'guide'; // a partimento opens with the upper voice
     await p.click('tab-pieces'); await p.click('book-melody'); assert.equal(await p.eval('document.querySelectorAll("#pieces-page .piece").length'), 17);
     await p.click('piece-melody-st-anne'); await p.until('document.querySelector("#exercise-title").textContent.startsWith("St. Anne")'); await wait(500); await drawn(p);
     assert.equal(await notes(), 28); assert.equal(await p.eval('document.querySelectorAll(".sheet .harm, .sheet .verse").length'), 0);

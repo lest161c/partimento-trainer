@@ -5,6 +5,8 @@ import { eachRealisation } from './realise/index.js';
 import { normaliseSettings } from './shared/settings.js';
 import { isMotet } from './shared/motet.js';
 import { composeMotet } from './motet/index.js';
+import { DETAILS, isSonata } from './shared/sonata.js';
+import { composeSonata } from './sonata/index.js';
 
 import { flatness, sunken } from './shared/cantilena.js';
 import { withExpression } from './shared/expression.js';
@@ -41,8 +43,11 @@ const flat = ({ settings, notes, plan }) => {
 const roughness = (report, exercise) => flat(exercise) + (exercise.settings.language === 'romantic' ? 6 * lost(exercise) : 0) + 0.4 * linePenalty(lineShape(topLine(exercise), exercise.length[0] / exercise.length[1]), exercise.plan.frameBars) + report.findings.reduce((sum, f) => sum + (f.severity === 'warning' ? WEIGHT[f.rule] ?? 1 : 0), 0);
 const errorRules = (report) => [...new Set(report.findings.filter((f) => f.severity === 'error').map((f) => f.rule))];
 
+/** A slow movement has one set of voices, but it can be had with less in it: the same piece in its main notes, and in plain chords. */
+const simpler = (exercise) => composeSonata(exercise.settings, { attempt: exercise.attempt }).simpler.map(({ detail, exercise: e }) => ({ label: DETAILS.find((d) => d.id === detail).label, exercise: e, report: check(e) })).filter((r) => r.report.ok);
+
 /** Other upper voices over the same bass that pass the checker: [{label, exercise, report}] */
-export const otherVoicings = (exercise) => [...goodVoicings(exercise)];
+export const otherVoicings = (exercise) => (isSonata(exercise.settings) ? simpler(exercise) : [...goodVoicings(exercise)]);
 function* goodVoicings(exercise, options) {
   if (!exercise.harmonies?.length || isMotet(exercise.settings)) return; // the voices of a motet are the piece itself
   for (const r of eachRealisation(exercise, options)) {
@@ -79,26 +84,27 @@ export function generate(input) {
 function search({ settings, issues }) {
   const rejected = [];
   let best = null, accepted = 0;
-  const enough = settings.language === 'romantic' ? ROMANTIC : CANDIDATES;
+  const enough = isSonata(settings) ? 1 : settings.language === 'romantic' ? ROMANTIC : CANDIDATES;
   const open = (attempt) => accepted < enough + (best && wanting(best.exercise) ? (lost(best.exercise) ? 3 : 1) * MORE : 0) || (settings.genre === 'waltz' && attempt < 8 && best.exercise.blocks.at(-1).role !== 'coda');
   for (let attempt = 0; attempt < MAX_ATTEMPTS && open(attempt); attempt++) {
     let exercise;
-    try { exercise = isMotet(settings) ? composeMotet(settings, { attempt }) : withExpression(compose(settings, { attempt })); } catch (e) {
+    try { exercise = isSonata(settings) ? composeSonata(settings, { attempt }).exercise : isMotet(settings) ? composeMotet(settings, { attempt }) : withExpression(compose(settings, { attempt })); } catch (e) {
       if (e.code !== 'NO_SOLUTION') throw e;
       rejected.push({ attempt, rules: ['no_solution'] });
       if (rejected.length === HOPELESS && rejected.every((r) => r.rules[0] === 'no_solution') && !best) break;
       continue;
     }
     let found = { exercise, report: check(exercise), repaired: false };
+    if (isSonata(settings) && found.report.ok && simpler(exercise).length < DETAILS.length - 1) { rejected.push({ attempt, rules: ['simpler'] }); continue; } // main notes and plain chords are always on offer
     if (!found.report.ok) {
       rejected.push({ attempt, rules: errorRules(found.report) });
-      const { value: better } = goodVoicings(exercise, { near: true }).next();
+      const better = isSonata(settings) ? null : goodVoicings(exercise, { near: true }).next().value;
       if (!better) continue;
       found = { exercise: better.exercise, report: better.report, repaired: true };
     }
     accepted++;
-    const rough = isMotet(settings) ? found.report.warnings : roughness(found.report, found.exercise);
-    const coda = found.exercise.blocks.at(-1).role === 'coda', value = rough - (coda && !lost(found.exercise) ? codaWorth(settings) : 0);
+    const rough = isMotet(settings) || isSonata(settings) ? found.report.warnings : roughness(found.report, found.exercise);
+    const coda = found.exercise.blocks?.at(-1)?.role === 'coda', value = rough - (coda && !lost(found.exercise) ? codaWorth(settings) : 0);
     if (!best || value < best.value) best = { ...found, value, attempts: attempt + 1 };
     if (rough < (settings.language === 'romantic' ? 1 : 0.2) && (coda || settings.genre !== 'waltz')) break; // good enough; a melody nearly always lacks a little of something
   }

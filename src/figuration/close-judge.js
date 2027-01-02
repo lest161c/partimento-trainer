@@ -32,7 +32,7 @@ export function judge(before, first, last, free = {}) {
 }
 /** Phrases that come back over another bass than before, though they did not in the piece as composed. @returns {number[]} their places in form.phrases */
 export function strangers(before, ex) {
-  if (!ex.form) return [];
+  if (!ex.form?.phrases.length) return []; // a slow movement has parts, no phrases
   const list = (e) => { const cx = buildContext(e); form_sections(cx); return new Set(cx.findings.filter((f) => /another one/.test(f.message)).map((f) => e.form.phrases.findIndex((p) => key(p.start) === key(f.start)))); }, old = list(before);
   return [...list(ex)].filter((i) => !old.has(i));
 }

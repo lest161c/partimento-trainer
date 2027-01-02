@@ -71,7 +71,7 @@ export function transposeExercise(exercise, tonic, like = exercise) {
     key, fifths: fifths(key) + exercise.fifths - fifths(exercise.key), // an old signature stays one flat short
     notes: Object.fromEntries(Object.entries(exercise.notes).map(([v, list]) => [v, list.map((n) => ({ ...n, pitch: movePitch(n.pitch), ...(n.with ? { with: n.with.map(movePitch) } : {}) }))])),
     harmonies: exercise.harmonies.map((h) => ({ ...keyed(h), figures: moveFigures(h.figures, h, moveKey(h.key)) })),
-    blocks: exercise.blocks.map((b) => ({ ...keyed(b), label: b.label.replace(/^(To|Back to) .*/, (_, w) => `${w} ${spoken(moveKey(b.key))}`) })).map((b) => (exercise.churchMode ? { ...b, label: moveCadence(b.label, movePc) } : b)),
+    blocks: exercise.blocks.map((b) => ({ ...keyed(b), label: b.role === 'modulation' ? b.label.replace(/^(To|Back to) .*/, (_, w) => `${w} ${spoken(moveKey(b.key))}`) : b.label })).map((b) => (exercise.churchMode ? { ...b, label: moveCadence(b.label, movePc) } : b)),
     keys: exercise.keys.map(keyed),
     plan: { ...exercise.plan, items: exercise.plan.items.map(keyed) },
     ...(exercise.churchMode ? moveMotet(exercise, movePc, movePitch) : {}),

@@ -14,12 +14,12 @@ export { parseMusicXml } from './read.js';
 export const DEFAULT_OPTIONS = { realisation: 'full', figures: 'full', degrees: true, blockLabels: true, keyLabels: true,
   degreeStyle: 'number', keySignatures: 'home', raised: 'sign', extensions: false, sharedStems: false, say: (text) => text,
   movingClef: false }; // the lowest line of a motet may lie high: bars above middle C then stand in the treble clef, as in old organ basses
-const TYPES = { 24: ['whole', 1], 16: ['whole', 0], 12: ['half', 1], 8: ['half', 0], 6: ['quarter', 1], 4: ['quarter', 0], 3: ['eighth', 1], 2: ['eighth', 0], 1: ['16th', 0], 0.5: ['32nd', 0] };
+const TYPES = { 32: ['breve', 0], 24: ['whole', 1], 16: ['whole', 0], 12: ['half', 1], 8: ['half', 0], 6: ['quarter', 1], 4: ['quarter', 0], 3: ['eighth', 1], 2: ['eighth', 0], 1.5: ['16th', 1], 1: ['16th', 0], 0.75: ['32nd', 1], 0.5: ['32nd', 0], 0.25: ['64th', 0] };
 const ACCIDENTAL = { '-2': 'flat-flat', '-1': 'flat', 0: 'natural', 1: 'sharp', 2: 'double-sharp' };
 const PREFIX = { '-2': 'flat-flat', '-1': 'flat', 0: 'natural', 1: 'sharp', 2: 'sharp-sharp' };
 const VOICE_NUMBER = { S: 1, A: 2, T: 3, B: 5 };
 export const escapeXml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-let DIVISIONS = 4; // 8 for a piece with thirty-second notes; set at the start of toMusicXml
+let DIVISIONS = 4; // 8 for a piece with thirty-second notes, 16 with sixty-fourths; set at the start of toMusicXml
 const units = (f) => { const n = f[0] * DIVISIONS / f[1]; if (!Number.isInteger(n)) throw new Error(`duration ${f} does not fit the divisions`); return n; };
 const sign = (alter) => (alter > 0 ? '♯'.repeat(alter) : '♭'.repeat(-alter));
 const keyText = (k, church) => `${k.tonic.step}${sign(k.tonic.alter)} ${CHURCH_MODES[church]?.label ?? k.mode}`;
@@ -81,7 +81,7 @@ function expressionMarks({ dynamics, hairpins, words }) {
 /** @param {import('../shared/types').Exercise} exercise @param {Partial<import('../shared/types').XmlOptions>} [options] @returns {string} */
 export function toMusicXml(exercise, options = {}) {
   const o = { ...DEFAULT_OPTIONS, ...options }, ex = spelled(exercise), M = METRES[ex.metre], homeSig = ex.fifths, church = ex.churchMode?.name; // in a church mode the key is only the third over the final
-  DIVISIONS = Object.values(ex.notes).some((l) => l.some((n) => n.dur[1] > 4)) ? 8 : 4;
+  DIVISIONS = [...Object.values(ex.notes), ex.harmonies].reduce((most, l) => l.reduce((m, x) => Math.max(m, x.dur[1], x.start[1]), most), 4);
   const upper = o.realisation === 'none' ? [] : ex.voices.map((v) => v.id).filter((v) => v !== 'B' && (o.realisation === 'full' || v === 'S'));
   const two = upper.length > 0, out = [], low = new Set(['B', ...ex.voices.filter((v) => v.staff === 2 && upper.includes(v.id)).map((v) => v.id)]), staffOf = (v, n) => (low.has(v) || (v === 'S' && tuneBelow(ex, n.start)) ? 2 : 1);
   const line = (depth, text) => out.push('  '.repeat(depth) + text);
@@ -118,23 +118,24 @@ export function toMusicXml(exercise, options = {}) {
   }
 
   // beams: notes shorter than a quarter inside one beat
-  const beams = new Map();
+  const beams = new Map(), beamed = toNumber(METRES[M.as ?? ex.metre].beat);
   for (const v of [...upper, 'B']) {
     const groups = new Map();
     let open = null;
     for (const n of ex.notes[v]) {
-      const beat = toNumber(n.start) / toNumber(M.beat), b = Math.floor(beat + 1e-9);
+      const beat = toNumber(n.start) / beamed, b = Math.floor(beat + 1e-9);
       if (!n.pitch || toNumber(n.dur) >= 1) { open = null; continue; }
       if (!open || open.beat !== b) { open = { beat: b, list: [] }; groups.set(n.id, open); }
       open.list.push(n);
     }
     for (const { list } of groups.values()) {
       if (list.length < 2) continue;
-      const short = list.map((n) => toNumber(n.dur) < 0.5), shorter = list.map((n) => toNumber(n.dur) < 0.25);
+      const short = list.map((n) => toNumber(n.dur) < 0.5), shorter = list.map((n) => toNumber(n.dur) < 0.25), shortest = list.map((n) => toNumber(n.dur) < 0.125);
       list.forEach((n, i) => {
         const marks = [i === 0 ? 'begin' : i === list.length - 1 ? 'end' : 'continue'];
         if (short[i]) marks.push(short[i - 1] ? (short[i + 1] ? 'continue' : 'end') : short[i + 1] ? 'begin' : i === 0 ? 'forward hook' : 'backward hook');
         if (shorter[i]) marks.push(shorter[i - 1] ? (shorter[i + 1] ? 'continue' : 'end') : shorter[i + 1] ? 'begin' : i === 0 ? 'forward hook' : 'backward hook');
+        if (shortest[i]) marks.push(shortest[i - 1] ? (shortest[i + 1] ? 'continue' : 'end') : shortest[i + 1] ? 'begin' : i === 0 ? 'forward hook' : 'backward hook');
         beams.set(n.id, marks);
       });
     }
@@ -148,7 +149,7 @@ export function toMusicXml(exercise, options = {}) {
     line(3, '</direction>');
   };
   const labels = o.blockLabels ? ex.blocks.filter((b) => b.drilled || b.label === 'Subject in the bass' || ex.motet).map((b) => ({ at: b.start, text: o.say(motetLabel(ex, b.label)) })) : [];
-  const keyMarks = o.keyLabels ? ex.keys.map((k) => ({ at: k.start, text: o.say(keyText(k.key, church)) })) : [];
+  const keyMarks = o.keyLabels ? ex.keys.filter((k, i) => !k.passing && !(i > 1 && ex.keys[i - 1].passing && keyText(ex.keys.slice(0, i).findLast((x) => !x.passing).key) === keyText(k.key))).map((k) => ({ at: k.start, text: o.say(keyText(k.key, church)) })) : [];
   const marks = two && ex.expression ? expressionMarks(ex.expression) : [], stress = new Map(two && ex.expression ? ex.expression.accents.map((a) => [a.at.join('/'), a.kind]) : []);
   const slurs = new Map(); // of the tune, by note
   if (upper.includes('S')) for (const { from, to } of phraseSlurs(ex)) { slurs.set(from, [...(slurs.get(from) ?? []), 'start']); slurs.set(to, [...(slurs.get(to) ?? []), 'stop']); }
@@ -198,7 +199,8 @@ export function toMusicXml(exercise, options = {}) {
     if (!o.degrees || !h || h.held) return null;
     if (ex.motet && !ex.lowest?.some((l) => l.pitch && samePitch(l.pitch, n.pitch) && cmp(l.start, n.start) <= 0 && cmp(endOf(l), n.start) > 0)) return null; // another voice is the lowest here
     if (o.degreeStyle === 'roman') return romanOf(h);
-    const span = ex.keys.find((k) => k.pivot?.harmony === h.id), show = o.degreeStyle === 'circled' ? circled : degreeText;
+    // in a given piece there is no room for "7=3": the page says it in words
+    const span = !ex.outline && ex.keys.find((k) => k.pivot?.harmony === h.id), show = o.degreeStyle === 'circled' ? circled : degreeText;
     return span ? `${show(span.pivot.oldDegree)}=${show(span.pivot.newDegree)}` : show(modeDegree(church, h.bass));
   };
 
@@ -216,7 +218,7 @@ export function toMusicXml(exercise, options = {}) {
   };
   const clefs = Array.from({ length: ex.bars }, (_, b) => clefOf(b)), clef = (b, n) => `<clef${n ? ` number="${n}"` : ''}><sign>${clefs[b][0]}</sign><line>${clefs[b][1]}</line></clef>`;
   const writeNote = (n, v, chord = false, more = false) => {
-    const d = units(n.dur), [type, dots] = TYPES[(d * 4) / DIVISIONS], full = !n.pitch && cmp(n.dur, M.bar) === 0;
+    const d = units(n.dur), [type, dots] = TYPES[(d * 4) / DIVISIONS] ?? [], full = !n.pitch && cmp(n.dur, M.bar) === 0;
     const hidden = !n.pitch && v !== 'S' && v !== 'B' && !ex.motet ? ' print-object="no"' : ''; // a resting inner voice needs no sign, but in a motet its entry must be seen
     line(3, `<note id="${escapeXml(n.id)}"${hidden}>`);
     if (chord) line(4, '<chord/>');

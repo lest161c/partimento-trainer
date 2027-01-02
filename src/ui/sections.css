@@ -1,0 +1,68 @@
+/* The Compose page: groups of sections that can be folded, and beside them the list of all sections with the search. --top is the height of the
+   header, --covered that of all that lies over the page at the top, --bar that of the compose bar; sections.js measures them. */
+html:has(body[data-page=settings]) { scroll-padding: calc(var(--covered, 52px) + 14px) 0 calc(var(--bar, 70px) + 14px); }
+.paged { display: grid; grid-template-columns: 234px minmax(0, 1fr); gap: 0 46px; align-items: start; padding-block: 0; }
+.sections { min-width: 0; padding: 22px 0 160px; } /* the room at the end belongs to the column: the list beside it then stays put down to the last line */
+.page-lead h1 { font-size: 27px; } .page-lead p { color: var(--muted); margin-top: 5px; }
+#language { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.part-group { margin-top: 38px; } .page-lead + .sieve + .part-group { margin-top: 26px; } .searching .page-lead + .sieve + .part-group, .searching .part-group { margin-top: 24px; }
+.part-group > h2 { font-size: 21px; color: var(--bass); padding-bottom: 7px; border-bottom: 2px solid var(--bass); }
+
+.paged .part { display: block; padding: 0; } .paged .part + .part { border-top: 1px solid var(--line); }
+.paged .part > header { position: relative; display: grid; grid-template-columns: minmax(200px, 34%) minmax(0, 1fr) 20px; gap: 0 20px; align-items: start; padding: 15px 0 14px; }
+.part > header h3 { font-size: 18px; } .paged .part > header p { margin: 0; }
+.fold { display: inline; border: 0; background: none; padding: 0; min-height: 0; font: inherit; text-align: left; border-radius: 2px; } .fold:active:not(:disabled) { background: none; }
+.fold::after { content: ''; position: absolute; inset: 0; } /* the whole line can be pressed */
+.part > header::after { content: ''; grid-area: 1 / 3; justify-self: center; align-self: center; width: 9px; height: 9px; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: -135deg; translate: 0 2px; transition: rotate .15s; pointer-events: none; }
+.part.folded > header::after { rotate: 45deg; translate: 0 -2px; } .part > header:hover::after { border-color: var(--bass); } .part > header:hover .fold { color: var(--bass); }
+.part > header > h3 { grid-column: 1; } .paged .part > header .part-status { grid-area: 1 / 2; padding-top: 2px; } .part-intro { grid-column: 1 / 3; max-width: 78ch; }
+.part:not(.folded) > header :is(.part-status, .part-warning), .folded .part-intro { display: none; }
+.paged .part > header .part-warning { grid-column: 2; color: var(--warn); margin-top: 3px; }
+.part:not(.folded) > header { padding-bottom: 0; } .part:not(.folded) > header h3 { grid-column: 1 / 3; } .part:not(.folded) .part-intro { margin-top: 4px; }
+.part-body { padding: 16px 0 28px; }
+/* Folded, but still found by the search of the browser. Without this rule [hidden] would take it away altogether. */
+@supports (content-visibility: hidden) { .part-body[hidden=until-found] { display: flex !important; content-visibility: hidden; padding: 0; } }
+
+/* The list */
+.side { position: sticky; top: var(--top, 52px); max-height: calc(100dvh - var(--top, 52px) - var(--bar, 70px)); overflow-y: auto; padding: 22px 3px 16px; scrollbar-width: thin; }
+.side-search { position: sticky; top: -22px; z-index: 1; margin: -22px -3px 0; padding: 22px 3px 8px; background: var(--ground); }
+#settings-search { width: 100%; min-width: 0; font: inherit; color: inherit; background: var(--sheet); border: 1px solid var(--edge); border-radius: var(--r); min-height: 42px; padding: 6px 12px; }
+.side-group > p { font: 700 14px/1.3 var(--serif); color: var(--bass); padding: 11px 0 2px 11px; }
+.side-list button:not(.quiet) { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 29px; padding: 3px 8px 3px 11px; border: 0; border-left: 3px solid var(--line); border-radius: 0; background: none; text-align: left; font-size: 14.5px; line-height: 1.25; }
+.side-list button > span:first-child { flex: 1; min-width: 0; }
+.side-list button[aria-current] { border-left-color: var(--bass); background: var(--bass-soft); color: var(--bass); font-weight: 600; }
+.side-list .none { color: var(--muted); } .hits:empty { display: none; } .hits { min-width: 22px; padding: 0 6px; border-radius: 10px; text-align: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; background: var(--bass); color: var(--on-bass); }
+.side-mark { position: relative; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--warn); }
+#fold-all { margin: 9px 0 0 3px; min-height: 32px; font-size: 14px; } #sections-menu { display: none; }
+
+/* While something is looked for */
+.sifted { display: none !important; }
+.sieve { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 20px; padding: 11px 11px 11px 16px; background: var(--sheet); border: 1px solid var(--line); border-left: 3px solid var(--bass); border-radius: var(--r); } .sieve p:first-child { padding-top: 8px; } .sieve > button { flex: none; } .sieve > div { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.others { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; color: var(--muted); font-size: 14px; } .others button { font-size: 14px; min-height: 34px; }
+.searching .part-group > h2 { display: none; } .searching .part-group:not([hidden]) ~ .part-group { border-top: 1px solid var(--line); margin-top: 0; } .in-list { color: var(--ink); }
+
+/* Narrow: the list becomes one line below the header, with the present section on the left and the search on the right */
+@media (max-width: 960px) {
+  .paged { display: block; } .sections { padding-top: 16px; padding-bottom: 200px; }
+  .side { z-index: 4; display: flex; gap: 8px; margin: 0 -22px; padding: 6px 22px; max-height: none; overflow: visible; background: var(--ground); border-bottom: 1px solid var(--line); }
+  .side-search { position: static; flex: 0 1 38%; margin: 0; padding: 0; } .side-search:focus-within, .searching .side-search { flex-grow: 1; }
+  #sections-menu { display: flex; align-items: center; flex: 1 1 0; min-width: 0; min-height: 38px; padding: 4px 11px; text-align: left; } #settings-search { min-height: 38px; }
+  #sections-menu::after { content: ''; flex: none; width: 8px; height: 8px; margin-left: auto; border: solid; border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -2px; } .unrolled #sections-menu::after { rotate: -135deg; translate: 0 2px; }
+  .now-section { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-right: 10px; font-weight: 600; }
+  .searching #sections-menu, .side:has(.side-search:focus-within) #sections-menu { flex: none; } :is(.searching, .side:has(.side-search:focus-within)) .now-section { margin-right: 11px; font-size: 0; } :is(.searching, .side:has(.side-search:focus-within)) .now-section::before { content: '☰'; font-size: 17px; line-height: 1; } /* the search needs the room */
+  .side-list { display: none; position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - var(--covered, 100px) - var(--bar, 70px)); overflow-y: auto; padding: 2px 22px 12px; background: var(--sheet); border-bottom: 2px solid var(--bass); box-shadow: 0 12px 24px rgb(0 0 0 / .18); } .unrolled .side-list { display: block; }
+  .side-list button:not(.quiet) { min-height: 40px; font-size: 16px; }
+}
+@media (min-width: 560px) and (max-width: 960px) { .unrolled .side-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; } }
+@media (max-width: 700px) {
+  .side { margin: 0 -14px; padding: 5px 14px; } .side-list { padding-inline: 14px; }
+  .page-lead h1 { font-size: 23px; } .page-lead p { font-size: 15px; } .part-group { margin-top: 30px; }
+  .paged .part > header { grid-template-columns: minmax(0, 1fr) 20px; padding: 13px 0; } .part > header::after { grid-area: 1 / 2; } .paged .part > header :is(.part-status, .part-warning) { grid-column: 1; grid-row: auto; padding: 0; margin-top: 2px; } .part:not(.folded) > header h3, .part-intro { grid-column: 1; }
+  #new-exercise { flex: 1.4; font-size: 14.5px; line-height: 1.25; }
+  .sieve { flex-direction: column; } .sieve p:first-child { padding-top: 0; }
+}
+@media (max-height: 520px) { .side { padding-block: 3px; } #sections-menu, #settings-search { min-height: 32px; padding-block: 2px; } .compose-bar { padding-block: 5px; } .compose-bar button { min-height: 36px; padding-block: 3px; } .summary { -webkit-line-clamp: 1; } .summary-notes { max-height: 42px; overflow-y: auto; } }
+/* Side by side there is room for the list, but not for its full line height */
+@media (min-width: 961px) and (max-height: 800px) { .side { padding-top: 14px; } .side-search { top: -14px; margin-top: -14px; padding: 14px 3px 2px; } #settings-search { min-height: 36px; } .side-list button:not(.quiet) { min-height: 26px; padding-block: 2px; } .side-group > p { padding-top: 7px; } #fold-all { margin-top: 3px; } }
+/* The German header is a little wider than a phone held sideways; without this every page could be pushed to the side there. */
+@media (min-width: 701px) and (max-width: 800px) { .top { gap: 8px; padding: 0 14px; } .top nav button { padding: 0 11px; } }

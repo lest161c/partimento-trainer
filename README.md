@@ -29,6 +29,7 @@ The [guide](docs/GUIDE.md) explains every page with pictures.
 - **Melodies to harmonise**, 28 of them by or through Bach, with what he wrote as the solution.
 - **Romantic melodies to harmonise**, 21 famous tunes by Chopin, Mendelssohn and Schumann.
 - **91 historical basses** by Fenaroli and Handel.
+- **Your own scores**: a MusicXML file becomes a partimento on your shelf. A printed continuo is used as it stands; otherwise the figures are read from the other parts.
 - **Figurations and ornaments**, from the Alberti bass to the nocturne arpeggio and the trill.
 
 ## Four harmonic languages

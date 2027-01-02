@@ -7,7 +7,7 @@ import { indexExercise, blockHint } from '../../src/ui/position.js';
 import { transposeExercise } from '../../src/ui/transpose.js';
 import { toMidi } from '../../src/ui/midi.js';
 import { Player } from '../../src/ui/player.js';
-import { completeSettings, completeView, makeHash, readHash, VIEW_DEFAULTS } from '../../src/ui/storage.js';
+import { completeSettings, completeView, makeHash, readHash, viewFor, VIEW_DEFAULTS } from '../../src/ui/storage.js';
 import { CIRCLE, allKeys, figureRows, nextTonic, relatedKey, keyText } from '../../src/ui/text.js';
 import { PREVIEW_FILE, previewSource } from '../../tools/make-previews.mjs';
 import { figuresFor } from '../../src/engine/figures.js';
@@ -131,4 +131,14 @@ test('circle of fifths holds every key once; next key goes round it', () => {
 
 test('pictures on the settings page agree with the pattern data (npm run build renews them)', () => {
   assert.equal(readFileSync(PREVIEW_FILE, 'utf8'), previewSource());
+});
+
+test('a romantic combination brings the piano and all voices, and gives back what was there before', () => {
+  const usual = completeView({}), look = (v) => [v.sound, v.realisation], piano = viewFor(usual, 'romantic');
+  assert.deepEqual(look(usual), ['plucked', 'guide']); assert.deepEqual(look(piano), ['piano', 'full']);
+  assert.deepEqual(viewFor(completeView(JSON.parse(JSON.stringify(piano))), 'baroque'), usual, 'also after a reload');
+  assert.deepEqual(look(viewFor({ ...piano, realisation: 'guide' }, 'romantic')), ['piano', 'guide'], 'a change of the reader stays');
+  assert.deepEqual(look(viewFor({ ...piano, sound: 'harp' }, 'baroque')), ['harp', 'guide']);
+  assert.deepEqual(look(viewFor(completeView({ sound: 'organ', realisation: 'none' }), 'romantic')), ['organ', 'none']);
+  assert.deepEqual(completeView({ before: { sound: 'x', other: 1 } }).before, {});
 });

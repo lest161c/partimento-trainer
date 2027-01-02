@@ -72,7 +72,7 @@ function cut(list, from, to) {
 }
 
 /** Upper voices as note lists. `voices[i]` belongs to `events[i]`; an event has at, dur and harmony {id}. */
-export function layVoices(events, bass, voices, ids, metre, lead = []) {
+export function layVoices(events, bass, voices, ids, metre, lead = [], fine = false) {
   const notes = {};
   ids.forEach((id, k) => {
     const segments = [...(lead[k] ?? [])];
@@ -88,7 +88,7 @@ export function layVoices(events, bass, voices, ids, metre, lead = []) {
     // neighbouring rests are one rest
     const merged = [];
     for (const s of segments) { const l = merged[merged.length - 1]; if (l && !l.pitch && !s.pitch) l.dur = add(l.dur, s.dur); else merged.push({ ...s }); }
-    notes[id] = writeVoice(id, merged, metre);
+    notes[id] = writeVoice(id, merged, metre, fine);
     for (const n of notes[id]) if (!n.harmony && cmp(n.start, events[0].at) >= 0 || !n.pitch) n.harmony = events.find((e) => cmp(e.at, n.start) <= 0 && cmp(add(e.at, e.dur), n.start) > 0)?.harmony.id ?? null;
   });
   return notes;

@@ -34,6 +34,12 @@ test('combinations: draw, recipes, random piece, everything ticked', { timeout: 
     // the search finds them as well
     await p.click('tab-pieces'); await p.eval('(() => { const s = document.getElementById("library-search"); s.value = "#combination folia"; s.dispatchEvent(new Event("input")); })()'); assert.ok(await p.eval('Boolean(document.getElementById("piece-combi-ren_folia_var"))'));
     for (const w of [360, 768]) { await p.size(w, 800); for (const t of ['home', 'settings', 'pieces']) { await p.click(`tab-${t}`); assert.ok(await p.eval('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), `${t} ${w}`); } }
+    // a romantic combination is heard on the piano with all its voices; a partimento afterwards does not show its solution
+    const look = () => p.eval('JSON.stringify([partimento.state.view.sound, partimento.state.view.realisation])'), ready = 'document.body.dataset.page === "practice" && !document.body.classList.contains("busy")';
+    await p.eval('(() => { const v = partimento.state.view; delete v.before; v.sound = "plucked"; v.realisation = "guide"; })()');
+    await p.click('tab-settings'); await p.click('draw-language-romantic'); await p.click('draw-combination'); assert.equal(await look(), '["piano","full"]');
+    await p.click('generate'); await p.until(ready); assert.equal(await look(), '["piano","full"]');
+    await p.click('tab-pieces'); await p.eval('(() => { const s = document.getElementById("library-search"); s.value = ""; s.dispatchEvent(new Event("input")); })()'); await p.click('book-fenaroli-1'); await p.click('piece-1-3'); await p.until(ready); assert.equal(await look(), '["plucked","guide"]');
     assert.deepEqual(p.problems, []);
   } finally { await p.close(); }
 });

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { translator } from '../src/ui/lang/translate.js';
+import { translator, untouched } from '../src/ui/lang/translate.js';
 import { de } from '../src/ui/lang/de.js';
 import { BLOCKS, GROUPS, hintOf, standaloneLabel } from '../src/shared/catalogue.js';
 import { COMBINATIONS } from '../src/shared/combinations.js';
@@ -24,7 +24,15 @@ import { blockTitle } from '../src/ui/form-map.js';
 import { generate } from '../src/generate.js';
 import { genreSettings } from '../src/shared/genres.js';
 import { toMusicXml } from '../src/xml/index.js';
+import { PIECES } from '../src/library/build.js';
+import { openById } from '../src/library/index.js';
+import { outlineText, rowsOf } from '../src/ui/analysis.js';
+import { blockHint, indexExercise } from '../src/ui/position.js';
 import { PUZZLES } from '../src/library/puzzles.js';
+import { DETAILS, PARTS, sonataLine } from '../src/shared/sonata.js';
+import { NOTICE_EXAMPLES, noticeText } from '../src/import/index.js';
+import { statusOf } from '../src/ui/section-status.js';
+import { DEFAULT_SETTINGS } from '../src/shared/constants.js';
 
 const say = translator(de);
 test('every German text has the numbers and keys of the English one', () => {
@@ -53,6 +61,23 @@ test('notices of the settings keep their lists together', () => {
   assert.equal(say('Related keys set to V, vi'), 'Verwandte Tonarten auf V, vi gesetzt.');
   assert.equal(say('"Sentence" needs 8, 12 or 16 bars; set to 16'), '„Satz“ braucht 8, 12 oder 16 Takte; eingestellt sind 16.');
   assert.equal(say('Set to suit "Siciliana": metre 12/8 and 3 voices. You can change this.'), 'Passend zu „Siciliana“ gesetzt: Taktart 12/8 und 3 Stimmen. Du kannst das ändern.');
+});
+test('what the page says about an imported file has German', () => {
+  const missing = new Set(), look = (text) => { const left = [], out = say(text, left); for (const m of left) if (m !== 'Horn in F') missing.add(m); return out; }; // the name of a part is the file's own word
+  for (const n of NOTICE_EXAMPLES) assert.doesNotMatch(look(noticeText(n)), /\b(?:the|is|are|bar|bars|file|with)\b/, n.code);
+  for (const n of NOTICE_EXAMPLES.filter((x) => x.bar)) look(noticeText({ ...n, bar: '12a' })); // bars can have such names
+  for (const text of ['Figures as printed.', 'Figures read from the other parts, a suggestion.', 'Figures by the rule of the octave, a suggestion.', 'The original parts', 'The original parts, not checked', 'The score could not be drawn. You can import it all the same.', 'These bars cannot be turned into an exercise. Choose others.', 'None of these files could be turned into an exercise.',
+    'The browser did not keep them: its storage is full or switched off. Import fewer files at once, or remove pieces from your shelf.', 'This file could not be opened. If it is a folder, drop the files that are in it.', 'Importing 3 of 12', 'Import 12 pieces', 'Your corrections would be lost.', 'Really discard?', 'Drop the scores here to import them', 'MusicXML: .musicxml, .xml or .mxl. A saved shelf (.json) is added to your shelf.',
+    'One piece has no composer yet. Enter a name, or press "Unknown".', '2 pieces have no composer yet. Enter a name, or press "Unknown".', 'An imported piece cannot travel in a link. Save the shelf to a file instead, or export MusicXML.', 'This piece is no longer on your shelf.', 'The piece was moved.', 'Bars 12a to 20: 12/16, not possible here', 'Bar 3, F♯: figure 6 ♯4, corrected', 'Bar 3, F♯: no chord of its own', 'F♯ minor, as found', 'The next piece in the same folder (N)', 'These files are read when the import is finished.', 'About the rest of the file', 'For example 6, 6/5, 7/# or 4/2. Two figures one after the other: 7 6 or 4 3. Leave it empty for a plain triad.']) look(text);
+  assert.deepEqual([...missing], []);
+  assert.equal(say('32 bars of 4/4, from bar 33 of the score. Figures read from the other parts. Upper voices: suggestion'), '32 Takte im 4/4-Takt, ab Takt 33 der Partitur. Bezifferung aus den anderen Stimmen gelesen. Oberstimmen: Vorschlag');
+  assert.equal(say('Bar 3, B♭: figure 6 5, corrected'), 'Takt 3, B: Ziffer 6 5, korrigiert'); assert.equal(say('Figure in bar 3, B'), 'Ziffer in Takt 3, H');
+});
+test("the reader's own titles are not translated inside a sentence", () => {
+  const t = untouched('Polonaise in E-flat major, 2 bars'), left = [];
+  assert.equal(say(`"${t}" was removed.`, left), `„${t}“ wurde entfernt.`); assert.equal(say(`"${t}" is on your shelf in the Library.`), `„${t}“ steht in deinem Regal in der Bibliothek.`);
+  assert.equal(say(`${t}, G minor, 32 bars of 4/4`, left), `${t}, g-Moll, 32 Takte im 4/4-Takt`); assert.equal(say(`Score, ${untouched('Key of the Folder in G major')}, 4 bars`), `Noten, ${untouched('Key of the Folder in G major')}, 4 Takte`);
+  assert.deepEqual(left, []); assert.equal(say('\u2068 open'), ' open');
 });
 test('what is not known stays as it is', () => { assert.equal(say('My own piece, no 7'), 'My own piece, no 7'); assert.equal(say(''), ''); });
 test('nothing in the catalogues is left without German', () => {
@@ -92,6 +117,21 @@ test('the texts about the figurations that are put together at run time are Germ
     'Choose a manner as a ready palette, or tick single figures below. They are painted into places that suit them; the rest stays as composed.', 'Figurations and ornaments in the manner of',
     'Broken chords, dance rhythms and ornaments, one or several (F: drills the next one alone)', 'An easy piece in plain harmony, with one figure wherever it fits: a drill. On the practice page you can mix several, or take the manner of a composer.']) german(text);
   assert.deepEqual([...missing], []);
+});
+test('the analysis of every melody and every partimento has German', () => {
+  const missing = new Set(), look = (text) => { const list = [], out = say(text, list); for (const m of list) missing.add(m); return out; };
+  for (const id of [...MELODY_IDS, ...PIECES.map((p) => p.id)]) {
+    const first = openById(id);
+    for (const { exercise: x } of [first, ...first.voicings]) {
+      const index = indexExercise(x); look(`${x.bars} bars of ${x.metre}${outlineText(x)}. Upper voices: suggestion`);
+      for (const b of index.blocks) { look(blockTitle(x, b)); look(blockHint(x, b)); } for (const r of rowsOf(index)) r.turns.forEach(look); for (const h of x.harmonies) look(h.note ?? '');
+    }
+  }
+  look('Loop this part'); assert.equal(say('Close on iii, bass 4 to 3'), 'Schluss auf iii, Bass 4 nach 3'); assert.equal(say('Chords: ii7/IV – IV – I. 6 of E♭ major = 2 of B♭ major. New note: 7, A'), 'Akkorde: ii7/IV – IV – I. 6 in Es-Dur = 2 in B-Dur. Neuer Ton: 7, A'); assert.equal(say('The line closes from IV to I, without a dominant. Chords: IV – I'), 'Die Zeile schließt von der IV zur I, ohne Dominante. Akkorde: IV – I'); assert.deepEqual([...missing], []);
+  assert.equal(say('13 bars of 4/4, three-part form A B C D A B. Harmonise the melody.'), '13 Takte im 4/4-Takt, dreiteilige Form A B C D A B. Harmonisiere die Melodie.');
+  assert.equal(say('Analysis: 6 parts, keys F major, D minor and B♭ major'), 'Analyse: 6 Teile, Tonarten F-Dur, d-Moll und B-Dur'); assert.equal(say('Analysis: one part, all in B minor'), 'Analyse: ein Teil, durchgehend in h-Moll');
+  assert.equal(say('D minor is only touched in passing. New note: ♯7, C♯'), 'd-Moll wird nur vorübergehend berührt. Neuer Ton: ♯7, Cis'); assert.equal(say('The bass goes by step from ♯7 to 3'), 'Der Bass geht schrittweise von ♯7 nach 3'); assert.equal(say('B♭ major, in passing'), 'B-Dur, vorübergehend'); assert.equal(say('Falling scale, 8 to 5'), 'Fallende Tonleiter, 8 nach 5');
+  assert.equal(say('6 of A♭ major = 1 of F minor. New note: ♯7, E'), '6 in As-Dur = 1 in f-Moll. Neuer Ton: ♯7, E');
 });
 test('every message of the checker has German', () => {
   // The messages are read from the source, so a new one cannot be forgotten. What stands in ${} is filled with a likely word.
@@ -186,5 +226,45 @@ test('every message of the checker of motets has German', () => {
     const said = text.replace(/\$\{[^}]*(?:\+ 1|bar|\bn\b)[^}]*\}/g, '3').replace(/\$\{[^}]*\}/g, 'G#'), list = []; say(`${said}, bar 4, beat 1`, list); if (list.length) missing.add(said);
   }
   for (const text of WHOLE) { const list = []; say(`${text} in the tenor, bar 4, beat 1`, list); if (list.length) missing.add(text); }
+  assert.deepEqual([...missing], []);
+});
+
+test('a slow sonata movement: its parts, versions, notices, page and checker have German', () => {
+  const missing = new Set(), look = (text) => { const list = [], out = say(text, list); for (const m of list) missing.add(`${m} in: ${text}`); return out; };
+  for (const x of [...DETAILS, ...Object.values(PARTS)]) { look(x.label); look(x.hint); }
+  const { exercise: ex } = generate(genreSettings('adagio', { key: { tonic: 'G', mode: 'minor' }, seed: 3 }));
+  for (const b of ex.blocks) { look(blockTitle(ex, b)); look(blockHint(ex, b)); look(`Loop ${blockTitle(ex, b)}, G minor`); }
+  assert.match(look(sonataLine(ex)), /^16 Takte im 4\/4-Takt, nach den langsamen Sätzen Corellis\. Thema, /);
+  assert.equal(look(ex.title), 'Langsamer Sonatensatz in g-Moll');
+  for (const s of [{ bars: 8 }, { bars: 32 }, { metre: '3/4' }, { texture: { voices: 2 } }]) for (const i of normaliseSettings({ ...genreSettings('adagio', {}), ...s }).issues) look(`${i.message}.`);
+  for (const text of ['None: this piece is composed as a whole', 'How much is written out', 'The piece is now made of building blocks. Choose "Slow sonata movement" under "Form" to go back.',
+    'A slow sonata movement is composed as a whole and finds its own keys. Choose building blocks, related keys, a style or another metre, and you get a piece made of those instead.',
+    '16 bars of 4/4 in G minor, slow sonata movement, a theme, its answer, a climax and the theme again.', 'Slow sonata movement: metre, tempo, form and voices are set. You can change all of them.']) look(text);
+  const source = readFileSync(new URL('../src/check/sonata.js', import.meta.url), 'utf8');
+  const found = [...source.matchAll(/say\('(?:error|warning)', ('[^']+'|k === 5 \? '[^']+' : '[^']+')/g)].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1])); assert.ok(found.length > 12);
+  for (const text of found) for (const where of [', bar 4, beat 2', ' in the alto, bar 4, beat 1.5', ' between soprano and bass, bar 4, beat 1']) look(text + where);
+  assert.deepEqual([...missing], []);
+});
+
+test('the Compose page: names of groups and sections, what is set in them and the search have German', () => {
+  const missing = new Set(), look = (text) => { const list = [], out = say(text, list); for (const m of list) missing.add(`${m} in: ${text}`); return out.replace(/[\u2068\u2069\u00ad]/g, ''); };
+  // names and introductions are read from the source, so a new section cannot be forgotten
+  const controls = readFileSync(new URL('../src/ui/controls.js', import.meta.url), 'utf8'), sections = readFileSync(new URL('../src/ui/sections.js', import.meta.url), 'utf8');
+  const parts = [...controls.matchAll(/part\('(\w+)', '([^']+)', (?:null|'([^']+)')/g)], groups = [...controls.matchAll(/\{ id: '\w+', title: '([^']+)', parts:/g)]; assert.ok(parts.length >= 13 && groups.length >= 5);
+  for (const [, , title, intro] of parts) { look(title); if (intro) look(intro); } for (const [, title] of groups) look(title);
+  const own = [...sections.matchAll(/(?:text: |label': |placeholder: |\? |: )'([A-Z][^']+)'/g)].map((m) => m[1]); assert.ok(own.length > 9); own.forEach(look);
+  const view = (figuration, sound = 'plucked', realisation = 'guide') => ({ figuration, sound, realisation }), plainly = { manner: 'own', patterns: [], amount: 'some' };
+  const status = (s, v = view(plainly), idea = null) => { const raw = { ...structuredClone(DEFAULT_SETTINGS), ...s }, lines = statusOf(normaliseSettings(raw).settings, raw, v, idea); return Object.fromEntries(Object.entries(lines).map(([k, x]) => [k, look(x)])); };
+  const sonata = status(genreSettings('adagio', { key: { tonic: 'G', mode: 'minor' } })); assert.equal(sonata.key, 'g-Moll, findet seine Tonarten selbst'); assert.equal(sonata.blocks, 'In einem langsamen Sonatensatz nicht verwendet'); assert.equal(sonata.form, 'Langsamer Sonatensatz');
+  assert.match(status(genreSettings('motet', { key: { tonic: 'D', mode: 'minor' } })).key, /^D-Dorisch$/);
+  for (const g of GENRES) status(genreSettings(g.id, {})); for (const c of COMBINATIONS) status({}, view(plainly), c.id);
+  for (const f of ['free', 'auto', 'custom']) status({ form: { id: f, scheme: 'ABACA', returns: 'same' } });
+  for (const b of BLOCKS) status({ blocks: [{ id: b.id, weight: 2 }] }); for (const x of MEANS) status({ modulation: { enabled: true, targets: ['V'], count: 'auto', means: [x.id] } });
+  for (const x of MANNERS) status({}, view({ manner: x.id, patterns: x.patterns.map((p) => p.id), amount: 'some' }, 'harpsichord', 'full'));
+  for (const bassDiminution of ['none', 'light', 'full']) for (const upperDiminution of ['none', 'light', 'florid']) status({ bassDiminution, upperDiminution, tempo: 60 }, view(plainly, 'piano', 'none'));
+  for (const handSpan of ['octave', 'ninth', 'tenth']) for (const position of ['auto', 1, 2, 3]) status({ texture: { voices: 4, position, handSpan } });
+  assert.equal(status({ style: 'strict', difficulty: 3, form: { id: 'free' } }).style, 'Strenge Übung, Schwierigkeit 3 von 5');
+  assert.equal(look(`Nothing found for "${untouched('major bars')}". Try a shorter word.`), 'Nichts gefunden zu „major bars“. Versuche es mit einem kürzeren Wort.');
+  assert.equal(look(`Not among the present options: "${untouched('Omnibus 7')}".`), 'Nicht unter den jetzigen Möglichkeiten: „Omnibus 7“.'); look('In this list: Compound cadence, Cudworth cadence, Mozart, Chopin: Nocturne and 3 more'); look('Romantic: 4'); look('Motet: 2');
   assert.deepEqual([...missing], []);
 });

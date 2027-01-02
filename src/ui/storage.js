@@ -22,6 +22,17 @@ function merge(base, input) {
   }
   return out;
 }
+/** A romantic combination is piano music: it is heard on the piano and seen with all its voices, unless the reader has chosen something else. [usual, for the piano] */
+const PIANO = { sound: ['plucked', 'piano'], realisation: ['guide', 'full'] };
+/** The view for a combination of this language. `before` keeps what was lent, so that the next combination of another period has it back; while it is there, the reader's own changes stay. */
+export function viewFor(view, language) {
+  const { before, ...v } = view, fields = Object.entries(PIANO);
+  if (language !== 'romantic') { for (const [k, [, piano]] of fields) if (before?.[k] && v[k] === piano) v[k] = before[k]; return v; }
+  if (before) return view;
+  const lent = fields.filter(([k, [usual]]) => v[k] === usual);
+  for (const [k, [, piano]] of lent) v[k] = piano;
+  return { ...v, before: Object.fromEntries(lent.map(([k, [usual]]) => [k, usual])) };
+}
 export function completeView(input) {
   const v = merge(VIEW_DEFAULTS, input);
   v.figuration = cleanChoice(object(input).figuration); // from the raw input: merge() would drop the older {kind, where}
@@ -29,6 +40,8 @@ export function completeView(input) {
   oneOf(v, 'realisation', ['none', 'guide', 'full'], 'guide'); oneOf(v, 'figures', ['none', 'sparse', 'full'], 'full');
   oneOf(v, 'sound', SOUNDS.map((s) => s.id), 'plucked'); oneOf(v.play, 'reveal', ['off', 'bar'], 'off');
   oneOf(v, 'picture', PICTURE_IDS, 'none');
+  const b = object(object(input).before), before = Object.fromEntries(Object.entries(PIANO).filter(([k, [usual]]) => b[k] === usual).map(([k, [usual]]) => [k, usual]));
+  if (object(input).before) v.before = before;
   v.play.speed = Math.min(1.5, Math.max(0.4, v.play.speed)); v.size = Math.min(1.6, Math.max(0.6, v.size));
   return v;
 }
@@ -60,13 +73,14 @@ function unpack(data) {
   const d = object(data), settings = completeSettings(d.settings), old = d.open === true ? { settings: d.settings, tonic: d.tonic } : null; // links made before `shown` existed
   const s = d.shown && typeof d.shown === 'object' ? d.shown : old;
   const piece = s && isPiece(s.piece) ? { piece: s.piece } : {};
-  const saved = s && typeof s.saved === 'string' ? { saved: s.saved } : {};
+  const saved = s && typeof s.saved === 'string' ? { saved: s.saved, ...(s.imported === true && { imported: true }) } : {}; // an imported piece is found on the shelf and nowhere else
   const shown = s && { ...piece, ...saved, settings: completeSettings(s.settings), tonic: typeof s.tonic === 'string' ? s.tonic : null, voicing: Number.isInteger(s.voicing) && s.voicing > 0 ? s.voicing : 0 };
   const learned = Array.isArray(d.learned) ? d.learned.filter(isPiece) : [];
   return { settings, view: completeView(d.view), shown, open: d.open === true, learned };
 }
-/** Learned marks and the place on the reader's own shelf stay here; they are not part of a link. */
+/** Learned marks and the place on the reader's own shelf stay here; they are not part of a link. Of an imported piece the link knows nothing. */
 export function makeHash({ learned, ...state }) {
+  if (state.shown?.imported) Object.assign(state, { shown: null, open: false });
   if (state.shown?.saved) { const { saved, ...shown } = state.shown; state.shown = shown; }
   return `#s=${encode(state)}`;
 }

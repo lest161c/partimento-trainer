@@ -10,6 +10,7 @@ const g = (language, id, label, hint, metre, bars, form, tempo, style, blocks, m
 const B = 'baroque', R = 'renaissance', M = 'romantic', I = 'impressionist';
 // A motet has no blocks (the composer in src/motet leaves them aside); they stand here for the moment when another form is chosen. `finals`: usual keys to draw from.
 export const GENRES = [
+  g(B, 'adagio', 'Slow sonata movement', 'After Corelli: two singing voices over a walking bass, with suspensions, a climax and a theme that comes home', '4/4', 16, 'sonata', 58, 'strict', 'ro_down sus_76 cad_compound', { voices: 4 }),
   g(B, 'minuet', 'Minuet', 'Graceful dance in three', '3/4', 16, 'rounded', 116, 'galant', 'sch_do_re_mi ro_down cad_simple', { bassDiminution: 'none', upperDiminution: 'none', manner: 'galant', patterns: ['s_minuet'] }),
   g(B, 'gavotte', 'Gavotte', 'Moderate dance in two. A real one begins with a half-bar upbeat', '2/2', 16, 'binary', 72, 'galant', 'sch_do_re_mi ro_up cad_compound', { bassDiminution: 'none', upperDiminution: 'none', manner: 'french', patterns: ['s_gavotte'] }),
   g(B, 'bourree', 'Bourrée', 'Quick dance in two. A real one begins with a short upbeat', '2/2', 16, 'binary', 88, 'galant', 'ro_down seq_step76 cad_compound', { bassDiminution: 'none', upperDiminution: 'none', manner: 'bach', patterns: ['s_bourree'] }),
@@ -79,8 +80,8 @@ export function genreSettings(id, { key = DEFAULT_SETTINGS.key, seed = DEFAULT_S
   return { ...structuredClone(DEFAULT_SETTINGS), language: x.language, genre: id, key: { ...key, mode }, seed, metre: x.metre, bars: x.bars, style: x.style, tempo: x.tempo, difficulty: x.difficulty ?? 3,
     form: { id: x.form, returns: x.returns ?? 'same', ...(x.scheme ? { scheme: x.scheme } : {}) }, blocks: x.blocks.map((b) => ({ id: b, weight: 2 })),
     ...(x.form === 'points' ? { motet: { ...DEFAULT_MOTET } } : {}),
-    modulation: { enabled: !['ground', 'points'].includes(x.form), targets: x.far && far.length ? far : [...targets], count: 'auto', means: 'auto' },
+    modulation: { enabled: !['ground', 'points', 'sonata'].includes(x.form), targets: x.far && far.length ? far : [...targets], count: 'auto', means: 'auto' },
     texture: { ...DEFAULT_SETTINGS.texture, voices: x.voices ?? STYLES[x.style].voices }, bassDiminution: x.bassDiminution ?? 'style', upperDiminution: x.upperDiminution ?? 'style' };
 }
 /** Is a piece in these settings still this genre? Its language and metre make it one (`metres`: others that it has as well); the rest is taste. */
-export const isGenre = (id, s) => { const x = GENRE_BY_ID[id]; return Boolean(x) && x.language === s.language && (METRES[x.metre] === METRES[s.metre] || Boolean(x.metres?.includes(s.metre)) || (id === 'motet' && s.form?.id === 'points' && MOTET_METRES.includes(s.metre))); };
+export const isGenre = (id, s) => { const x = GENRE_BY_ID[id]; return Boolean(x) && (id !== 'adagio' || s.form?.id === 'sonata') && x.language === s.language && (METRES[x.metre] === METRES[s.metre] || Boolean(x.metres?.includes(s.metre)) || (id === 'motet' && s.form?.id === 'points' && MOTET_METRES.includes(s.metre))); };
