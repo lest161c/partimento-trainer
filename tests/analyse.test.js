@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { analyse, formOf } from '../src/library/analyse.js';
 import { PIECES, drillSettings } from '../src/library/build.js';
 import { openById } from '../src/library/index.js';
-import { MELODY_IDS, buildMelody } from '../src/library/melody.js';
+import { MELODY_IDS, buildMelody, isRomantic, versionsOf } from '../src/library/melody.js';
 import { PUZZLES } from '../src/library/puzzles.js';
 import { BLOCK_BY_ID } from '../src/shared/catalogue.js';
 import { toNumber as num } from '../src/shared/fraction.js';
@@ -33,7 +33,7 @@ test('keys, blocks and parts cover every piece without a hole', () => {
 });
 test('the harmonies keep their notes when they are told in the key of their place', () => {
   for (const id of MELODY_IDS) {
-    const plain = buildMelody(id, 3).exercise, read = analyse(plain);
+    const plain = buildMelody(id, isRomantic(id) ? versionsOf(id).at(-1).grade : 3).exercise, read = analyse(plain);
     assert.deepEqual(read.notes, plain.notes);
     plain.harmonies.forEach((h, i) => { const g = read.harmonies[i]; assert.ok(samePc(degreePc(h.key, h.bass), degreePc(g.key, g.bass)), `${id} ${h.id}`); h.tones.forEach((d, k) => assert.ok(samePc(degreePc(h.key, d), degreePc(g.key, g.tones[k])), `${id} ${h.id}`)); assert.deepEqual(g.figures, h.figures); });
   }
@@ -66,9 +66,9 @@ test('Ach Herr, lass dein lieb Engelein: chords, closes and what it is not', () 
   assert.equal(names[1], 'Close on iii, bass 4 to 3'); assert.match(names[4], /Close on I, bass 7 to 1/); assert.ok(num(x.blocks[1].start) > 3, 'the rest before the upbeat has no name');
 });
 test('every line of a verse has its close, and no stretch is told in general words', () => {
-  let open = 0, lines = 0, vague = 0;
-  for (const id of MELODY_IDS) { const x = first(id); for (const s of x.outline.sections) { lines++; if (!x.blocks.some((b) => Math.abs(num(b.end) - num(s.end)) < 1e-6 && (/^(cad_|ren_|sch_)/.test(b.id) || /^Close on/.test(b.label)))) open++; } vague += x.blocks.filter((b) => /(onic|ominant)$/.test(b.label) && b.role === 'filler').length; }
-  assert.ok(lines > 200); assert.ok(open <= lines * 0.03, `${open} of ${lines}`); assert.ok(vague < 4, String(vague));
+  let open = 0, lines = 0, vague = 0, songs = 0, free = 0; // a romantic phrase may end open, on a dominant seventh or over a pedal: a few of them do
+  for (const id of MELODY_IDS) { const x = first(id); for (const s of x.outline.sections) { const song = isRomantic(id); if (song) songs++; else lines++; if (!x.blocks.some((b) => Math.abs(num(b.end) - num(s.end)) < 1e-6 && (/^(cad_|ren_|sch_)/.test(b.id) || /^Close on/.test(b.label)))) { if (song) free++; else open++; } } vague += x.blocks.filter((b) => /(onic|ominant)$/.test(b.label) && b.role === 'filler').length; }
+  assert.ok(lines > 200); assert.ok(open <= lines * 0.03, `${open} of ${lines}`); assert.ok(songs > 40 && free <= songs * 0.12, `${free} of ${songs} romantic phrases`); assert.ok(vague < 4, String(vague));
 });
 test('the analysis is not finer than the music', () => {
   const row = (id) => first(id).blocks.map((b) => [b.id, num(b.start), num(b.end)].join(' '));
